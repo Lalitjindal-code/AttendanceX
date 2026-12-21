@@ -6,24 +6,42 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.glance.appwidget.cornerRadius
-import androidx.glance.appwidget.LinearProgressIndicator
+import androidx.glance.ColorFilter
 import androidx.glance.GlanceId
 import androidx.glance.GlanceModifier
 import androidx.glance.GlanceTheme
+import androidx.glance.Image
+import androidx.glance.ImageProvider
+import androidx.glance.LocalSize
 import androidx.glance.action.ActionParameters
 import androidx.glance.action.clickable
 import androidx.glance.appwidget.GlanceAppWidget
+import androidx.glance.appwidget.LinearProgressIndicator
+import androidx.glance.appwidget.SizeMode
 import androidx.glance.appwidget.action.ActionCallback
 import androidx.glance.appwidget.action.actionRunCallback
+import androidx.glance.appwidget.cornerRadius
 import androidx.glance.appwidget.provideContent
 import androidx.glance.background
-import androidx.glance.layout.*
-import androidx.glance.text.*
+import androidx.glance.layout.Alignment
+import androidx.glance.layout.Box
+import androidx.glance.layout.Column
+import androidx.glance.layout.Row
+import androidx.glance.layout.Spacer
+import androidx.glance.layout.fillMaxSize
+import androidx.glance.layout.fillMaxWidth
+import androidx.glance.layout.height
+import androidx.glance.layout.padding
+import androidx.glance.layout.size
+import androidx.glance.layout.width
+import androidx.glance.text.FontWeight
+import androidx.glance.text.Text
+import androidx.glance.text.TextStyle
 import androidx.glance.unit.ColorProvider
+import com.lalitjindal.attendify.R
 import org.json.JSONObject
-import java.util.Calendar
 import java.text.SimpleDateFormat
+import java.util.Calendar
 import java.util.Locale
 
 // ─── Data model ───────────────────────────────────────────────────────────────
@@ -36,17 +54,30 @@ data class ScheduleCard(
     val startTime: String,
     val endTime: String,
     val room: String?,
+    val faculty: String?,
     val type: String,
     val attendanceStatus: String,
+    val hasSubjectData: Boolean,
     val attendancePercent: Double,
     val goalPercent: Double,
 )
 
 data class WidgetData(
     val cards: List<ScheduleCard>,
+    val hasAttendanceData: Boolean,
     val overallAttendance: String,
+    val overallGoal: Double,
     val isAmoled: Boolean,
     val isDarkMode: Boolean,
+)
+
+data class CardSelection(
+    val featured: ScheduleCard?,
+    val isLive: Boolean,
+    val statusLabel: String,
+    val upNext: List<ScheduleCard>,
+    val remainingAfter: Int, // -1 indicates next scheduled day
+    val totalToday: Int,
 )
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
@@ -64,120 +95,271 @@ private fun parseWidgetData(json: String): WidgetData {
                 subjectColor = c.getInt("subjectColor"),
                 startTime = c.getString("startTime"),
                 endTime = c.getString("endTime"),
-                room = if (c.isNull("room")) null else c.getString("room"),
-                type = c.getString("type"),
-                attendanceStatus = c.getString("attendanceStatus"),
-                attendancePercent = c.getString("attendancePercent").toDoubleOrNull() ?: 0.0,
-                goalPercent = c.getString("goalPercent").toDoubleOrNull() ?: 75.0,
+                room = if (c.isNull("room")) null else c.optString("room", "").ifBlank { null },
+                faculty = if (c.isNull("faculty")) null else c.optString("faculty", "").ifBlank { null },
+                type = c.optString("type", "lecture"),
+                attendanceStatus = c.optString("attendanceStatus", "pending"),
+                hasSubjectData = c.optBoolean("hasSubjectData", true),
+                attendancePercent = c.optString("attendancePercent", "0.0").toDoubleOrNull() ?: 0.0,
+                goalPercent = c.optString("goalPercent", "75.0").toDoubleOrNull() ?: 75.0,
             )
         }
         val overallAttendance = obj.optString("overallAttendance", "0.0")
+        val hasAttendanceData = obj.optBoolean(
+            "hasAttendanceData",
+            overallAttendance.isNotEmpty() && overallAttendance != "0.0",
+        )
+        val overallGoal = obj.optString("overallGoal", "75.0").toDoubleOrNull() ?: 75.0
         val isAmoled = obj.optBoolean("isAmoled", false)
         val isDarkMode = obj.optBoolean("isDarkMode", true)
-        WidgetData(cards, overallAttendance, isAmoled, isDarkMode)
+        WidgetData(cards, hasAttendanceData, overallAttendance, overallGoal, isAmoled, isDarkMode)
     } catch (_: Exception) {
-        WidgetData(emptyList(), "0.0", false, true)
+        WidgetData(emptyList(), false, "0.0", 75.0, false, true)
     }
 }
 
-/** Returns minutes since midnight for a "HH:mm" string. */
+/** Returns minutes since midnight for a "HH:mm" string, or 0 if malformed. */
 private fun timeToMinutes(time: String): Int {
     val parts = time.split(":")
-    return parts[0].toIntOrNull()?.times(60)?.plus(parts[1].toIntOrNull() ?: 0) ?: 0
+    if (parts.size < 2) return 0
+    val h = parts[0].toIntOrNull() ?: return 0
+    val m = parts[1].toIntOrNull() ?: return 0
+    return h * 60 + m
 }
 
-/** Converts Java Calendar.DAY_OF_WEEK (1=Sun..7=Sat) to Dart's weekday (1=Mon..7=Sun) */
+/** Converts Java Calendar.DAY_OF_WEEK (1=Sun..7=Sat) to Dart's weekday (1=Mon..7=Sun). */
 private fun getDartWeekday(calendarDay: Int): Int {
     return if (calendarDay == Calendar.SUNDAY) 7 else calendarDay - 1
 }
 
-/** Picks the card to show: current active class, or the next upcoming one.
- * Returns Pair(card, remainingAfter). If showing tomorrow's class, remainingAfter = -1 (indicates tomorrow).
- */
-private fun pickCurrentCard(allCards: List<ScheduleCard>): Pair<ScheduleCard?, Int> {
-    if (allCards.isEmpty()) return Pair(null, 0)
-    
+private fun formatDuration(minutes: Int): String {
+    return if (minutes < 60) {
+        "${minutes}m"
+    } else {
+        val h = minutes / 60
+        val m = minutes % 60
+        if (m == 0) "${h}h" else "${h}h ${m}m"
+    }
+}
+
+private fun dayShortName(dartDay: Int): String = when (dartDay) {
+    1 -> "Mon"
+    2 -> "Tue"
+    3 -> "Wed"
+    4 -> "Thu"
+    5 -> "Fri"
+    6 -> "Sat"
+    else -> "Sun"
+}
+
+private fun selectCards(allCards: List<ScheduleCard>): CardSelection {
+    if (allCards.isEmpty()) {
+        return CardSelection(null, false, "", emptyList(), 0, 0)
+    }
+
     val cal = Calendar.getInstance()
     val nowMinutes = cal.get(Calendar.HOUR_OF_DAY) * 60 + cal.get(Calendar.MINUTE)
     val todayDart = getDartWeekday(cal.get(Calendar.DAY_OF_WEEK))
-    
-    val todayCards = allCards.filter { it.dayOfWeek == todayDart }.sortedBy { timeToMinutes(it.startTime) }
-    
-    // Active class today
+
+    val todayCards = allCards
+        .filter { it.dayOfWeek == todayDart }
+        .sortedBy { timeToMinutes(it.startTime) }
+
+    // 1. Live class right now
     val active = todayCards.firstOrNull { c ->
-        timeToMinutes(c.startTime) <= nowMinutes && nowMinutes < timeToMinutes(c.endTime)
+        val s = timeToMinutes(c.startTime)
+        val e = timeToMinutes(c.endTime)
+        s <= nowMinutes && nowMinutes < e
     }
     if (active != null) {
-        return Pair(active, todayCards.count { timeToMinutes(it.startTime) > nowMinutes })
+        val left = (timeToMinutes(active.endTime) - nowMinutes).coerceAtLeast(1)
+        val upcoming = todayCards.filter { timeToMinutes(it.startTime) > nowMinutes }
+        return CardSelection(
+            featured = active,
+            isLive = true,
+            statusLabel = "Live now · ${formatDuration(left)} left",
+            upNext = upcoming.take(2),
+            remainingAfter = upcoming.size,
+            totalToday = todayCards.size,
+        )
     }
 
-    // Next upcoming today
-    val upcomingToday = todayCards.firstOrNull { timeToMinutes(it.startTime) > nowMinutes }
-    if (upcomingToday != null) {
-        val remaining = todayCards.count { timeToMinutes(it.startTime) > timeToMinutes(upcomingToday.startTime) }
-        return Pair(upcomingToday, remaining)
+    // 2. Next upcoming class today
+    val upcomingToday = todayCards.filter { timeToMinutes(it.startTime) > nowMinutes }
+    if (upcomingToday.isNotEmpty()) {
+        val next = upcomingToday.first()
+        val wait = (timeToMinutes(next.startTime) - nowMinutes).coerceAtLeast(1)
+        val rest = upcomingToday.drop(1)
+        return CardSelection(
+            featured = next,
+            isLive = false,
+            statusLabel = "Starts in ${formatDuration(wait)}",
+            upNext = rest.take(2),
+            remainingAfter = rest.size,
+            totalToday = todayCards.size,
+        )
     }
-    
-    // If we're done for today, find tomorrow's (or next available day's) first class
-    for (i in 1..7) {
-        val nextDay = if ((todayDart + i) % 7 == 0) 7 else (todayDart + i) % 7
-        val nextDayCards = allCards.filter { it.dayOfWeek == nextDay }.sortedBy { timeToMinutes(it.startTime) }
+
+    // 3. Done for today — look ahead to next scheduled day
+    for (offset in 1..7) {
+        val nextDay = ((todayDart - 1 + offset) % 7) + 1
+        val nextDayCards = allCards
+            .filter { it.dayOfWeek == nextDay }
+            .sortedBy { timeToMinutes(it.startTime) }
         if (nextDayCards.isNotEmpty()) {
-            return Pair(nextDayCards.first(), -1) // -1 signifies "tomorrow / future day"
+            val dayLabel = if (offset == 1) "Tomorrow" else dayShortName(nextDay)
+            return CardSelection(
+                featured = nextDayCards.first(),
+                isLive = false,
+                statusLabel = "$dayLabel · ${nextDayCards.first().startTime}",
+                upNext = nextDayCards.drop(1).take(2),
+                remainingAfter = -1,
+                totalToday = todayCards.size,
+            )
         }
     }
-    
-    return Pair(null, 0)
+
+    return CardSelection(null, false, "", emptyList(), 0, todayCards.size)
 }
 
-private fun attendanceColor(percent: Double, goal: Double): Color = when {
-    percent >= goal -> Color(0xFF10B981.toInt())         // emerald
-    percent >= goal * 0.9 -> Color(0xFFF59E0B.toInt())  // amber
-    else -> Color(0xFFEF4444.toInt())                   // red
+private fun formatClassMeta(card: ScheduleCard): String {
+    val typeLabel = card.type.replaceFirstChar { it.uppercase() }
+    val parts = mutableListOf(typeLabel)
+    if (!card.room.isNullOrBlank()) parts.add(card.room)
+    if (!card.faculty.isNullOrBlank()) parts.add(card.faculty)
+    return parts.joinToString("  ·  ")
 }
 
-private fun typeIcon(type: String): String = when (type.lowercase()) {
-    "lab" -> "🔬"
-    "tutorial" -> "✏️"
-    else -> "📚"
-}
-
-private fun statusBadge(status: String): String = when (status.lowercase()) {
-    "present" -> "✓ Present"
-    "absent" -> "✗ Absent"
-    "medical" -> "🏥 Medical"
+private fun statusLabel(status: String): String = when (status.lowercase()) {
+    "present" -> "Present"
+    "absent" -> "Absent"
+    "medical" -> "Medical"
     "gt" -> "GT"
-    "holiday" -> "🎉 Holiday"
+    "holiday" -> "Holiday"
+    "exam" -> "Exam"
     else -> ""
 }
+
+// ─── Meridian Palette ─────────────────────────────────────────────────────────
+
+private data class MeridianPalette(
+    val bg: Color,
+    val cardBg: Color,
+    val liveCardBg: Color,
+    val border: Color,
+    val outerBorder: Color,
+    val primary: Color,
+    val primaryChipBg: Color,
+    val text: Color,
+    val subText: Color,
+    val track: Color,
+    val success: Color,
+    val successBg: Color,
+    val warning: Color,
+    val warningBg: Color,
+    val danger: Color,
+    val dangerBg: Color,
+)
+
+private fun resolvePalette(isLight: Boolean, isAmoled: Boolean): MeridianPalette {
+    return when {
+        isLight -> MeridianPalette(
+            bg = Color(0xFFF7F8FC),
+            cardBg = Color(0xFFFFFFFF),
+            liveCardBg = Color(0xFFF1F0FF),
+            border = Color(0xFFE8E7F5),
+            outerBorder = Color(0xFFE8E7F5),
+            primary = Color(0xFF5546E8),
+            primaryChipBg = Color(0xFFE0DEFF),
+            text = Color(0xFF141527),
+            subText = Color(0xFF62677B),
+            track = Color(0xFFDFE2EF),
+            success = Color(0xFF047857),
+            successBg = Color(0xFFD1FAE5),
+            warning = Color(0xFFB45309),
+            warningBg = Color(0xFFFEF3C7),
+            danger = Color(0xFFBE123C),
+            dangerBg = Color(0xFFFEE2E2),
+        )
+        isAmoled -> MeridianPalette(
+            bg = Color(0xFF000000),
+            cardBg = Color(0xFF0C0D12),
+            liveCardBg = Color(0xFF131224),
+            border = Color(0xFF252632),
+            outerBorder = Color(0xFF252632),
+            primary = Color(0xFFA99CFF),
+            primaryChipBg = Color(0xFF231D4E),
+            text = Color(0xFFFAFAFF),
+            subText = Color(0xFFA8AEC2),
+            track = Color(0xFF252632),
+            success = Color(0xFF50E1BC),
+            successBg = Color(0xFF0F2922),
+            warning = Color(0xFFFCD34D),
+            warningBg = Color(0xFF2B210B),
+            danger = Color(0xFFF87171),
+            dangerBg = Color(0xFF2E1218),
+        )
+        else -> MeridianPalette(
+            bg = Color(0xFF0D0E16),
+            cardBg = Color(0xFF171924),
+            liveCardBg = Color(0xFF1D1E34),
+            border = Color(0xFF3A3850),
+            outerBorder = Color(0xFF2A2840),
+            primary = Color(0xFFA99CFF),
+            primaryChipBg = Color(0xFF272252),
+            text = Color(0xFFF5F6FA),
+            subText = Color(0xFFA8AEC2),
+            track = Color(0xFF323747),
+            success = Color(0xFF50E1BC),
+            successBg = Color(0xFF122E2A),
+            warning = Color(0xFFFCD34D),
+            warningBg = Color(0xFF33270F),
+            danger = Color(0xFFF87171),
+            dangerBg = Color(0xFF36151E),
+        )
+    }
+}
+
+private fun semanticColor(percent: Double, goal: Double, palette: MeridianPalette): Color = when {
+    percent >= goal -> palette.success
+    percent >= goal * 0.9 -> palette.warning
+    else -> palette.danger
+}
+
+private fun statusChipColors(status: String, palette: MeridianPalette): Pair<Color, Color> =
+    when (status.lowercase()) {
+        "present", "medical" -> Pair(palette.success, palette.successBg)
+        "absent" -> Pair(palette.danger, palette.dangerBg)
+        "gt", "holiday", "exam" -> Pair(palette.primary, palette.primaryChipBg)
+        else -> Pair(palette.subText, palette.track)
+    }
 
 // ─── Widget ───────────────────────────────────────────────────────────────────
 
 class AttendifyWidget : GlanceAppWidget() {
+
+    override val sizeMode: SizeMode = SizeMode.Exact
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         val prefs = context.getSharedPreferences(
             "HomeWidgetPreferences", Context.MODE_PRIVATE
         )
         val raw = prefs.getString("attendify_widget_data", null)
-        val data = if (raw != null) parseWidgetData(raw) else WidgetData(emptyList(), "0.0", false, true)
-        val (card, remainingAfter) = pickCurrentCard(data.cards)
-        
-        val todayDart = getDartWeekday(Calendar.getInstance().get(Calendar.DAY_OF_WEEK))
-        val totalToday = data.cards.count { it.dayOfWeek == todayDart }
-
+        val data = if (raw != null) {
+            parseWidgetData(raw)
+        } else {
+            WidgetData(emptyList(), false, "0.0", 75.0, false, true)
+        }
+        val selection = selectCards(data.cards)
         val formatter = SimpleDateFormat("EEE, d MMM", Locale.getDefault())
         val dateFormatted = formatter.format(Calendar.getInstance().time)
 
         provideContent {
             GlanceTheme {
                 WidgetContent(
-                    context = context,
                     data = data,
                     dateFormatted = dateFormatted,
-                    card = card,
-                    totalToday = totalToday,
-                    remainingAfter = remainingAfter,
+                    selection = selection,
                 )
             }
         }
@@ -186,275 +368,363 @@ class AttendifyWidget : GlanceAppWidget() {
 
 @Composable
 private fun WidgetContent(
-    context: Context,
     data: WidgetData,
     dateFormatted: String,
-    card: ScheduleCard?,
-    totalToday: Int,
-    remainingAfter: Int,
+    selection: CardSelection,
 ) {
-    // ─── Resolve Colors based on active theme mode ────────────────────────────
     val isLight = !data.isDarkMode
     val isAmoled = data.isDarkMode && data.isAmoled
+    val palette = resolvePalette(isLight, isAmoled)
+    val size = LocalSize.current
+    val isTall = size.height >= 195.dp && selection.upNext.isNotEmpty()
 
-    // Background color
-    val widgetBgColor = when {
-        isLight -> Color(0xFFF5F4FA.toInt())
-        isAmoled -> Color(0xFF000000.toInt())
-        else -> Color(0xFF0B0B13.toInt()) // Standard dark
-    }
-
-    // Text colors
-    val mainTextColor = if (isLight) Color(0xFF1D1B20.toInt()) else Color.White
-    val subTextColor = if (isLight) Color(0xFF49454F.toInt()) else Color(0xB3FFFFFF.toInt()) // 70% white
-
-    // Card background & borders
-    val cardBackground = when {
-        isLight -> Color(0xFFFFFFFF.toInt())
-        isAmoled -> Color(0xFF0E0E1E.toInt())
-        else -> Color(0xFF16162C.toInt())
-    }
-
-    val cardBorderColor = when {
-        isLight -> Color(0xFFE8E7F5.toInt())
-        isAmoled -> Color(0xFF2A2850.toInt())
-        else -> Color(0xFF3A3850.toInt())
-    }
-
-    val widgetModifier = GlanceModifier
-        .fillMaxSize()
-        .clickable(actionRunCallback<OpenAppCallback>())
-        .cornerRadius(16.dp)
-
-    // Layout Nesting for outer widget border (AMOLED Mode)
-    val outerModifier = if (isAmoled) {
-        widgetModifier
-            .background(Color(0xFF1C1C30.toInt()))
+    Box(
+        modifier = GlanceModifier
+            .fillMaxSize()
+            .background(palette.outerBorder)
+            .cornerRadius(22.dp)
             .padding(1.dp)
-    } else {
-        widgetModifier
-    }
-
-    val innerBgColor = if (isAmoled) Color(0xFF000000.toInt()) else widgetBgColor
-    val innerCornerRadius = if (isAmoled) 15.dp else 16.dp
-
-    Box(modifier = outerModifier) {
+            .clickable(actionRunCallback<OpenAppCallback>())
+    ) {
         Column(
             modifier = GlanceModifier
                 .fillMaxSize()
-                .background(innerBgColor)
-                .cornerRadius(innerCornerRadius)
-                .padding(12.dp)
+                .background(palette.bg)
+                .cornerRadius(21.dp)
+                .padding(horizontal = 14.dp, vertical = 12.dp)
         ) {
-            // ─── Header: Date & Overall Attendance ──────────────────────────────
+            // ─── Header: Date + Refresh + Overall Gauge Pill ──────────────────
             Row(
                 modifier = GlanceModifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Column {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = GlanceModifier.defaultWeight()
+                ) {
                     Text(
-                        text = "Today",
-                        style = TextStyle(color = ColorProvider(subTextColor), fontSize = 11.sp, fontWeight = FontWeight.Medium)
+                        text = dateFormatted,
+                        style = TextStyle(
+                            color = ColorProvider(palette.text),
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.Bold,
+                        ),
+                        maxLines = 1,
                     )
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically
+                    Spacer(GlanceModifier.width(8.dp))
+                    Box(
+                        modifier = GlanceModifier
+                            .background(palette.cardBg)
+                            .cornerRadius(10.dp)
+                            .padding(6.dp)
+                            .clickable(actionRunCallback<RefreshWidgetAction>()),
+                        contentAlignment = Alignment.Center,
                     ) {
-                        Text(
-                            text = dateFormatted,
-                            style = TextStyle(color = ColorProvider(mainTextColor), fontSize = 15.sp, fontWeight = FontWeight.Bold)
-                        )
-                        Spacer(GlanceModifier.width(8.dp))
-                        Text(
-                            text = "🔄",
-                            style = TextStyle(color = ColorProvider(subTextColor), fontSize = 14.sp),
-                            modifier = GlanceModifier.clickable(actionRunCallback<RefreshWidgetAction>())
+                        Image(
+                            provider = ImageProvider(R.drawable.ic_widget_refresh),
+                            contentDescription = "Refresh widget",
+                            modifier = GlanceModifier.size(14.dp),
+                            colorFilter = ColorFilter.tint(ColorProvider(palette.subText)),
                         )
                     }
                 }
-                Spacer(GlanceModifier.defaultWeight())
-                
-                if (data.overallAttendance.isNotEmpty() && data.overallAttendance != "0.0") {
-                    val overallVal = data.overallAttendance.toDoubleOrNull() ?: 0.0
-                    val overallColor = attendanceColor(overallVal, 75.0)
-                    
-                    // Capsule layout for overall attendance
-                    Row(
-                        modifier = GlanceModifier
-                            .background(if (isLight) Color(0xFFECEBFC.toInt()) else Color(0x1F7E73FF.toInt()))
-                            .cornerRadius(12.dp)
-                            .padding(horizontal = 8.dp, vertical = 4.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = "Overall: ",
-                            style = TextStyle(color = ColorProvider(subTextColor), fontSize = 10.sp, fontWeight = FontWeight.Medium)
+
+                // Overall attendance capsule
+                val overallVal = data.overallAttendance.toDoubleOrNull() ?: 0.0
+                val overallColor = if (data.hasAttendanceData) {
+                    semanticColor(overallVal, data.overallGoal, palette)
+                } else {
+                    palette.primary
+                }
+                val overallChipBg = when {
+                    !data.hasAttendanceData -> palette.primaryChipBg
+                    overallVal >= data.overallGoal -> palette.successBg
+                    overallVal >= data.overallGoal * 0.9 -> palette.warningBg
+                    else -> palette.dangerBg
+                }
+
+                Row(
+                    modifier = GlanceModifier
+                        .background(overallChipBg)
+                        .cornerRadius(12.dp)
+                        .padding(horizontal = 10.dp, vertical = 5.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "Overall",
+                        style = TextStyle(
+                            color = ColorProvider(palette.subText),
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Medium,
                         )
-                        Text(
-                            text = "${data.overallAttendance}%",
-                            style = TextStyle(color = ColorProvider(overallColor), fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    )
+                    Spacer(GlanceModifier.width(5.dp))
+                    Text(
+                        text = if (data.hasAttendanceData) "${data.overallAttendance}%" else "—",
+                        style = TextStyle(
+                            color = ColorProvider(overallColor),
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold,
                         )
-                    }
+                    )
                 }
             }
 
             Spacer(GlanceModifier.height(10.dp))
 
-            // ─── Main Content Area ────────────────────────────────────────────────
+            // ─── Main Content ─────────────────────────────────────────────────
+            val card = selection.featured
             if (card == null) {
-                // Empty state
-                Box(
-                    modifier = GlanceModifier.fillMaxWidth().defaultWeight(),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(
-                            text = if (totalToday == 0) "No classes today 🎉" else "All done for today! 🎉",
-                            style = TextStyle(color = ColorProvider(mainTextColor), fontSize = 15.sp, fontWeight = FontWeight.Medium)
-                        )
-                        Spacer(GlanceModifier.height(4.dp))
-                        Text(
-                            text = "Tap to open Attendify",
-                            style = TextStyle(color = ColorProvider(subTextColor), fontSize = 11.sp)
-                        )
-                    }
-                }
-            } else {
-                // Class Card wrapped in Box for border
-                val attnColor = attendanceColor(card.attendancePercent, card.goalPercent)
-                val subjectColor = Color(card.subjectColor)
-                
                 Box(
                     modifier = GlanceModifier
                         .fillMaxWidth()
                         .defaultWeight()
-                        .background(cardBorderColor)
-                        .cornerRadius(16.dp)
+                        .background(palette.border)
+                        .cornerRadius(18.dp)
                         .padding(1.dp)
                 ) {
                     Box(
                         modifier = GlanceModifier
                             .fillMaxSize()
-                            .background(cardBackground)
-                            .cornerRadius(15.dp)
+                            .background(palette.cardBg)
+                            .cornerRadius(17.dp),
+                        contentAlignment = Alignment.Center,
                     ) {
-                        Row(
-                            modifier = GlanceModifier.fillMaxSize()
-                        ) {
-                            // Left indicator strip
-                            Box(
-                                modifier = GlanceModifier
-                                    .width(5.dp)
-                                    .fillMaxHeight()
-                                    .background(subjectColor)
-                            ) {}
-                            
-                            // Card Details
-                            Column(
-                                modifier = GlanceModifier
-                                    .defaultWeight()
-                                    .fillMaxHeight()
-                                    .padding(12.dp)
-                            ) {
-                                // Top row: Icon + Subject Name, Status badge chip
-                                Row(
-                                    modifier = GlanceModifier.fillMaxWidth(),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Text(
-                                        text = "${typeIcon(card.type)} ${card.subjectName}",
-                                        style = TextStyle(color = ColorProvider(mainTextColor), fontSize = 14.sp, fontWeight = FontWeight.Bold),
-                                        maxLines = 1,
-                                    )
-                                    Spacer(GlanceModifier.defaultWeight())
-                                    
-                                    val badge = statusBadge(card.attendanceStatus)
-                                    if (badge.isNotEmpty()) {
-                                        Box(
-                                            modifier = GlanceModifier
-                                                .background(if (isLight) Color(0xFFF1F0FF.toInt()) else Color(0x157E73FF.toInt()))
-                                                .cornerRadius(8.dp)
-                                                .padding(horizontal = 6.dp, vertical = 2.dp)
-                                        ) {
-                                            Text(
-                                                text = badge,
-                                                style = TextStyle(color = ColorProvider(attnColor), fontSize = 10.sp, fontWeight = FontWeight.Bold)
-                                            )
-                                        }
-                                    }
-                                }
-                                
-                                Spacer(GlanceModifier.height(4.dp))
-                                
-                                // Time & Room
-                                Row(
-                                    modifier = GlanceModifier.fillMaxWidth(),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Text(
-                                        text = "⏰ ${card.startTime} – ${card.endTime}",
-                                        style = TextStyle(color = ColorProvider(subTextColor), fontSize = 11.sp),
-                                    )
-                                    if (!card.room.isNullOrBlank()) {
-                                        Spacer(GlanceModifier.width(8.dp))
-                                        Text(
-                                            text = "📍 ${card.room}",
-                                            style = TextStyle(color = ColorProvider(subTextColor), fontSize = 11.sp),
-                                            maxLines = 1,
-                                        )
-                                    }
-                                }
-                                
-                                Spacer(GlanceModifier.defaultWeight())
-                                
-                                // Subject Attendance
-                                Row(
-                                    modifier = GlanceModifier.fillMaxWidth(),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Text(
-                                        text = "${card.attendancePercent.toInt()}% Attended",
-                                        style = TextStyle(color = ColorProvider(mainTextColor), fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                                    )
-                                    Spacer(GlanceModifier.defaultWeight())
-                                    Text(
-                                        text = "Goal: ${card.goalPercent.toInt()}%",
-                                        style = TextStyle(color = ColorProvider(subTextColor), fontSize = 10.sp)
-                                    )
-                                }
-                                
-                                Spacer(GlanceModifier.height(4.dp))
-                                
-                                // Progress Bar
-                                val progressFraction = (card.attendancePercent / 100.0).toFloat().coerceIn(0f, 1f)
-                                LinearProgressIndicator(
-                                    progress = progressFraction,
-                                    modifier = GlanceModifier.fillMaxWidth().height(4.dp).cornerRadius(2.dp),
-                                    color = ColorProvider(attnColor),
-                                    backgroundColor = ColorProvider(if (isLight) Color(0xFFECEBFC.toInt()) else Color(0xFF2A2850.toInt()))
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text(
+                                text = if (selection.totalToday == 0) "No classes scheduled" else "All done for today",
+                                style = TextStyle(
+                                    color = ColorProvider(palette.text),
+                                    fontSize = 14.sp,
+                                    fontWeight = FontWeight.Bold,
                                 )
-                            }
+                            )
+                            Spacer(GlanceModifier.height(4.dp))
+                            Text(
+                                text = "Tap to open Attendify",
+                                style = TextStyle(
+                                    color = ColorProvider(palette.subText),
+                                    fontSize = 11.sp,
+                                )
+                            )
                         }
                     }
                 }
-                
-                // Footer
-                Spacer(GlanceModifier.height(8.dp))
+            } else {
+                val attnColor = if (card.hasSubjectData) {
+                    semanticColor(card.attendancePercent, card.goalPercent, palette)
+                } else {
+                    palette.primary
+                }
+                val cardBorder = if (selection.isLive) palette.primary else palette.border
+                val cardSurface = if (selection.isLive) palette.liveCardBg else palette.cardBg
+                val subjectDotColor = Color(card.subjectColor)
+
+                Box(
+                    modifier = GlanceModifier
+                        .fillMaxWidth()
+                        .defaultWeight()
+                        .background(cardBorder)
+                        .cornerRadius(18.dp)
+                        .padding(1.dp)
+                ) {
+                    Column(
+                        modifier = GlanceModifier
+                            .fillMaxSize()
+                            .background(cardSurface)
+                            .cornerRadius(17.dp)
+                            .padding(horizontal = 13.dp, vertical = 11.dp)
+                    ) {
+                        // Top row: subject dot + time + live/upcoming label + status pill
+                        Row(
+                            modifier = GlanceModifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Box(
+                                modifier = GlanceModifier
+                                    .size(9.dp)
+                                    .background(subjectDotColor)
+                                    .cornerRadius(5.dp)
+                            ) {}
+                            Spacer(GlanceModifier.width(7.dp))
+                            Text(
+                                text = "${card.startTime} – ${card.endTime}",
+                                style = TextStyle(
+                                    color = ColorProvider(palette.subText),
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.Medium,
+                                ),
+                                maxLines = 1,
+                            )
+                            Spacer(GlanceModifier.width(6.dp))
+                            Text(
+                                text = "·  ${selection.statusLabel}",
+                                style = TextStyle(
+                                    color = ColorProvider(if (selection.isLive) palette.primary else palette.subText),
+                                    fontSize = 11.sp,
+                                    fontWeight = if (selection.isLive) FontWeight.Bold else FontWeight.Medium,
+                                ),
+                                maxLines = 1,
+                                modifier = GlanceModifier.defaultWeight(),
+                            )
+
+                            val badgeText = statusLabel(card.attendanceStatus)
+                            if (badgeText.isNotEmpty()) {
+                                val (fg, bg) = statusChipColors(card.attendanceStatus, palette)
+                                Spacer(GlanceModifier.width(6.dp))
+                                Box(
+                                    modifier = GlanceModifier
+                                        .background(bg)
+                                        .cornerRadius(8.dp)
+                                        .padding(horizontal = 7.dp, vertical = 2.dp)
+                                ) {
+                                    Text(
+                                        text = badgeText,
+                                        style = TextStyle(
+                                            color = ColorProvider(fg),
+                                            fontSize = 10.sp,
+                                            fontWeight = FontWeight.Bold,
+                                        )
+                                    )
+                                }
+                            }
+                        }
+
+                        Spacer(GlanceModifier.height(6.dp))
+
+                        // Subject name
+                        Text(
+                            text = card.subjectName,
+                            style = TextStyle(
+                                color = ColorProvider(palette.text),
+                                fontSize = 15.sp,
+                                fontWeight = FontWeight.Bold,
+                            ),
+                            maxLines = 1,
+                        )
+
+                        Spacer(GlanceModifier.height(2.dp))
+
+                        // Meta line: Lecture · Room · Faculty
+                        Text(
+                            text = formatClassMeta(card),
+                            style = TextStyle(
+                                color = ColorProvider(palette.subText),
+                                fontSize = 11.sp,
+                            ),
+                            maxLines = 1,
+                        )
+
+                        Spacer(GlanceModifier.defaultWeight())
+
+                        // Subject attendance + Goal
+                        Row(
+                            modifier = GlanceModifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = if (card.hasSubjectData) {
+                                    "${card.attendancePercent.toInt()}% attended"
+                                } else {
+                                    "No records yet"
+                                },
+                                style = TextStyle(
+                                    color = ColorProvider(if (card.hasSubjectData) palette.text else palette.subText),
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.Bold,
+                                )
+                            )
+                            Spacer(GlanceModifier.defaultWeight())
+                            Text(
+                                text = "Goal ${card.goalPercent.toInt()}%",
+                                style = TextStyle(
+                                    color = ColorProvider(palette.subText),
+                                    fontSize = 10.sp,
+                                )
+                            )
+                        }
+
+                        Spacer(GlanceModifier.height(5.dp))
+
+                        val progressFraction = if (card.hasSubjectData) {
+                            (card.attendancePercent / 100.0).toFloat().coerceIn(0f, 1f)
+                        } else {
+                            0f
+                        }
+                        LinearProgressIndicator(
+                            progress = progressFraction,
+                            modifier = GlanceModifier
+                                .fillMaxWidth()
+                                .height(4.dp)
+                                .cornerRadius(2.dp),
+                            color = ColorProvider(attnColor),
+                            backgroundColor = ColorProvider(palette.track),
+                        )
+                    }
+                }
+
+                // ─── Tall Mode: Up Next List ──────────────────────────────────
+                if (isTall) {
+                    Spacer(GlanceModifier.height(8.dp))
+                    selection.upNext.forEach { nextCard ->
+                        Row(
+                            modifier = GlanceModifier
+                                .fillMaxWidth()
+                                .padding(vertical = 3.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Box(
+                                modifier = GlanceModifier
+                                    .size(7.dp)
+                                    .background(Color(nextCard.subjectColor))
+                                    .cornerRadius(4.dp)
+                            ) {}
+                            Spacer(GlanceModifier.width(7.dp))
+                            Text(
+                                text = nextCard.subjectName,
+                                style = TextStyle(
+                                    color = ColorProvider(palette.text),
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.Medium,
+                                ),
+                                maxLines = 1,
+                                modifier = GlanceModifier.defaultWeight(),
+                            )
+                            Spacer(GlanceModifier.width(8.dp))
+                            Text(
+                                text = "${nextCard.startTime} – ${nextCard.endTime}",
+                                style = TextStyle(
+                                    color = ColorProvider(palette.subText),
+                                    fontSize = 10.sp,
+                                )
+                            )
+                        }
+                    }
+                }
+
+                // ─── Footer ───────────────────────────────────────────────────
+                Spacer(GlanceModifier.height(6.dp))
                 val footerText = when {
-                    remainingAfter == -1 -> "Showing next scheduled class"
-                    remainingAfter == 0 -> "Last class of the day"
-                    remainingAfter == 1 -> "1 upcoming class after this"
-                    else -> "$remainingAfter upcoming classes after this"
+                    selection.remainingAfter == -1 -> "Next scheduled day"
+                    selection.remainingAfter == 0 -> "Last class today"
+                    selection.remainingAfter == 1 -> "1 more class today"
+                    else -> "${selection.remainingAfter} more classes today"
                 }
                 Text(
                     text = footerText,
-                    style = TextStyle(color = ColorProvider(subTextColor), fontSize = 10.sp),
+                    style = TextStyle(
+                        color = ColorProvider(palette.subText),
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.Medium,
+                    ),
+                    maxLines = 1,
                 )
             }
         }
     }
 }
 
-// ─── Action: open app on tap ──────────────────────────────────────────────────
+// ─── Actions ──────────────────────────────────────────────────────────────────
 
 class OpenAppCallback : ActionCallback {
     override suspend fun onAction(

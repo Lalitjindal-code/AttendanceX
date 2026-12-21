@@ -8,9 +8,12 @@ import 'package:isar/isar.dart';
 import 'preferences_service.dart';
 
 import '../database/collections/attendance_collection.dart';
+import '../database/collections/profile_collection.dart';
 import '../database/collections/schedule_collection.dart';
+import '../database/collections/semester_collection.dart';
 import '../database/collections/subject_collection.dart';
 import '../database/isar_service.dart';
+import '../engines/attendance_engine.dart';
 
 @pragma('vm:entry-point')
 Future<void> widgetInteractiveCallback(Uri? uri) async {
@@ -76,6 +79,12 @@ class WidgetService {
 
       final activeSemesterId = PreferencesService.instance
           .getInt('active_semester_id', defaultValue: 1);
+      final activeProfileId = PreferencesService.instance
+          .getInt('active_profile_id', defaultValue: 1);
+
+      final activeSemester = await isar.semesters.get(activeSemesterId);
+      final activeProfile = await isar.profiles.get(activeProfileId);
+      final double overallGoal = activeProfile?.defaultGoalPercentage ?? 75.0;
 
       // Fetch ALL schedule slots for the entire week
       final schedules = await isar.schedules
@@ -91,21 +100,28 @@ class WidgetService {
           .isActiveEqualTo(true)
           .findAll();
 
-      // Fetch today's attendance records
-      final todayUtc = DateTime.utc(now.year, now.month, now.day);
-      final allAttendances = await isar.attendances
+      // Fetch attendance records scoped to active semester boundaries
+      final rawAttendances = await isar.attendances
           .filter()
           .semesterIdEqualTo(activeSemesterId)
           .findAll();
+      final allAttendances = activeSemester == null
+          ? rawAttendances
+          : rawAttendances
+              .where(
+                  (a) => AttendanceEngine.isWithinSemester(a.date, activeSemester))
+              .toList();
+
       final todayAttendances = allAttendances
           .where((a) =>
-              a.date.year == todayUtc.year &&
-              a.date.month == todayUtc.month &&
-              a.date.day == todayUtc.day)
+              a.date.year == now.year &&
+              a.date.month == now.month &&
+              a.date.day == now.day)
           .toList();
 
       // Build per-subject attendance percentages & overall attendance
       final Map<int, double> subjectPercentages = {};
+      final Map<int, bool> subjectHasData = {};
       int totalPresentAll = 0;
       int totalLecturesAll = 0;
 
@@ -128,11 +144,13 @@ class WidgetService {
           totalPresentAll += present;
         }
 
+        subjectHasData[subject.id] = total > 0;
         subjectPercentages[subject.id] =
             total == 0 ? 0.0 : (present / total) * 100.0;
       }
 
-      final overallAttendance = totalLecturesAll == 0
+      final hasAttendanceData = totalLecturesAll > 0;
+      final overallAttendance = !hasAttendanceData
           ? 0.0
           : (totalPresentAll / totalLecturesAll) * 100.0;
 
@@ -154,10 +172,12 @@ class WidgetService {
           'startTime': schedule.startTime,
           'endTime': schedule.endTime,
           'room': schedule.room,
+          'faculty': schedule.facultyOverride ?? subject.facultyName,
           'type': schedule.type.name,
           'attendanceStatus': (schedule.dayOfWeek == todayWeekday)
               ? (attendanceForSlot?.status.name ?? 'pending')
               : 'pending',
+          'hasSubjectData': subjectHasData[subject.id] ?? false,
           'attendancePercent':
               (subjectPercentages[subject.id] ?? 0.0).toStringAsFixed(1),
           'goalPercent': subject.goalPercentage.toStringAsFixed(1),
@@ -182,7 +202,9 @@ class WidgetService {
 
       final payload = json.encode({
         'cards': cards,
+        'hasAttendanceData': hasAttendanceData,
         'overallAttendance': overallAttendance.toStringAsFixed(1),
+        'overallGoal': overallGoal.toStringAsFixed(1),
         'updatedAt': now.millisecondsSinceEpoch,
         'isAmoled': isAmoled,
         'isDarkMode': isDarkMode,
