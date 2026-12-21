@@ -53,7 +53,7 @@ class ProfileScreen extends ConsumerWidget {
                     const SizedBox(height: 16),
                     DropdownButtonFormField<String>(
                       decoration: const InputDecoration(labelText: 'Branch'),
-                      value: selectedBranch,
+                      initialValue: selectedBranch,
                       isExpanded: true,
                       items: branches
                           .map((b) => DropdownMenuItem(
@@ -65,7 +65,7 @@ class ProfileScreen extends ConsumerWidget {
                     const SizedBox(height: 16),
                     DropdownButtonFormField<String>(
                       decoration: const InputDecoration(labelText: 'Semester'),
-                      value: selectedSemester,
+                      initialValue: selectedSemester,
                       isExpanded: true,
                       items: semesters
                           .map((s) => DropdownMenuItem(

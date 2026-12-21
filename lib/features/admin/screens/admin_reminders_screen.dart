@@ -174,7 +174,7 @@ class _AdminRemindersScreenState extends State<AdminRemindersScreen>
                   ),
                   const SizedBox(height: 16),
                   DropdownButtonFormField<String>(
-                    value: _selectedTarget,
+                    initialValue: _selectedTarget,
                     isExpanded: true,
                     decoration: InputDecoration(
                       labelText: 'Target Audience',
@@ -297,8 +297,8 @@ class _AdminRemindersScreenState extends State<AdminRemindersScreen>
               child: ExpansionTile(
                 leading: CircleAvatar(
                   backgroundColor: success
-                      ? Colors.green.withOpacity(0.1)
-                      : Colors.red.withOpacity(0.1),
+                      ? Colors.green.withValues(alpha: 0.1)
+                      : Colors.red.withValues(alpha: 0.1),
                   child: Icon(
                     success ? Icons.check_circle_rounded : Icons.error_rounded,
                     color: success ? Colors.green : Colors.red,

@@ -90,7 +90,9 @@ class _AdminFeedbackCardState extends ConsumerState<_AdminFeedbackCard> {
     final uri = Uri.tryParse(url);
     if (uri == null ||
         uri.scheme != 'https' ||
-        uri.host != 'res.cloudinary.com') return;
+        uri.host != 'res.cloudinary.com') {
+      return;
+    }
     if (await canLaunchUrl(uri)) {
       await launchUrl(uri);
     }
@@ -208,9 +210,9 @@ class _AdminFeedbackCardState extends ConsumerState<_AdminFeedbackCard> {
                               fontWeight: FontWeight.bold,
                               color: isAdmin
                                   ? theme.colorScheme.onPrimaryContainer
-                                      .withOpacity(0.6)
+                                      .withValues(alpha: 0.6)
                                   : theme.colorScheme.onSecondaryContainer
-                                      .withOpacity(0.6),
+                                      .withValues(alpha: 0.6),
                             ),
                           ),
                           const SizedBox(height: 2),

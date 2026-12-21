@@ -33,6 +33,7 @@ class SettingsScreen extends ConsumerStatefulWidget {
 class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   String _appVersion = '...';
   final GlobalKey _communityKey = GlobalKey();
+  double? _goalDraft;
 
   @override
   void initState() {
@@ -41,10 +42,102 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final hasShown = ref.read(settingsTutorialNotifierProvider);
       if (!hasShown) {
-        ShowCaseWidget.of(context).startShowCase([_communityKey]);
+        ShowcaseView.get().startShowCase([_communityKey]);
         ref.read(settingsTutorialNotifierProvider.notifier).markShown();
       }
+      _checkEndedSemesterRollover();
     });
+  }
+
+  Future<void> _checkEndedSemesterRollover() async {
+    if (!mounted) return;
+    final current = ref.read(semesterStateProvider);
+    if (!SemesterState.isSemesterEnded(current)) return;
+
+    final prefs = PreferencesService.instance;
+    final rolloverKey = 'sem_rollover_done_${current!.id}';
+    if (prefs.getBool(rolloverKey, defaultValue: false)) return;
+    await prefs.setBool(rolloverKey, true);
+
+    if (!mounted) return;
+    await _autoCreateNextSemesterAndAskEndDate(current);
+  }
+
+  Future<void> _autoCreateNextSemesterAndAskEndDate(Semester ended) async {
+    final activeProfileId =
+        PreferencesService.instance.getInt('active_profile_id', defaultValue: 1);
+    final existing = await ref
+        .read(semesterRepositoryProvider)
+        .getSemestersByProfile(activeProfileId);
+    final nextName = SemesterState.suggestNextSemesterName(
+      existing,
+      currentName: ended.name,
+    );
+    final nextStart = (ended.endDate ?? DateTime.now()).add(const Duration(days: 1));
+    final created = await ref.read(semesterStateProvider.notifier).createNextSemester(
+          name: nextName,
+          startDate: nextStart,
+        );
+    if (!mounted || created == null) return;
+
+    final pickedEnd = await showDialog<DateTime?>(
+      context: context,
+      barrierDismissible: false,
+      builder: (c) {
+        DateTime? selectedEnd;
+        return StatefulBuilder(
+          builder: (c, setDialogState) => AlertDialog(
+            title: Text('Started ${created.name}'),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  '${ended.name} has ended, so ${created.name} was automatically created.',
+                ),
+                const SizedBox(height: 16),
+                OutlinedButton.icon(
+                  icon: const Icon(Icons.event_available_rounded),
+                  label: Text(
+                    selectedEnd == null
+                        ? 'Select End Date (Optional)'
+                        : 'End Date: ${DateFormat.yMMMd().format(selectedEnd!)}',
+                  ),
+                  onPressed: () async {
+                    final date = await showDatePicker(
+                      context: c,
+                      initialDate:
+                          created.startDate.add(const Duration(days: 120)),
+                      firstDate: created.startDate,
+                      lastDate: DateTime(2035),
+                    );
+                    if (date != null) {
+                      setDialogState(() => selectedEnd = date);
+                    }
+                  },
+                ),
+              ],
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(c, null),
+                child: const Text('Set Later'),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.pop(c, selectedEnd),
+                child: const Text('Save'),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+
+    if (pickedEnd != null && mounted) {
+      await ref
+          .read(semesterStateProvider.notifier)
+          .updateSemesterDates(created.startDate, pickedEnd);
+    }
   }
 
   Future<void> _loadVersion() async {
@@ -228,6 +321,29 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     : null,
               ),
             ),
+            Divider(
+                color: Theme.of(context).colorScheme.outlineVariant, height: 1),
+            ListTile(
+              leading:
+                  _buildIcon(Icons.lock_rounded, const Color(0xFF7E73FF)),
+              title: const Text('App Lock'),
+              subtitle: const Text('Require biometric or device PIN on launch'),
+              trailing: Switch(
+                value: settings.isAppLockEnabled,
+                activeTrackColor: Theme.of(context).colorScheme.primary,
+                activeThumbColor: Theme.of(context).colorScheme.onPrimary,
+                inactiveTrackColor: Theme.of(context)
+                    .colorScheme
+                    .onSurface
+                    .withValues(alpha: 0.1),
+                inactiveThumbColor: Theme.of(context)
+                    .colorScheme
+                    .onSurface
+                    .withValues(alpha: 0.4),
+                trackOutlineColor: WidgetStateProperty.all(Colors.transparent),
+                onChanged: (val) => notifier.updateIsAppLockEnabled(val),
+              ),
+            ),
           ],
         ),
       ],
@@ -322,7 +438,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   builder: (context, child) => Theme(
                     data: Theme.of(context).copyWith(
                       colorScheme: Theme.of(context).colorScheme.copyWith(
-                            primary: const Color(0xFF7E73FF),
+                            primary: Theme.of(context).colorScheme.primary,
                             surface: Theme.of(context)
                                 .colorScheme
                                 .surfaceContainerHigh,
@@ -358,11 +474,25 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     ? dateFormat.format(semester.endDate!)
                     : 'Not set',
               ),
-              trailing: Icon(Icons.chevron_right_rounded,
-                  color: Theme.of(context)
-                      .colorScheme
-                      .onSurface
-                      .withValues(alpha: 0.3)),
+              trailing: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (semester?.endDate != null)
+                    IconButton(
+                      icon: const Icon(Icons.close_rounded, size: 18),
+                      tooltip: 'Clear end date',
+                      onPressed: () {
+                        semesterNotifier.updateSemesterDates(
+                            semester!.startDate, null);
+                      },
+                    ),
+                  Icon(Icons.chevron_right_rounded,
+                      color: Theme.of(context)
+                          .colorScheme
+                          .onSurface
+                          .withValues(alpha: 0.3)),
+                ],
+              ),
               onTap: () async {
                 final date = await showDatePicker(
                   context: context,
@@ -374,7 +504,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   builder: (context, child) => Theme(
                     data: Theme.of(context).copyWith(
                       colorScheme: Theme.of(context).colorScheme.copyWith(
-                            primary: const Color(0xFF7E73FF),
+                            primary: Theme.of(context).colorScheme.primary,
                             surface: Theme.of(context)
                                 .colorScheme
                                 .surfaceContainerHigh,
@@ -385,15 +515,22 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 );
                 if (date != null) {
                   if (semester?.startDate != null &&
-                      date.isBefore(semester!.startDate!)) {
+                      date.isBefore(semester!.startDate)) {
                     if (context.mounted) {
                       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
                           content: Text('End date must be after start date.')));
                     }
                     return;
                   }
-                  semesterNotifier.updateSemesterDates(
+                  await semesterNotifier.updateSemesterDates(
                       semester?.startDate ?? DateTime.now(), date);
+                  final updated = ref.read(semesterStateProvider);
+                  if (SemesterState.isSemesterEnded(updated) &&
+                      context.mounted) {
+                    await PreferencesService.instance
+                        .setBool('sem_rollover_done_${updated!.id}', true);
+                    await _autoCreateNextSemesterAndAskEndDate(updated);
+                  }
                 }
               },
             ),
@@ -459,10 +596,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    '${settings.defaultGoalPercentage.toInt()}%',
+                    '${(_goalDraft ?? settings.defaultGoalPercentage).toInt()}%',
                   ),
                   Slider(
-                    value: settings.defaultGoalPercentage,
+                    value: _goalDraft ?? settings.defaultGoalPercentage,
                     min: 10.0,
                     max: 100.0,
                     divisions: 18,
@@ -472,7 +609,11 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                         .colorScheme
                         .onSurface
                         .withValues(alpha: 0.1),
-                    onChanged: (val) => notifier.updateDefaultGoal(val),
+                    onChanged: (val) => setState(() => _goalDraft = val),
+                    onChangeEnd: (val) {
+                      setState(() => _goalDraft = null);
+                      notifier.updateDefaultGoal(val);
+                    },
                   ),
                 ],
               ),
@@ -712,9 +853,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                                     child: const Text('Replace cloud copy')),
                               ],
                             ));
-                    if (replace == true && context.mounted)
+                    if (replace == true && context.mounted) {
                       result =
                           await service.backupData(confirmedRevision: revision);
+                    }
                   }
                   if (context.mounted) {
                     ScaffoldMessenger.of(context)
@@ -900,6 +1042,29 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             Divider(
                 color: Theme.of(context).colorScheme.outlineVariant, height: 1),
             ListTile(
+              leading: _buildIcon(Icons.auto_awesome_rounded,
+                  Theme.of(context).colorScheme.primary),
+              title: const Text('Replay Feature Tour'),
+              subtitle: const Text('Show guided tips across all tabs again'),
+              trailing: Icon(Icons.chevron_right_rounded,
+                  color: Theme.of(context)
+                      .colorScheme
+                      .onSurface
+                      .withValues(alpha: 0.3)),
+              onTap: () async {
+                await resetAllTutorials(ref);
+                if (!context.mounted) return;
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content: Text(
+                        'Feature tour reset! Visit any tab to replay tips.'),
+                  ),
+                );
+              },
+            ),
+            Divider(
+                color: Theme.of(context).colorScheme.outlineVariant, height: 1),
+            ListTile(
               leading: _buildIcon(
                   Icons.privacy_tip_outlined, const Color(0xFF9575CD)),
               title: const Text(
@@ -1053,7 +1218,7 @@ class _SemesterManagementDialog extends StatefulWidget {
 }
 
 class _SemesterManagementDialogState extends State<_SemesterManagementDialog> {
-  List<dynamic> _semesters = [];
+  List<Semester> _semesters = [];
   bool _isLoading = true;
 
   int _activeSemesterId = 1;
@@ -1089,25 +1254,78 @@ class _SemesterManagementDialogState extends State<_SemesterManagementDialog> {
       title: const Text('Manage Semesters'),
       content: SizedBox(
         width: double.maxFinite,
-        child: ListView.builder(
-          shrinkWrap: true,
-          itemCount: _semesters.length + 1,
-          itemBuilder: (context, index) {
+        child: RadioGroup<int>(
+          groupValue: _activeSemesterId,
+          onChanged: (int? value) async {
+            if (value != null && value != _activeSemesterId) {
+              setState(() {
+                _activeSemesterId = value;
+              });
+              await widget.ref
+                  .read(semesterStateProvider.notifier)
+                  .setActiveSemester(value);
+              if (!context.mounted) return;
+              Navigator.pop(context);
+            }
+          },
+          child: ListView.builder(
+            shrinkWrap: true,
+            itemCount: _semesters.length + 1,
+            itemBuilder: (context, index) {
             if (index == _semesters.length) {
               return ListTile(
                 leading: const Icon(Icons.add),
                 title: const Text('Add New Semester'),
                 onTap: () async {
-                  final repo = widget.ref.read(semesterRepositoryProvider);
+                  final currentSem = widget.ref.read(semesterStateProvider);
+                  final suggestedName = SemesterState.suggestNextSemesterName(
+                    _semesters,
+                    currentName: currentSem?.name,
+                  );
+                  final nameController =
+                      TextEditingController(text: suggestedName);
+                  final chosenName = await showDialog<String>(
+                    context: context,
+                    builder: (c) => AlertDialog(
+                      title: const Text('New Semester'),
+                      content: TextField(
+                        controller: nameController,
+                        autofocus: true,
+                        textCapitalization: TextCapitalization.words,
+                        decoration: const InputDecoration(
+                          labelText: 'Semester Name',
+                          hintText: 'e.g., 4th Semester',
+                        ),
+                      ),
+                      actions: [
+                        TextButton(
+                          onPressed: () => Navigator.pop(c),
+                          child: const Text('Cancel'),
+                        ),
+                        FilledButton(
+                          onPressed: () {
+                            final trimmed = nameController.text.trim();
+                            Navigator.pop(
+                                c, trimmed.isEmpty ? suggestedName : trimmed);
+                          },
+                          child: const Text('Create'),
+                        ),
+                      ],
+                    ),
+                  );
+                  nameController.dispose();
+                  if (chosenName == null || !context.mounted) return;
 
+                  final repo = widget.ref.read(semesterRepositoryProvider);
                   final activeProfileId = PreferencesService.instance
                       .getInt('active_profile_id', defaultValue: 1);
+                  final now = DateTime.now();
                   final newSemId = await repo.upsertSemester(Semester()
                     ..profileId = activeProfileId
-                    ..name = 'Semester ${_semesters.length + 1}'
-                    ..startDate = DateTime.now());
+                    ..name = chosenName
+                    ..startDate = DateTime(now.year, now.month, now.day));
 
-                  // Set active via notifier to update global app state
+                  // Set active via notifier to update global app state, profile & widget
                   await widget.ref
                       .read(semesterStateProvider.notifier)
                       .setActiveSemester(newSemId);
@@ -1121,20 +1339,7 @@ class _SemesterManagementDialogState extends State<_SemesterManagementDialog> {
             return RadioListTile<int>(
               title: Text(sem.name),
               value: sem.id,
-              groupValue: _activeSemesterId,
               activeColor: Theme.of(context).colorScheme.primary,
-              onChanged: (int? value) async {
-                if (value != null && value != _activeSemesterId) {
-                  setState(() {
-                    _activeSemesterId = value;
-                  });
-                  await widget.ref
-                      .read(semesterStateProvider.notifier)
-                      .setActiveSemester(value);
-                  if (!context.mounted) return;
-                  Navigator.pop(context);
-                }
-              },
               secondary: _semesters.length <= 1
                   ? null
                   : IconButton(
@@ -1188,6 +1393,7 @@ class _SemesterManagementDialogState extends State<_SemesterManagementDialog> {
                     ),
             );
           },
+        ),
         ),
       ),
       actions: [

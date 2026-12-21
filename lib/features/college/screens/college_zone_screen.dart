@@ -132,8 +132,14 @@ class _CollegeZoneScreenState extends ConsumerState<CollegeZoneScreen> {
                       const Center(child: CircularProgressIndicator()),
                 );
 
+                final semOrdinal = switch (_selectedSemester) {
+                  1 => '1st',
+                  2 => '2nd',
+                  3 => '3rd',
+                  _ => '${_selectedSemester}th',
+                };
                 await ref.read(semesterStateProvider.notifier).updateSemester(
-                      'B.Tech $branch ${_selectedSemester}th Sem',
+                      'B.Tech $branch $semOrdinal Sem',
                       DateTime(2026, 8, 17),
                     );
 
@@ -146,7 +152,7 @@ class _CollegeZoneScreenState extends ConsumerState<CollegeZoneScreen> {
                   await ImportTimetableCseBlockchain1stSem.run();
                 }
 
-                if (mounted) {
+                if (context.mounted) {
                   Navigator.pop(context); // hide loading
                   context.go(AppRoutes.dashboard); // or show success toast
                 }

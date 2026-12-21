@@ -1,7 +1,37 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import '../../../services/preferences_service.dart';
 
 part 'tutorial_provider.g.dart';
+
+Future<void> resetAllTutorials(WidgetRef ref) async {
+  final prefs = PreferencesService.instance;
+  const keys = [
+    PreferencesService.keyHasShownDashboardTutorial,
+    PreferencesService.keyHasShownSubjectsTutorial,
+    PreferencesService.keyHasShownPlannerTutorial,
+    PreferencesService.keyHasShownScheduleTutorial,
+    PreferencesService.keyHasShownMoreTutorial,
+    PreferencesService.keyHasShownAnalyticsTutorial,
+    PreferencesService.keyHasShownCalendarTutorial,
+    PreferencesService.keyHasShownFeedbackTutorial,
+    PreferencesService.keyHasShownBottomNavTutorial,
+    PreferencesService.keyHasShownSettingsTutorial,
+  ];
+  for (final key in keys) {
+    await prefs.setBool(key, false);
+  }
+  ref.invalidate(dashboardTutorialNotifierProvider);
+  ref.invalidate(subjectsTutorialNotifierProvider);
+  ref.invalidate(plannerTutorialNotifierProvider);
+  ref.invalidate(scheduleTutorialNotifierProvider);
+  ref.invalidate(moreTutorialNotifierProvider);
+  ref.invalidate(analyticsTutorialNotifierProvider);
+  ref.invalidate(calendarTutorialNotifierProvider);
+  ref.invalidate(feedbackTutorialNotifierProvider);
+  ref.invalidate(bottomNavTutorialNotifierProvider);
+  ref.invalidate(settingsTutorialNotifierProvider);
+}
 
 @riverpod
 class DashboardTutorialNotifier extends _$DashboardTutorialNotifier {

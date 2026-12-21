@@ -64,8 +64,8 @@ class _UpdateDialogState extends ConsumerState<UpdateDialog> {
 
   @override
   Widget build(BuildContext context) {
-    return WillPopScope(
-      onWillPop: () async => !widget.updateInfo.isMandatory && !_isDownloading,
+    return PopScope(
+      canPop: !widget.updateInfo.isMandatory && !_isDownloading,
       child: AlertDialog(
         title: Text('Update Available (${widget.updateInfo.latestVersion})'),
         content: Column(

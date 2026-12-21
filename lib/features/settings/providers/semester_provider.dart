@@ -5,6 +5,8 @@ import '../../../database/collections/semester_collection.dart';
 import '../../../database/collections/profile_collection.dart';
 import '../../../database/repositories/semester_repository.dart';
 import '../../../services/preferences_service.dart';
+import '../../../services/widget_service.dart';
+import 'settings_provider.dart';
 
 part 'semester_provider.g.dart';
 
@@ -52,6 +54,62 @@ class SemesterState extends _$SemesterState {
     state = await ref.read(semesterRepositoryProvider).getSemester(current.id);
   }
 
+  Future<void> _syncProfileAndWidget(String semesterName) async {
+    await ref
+        .read(settingsProvider.notifier)
+        .updateProfile(currentSemester: semesterName);
+    WidgetService.instance.updateWidget();
+  }
+
+  /// Suggests the next semester name based on existing semesters (e.g.,
+  /// `1st Semester` -> `2nd Semester`, `Semester 3` -> `4th Semester`).
+  static String suggestNextSemesterName(
+    List<Semester> existing, {
+    String? currentName,
+  }) {
+    final numPattern = RegExp(r'\b(\d+)\b|(\d+)(?:st|nd|rd|th)\b',
+        caseSensitive: false);
+    var maxNum = 0;
+
+    void scan(String? raw) {
+      if (raw == null) return;
+      for (final m in numPattern.allMatches(raw)) {
+        final n = int.tryParse(m.group(1) ?? m.group(2) ?? '');
+        if (n != null && n > maxNum && n < 20) {
+          maxNum = n;
+        }
+      }
+    }
+
+    for (final s in existing) {
+      scan(s.name);
+    }
+    scan(currentName);
+
+    var next = maxNum > 0 ? maxNum + 1 : existing.length + 1;
+    String formatOrdinal(int n) {
+      if (n <= 8) {
+        final suffix = switch (n) {
+          1 => 'st',
+          2 => 'nd',
+          3 => 'rd',
+          _ => 'th',
+        };
+        return '$n$suffix Semester';
+      }
+      return 'Semester $n';
+    }
+
+    final existingNames =
+        existing.map((s) => s.name.trim().toLowerCase()).toSet();
+    var candidate = formatOrdinal(next);
+    while (existingNames.contains(candidate.toLowerCase())) {
+      next++;
+      candidate = formatOrdinal(next);
+    }
+    return candidate;
+  }
+
   Future<void> updateSemesterName(String name) async {
     final current = state;
     if (current == null) return;
@@ -59,6 +117,7 @@ class SemesterState extends _$SemesterState {
     current.name = name;
     await ref.read(semesterRepositoryProvider).upsertSemester(current);
     state = await ref.read(semesterRepositoryProvider).getSemester(current.id);
+    await _syncProfileAndWidget(name);
   }
 
   Future<void> updateSemester(String name, DateTime startDate) async {
@@ -92,6 +151,7 @@ class SemesterState extends _$SemesterState {
 
       await prefs.setInt('active_semester_id', newSemId);
       state = current;
+      await _syncProfileAndWidget(name);
     } else {
       current.name = name;
       current.startDate =
@@ -99,7 +159,38 @@ class SemesterState extends _$SemesterState {
       await ref.read(semesterRepositoryProvider).upsertSemester(current);
       state =
           await ref.read(semesterRepositoryProvider).getSemester(current.id);
+      await _syncProfileAndWidget(name);
     }
+  }
+
+  static bool isSemesterEnded(Semester? semester, {DateTime? now}) {
+    final end = semester?.endDate;
+    if (end == null) return false;
+    final refNow = now ?? DateTime.now();
+    final today = DateTime(refNow.year, refNow.month, refNow.day);
+    final endDay = DateTime(end.year, end.month, end.day);
+    return today.isAfter(endDay);
+  }
+
+  Future<Semester?> createNextSemester({
+    required String name,
+    required DateTime startDate,
+    DateTime? endDate,
+  }) async {
+    final prefs = PreferencesService.instance;
+    final activeProfileId = prefs.getInt('active_profile_id', defaultValue: 1);
+    final sem = Semester()
+      ..profileId = activeProfileId
+      ..name = name
+      ..startDate = DateTime(startDate.year, startDate.month, startDate.day)
+      ..endDate = endDate != null
+          ? DateTime(endDate.year, endDate.month, endDate.day)
+          : null;
+
+    final newId = await ref.read(semesterRepositoryProvider).upsertSemester(sem);
+    sem.id = newId;
+    await setActiveSemester(newId);
+    return sem;
   }
 
   Future<void> setActiveSemester(int id) async {
@@ -112,5 +203,6 @@ class SemesterState extends _$SemesterState {
     }
     await prefs.setInt('active_semester_id', id);
     state = selected;
+    await _syncProfileAndWidget(selected.name);
   }
 }
