@@ -13,9 +13,14 @@ class ScheduleEngine {
     final hours = int.tryParse(parts[0]);
     final minutes = int.tryParse(parts[1]);
 
-    if (hours == null || minutes == null) {
-      throw const ValidationException(
-          'Invalid time format. Expected numeric HH:mm');
+    if (hours == null ||
+        minutes == null ||
+        hours < 0 ||
+        hours > 23 ||
+        minutes < 0 ||
+        minutes > 59 ||
+        !RegExp(r'^[0-9]{1,2}:[0-9]{2}$').hasMatch(time)) {
+      throw const ValidationException('Choose a time from 00:00 to 23:59.');
     }
 
     return hours * 60 + minutes;
@@ -51,8 +56,8 @@ class ScheduleEngine {
 
       // Overlap condition: StartA < EndB AND EndA > StartB
       if (newStart < existingEnd && newEnd > existingStart) {
-        throw const TimeConflictException(
-            'This schedule conflicts with an existing lecture.');
+        throw TimeConflictException(
+            'Overlaps with the class at ${existing.startTime} – ${existing.endTime}.');
       }
     }
   }

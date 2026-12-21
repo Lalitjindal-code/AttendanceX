@@ -1,3 +1,4 @@
+import '../../../core/errors/app_exception.dart';
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -90,10 +91,17 @@ class _OcrImportScreenState extends ConsumerState<OcrImportScreen> {
       return;
     }
 
+    if (_isSaving) return;
+    if (_editableEntries.any((e) =>
+        e.isSelected && !subjects.any((s) => s.id == e.matchedSubjectId))) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          content: Text('Match a subject or deselect each unmatched class.')));
+      return;
+    }
     setState(() => _isSaving = true);
 
     final repo = ref.read(scheduleRepositoryProvider);
-    int savedCount = 0;
+    final batch = <Schedule>[];
 
     for (final entry in _editableEntries) {
       if (!entry.isSelected || entry.matchedSubjectId == null) continue;
@@ -107,20 +115,24 @@ class _OcrImportScreenState extends ConsumerState<OcrImportScreen> {
         ..type = LectureType.lecture
         ..order = 0;
 
-      await repo.create(schedule);
-      savedCount++;
+      batch.add(schedule);
     }
 
-    setState(() => _isSaving = false);
-
-    if (mounted) {
+    try {
+      await repo.importClasses(batch);
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('$savedCount schedule(s) saved successfully!'),
-          backgroundColor: Colors.green,
-        ),
-      );
+          SnackBar(content: Text('Added ${batch.length} classes.')));
       Navigator.of(context).pop();
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+            content: Text(e is AppException
+                ? e.message
+                : 'Import failed. No classes added.')));
+      }
+    } finally {
+      if (mounted) setState(() => _isSaving = false);
     }
   }
 

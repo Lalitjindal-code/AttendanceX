@@ -1,138 +1,93 @@
 import 'package:flutter/material.dart';
 import '../models/dashboard_state.dart';
+import '../../../core/constants/app_durations.dart';
 
-class QuickStatsRow extends StatelessWidget {
-  final QuickStats quickStats;
-
-  const QuickStatsRow({super.key, required this.quickStats});
-
+class TodayHeading extends StatelessWidget {
+  const TodayHeading(
+      {super.key,
+      required this.marked,
+      required this.total,
+      required this.edit});
+  final int marked, total;
+  final VoidCallback edit;
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 8.0),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          _buildStatCard(
-            context,
-            title: 'Today',
-            attended: quickStats.attendedToday,
-            total: quickStats.totalToday,
-            icon: Icons.calendar_today_rounded,
-          ),
-          const SizedBox(width: 12),
-          _buildStatCard(
-            context,
-            title: 'This Week',
-            attended: quickStats.attendedThisWeek,
-            total: quickStats.totalThisWeek,
-            icon: Icons.bar_chart_rounded,
-          ),
-          const SizedBox(width: 12),
-          _buildStatCard(
-            context,
-            title: 'This Month',
-            attended: quickStats.attendedThisMonth,
-            total: quickStats.totalThisMonth,
-            icon: Icons.date_range_rounded,
-          ),
-        ],
-      ),
-    );
+        padding: const EdgeInsets.fromLTRB(16, 14, 12, 0),
+        child: Row(children: [
+          Expanded(
+              child: Text("Today's classes",
+                  style: theme.textTheme.titleLarge
+                      ?.copyWith(fontSize: 20, fontWeight: FontWeight.w800))),
+          if (total > 0) ...[
+            Semantics(
+                label: '$marked of $total classes marked',
+                excludeSemantics: true,
+                child: Text('$marked/$total',
+                    style: theme.textTheme.labelLarge
+                        ?.copyWith(color: theme.colorScheme.primary))),
+            IconButton(
+                tooltip: 'Mark full day',
+                onPressed: edit,
+                icon: const Icon(Icons.edit_calendar_rounded, size: 21))
+          ]
+        ]));
   }
+}
 
-  Widget _buildStatCard(BuildContext context,
-      {required String title,
-      required int attended,
-      required int total,
-      required IconData icon}) {
-    final progress = total > 0 ? (attended / total) : 0.0;
-    final primaryColor = Theme.of(context).colorScheme.primary;
-
-    return Expanded(
-      child: Container(
-        height: 140,
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [
-              Theme.of(context).colorScheme.surfaceContainerHigh,
-              Theme.of(context).colorScheme.surfaceContainer,
-            ],
-          ),
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(
-            color: primaryColor.withValues(alpha: 0.15),
-            width: 1,
-          ),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.15),
-              blurRadius: 8,
-              offset: const Offset(0, 3),
-            ),
-          ],
-        ),
-        child: Padding(
-          padding: const EdgeInsets.all(16.0),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Container(
-                padding: const EdgeInsets.all(8),
-                decoration: BoxDecoration(
-                  color: primaryColor.withValues(alpha: 0.1),
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: Icon(
-                  icon,
-                  size: 20,
-                  color: primaryColor,
-                ),
-              ),
-              const Spacer(),
-              FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: Alignment.centerLeft,
-                child: Text(
-                  '$attended / $total',
-                  style: TextStyle(
-                    fontSize: 20,
-                    fontWeight: FontWeight.bold,
-                    color: Theme.of(context).colorScheme.onSurface,
-                    letterSpacing: 1,
-                  ),
-                ),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                title,
-                style: TextStyle(
-                  fontSize: 12,
-                  color: Theme.of(context)
-                      .colorScheme
-                      .onSurface
-                      .withValues(alpha: 0.5),
-                ),
-              ),
-              const SizedBox(height: 12),
-              ClipRRect(
-                borderRadius: BorderRadius.circular(2),
-                child: LinearProgressIndicator(
-                  value: progress,
-                  minHeight: 4,
-                  backgroundColor: Theme.of(context)
-                      .colorScheme
-                      .onSurface
-                      .withValues(alpha: 0.08),
-                  valueColor: AlwaysStoppedAnimation<Color>(primaryColor),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
+class QuickStatsRow extends StatelessWidget {
+  const QuickStatsRow({super.key, required this.quickStats});
+  final QuickStats quickStats;
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final c = theme.colorScheme;
+    final stats = quickStats;
+    final items = [
+      ('Today', stats.attendedToday, stats.totalToday),
+      ('This week', stats.attendedThisWeek, stats.totalThisWeek),
+      ('This month', stats.attendedThisMonth, stats.totalThisMonth)
+    ];
+    return Padding(
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text('Attendance breakdown',
+              style: theme.textTheme.titleMedium
+                  ?.copyWith(fontWeight: FontWeight.w700)),
+          const SizedBox(height: 12),
+          Material(
+              borderRadius: BorderRadius.circular(20),
+              color: theme.cardTheme.color,
+              child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(children: [
+                    for (final (label, n, d) in items) ...[
+                      if (label != 'Today') const SizedBox(height: 16),
+                      Row(children: [
+                        Expanded(
+                            child:
+                                Text(label, style: theme.textTheme.bodyMedium)),
+                        Text(d == 0 ? '—' : '$n / $d',
+                            style: theme.textTheme.labelLarge)
+                      ]),
+                      const SizedBox(height: 7),
+                      TweenAnimationBuilder<double>(
+                          duration: MediaQuery.disableAnimationsOf(context)
+                              ? Duration.zero
+                              : AppDurations.attendance,
+                          curve: Curves.easeOutCubic,
+                          tween: Tween(begin: 0, end: d == 0 ? 0 : n / d),
+                          builder: (context, v, _) => LinearProgressIndicator(
+                              value: v,
+                              minHeight: 6,
+                              borderRadius: BorderRadius.circular(10),
+                              color: c.primary,
+                              backgroundColor: c.surfaceContainerHighest,
+                              semanticsLabel:
+                                  d == 0 ? 'No records' : '$n of $d attended'))
+                    ]
+                  ])))
+        ]));
   }
 }

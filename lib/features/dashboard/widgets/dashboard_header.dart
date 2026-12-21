@@ -5,267 +5,277 @@ import 'package:intl/intl.dart';
 import '../../../navigation/app_routes.dart';
 import 'header_illustration.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_animate/flutter_animate.dart';
 import 'package:attendify/services/notification_service.dart';
 import 'package:attendify/features/sync/services/firebase_sync_service.dart';
 
-class DashboardHeader extends StatefulWidget {
-  final String? subtitle;
+class DashboardHeader extends ConsumerStatefulWidget {
+  const DashboardHeader({super.key, required this.userName, this.photoUrl});
   final String userName;
   final String? photoUrl;
-
-  const DashboardHeader({
-    super.key,
-    this.subtitle,
-    required this.userName,
-    this.photoUrl,
-  });
-
   @override
-  State<DashboardHeader> createState() => _DashboardHeaderState();
+  ConsumerState<DashboardHeader> createState() => _HeaderState();
 }
 
-class _DashboardHeaderState extends State<DashboardHeader> {
-  late Timer _timer;
-  late DateTime _now;
-  int _pendingNotificationsCount = 0;
-
+class _HeaderState extends ConsumerState<DashboardHeader>
+    with WidgetsBindingObserver {
+  Timer? timer;
+  DateTime now = DateTime.now();
+  int count = 0, request = 0;
+  bool active = true;
   @override
   void initState() {
     super.initState();
-    _now = DateTime.now();
-    _loadPendingNotificationsCount();
-    _timer = Timer.periodic(const Duration(seconds: 1), (timer) {
-      if (mounted) {
-        setState(() {
-          _now = DateTime.now();
-        });
-        if (timer.tick % 60 == 0) {
-          _loadPendingNotificationsCount();
-        }
-      }
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    align();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    active = state == AppLifecycleState.resumed;
+    if (mounted) setState(align);
+  }
+
+  void align() {
+    timer?.cancel();
+    if (!active || !TickerMode.valuesOf(context).enabled) return;
+    now = DateTime.now();
+    refreshCount();
+    timer = Timer(
+        Duration(milliseconds: 60000 - now.second * 1000 - now.millisecond),
+        () {
+      if (mounted) setState(align);
     });
   }
 
-  Future<void> _loadPendingNotificationsCount() async {
+  Future<void> refreshCount() async {
+    final id = ++request;
     try {
-      final notifications =
+      final pending =
           await NotificationService.instance.getPendingNotifications();
-      if (mounted) {
-        setState(() {
-          _pendingNotificationsCount = notifications.length;
-        });
+      if (mounted && id == request && pending.length != count) {
+        setState(() => count = pending.length);
       }
-    } catch (_) {}
+    } catch (_) {
+      if (mounted && id == request && count != 0) setState(() => count = 0);
+    }
   }
 
   @override
   void dispose() {
-    _timer.cancel();
+    timer?.cancel();
+    WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    final timeStr = DateFormat('h:mm').format(_now);
-    final amPmStr = DateFormat('a').format(_now);
-    final dateStr = DateFormat('EEEE, MMMM d, yyyy').format(_now);
+    final sync = ref.watch(syncStateProvider);
+    final status = switch (sync) {
+      SyncState.offline => 'Offline · Changes are stored on this device',
+      SyncState.online => 'Online · Connected to the network',
+      SyncState.syncing => 'Sync in progress',
+    };
+    return DashboardMasthead(
+        now: now,
+        name: widget.userName,
+        url: widget.photoUrl,
+        count: count,
+        status: status,
+        icon: switch (sync) {
+          SyncState.offline => Icons.cloud_off_outlined,
+          SyncState.online => Icons.cloud_outlined,
+          SyncState.syncing => Icons.cloud_sync_outlined
+        },
+        onStatus: () {
+          ScaffoldMessenger.of(context)
+            ..hideCurrentSnackBar()
+            ..showSnackBar(SnackBar(content: Text(status)));
+        },
+        onProfile: () => context.push(AppRoutes.profile),
+        onBell: () async {
+          await context.push(AppRoutes.notifications);
+          if (mounted) refreshCount();
+        });
+  }
+}
 
-    final firstName = widget.userName.split(' ').first;
+class DashboardMasthead extends StatefulWidget {
+  const DashboardMasthead(
+      {super.key,
+      required this.now,
+      required this.name,
+      this.url,
+      required this.count,
+      required this.status,
+      required this.icon,
+      required this.onStatus,
+      required this.onBell,
+      required this.onProfile});
+  final DateTime now;
+  final String name, status;
+  final String? url;
+  final int count;
+  final IconData icon;
+  final VoidCallback onStatus, onBell, onProfile;
+  @override
+  State<DashboardMasthead> createState() => _MastheadState();
+}
 
+class _MastheadState extends State<DashboardMasthead> {
+  int replay = 0;
+  @override
+  Widget build(BuildContext context) {
+    final date = widget.now;
+    final first = widget.name.trim().split(RegExp(r'\s+')).first;
+    final greeting = date.hour < 12
+        ? 'Good morning'
+        : date.hour < 17
+            ? 'Good afternoon'
+            : 'Good evening';
+    final reduced = MediaQuery.disableAnimationsOf(context);
+    final avatar = widget.url;
+    final use24 = MediaQuery.alwaysUse24HourFormatOf(context);
+    Widget action(String label, Widget child, VoidCallback callback) =>
+        IconButton(
+            tooltip: label,
+            onPressed: callback,
+            color: Colors.white,
+            style: IconButton.styleFrom(
+                backgroundColor: const Color(0x7505122c),
+                minimumSize: const Size.square(40),
+                tapTargetSize: MaterialTapTargetSize.padded),
+            icon: child);
     return Padding(
-      padding: const EdgeInsets.fromLTRB(24.0, 16.0, 24.0, 0),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // Top Row: Avatar, Greeting, Notification
-          Row(
-            children: [
-              GestureDetector(
-                onTap: () => context.push(AppRoutes.profile),
-                child: CircleAvatar(
-                  radius: 22,
-                  backgroundColor: Theme.of(context).colorScheme.primary,
-                  backgroundImage: widget.photoUrl != null
-                      ? NetworkImage(widget.photoUrl!)
-                      : null,
-                  child: widget.photoUrl == null
-                      ? Icon(Icons.person,
-                          color: Theme.of(context).colorScheme.onPrimary)
-                      : null,
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Hey there,',
-                      style: TextStyle(
-                        fontSize: 14,
-                        color: Theme.of(context)
-                            .colorScheme
-                            .onSurface
-                            .withValues(alpha: 0.6),
-                        fontWeight: FontWeight.w400,
-                      ),
-                    ),
-                    Row(
-                      children: [
-                        Flexible(
-                          child: Text(
-                            firstName,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontSize: 20,
-                              fontWeight: FontWeight.bold,
-                              color: Theme.of(context).colorScheme.onSurface,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 4),
-                        const Text('👋', style: TextStyle(fontSize: 18)),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-              Consumer(
-                builder: (context, ref, child) {
-                  final syncState = ref.watch(syncStateProvider);
-                  IconData icon;
-                  Color color;
-                  bool isSpinning = false;
-                  String tooltip;
-
-                  switch (syncState) {
-                    case SyncState.online:
-                      icon = Icons.cloud_done_rounded;
-                      color = Colors.green;
-                      tooltip = 'Online & Synced';
-                      break;
-                    case SyncState.offline:
-                      icon = Icons.cloud_off_rounded;
-                      color = Colors.red;
-                      tooltip = 'Offline';
-                      break;
-                    case SyncState.syncing:
-                      icon = Icons.sync_rounded;
-                      color = Theme.of(context).colorScheme.primary;
-                      isSpinning = true;
-                      tooltip = 'Syncing...';
-                      break;
-                  }
-
-                  Widget iconWidget = Icon(icon, color: color, size: 24);
-                  if (isSpinning) {
-                    iconWidget = iconWidget
-                        .animate(onPlay: (controller) => controller.repeat())
-                        .rotate(duration: 2.seconds);
-                  }
-
-                  return Tooltip(
-                    message: tooltip,
-                    child: IconButton(
-                      icon: iconWidget,
-                      onPressed: () {},
-                    ),
-                  );
-                },
-              ),
-              Stack(
-                children: [
-                  IconButton(
-                    icon: Icon(
-                      _pendingNotificationsCount > 0
-                          ? Icons.notifications_active_rounded
-                          : Icons.notifications_none_rounded,
-                      color: Theme.of(context).colorScheme.onSurface,
-                      size: 28,
-                    ),
-                    onPressed: () async {
-                      await context.push(AppRoutes.notifications);
-                      _loadPendingNotificationsCount();
-                    },
-                  ),
-                  if (_pendingNotificationsCount > 0)
-                    Positioned(
-                      right: 12,
-                      top: 12,
-                      child: Container(
-                        width: 8,
-                        height: 8,
-                        decoration: BoxDecoration(
-                          color: Theme.of(context).colorScheme.primary,
-                          shape: BoxShape.circle,
-                        ),
-                      ),
-                    ),
-                ],
-              ),
-            ],
-          ),
-          const SizedBox(height: 32),
-
-          // Bottom Row: Time/Date and Illustration
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    FittedBox(
-                      fit: BoxFit.scaleDown,
-                      alignment: Alignment.centerLeft,
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.baseline,
-                        textBaseline: TextBaseline.alphabetic,
-                        children: [
-                          Text(
-                            timeStr,
-                            style: TextStyle(
-                              fontSize: 48,
-                              fontWeight: FontWeight.bold,
-                              color: Theme.of(context).colorScheme.onSurface,
-                              letterSpacing: -1,
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          Text(
-                            amPmStr,
-                            style: TextStyle(
-                              fontSize: 20,
-                              fontWeight: FontWeight.w600,
-                              color: Theme.of(context).colorScheme.primary,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      dateStr,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 14,
-                        color: Theme.of(context)
-                            .colorScheme
-                            .onSurface
-                            .withValues(alpha: 0.6),
-                        fontWeight: FontWeight.w500,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const HeaderIllustration(),
-            ],
-          ),
-        ],
-      ),
-    );
+        padding: const EdgeInsets.fromLTRB(16, 10, 16, 14),
+        child: ClipRRect(
+            borderRadius: BorderRadius.circular(26),
+            child: Stack(children: [
+              Positioned.fill(
+                  child: HeaderIllustration(hour: date.hour, replay: replay)),
+              Padding(
+                  padding: const EdgeInsets.fromLTRB(14, 10, 12, 18),
+                  child: DefaultTextStyle(
+                      style: const TextStyle(
+                          fontFamily: 'PlusJakartaSans',
+                          color: Colors.white,
+                          fontWeight: FontWeight.w600),
+                      child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(children: [
+                              Tooltip(
+                                  message: 'Open profile',
+                                  child: IconButton(
+                                      onPressed: widget.onProfile,
+                                      padding: EdgeInsets.zero,
+                                      icon: CircleAvatar(
+                                          radius: 20,
+                                          backgroundColor:
+                                              const Color(0xffdceafa),
+                                          foregroundColor:
+                                              const Color(0xff162b51),
+                                          foregroundImage:
+                                              avatar == null || avatar.isEmpty
+                                                  ? null
+                                                  : NetworkImage(avatar),
+                                          onForegroundImageError:
+                                              avatar == null || avatar.isEmpty
+                                                  ? null
+                                                  : (_, __) {},
+                                          child: Text(first.isEmpty
+                                              ? 'A'
+                                              : first.characters.first
+                                                  .toUpperCase())))),
+                              const SizedBox(width: 6),
+                              Expanded(
+                                  child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                    Text(greeting,
+                                        style: const TextStyle(
+                                            fontSize: 12,
+                                            color: Color(0xffdce9ff))),
+                                    Text(first.isEmpty ? 'Attendify' : first,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: const TextStyle(
+                                            fontSize: 19,
+                                            fontWeight: FontWeight.w800))
+                                  ])),
+                              action(widget.status, Icon(widget.icon, size: 20),
+                                  widget.onStatus),
+                              action(
+                                  'Notifications · ${widget.count} scheduled',
+                                  Badge(
+                                      isLabelVisible: widget.count > 0,
+                                      backgroundColor: const Color(0xff5ff1ce),
+                                      child: const Icon(
+                                          Icons.notifications_none_rounded,
+                                          size: 22)),
+                                  widget.onBell)
+                            ]),
+                            const SizedBox(height: 46),
+                            Padding(
+                                padding: const EdgeInsets.only(left: 6),
+                                child: Row(
+                                    crossAxisAlignment: CrossAxisAlignment.end,
+                                    children: [
+                                      Expanded(
+                                          child: Column(
+                                              crossAxisAlignment:
+                                                  CrossAxisAlignment.start,
+                                              children: [
+                                            FittedBox(
+                                                fit: BoxFit.scaleDown,
+                                                child: Row(
+                                                    crossAxisAlignment:
+                                                        CrossAxisAlignment
+                                                            .baseline,
+                                                    textBaseline:
+                                                        TextBaseline.alphabetic,
+                                                    children: [
+                                                      Text(
+                                                          DateFormat(use24
+                                                                  ? 'HH:mm'
+                                                                  : 'h:mm')
+                                                              .format(date),
+                                                          style: const TextStyle(
+                                                              fontFamily:
+                                                                  'Inter',
+                                                              fontSize: 42,
+                                                              letterSpacing:
+                                                                  -1.8,
+                                                              fontWeight:
+                                                                  FontWeight
+                                                                      .w700)),
+                                                      if (!use24)
+                                                        Text(
+                                                            '  ${DateFormat('a').format(date)}',
+                                                            style:
+                                                                const TextStyle(
+                                                                    fontSize:
+                                                                        14))
+                                                    ])),
+                                            Text(
+                                                DateFormat('EEEE, d MMM')
+                                                    .format(date),
+                                                style: const TextStyle(
+                                                    fontSize: 14))
+                                          ])),
+                                      if (!reduced)
+                                        action(
+                                            'Animate landscape',
+                                            const Icon(Icons.replay_rounded,
+                                                size: 18),
+                                            () => setState(() => replay++))
+                                    ]))
+                          ])))
+            ])));
   }
 }

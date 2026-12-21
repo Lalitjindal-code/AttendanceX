@@ -66,7 +66,9 @@ class DashboardNotifier extends _$DashboardNotifier {
             .map((s) => s.id)
             .toSet();
         final includedAttendances = allAttendances
-            .where((a) => includedSubjectIds.contains(a.subjectId) && AttendanceEngine.isWithinSemester(a.date, semester))
+            .where((a) =>
+                includedSubjectIds.contains(a.subjectId) &&
+                AttendanceEngine.isWithinSemester(a.date, semester))
             .toList();
 
         final overallSummary = AttendanceEngine.calculateOverallSummary(
@@ -78,16 +80,26 @@ class DashboardNotifier extends _$DashboardNotifier {
           goalPercentage: settings.defaultGoalPercentage,
         );
 
-        final bySubject = groupBy(allAttendances, (Attendance a)=>a.subjectId);
-final subjectsById={for(final subject in subjects) subject.id:subject};
-final slots={for(final a in allAttendances)
- if(a.date.year==now.year && a.date.month==now.month && a.date.day==now.day)
- (a.scheduleId,a.subjectId):a};
-final subjectSummaryMap = <int, SubjectAttendanceSummary>{};
+        final bySubject =
+            groupBy(allAttendances, (Attendance a) => a.subjectId);
+        final subjectsById = {
+          for (final subject in subjects) subject.id: subject
+        };
+        final slots = {
+          for (final a in allAttendances)
+            if (a.date.year == now.year &&
+                a.date.month == now.month &&
+                a.date.day == now.day)
+              (a.scheduleId, a.subjectId): a
+        };
+        final subjectSummaryMap = <int, SubjectAttendanceSummary>{};
         final subjectSuggestionMap = <int, SmartSuggestion>{};
         for (final subject in subjects) {
           final summary = AttendanceEngine.calculateSubjectSummary(
-              subject.id, bySubject[subject.id] ?? const <Attendance>[], settings, semester);
+              subject.id,
+              bySubject[subject.id] ?? const <Attendance>[],
+              settings,
+              semester);
           final suggestion = AttendanceEngine.calculateSmartSuggestion(
             subjectId: subject.id,
             effectivePresent: summary.effectivePresent,
@@ -98,12 +110,16 @@ final subjectSummaryMap = <int, SubjectAttendanceSummary>{};
           subjectSuggestionMap[subject.id] = suggestion;
         }
 
-        final isWithinSemester=AttendanceEngine.isWithinSemester(now,semester);
-final todaysLectures = isWithinSemester
+        final isWithinSemester =
+            AttendanceEngine.isWithinSemester(now, semester);
+        final todaysLectures = isWithinSemester
             ? schedules
                 .map((schedule) {
-                  final subject=subjectsById[schedule.subjectId]; if(subject==null) return null; final attendanceForThisSlot=slots[(schedule.id,subject.id)];
-final subjectSummary = subjectSummaryMap[subject.id]!;
+                  final subject = subjectsById[schedule.subjectId];
+                  if (subject == null) return null;
+                  final attendanceForThisSlot =
+                      slots[(schedule.id, subject.id)];
+                  final subjectSummary = subjectSummaryMap[subject.id]!;
                   final suggestion = subjectSuggestionMap[subject.id]!;
 
                   return LectureCardModel(
@@ -145,7 +161,8 @@ final subjectSummary = subjectSummaryMap[subject.id]!;
         final upcomingTasks =
             PlannerEngine.getDashboardUpcomingDeadlines(tasks);
 
-        final quickStats=dashboardStats(includedAttendances,settings,semester,todayUtc);
+        final quickStats =
+            dashboardStats(includedAttendances, settings, semester, todayUtc);
 // Calculate weekday with most absences (e.g. Friday)
         String? patternInsight;
         final absencesByWeekday = <int, int>{};
@@ -172,8 +189,7 @@ final subjectSummary = subjectSummaryMap[subject.id]!;
             ];
             final dayName = weekdays[entry.key - 1];
             patternInsight =
-                'Most absences fell on ${dayName}s (${entry.value} total).
-';
+                'Most absences fell on ${dayName}s (${entry.value} total).';
           }
         }
 
@@ -190,8 +206,10 @@ final subjectSummary = subjectSummaryMap[subject.id]!;
           patternInsight: patternInsight,
         );
       },
-    ); }
-Future<AttendanceChange?> markAttendance(
+    );
+  }
+
+  Future<AttendanceChange?> markAttendance(
       int scheduleId, int subjectId, AttendanceStatus status) async {
     final repo = ref.read(attendanceRepositoryProvider);
     final now = DateTime.now();
@@ -211,17 +229,25 @@ Future<AttendanceChange?> markAttendance(
   }
 }
 
-QuickStats dashboardStats(List<Attendance> records,AppSettings settings,Semester semester,DateTime now){
-final today=DateTime.utc(now.year,now.month,now.day);
-OverallAttendanceSummary since(DateTime start){
- final range=records.where((a){
- final day=DateTime.utc(a.date.year,a.date.month,a.date.day);
- return !day.isBefore(start)&& !day.isAfter(today);
- }).toList();
- return AttendanceEngine.calculateOverallSummary(range,settings,semester);
-}
-final day=since(today);
-final week=since(today.subtract(Duration(days:today.weekday-1)));
-final month=since(DateTime.utc(now.year,now.month));
-return QuickStats(attendedToday:day.effectivePresent,totalToday:day.effectiveTotal,attendedThisWeek:week.effectivePresent,totalThisWeek:week.effectiveTotal,attendedThisMonth:month.effectivePresent,totalThisMonth:month.effectiveTotal);
+QuickStats dashboardStats(List<Attendance> records, AppSettings settings,
+    Semester semester, DateTime now) {
+  final today = DateTime.utc(now.year, now.month, now.day);
+  OverallAttendanceSummary since(DateTime start) {
+    final range = records.where((a) {
+      final day = DateTime.utc(a.date.year, a.date.month, a.date.day);
+      return !day.isBefore(start) && !day.isAfter(today);
+    }).toList();
+    return AttendanceEngine.calculateOverallSummary(range, settings, semester);
+  }
+
+  final day = since(today);
+  final week = since(today.subtract(Duration(days: today.weekday - 1)));
+  final month = since(DateTime.utc(now.year, now.month));
+  return QuickStats(
+      attendedToday: day.effectivePresent,
+      totalToday: day.effectiveTotal,
+      attendedThisWeek: week.effectivePresent,
+      totalThisWeek: week.effectiveTotal,
+      attendedThisMonth: month.effectivePresent,
+      totalThisMonth: month.effectiveTotal);
 }

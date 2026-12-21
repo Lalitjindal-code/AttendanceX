@@ -23,12 +23,12 @@ class SharedClass {
   static SharedClass parse(Object? row) {
     if (row
         case [
-          String name,
-          int day,
-          String start,
-          String end,
-          String kind,
-          String room
+          final String name,
+          final int day,
+          final String start,
+          final String end,
+          final String kind,
+          final String room
         ]) {
       if (day >= 1 &&
           day <= 7 &&
@@ -55,8 +55,9 @@ class _LimitedOutput implements Sink<List<int>> {
   final bytes = <int>[];
   @override
   void add(List<int> data) {
-    if (data.length + bytes.length > 65536)
+    if (data.length + bytes.length > 65536) {
       throw const FormatException('Timetable too large.');
+    }
     bytes.addAll(data);
   }
 
@@ -101,8 +102,9 @@ class TimetableQr {
       final text = prefix + base64Url.encode(zlib.encode(utf8.encode(json)));
       if (text.length <= maxLength) return [text];
     }
-    if (rows.length == 1)
+    if (rows.length == 1) {
       throw const FormatException('Class details too long.');
+    }
     final mid = rows.length ~/ 2;
     return [...pages(rows.sublist(0, mid)), ...pages(rows.sublist(mid))];
   }
@@ -117,8 +119,9 @@ class TimetableQr {
       decoder.add(base64Url.decode(raw.substring(prefix.length)));
       decoder.close();
       final value = jsonDecode(utf8.decode(sink.bytes));
-      if (value is! List || value.isEmpty || value.length > maxRows)
+      if (value is! List || value.isEmpty || value.length > maxRows) {
         throw const FormatException();
+      }
       return List.unmodifiable(value.map(SharedClass.parse));
     } catch (_) {
       throw const FormatException('Unreadable timetable. Ask for a new QR.');
@@ -164,7 +167,9 @@ class TimetablePreview {
         for (final old in occupied) {
           if (old.day != row.day ||
               old.start.compareTo(row.end) >= 0 ||
-              old.end.compareTo(row.start) <= 0) continue;
+              old.end.compareTo(row.start) <= 0) {
+            continue;
+          }
           decision = old.start == row.start &&
                   old.end == row.end &&
                   _key(old.name) == key &&
@@ -218,8 +223,9 @@ class TimetablePreview {
       final ids = {for (final s in subjects) _key(s.name): s.id};
       final next = <int, int>{};
       for (final old in slots) {
-        if (old.order >= (next[old.dayOfWeek] ?? 0))
+        if (old.order >= (next[old.dayOfWeek] ?? 0)) {
           next[old.dayOfWeek] = old.order + 1;
+        }
       }
       const palette = [
         0xff1565c0,

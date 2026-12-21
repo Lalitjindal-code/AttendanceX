@@ -17,5 +17,7 @@ Stream<Profile> activeProfileStream(Ref ref) {
   // we might want to re-fetch, but Isar stream will handle DB updates automatically.
   ref.watch(settingsProvider);
 
-  return repo.watchProfile(activeProfileId).map((p) => p ?? Profile());
+  return repo
+      .watchProfile(activeProfileId)
+      .map((p) => p ?? (Profile()..name = ''));
 }

@@ -44,14 +44,14 @@ void main() {
             .opacity,
         1);
   });
-  testWidgets('weekend chip scrolls into view on narrow screens',
-      (tester) async {
+  testWidgets('weekend chip stays in view on narrow screens', (tester) async {
     Widget app(int index) => MaterialApp(
         home: Scaffold(
             body: SizedBox(
                 width: 270,
                 child: DaySelectorPills(
-                    days: DayOfWeek.values,
+                    today: DayOfWeek.monday.value - 1,
+                    counts: const [2, 3, 4, 1, 3, 0, 1],
                     selectedDayIndex: index,
                     onDaySelected: (_) {}))));
     await tester.pumpWidget(app(0));

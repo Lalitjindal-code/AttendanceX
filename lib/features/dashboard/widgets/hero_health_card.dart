@@ -41,174 +41,200 @@ class HeroHealthCard extends StatelessWidget {
         : AppDurations.attendance;
     final radius = BorderRadius.circular(24);
     return Padding(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+        padding: const EdgeInsets.symmetric(horizontal: 16),
         child: Material(
             color: theme.cardTheme.color,
-            borderRadius: radius,
-            child: Ink(
-              decoration: BoxDecoration(
-                  borderRadius: radius,
-                  gradient: LinearGradient(
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                      colors: [
-                        c.primary.withValues(alpha: dark ? .14 : .08),
-                        c.primary.withValues(alpha: .015)
-                      ]),
-                  border: Border.all(color: c.primary.withValues(alpha: .17))),
-              child: InkWell(
-                  onTap: onDetails,
-                  borderRadius: radius,
-                  child: Padding(
-                      padding: const EdgeInsets.all(20),
-                      child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Row(children: [
-                              Expanded(
-                                  child: Text('Overall attendance',
-                                      style: theme.textTheme.titleMedium)),
-                              Icon(Icons.arrow_forward_rounded,
-                                  color: c.primary,
-                                  semanticLabel: 'View analytics')
-                            ]),
-                            const SizedBox(height: 18),
-                            LayoutBuilder(builder: (context, box) {
-                              final ring = Semantics(
-                                  label: hasData
-                                      ? '${value.toStringAsFixed(1)} percent attendance'
-                                      : 'No attendance recorded',
-                                  child: ExcludeSemantics(
-                                      child: TweenAnimationBuilder<double>(
-                                    duration: duration,
-                                    curve: Curves.easeOutCubic,
-                                    tween: Tween(begin: 0, end: value),
-                                    builder: (context, v, _) => SizedBox.square(
-                                        dimension: 112,
-                                        child: Stack(
-                                            alignment: Alignment.center,
-                                            children: [
-                                              Positioned.fill(
-                                                  child:
-                                                      CircularProgressIndicator(
-                                                          value: (v / 100)
-                                                              .clamp(0, 1),
-                                                          strokeWidth: 8,
-                                                          strokeCap:
-                                                              StrokeCap.round,
-                                                          color: accent,
-                                                          backgroundColor: c
-                                                              .primary
-                                                              .withValues(
-                                                                  alpha: .12))),
-                                              Positioned.fill(
-                                                  child: Transform.rotate(
-                                                      angle: goal /
-                                                          100 *
-                                                          (2 * math.pi),
-                                                      child: Align(
-                                                          alignment: Alignment
-                                                              .topCenter,
-                                                          child: Transform.translate(
-                                                              offset:
-                                                                  const Offset(
-                                                                      0, -5),
-                                                              child: DecoratedBox(
-                                                                  decoration: BoxDecoration(
-                                                                      color: c
-                                                                          .onSurface,
-                                                                      shape: BoxShape
-                                                                          .circle,
-                                                                      border: Border.all(
-                                                                          color: c.surface,
-                                                                          width: 2)),
-                                                                  child: const SizedBox.square(dimension: 10)))))),
-                                              Padding(
-                                                  padding:
-                                                      const EdgeInsets.all(9),
-                                                  child: FittedBox(
-                                                      child: Text(
-                                                          hasData
-                                                              ? '${v.toStringAsFixed(1)}%'
-                                                              : '—',
-                                                          style: TextStyle(
-                                                              fontFamily:
-                                                                  'Inter',
-                                                              fontSize: 28,
-                                                              letterSpacing: -1,
-                                                              fontWeight:
-                                                                  FontWeight
-                                                                      .w700,
-                                                              color:
-                                                                  c.onSurface,
-                                                              fontFeatures: const [
-                                                                FontFeature
-                                                                    .tabularFigures()
-                                                              ])))),
-                                            ])),
-                                  )));
-                              final stats = Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(status,
-                                        style: theme.textTheme.titleMedium
-                                            ?.copyWith(
-                                                color: accent,
-                                                fontWeight: FontWeight.w700)),
-                                    const SizedBox(height: 4),
-                                    Text('Target $target%',
-                                        style: theme.textTheme.bodyMedium),
-                                    if (hasData) ...[
-                                      const SizedBox(height: 8),
-                                      Text(
-                                          '${summary!.effectivePresent} of ${summary.effectiveTotal} counted classes',
-                                          style: theme.textTheme.bodyMedium
-                                              ?.copyWith(
-                                                  color: c.onSurfaceVariant))
-                                    ],
-                                  ]);
-                              if (box.maxWidth < 240 ||
-                                  MediaQuery.textScalerOf(context).scale(16) >
-                                      22) {
-                                return Column(
+            shape: RoundedRectangleBorder(
+                borderRadius: radius,
+                side:
+                    BorderSide(color: c.outlineVariant.withValues(alpha: .6))),
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+                onTap: onDetails,
+                child: Padding(
+                    padding: const EdgeInsets.all(18),
+                    child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(children: [
+                            Expanded(
+                                child: Text('Overall attendance',
+                                    style: theme.textTheme.titleMedium
+                                        ?.copyWith(
+                                            fontWeight: FontWeight.w700))),
+                            Icon(Icons.north_east_rounded,
+                                size: 19, color: c.onSurfaceVariant)
+                          ]),
+                          const SizedBox(height: 12),
+                          TweenAnimationBuilder<double>(
+                              duration: duration,
+                              curve: Curves.easeOutCubic,
+                              tween: Tween(begin: 0, end: value),
+                              builder: (context, v, _) {
+                                final info = Column(
                                     crossAxisAlignment:
                                         CrossAxisAlignment.start,
                                     children: [
-                                      Center(child: ring),
-                                      const SizedBox(height: 16),
-                                      stats
+                                      FittedBox(
+                                          fit: BoxFit.scaleDown,
+                                          child: Text(
+                                              hasData
+                                                  ? '${v.toStringAsFixed(1)}%'
+                                                  : '—',
+                                              style: TextStyle(
+                                                  fontSize: 38,
+                                                  fontFamily: 'Inter',
+                                                  letterSpacing: -1.6,
+                                                  fontWeight: FontWeight.w700,
+                                                  color: c.onSurface,
+                                                  fontFeatures: const [
+                                                    FontFeature.tabularFigures()
+                                                  ]))),
+                                      const SizedBox(height: 6),
+                                      Wrap(
+                                          crossAxisAlignment:
+                                              WrapCrossAlignment.center,
+                                          spacing: 7,
+                                          runSpacing: 4,
+                                          children: [
+                                            Text(status,
+                                                style: theme
+                                                    .textTheme.labelLarge
+                                                    ?.copyWith(
+                                                        color: accent,
+                                                        fontWeight:
+                                                            FontWeight.w700)),
+                                            Text('Goal $target%',
+                                                style: theme
+                                                    .textTheme.labelMedium
+                                                    ?.copyWith(
+                                                        color:
+                                                            c.onSurfaceVariant))
+                                          ])
                                     ]);
-                              }
-                              return Row(children: [
-                                ring,
-                                const SizedBox(width: 24),
-                                Expanded(child: stats)
-                              ]);
-                            }),
-                            if (message != null &&
-                                message.trim().isNotEmpty) ...[
-                              const SizedBox(height: 18),
-                              Divider(height: 1, color: c.outlineVariant),
-                              const SizedBox(height: 12),
-                              Row(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Icon(
-                                        !hasData
-                                            ? Icons.info_outline_rounded
-                                            : safe
-                                                ? Icons
-                                                    .check_circle_outline_rounded
-                                                : Icons.trending_up_rounded,
-                                        color: accent,
-                                        size: 20),
-                                    const SizedBox(width: 10),
-                                    Expanded(
-                                        child: Text(message,
-                                            style: theme.textTheme.bodyMedium))
-                                  ]),
-                            ],
-                          ]))),
-            )));
+                                final ring = CustomPaint(
+                                    painter: _Gauge(
+                                        value: v / 100,
+                                        goal: goal / 100,
+                                        accent: accent,
+                                        track: c.surfaceContainerHighest,
+                                        ink: c.onSurface),
+                                    child: SizedBox.square(
+                                        dimension: 92,
+                                        child: Center(
+                                            child: Padding(
+                                                padding:
+                                                    const EdgeInsets.all(14),
+                                                child: FittedBox(
+                                                    fit: BoxFit.scaleDown,
+                                                    child: Column(children: [
+                                                      Text(
+                                                          '${summary?.effectivePresent ?? 0}/${summary?.effectiveTotal ?? 0}',
+                                                          style: theme.textTheme
+                                                              .titleMedium
+                                                              ?.copyWith(
+                                                                  fontWeight:
+                                                                      FontWeight
+                                                                          .w800)),
+                                                      Text('Attended',
+                                                          style: theme.textTheme
+                                                              .labelSmall
+                                                              ?.copyWith(
+                                                                  color: c
+                                                                      .onSurfaceVariant))
+                                                    ]))))));
+                                return LayoutBuilder(
+                                    builder: (context, box) => box.maxWidth <
+                                                244 ||
+                                            MediaQuery.textScalerOf(context)
+                                                    .scale(16) >
+                                                22
+                                        ? Column(children: [
+                                            ring,
+                                            const SizedBox(height: 10),
+                                            info
+                                          ])
+                                        : Row(children: [
+                                            Expanded(child: info),
+                                            const SizedBox(width: 10),
+                                            ring
+                                          ]));
+                              }),
+                          if (message != null && message.isNotEmpty) ...[
+                            const SizedBox(height: 16),
+                            Container(
+                                padding: const EdgeInsets.all(12),
+                                decoration: BoxDecoration(
+                                    borderRadius: BorderRadius.circular(14),
+                                    color: accent.withValues(alpha: .09)),
+                                child: Row(children: [
+                                  Icon(
+                                      hasData && safe
+                                          ? Icons.check_circle_outline_rounded
+                                          : Icons.lightbulb_outline_rounded,
+                                      size: 19,
+                                      color: accent),
+                                  const SizedBox(width: 9),
+                                  Expanded(
+                                      child: Text(message,
+                                          style: theme.textTheme.bodySmall
+                                              ?.copyWith(
+                                                  color: c.onSurface,
+                                                  fontWeight: FontWeight.w500)))
+                                ]))
+                          ]
+                        ])))));
   }
+}
+
+class _Gauge extends CustomPainter {
+  const _Gauge(
+      {required this.value,
+      required this.goal,
+      required this.accent,
+      required this.track,
+      required this.ink});
+  final double value, goal;
+  final Color accent, track, ink;
+  @override
+  void paint(Canvas canvas, Size size) {
+    final center = size.center(Offset.zero);
+    final r = size.shortestSide / 2 - 6;
+    final area = Rect.fromCircle(center: center, radius: r);
+    final paint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeCap = StrokeCap.round
+      ..strokeWidth = 8
+      ..color = track;
+    canvas.drawCircle(center, r, paint);
+    const start = -math.pi / 2;
+    if (value > 0) {
+      canvas.drawArc(
+          area,
+          start,
+          2 * math.pi * value,
+          false,
+          paint
+            ..shader = SweepGradient(
+                    transform: const GradientRotation(start),
+                    colors: [accent.withValues(alpha: .6), accent])
+                .createShader(area));
+    }
+    final delta = Offset.fromDirection(start + goal * 2 * math.pi);
+    canvas.drawLine(
+        center + delta * (r - 6),
+        center + delta * (r + 6),
+        Paint()
+          ..color = ink
+          ..strokeWidth = 2
+          ..strokeCap = StrokeCap.round);
+  }
+
+  @override
+  bool shouldRepaint(_Gauge old) =>
+      value != old.value ||
+      goal != old.goal ||
+      accent != old.accent ||
+      track != old.track ||
+      ink != old.ink;
 }

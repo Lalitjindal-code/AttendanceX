@@ -44,27 +44,30 @@ class _TimetableQrScreenState extends ConsumerState<TimetableQrScreen> {
         } finally {
           await scanner.dispose();
         }
-        if (raw == null)
+        if (raw == null) {
           throw const FormatException(
               'No Attendify QR found. Select a clear, uncropped QR image.');
+        }
       } else {
         raw = await Navigator.of(context)
             .push<String>(MaterialPageRoute(builder: (_) => const _Camera()));
       }
       if (raw == null || !mounted) return;
-      if (ref.read(semesterStateProvider)?.id != semester.id)
+      if (ref.read(semesterStateProvider)?.id != semester.id) {
         throw StateError('Semester changed.');
+      }
       final preview =
           TimetablePreview.load(db, semester.id, TimetableQr.decode(raw));
       final result = await Navigator.of(context).push<int>(MaterialPageRoute(
           builder: (_) => _Preview(preview: preview, semester: semester.name)));
       if (result != null && mounted) Navigator.of(context).pop(result);
     } catch (error) {
-      if (mounted)
+      if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(
             content: Text(error is FormatException
                 ? error.message
                 : 'Unable to read the QR. Check permissions and try again.')));
+      }
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -155,7 +158,9 @@ String? _payload(BarcodeCapture capture) {
     final text = code.rawValue;
     if (code.format == BarcodeFormat.qrCode &&
         text != null &&
-        text.startsWith(TimetableQr.prefix)) return text;
+        text.startsWith(TimetableQr.prefix)) {
+      return text;
+    }
   }
   return null;
 }
@@ -184,7 +189,9 @@ class _CameraState extends State<_Camera> {
           onDetect: (capture) {
             if (!mounted ||
                 _finished ||
-                ModalRoute.of(context)?.isCurrent != true) return;
+                ModalRoute.of(context)?.isCurrent != true) {
+              return;
+            }
             final text = _payload(capture);
             if (text == null) {
               if (!_invalid) setState(() => _invalid = true);
@@ -232,13 +239,15 @@ class _CodesState extends State<_Codes> {
         files.add(XFile.fromData(bytes, mimeType: 'image/png', name: name));
         names.add(name);
       }
-      if (mounted)
+      if (mounted) {
         await Share.shareXFiles(files,
             fileNameOverrides: names, sharePositionOrigin: origin);
+      }
     } catch (_) {
-      if (mounted)
+      if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
             content: Text('Could not share. Try scanning the displayed QR.')));
+      }
     } finally {
       if (mounted) setState(() => _sharing = false);
     }
@@ -360,10 +369,11 @@ class _PreviewState extends ConsumerState<_Preview> {
         Navigator.pop(context, added);
       }
     } catch (_) {
-      if (mounted)
+      if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
             content:
                 Text('Nothing imported. Check your semester and scan again.')));
+      }
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -388,12 +398,13 @@ class _PreviewState extends ConsumerState<_Preview> {
             body: ListView.builder(
                 itemCount: preview.items.length + 1,
                 itemBuilder: (context, index) {
-                  if (index == 0)
+                  if (index == 0) {
                     return Padding(
                         padding: const EdgeInsets.all(20),
                         child: Text(
                             '${widget.semester} · ${preview.newSubjects.length} new subjects · $skipped skipped',
                             style: Theme.of(context).textTheme.titleMedium));
+                  }
                   final item = preview.items[index - 1];
                   final row = item.slot;
                   final label = switch (item.decision) {

@@ -44,7 +44,7 @@ class SubjectValidator {
       return 'Goal percentage is required';
     }
     final goal = double.tryParse(goalStr.trim());
-    if (goal == null) {
+    if (goal == null || !goal.isFinite) {
       return 'Enter a valid percentage';
     }
     if (goal < 1.0 || goal > 100.0) {

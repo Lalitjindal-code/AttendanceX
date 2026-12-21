@@ -85,6 +85,13 @@ class FakeSubjectRepository implements SubjectRepository {
 
 class FakeScheduleRepository implements ScheduleRepository {
   @override
+  Future<void> importClasses(List<Schedule> items) async {
+    for (final slot in items) {
+      await create(slot);
+    }
+  }
+
+  @override
   Stream<List<Schedule>> watchAll(int semesterId) => Stream.value([
         Schedule()
           ..id = 101

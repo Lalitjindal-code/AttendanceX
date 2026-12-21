@@ -1,99 +1,127 @@
 import 'package:flutter/material.dart';
-import '../../../core/constants/app_spacing.dart';
 import '../../../core/enums/day_of_week.dart';
+import '../../../core/widgets/motion.dart';
 
-class DaySelectorPills extends StatefulWidget {
-  final List<DayOfWeek> days;
-  final int selectedDayIndex;
+class DaySelectorPills extends StatelessWidget {
+  const DaySelectorPills(
+      {super.key,
+      required this.counts,
+      required this.selectedDayIndex,
+      required this.onDaySelected,
+      required this.today});
+  final List<int> counts;
+  final int selectedDayIndex, today;
   final ValueChanged<int> onDaySelected;
-
-  const DaySelectorPills({
-    super.key,
-    required this.days,
-    required this.selectedDayIndex,
-    required this.onDaySelected,
-  });
-
-  @override
-  State<DaySelectorPills> createState() => _DaySelectorPillsState();
-}
-
-class _DaySelectorPillsState extends State<DaySelectorPills> {
-  final keys = List.generate(7, (_) => GlobalKey());
-  void reveal() {
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      final chip = keys[widget.selectedDayIndex].currentContext;
-      if (chip != null)
-        Scrollable.of(chip).position.ensureVisible(chip.findRenderObject()!,
-            alignment: .5,
-            duration: MediaQuery.disableAnimationsOf(context)
-                ? Duration.zero
-                : const Duration(milliseconds: 200),
-            curve: Curves.easeOutCubic);
-    });
-  }
-
-  @override
-  void initState() {
-    super.initState();
-    reveal();
-  }
-
-  @override
-  void didUpdateWidget(DaySelectorPills oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.selectedDayIndex != widget.selectedDayIndex) reveal();
-  }
-
   @override
   Widget build(BuildContext context) {
-    final days = widget.days;
-    final selectedDayIndex = widget.selectedDayIndex;
-    final onDaySelected = widget.onDaySelected;
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      padding: const EdgeInsets.symmetric(
-          horizontal: AppSpacing.md, vertical: AppSpacing.sm),
-      child: Row(
-        children: List.generate(days.length, (index) {
-          final isSelected = index == selectedDayIndex;
-          final day = days[index];
-
-          return Padding(
-            padding: const EdgeInsets.only(right: AppSpacing.sm),
-            child: ChoiceChip(
-              key: keys[index],
-              label: Text(day.shortLabel),
-              selected: isSelected,
-              onSelected: (selected) {
-                if (selected) {
-                  onDaySelected(index);
-                }
-              },
-              showCheckmark: false,
-              labelStyle: TextStyle(
-                color: isSelected
-                    ? Theme.of(context).colorScheme.onPrimary
-                    : Theme.of(context)
-                        .colorScheme
-                        .onSurface
-                        .withValues(alpha: 0.6),
-                fontWeight: isSelected ? FontWeight.bold : FontWeight.w600,
-              ),
-              selectedColor: Theme.of(context).colorScheme.primary,
-              backgroundColor: Theme.of(context).colorScheme.surfaceContainer,
-              side: isSelected
-                  ? BorderSide.none
-                  : BorderSide(
-                      color: Theme.of(context).colorScheme.outlineVariant),
-              shape: RoundedRectangleBorder(
+    final total = counts.reduce((a, b) => a + b);
+    final max = counts.reduce((a, b) => a > b ? a : b);
+    final duration = MediaQuery.disableAnimationsOf(context)
+        ? Duration.zero
+        : const Duration(milliseconds: 260);
+    return SwipeSteps(
+        onStep: (d) => onDaySelected(selectedDayIndex + d),
+        child: Container(
+            margin: const EdgeInsets.fromLTRB(16, 6, 16, 12),
+            padding: const EdgeInsets.fromLTRB(10, 16, 10, 12),
+            decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(24),
-              ),
-            ),
-          );
-        }),
-      ),
-    );
+                gradient: const LinearGradient(
+                    colors: [Color(0xff142954), Color(0xff454593)])),
+            child: DefaultTextStyle(
+                style: const TextStyle(
+                    fontFamily: 'PlusJakartaSans',
+                    fontWeight: FontWeight.w600,
+                    color: Colors.white),
+                child: Column(children: [
+                  Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 8),
+                      child: Row(children: [
+                        Expanded(
+                            child: Text(
+                                '$total ${total == 1 ? 'class' : 'classes'} per week',
+                                style: const TextStyle(
+                                    fontSize: 17,
+                                    fontWeight: FontWeight.w800))),
+                        TextButton(
+                            style: TextButton.styleFrom(
+                                foregroundColor: const Color(0xffabf9e9)),
+                            onPressed: () => onDaySelected(today),
+                            child: const Text('Today',
+                                style: TextStyle(
+                                    fontFamily: 'PlusJakartaSans',
+                                    fontWeight: FontWeight.w700)))
+                      ])),
+                  Row(children: [
+                    for (int i = 0; i < 7; i++)
+                      Expanded(child: Builder(builder: (context) {
+                        final selected = i == selectedDayIndex;
+                        final day = DayOfWeek.values[i];
+                        final ink =
+                            selected ? const Color(0xff162454) : Colors.white;
+                        return Semantics(
+                            button: true,
+                            selected: selected,
+                            label:
+                                '${day.label}, ${counts[i]} classes${i == today ? ', today' : ''}',
+                            excludeSemantics: true,
+                            onTap: () => onDaySelected(i),
+                            child: GestureDetector(
+                                behavior: HitTestBehavior.opaque,
+                                onTap: () => onDaySelected(i),
+                                child: AnimatedContainer(
+                                    duration: duration,
+                                    curve: Curves.easeOutCubic,
+                                    margin: const EdgeInsets.symmetric(
+                                        horizontal: 2),
+                                    padding: const EdgeInsets.symmetric(
+                                        vertical: 10, horizontal: 2),
+                                    decoration: BoxDecoration(
+                                        color: selected
+                                            ? Colors.white
+                                            : Colors.transparent,
+                                        borderRadius: BorderRadius.circular(15),
+                                        border: Border.all(
+                                            color: i == today && !selected
+                                                ? const Color(0xff8be9da)
+                                                : Colors.transparent)),
+                                    child: Column(children: [
+                                      FittedBox(
+                                          fit: BoxFit.scaleDown,
+                                          child: Text(day.shortLabel,
+                                              style: TextStyle(
+                                                  color: ink, fontSize: 12))),
+                                      SizedBox(
+                                          height: 38,
+                                          child: Align(
+                                              alignment: Alignment.bottomCenter,
+                                              child: TweenAnimationBuilder<
+                                                      double>(
+                                                  tween: Tween(
+                                                      begin: 0,
+                                                      end: max == 0
+                                                          ? 0
+                                                          : counts[i] / max),
+                                                  duration: duration,
+                                                  curve: Curves.easeOutCubic,
+                                                  builder: (_, v, child) => Container(
+                                                      width: 9,
+                                                      height: 3 + 27 * v,
+                                                      decoration: BoxDecoration(
+                                                          color: selected
+                                                              ? const Color(0xff5146cf)
+                                                              : counts[i] == 0
+                                                                  ? Colors.white38
+                                                                  : const Color(0xff69e2cb),
+                                                          borderRadius: BorderRadius.circular(6)))))),
+                                      const SizedBox(height: 4),
+                                      Text('${counts[i]}',
+                                          style: TextStyle(
+                                              color: ink,
+                                              fontWeight: FontWeight.w800))
+                                    ]))));
+                      }))
+                  ])
+                ]))));
   }
 }

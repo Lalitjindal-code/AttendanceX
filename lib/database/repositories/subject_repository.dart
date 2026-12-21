@@ -66,25 +66,24 @@ class SubjectRepository {
   Future<void> create(Subject subject) async {
     final normalizedName = SubjectValidator.normalizeName(subject.name);
 
-    // Check for duplicates within the same semester
-    final exists = await _isar.subjects
-            .filter()
-            .semesterIdEqualTo(subject.semesterId)
-            .and()
-            .nameEqualTo(normalizedName, caseSensitive: false)
-            .count() >
-        0;
-
-    if (exists) {
-      throw const DuplicateException(
-          'A subject with this name already exists.');
-    }
-
-    subject.name = normalizedName;
-    subject.createdAt = DateTime.now();
-    subject.updatedAt = DateTime.now();
-
     await _isar.writeTxn(() async {
+      final exists = await _isar.subjects
+              .filter()
+              .semesterIdEqualTo(subject.semesterId)
+              .and()
+              .nameEqualTo(normalizedName, caseSensitive: false)
+              .count() >
+          0;
+
+      if (exists) {
+        throw const DuplicateException(
+            'A subject with this name already exists.');
+      }
+
+      subject.name = normalizedName;
+      subject.createdAt = DateTime.now();
+      subject.updatedAt = DateTime.now();
+
       await _isar.subjects.put(subject);
     });
     WidgetService.instance.updateWidget();
@@ -94,26 +93,29 @@ class SubjectRepository {
   Future<void> update(Subject subject) async {
     final normalizedName = SubjectValidator.normalizeName(subject.name);
 
-    // Check if another subject has the same name within the same semester
-    final existingDuplicate = await _isar.subjects
-        .filter()
-        .semesterIdEqualTo(subject.semesterId)
-        .and()
-        .nameEqualTo(normalizedName, caseSensitive: false)
-        .and()
-        .not()
-        .idEqualTo(subject.id)
-        .findFirst();
-
-    if (existingDuplicate != null) {
-      throw const DuplicateException(
-          'Another subject with this name already exists.');
-    }
-
-    subject.name = normalizedName;
-    subject.updatedAt = DateTime.now();
-
     await _isar.writeTxn(() async {
+      final stored = await _isar.subjects.get(subject.id);
+      if (stored == null || stored.semesterId != subject.semesterId) {
+        throw const ValidationException('This subject is no longer available.');
+      }
+      final existingDuplicate = await _isar.subjects
+          .filter()
+          .semesterIdEqualTo(subject.semesterId)
+          .and()
+          .nameEqualTo(normalizedName, caseSensitive: false)
+          .and()
+          .not()
+          .idEqualTo(subject.id)
+          .findFirst();
+
+      if (existingDuplicate != null) {
+        throw const DuplicateException(
+            'Another subject with this name already exists.');
+      }
+
+      subject.name = normalizedName;
+      subject.updatedAt = DateTime.now();
+
       await _isar.subjects.put(subject);
     });
     WidgetService.instance.updateWidget();

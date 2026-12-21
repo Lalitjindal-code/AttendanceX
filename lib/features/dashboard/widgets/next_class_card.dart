@@ -48,10 +48,12 @@ ClassSlot featuredClass(List<LectureCardModel> classes, DateTime now) {
 class PendingClasses extends StatefulWidget {
   const PendingClasses(
       {super.key,
+      this.now,
       required this.classes,
       required this.hasMarked,
       required this.onMore,
       required this.onMark});
+  final DateTime? now;
   final List<LectureCardModel> classes;
   final bool hasMarked;
   final ValueChanged<LectureCardModel> onMore;
@@ -87,7 +89,11 @@ class _PendingClassesState extends State<PendingClasses>
 
   void _schedule() {
     _timer?.cancel();
-    if (!_active || !TickerMode.valuesOf(context).enabled) return;
+    if (widget.now != null ||
+        !_active ||
+        !TickerMode.valuesOf(context).enabled) {
+      return;
+    }
     final now = DateTime.now();
     _timer = Timer(
         Duration(milliseconds: 60000 - now.second * 1000 - now.millisecond),
@@ -119,7 +125,7 @@ class _PendingClassesState extends State<PendingClasses>
   @override
   Widget build(BuildContext context) {
     if (widget.classes.isEmpty) return const SizedBox.shrink();
-    final slot = featuredClass(widget.classes, DateTime.now());
+    final slot = featuredClass(widget.classes, widget.now ?? DateTime.now());
     final item = widget.classes[slot.index];
     final s = item.schedule;
     final room = s.room?.trim() ?? '';
@@ -136,11 +142,16 @@ class _PendingClassesState extends State<PendingClasses>
             enabled: !_saving,
             onMark: (status) => _mark(item, status),
             child: Material(
-                color: theme.cardTheme.color,
+                color: slot.live
+                    ? Color.alphaBlend(c.primary.withValues(alpha: .055),
+                        theme.cardTheme.color ?? c.surface)
+                    : theme.cardTheme.color,
                 shape: RoundedRectangleBorder(
                     borderRadius: shape,
                     side: BorderSide(
-                        color: slot.live ? c.primary : c.outlineVariant)),
+                        color: slot.live
+                            ? c.primary.withValues(alpha: .45)
+                            : c.outlineVariant)),
                 child: InkWell(
                     borderRadius: shape,
                     onTap: _saving ? null : () => widget.onMore(item),
@@ -158,9 +169,19 @@ class _PendingClassesState extends State<PendingClasses>
                                     color: c.primary),
                                 const SizedBox(width: 8),
                                 Expanded(
-                                    child: Text(slot.label,
-                                        style: theme.textTheme.labelLarge
-                                            ?.copyWith(color: c.primary))),
+                                    child: AnimatedSwitcher(
+                                        duration: MediaQuery
+                                                .disableAnimationsOf(context)
+                                            ? Duration.zero
+                                            : const Duration(milliseconds: 220),
+                                        child: Align(
+                                            alignment: Alignment.centerLeft,
+                                            key: ValueKey(slot.label),
+                                            child: Text(slot.label,
+                                                style: theme
+                                                    .textTheme.labelLarge
+                                                    ?.copyWith(
+                                                        color: c.primary))))),
                                 IconButton(
                                     tooltip: 'More attendance options',
                                     onPressed: _saving
@@ -201,7 +222,12 @@ class _PendingClassesState extends State<PendingClasses>
                                                       AttendanceStatus.absent),
                                               style: OutlinedButton.styleFrom(
                                                   foregroundColor: c.error),
-                                              child: const Text('Absent'))),
+                                              child: const Text('Absent',
+                                                  style: TextStyle(
+                                                      fontFamily:
+                                                          'PlusJakartaSans',
+                                                      fontWeight:
+                                                          FontWeight.w700)))),
                                       SizedBox(
                                           width: width,
                                           child: FilledButton(
@@ -209,7 +235,12 @@ class _PendingClassesState extends State<PendingClasses>
                                                   ? null
                                                   : () => _mark(item,
                                                       AttendanceStatus.present),
-                                              child: const Text('Present'))),
+                                              child: const Text('Present',
+                                                  style: TextStyle(
+                                                      fontFamily:
+                                                          'PlusJakartaSans',
+                                                      fontWeight:
+                                                          FontWeight.w700)))),
                                     ]);
                               }),
                             ])))),

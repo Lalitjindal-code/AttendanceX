@@ -3,428 +3,336 @@ import 'package:flutter/material.dart';
 import '../../../core/constants/app_durations.dart';
 
 class HeaderIllustration extends StatefulWidget {
-  const HeaderIllustration({super.key});
-
+  const HeaderIllustration({super.key, this.hour, this.replay = 0});
+  final int? hour;
+  final int replay;
   @override
-  State<HeaderIllustration> createState() => _HeaderIllustrationState();
+  State<HeaderIllustration> createState() => _SkyState();
 }
 
-class _HeaderIllustrationState extends State<HeaderIllustration>
+class _SkyState extends State<HeaderIllustration>
     with SingleTickerProviderStateMixin {
-  late AnimationController _controller;
-
-  @override
-  void initState() {
-    super.initState();
-    _controller = AnimationController(
-      vsync: this,
-      duration: AppDurations.skyEntrance,
-    );
-  }
-
+  late final clock =
+      AnimationController(vsync: this, duration: AppDurations.skyEntrance);
+  bool? reduced;
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (MediaQuery.disableAnimationsOf(context)) {
-      _controller.value = 1;
-    } else if (!_controller.isAnimating && !_controller.isCompleted) {
-      _controller.forward();
+    final next = MediaQuery.disableAnimationsOf(context);
+    if (reduced != next) {
+      reduced = next;
+      if (next) {
+        clock.value = 1;
+      } else {
+        clock.forward(from: 0);
+      }
+    }
+  }
+
+  @override
+  void didUpdateWidget(HeaderIllustration oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.replay != widget.replay && reduced == false) {
+      clock.forward(from: 0);
     }
   }
 
   @override
   void dispose() {
-    _controller.dispose();
+    clock.dispose();
     super.dispose();
   }
 
   @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final brightness = theme.brightness;
-    final isAmoled = theme.colorScheme.surface == Colors.black;
-
-    // Connect dynamic Sun/Moon directly to Light/Dark mode state as well as system time
-    // If theme brightness is Light, force isDayTime = true to show the Sun (and vice versa)
-    final isDayTime = brightness == Brightness.light;
-
-    return AnimatedBuilder(
-      animation: _controller,
-      builder: (context, child) {
-        return CustomPaint(
-          size: const Size(140, 80),
-          painter: _DynamicSkyPainter(
-            animationValue:
-                0.95 + 0.05 * Curves.easeOutCubic.transform(_controller.value),
-            isDayTime: isDayTime,
-            brightness: brightness,
-            isAmoled: isAmoled,
-            primaryColor: theme.colorScheme.primary,
-            secondaryColor: theme.colorScheme.secondary,
-            surfaceColor: theme.colorScheme.surface,
-          ),
-        );
-      },
-    );
-  }
+  Widget build(BuildContext context) => RepaintBoundary(
+      child: CustomPaint(
+          size: const Size(400, 210),
+          painter: _AlpineLake(clock, widget.hour ?? DateTime.now().hour)));
 }
 
-class _DynamicSkyPainter extends CustomPainter {
-  final double animationValue;
-  final bool isDayTime;
-  final Brightness brightness;
-  final bool isAmoled;
-  final Color primaryColor;
-  final Color secondaryColor;
-  final Color surfaceColor;
-
-  _DynamicSkyPainter({
-    required this.animationValue,
-    required this.isDayTime,
-    required this.brightness,
-    required this.isAmoled,
-    required this.primaryColor,
-    required this.secondaryColor,
-    required this.surfaceColor,
-  });
-
+class _AlpineLake extends CustomPainter {
+  _AlpineLake(this.clock, this.hour) : super(repaint: clock);
+  final Animation<double> clock;
+  final int hour;
   @override
-  void paint(Canvas canvas, Size size) {
-    // 1. Background sky details based on time of day
-    if (!isDayTime) {
-      _drawStars(canvas, size);
-      _drawConstellations(canvas, size);
-      _drawShootingStar(canvas, size);
-    } else {
-      _drawDayBirds(canvas, size);
-      _drawLightShafts(canvas, size);
+  bool shouldRepaint(_AlpineLake old) => old.hour != hour || old.clock != clock;
+  @override
+  void paint(Canvas c, Size size) {
+    if (size.isEmpty) return;
+    final night = hour < 6 || hour >= 19;
+    final twilight = hour == 6 || hour >= 17 && hour < 19;
+    final t = clock.value;
+    final phase = 2 * math.pi * t;
+    const sky = Rect.fromLTWH(0, 0, 400, 210);
+    c.save();
+    c.scale(size.width / 400, size.height / 210);
+    final p = Paint();
+    void fill(Path path, int color) {
+      c.drawPath(path, p..color = Color(color));
     }
 
-    // 2. Draw Sun or Moon with pulsing animation
-    final pulseScale = 1.0 + 0.05 * math.sin(animationValue * 2 * math.pi * 3);
-    final celestialCenter = Offset(size.width - 30, 24);
+    void gradient(Rect rect, List<int> colors) {
+      c.drawRect(
+          rect,
+          Paint()
+            ..shader = LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: colors.map(Color.new).toList())
+                .createShader(rect));
+    }
 
-    if (isDayTime) {
-      // Draw Sun with layered glowing gradients (vibrant orange/amber)
-      final sunOuterGlow = Paint()
-        ..shader = RadialGradient(
-          colors: [
-            const Color(0xFFFFB300).withValues(alpha: 0.35),
-            const Color(0xFFFFB300).withValues(alpha: 0.0),
-          ],
-        ).createShader(
-            Rect.fromCircle(center: celestialCenter, radius: 36 * pulseScale));
-      canvas.drawCircle(celestialCenter, 36 * pulseScale, sunOuterGlow);
-
-      final sunPaint = Paint()
-        ..color = const Color(0xFFFFB300)
-        ..style = PaintingStyle.fill;
-      canvas.drawCircle(celestialCenter, 9, sunPaint);
-
-      // Rotating sun rays
-      final rayPaint = Paint()
-        ..color = const Color(0xFFFFB300).withValues(alpha: 0.7)
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.8;
-
-      final rotAngle = animationValue * 2 * math.pi;
-      for (int i = 0; i < 8; i++) {
-        final angle = (i * math.pi / 4) + rotAngle * 0.05;
-        final start = Offset(
-          celestialCenter.dx + 13 * math.cos(angle),
-          celestialCenter.dy + 13 * math.sin(angle),
-        );
-        final end = Offset(
-          celestialCenter.dx + 18 * math.cos(angle),
-          celestialCenter.dy + 18 * math.sin(angle),
-        );
-        canvas.drawLine(start, end, rayPaint);
+    gradient(
+        sky,
+        night
+            ? [0xff0b123e, 0xff454cac, 0xffbb99de]
+            : twilight
+                ? [0xff493c97, 0xfff18491, 0xffffd896]
+                : [0xff1161b7, 0xff67c7f3, 0xffffefba]);
+    if (night) {
+      for (int i = 0; i < 58; i++) {
+        final alpha = .52 + .34 * math.sin(phase * 3 + i * 9);
+        c.drawCircle(
+            Offset((i * 137 % 400).toDouble(), (i * i * 7 % 105).toDouble()),
+            i % 6 == 0 ? 1.1 : .62,
+            p..color = Colors.white.withValues(alpha: alpha));
       }
-    } else {
-      // Draw Moon with detailed layered shadows and cooling violet/silver glow
-      final moonOuterGlow = Paint()
-        ..shader = RadialGradient(
-          colors: [
-            primaryColor.withValues(alpha: 0.35),
-            primaryColor.withValues(alpha: 0.0),
-          ],
-        ).createShader(
-            Rect.fromCircle(center: celestialCenter, radius: 30 * pulseScale));
-      canvas.drawCircle(celestialCenter, 30 * pulseScale, moonOuterGlow);
-
-      // Draw crescent moon shape using Path subtract/clip logic (fully clipped crescent)
-      final moonPath = Path()
-        ..addOval(Rect.fromCircle(center: celestialCenter, radius: 8.5));
-
-      final clipPath = Path()
-        ..addOval(Rect.fromCircle(
-            center: celestialCenter + const Offset(-4, -2.5), radius: 8.0));
-
-      final crescentPath =
-          Path.combine(PathOperation.difference, moonPath, clipPath);
-
-      final moonPaint = Paint()
-        ..color = isAmoled ? const Color(0xFFC5C0FF) : const Color(0xFF8C7CFF)
-        ..style = PaintingStyle.fill;
-
-      canvas.drawPath(crescentPath, moonPaint);
-
-      // Moon inner highlight detail: Draw arc on the outer crescent side ONLY
-      final highlightPaint = Paint()
-        ..color = Colors.white.withValues(alpha: 0.4)
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.0;
-
-      // Draw a partial arc along the right edge of the moon sphere to prevent a full closed circle outline loop
-      canvas.drawArc(
-        Rect.fromCircle(center: celestialCenter, radius: 8.5),
-        -math.pi / 3, // Start angle
-        math.pi * 0.8, // Sweep angle (only wraps the outer curve)
-        false,
-        highlightPaint,
-      );
+      final fly = (t - .19) / .115;
+      if (fly > 0 && fly < 1) {
+        final end = Offset(285 - fly * 107, 8 + fly * 57);
+        final tail = end + const Offset(42, -22);
+        c.drawLine(
+            tail,
+            end,
+            Paint()
+              ..strokeWidth = 1.3
+              ..shader = LinearGradient(
+                  begin: Alignment.topRight,
+                  end: Alignment.bottomLeft,
+                  colors: [
+                    Colors.transparent,
+                    Colors.white.withValues(alpha: math.sin(fly * math.pi))
+                  ]).createShader(
+                Rect.fromPoints(tail, end),
+                textDirection: TextDirection.ltr,
+              ));
+      }
+    }
+    // Keep the celestial disc circular even on a tall, text-scaled header.
+    c.save();
+    c.translate(301, 78);
+    c.scale(1, size.width / 400 * 210 / size.height);
+    final halo =
+        Rect.fromCircle(center: Offset.zero, radius: 74 + 3 * math.sin(phase));
+    c.drawOval(
+        halo,
+        Paint()
+          ..shader = RadialGradient(colors: [
+            Color(night ? 0x90b1dcff : 0xaaffea9e),
+            Colors.transparent
+          ]).createShader(halo));
+    final disc = Path()
+      ..addOval(Rect.fromCircle(center: Offset.zero, radius: 24));
+    fill(
+        night
+            ? Path.combine(
+                PathOperation.difference,
+                disc,
+                Path()
+                  ..addOval(Rect.fromCircle(
+                      center: const Offset(10, -9), radius: 22)))
+            : disc,
+        night ? 0xfff3fbff : 0xfffff6c8);
+    c.restore();
+    void cloud(double x, double y, double k) {
+      c.save();
+      c.translate(x, y);
+      c.scale(k);
+      fill(
+          Path()
+            ..moveTo(0, 0)
+            ..quadraticBezierTo(7, -5, 22, -5)
+            ..cubicTo(27, -16, 40, -14, 46, -11)
+            ..cubicTo(58, -33, 83, -25, 89, -11)
+            ..quadraticBezierTo(108, -12, 111, -5)
+            ..lineTo(139, 0)
+            ..close(),
+          night ? 0x336fa3ff : 0x99fff3e0);
+      fill(
+          Path()
+            ..moveTo(8, 4)
+            ..lineTo(113, 3)
+            ..lineTo(47, 7)
+            ..close(),
+          0x33ffffff);
+      c.restore();
     }
 
-    // 3. Draw Floating Clouds
-    final cloud1X = (size.width * 0.3) +
-        (size.width * 0.4) * math.sin(animationValue * 2 * math.pi);
-    _drawCloud(canvas, Offset(cloud1X, 20), 16);
-
-    final cloud2X =
-        (size.width * 0.72) + 14 * math.cos(animationValue * 2 * math.pi * 2);
-    _drawCloud(canvas, Offset(cloud2X, 14), 11);
-
-    // 4. Draw hills (Path) - Make them solid colored instead of gradient shaders ending in surfaceColor.
-    // Linear gradients ending in surfaceColor with offset heights caused them to disappear due to bounding box sizes.
-    final backHillPath = Path();
-    backHillPath.moveTo(0, size.height);
-    backHillPath.quadraticBezierTo(
-        size.width * 0.25, size.height - 20, size.width * 0.5, size.height - 5);
-    backHillPath.quadraticBezierTo(
-        size.width * 0.75, size.height - 30, size.width, size.height - 10);
-    backHillPath.lineTo(size.width, size.height);
-    backHillPath.close();
-
-    // Solid hill colors for absolute visibility in all brightness settings
-    final Color backHillColor = isDayTime
-        ? const Color(0xFFE8DBC5) // Solid warm sand beige in light mode
-        : (isAmoled ? const Color(0xFF1B1936) : const Color(0xFF282158));
-
-    final backHillPaint = Paint()
-      ..color = backHillColor
-      ..style = PaintingStyle.fill;
-    canvas.drawPath(backHillPath, backHillPaint);
-
-    final frontHillPath = Path();
-    frontHillPath.moveTo(0, size.height);
-    frontHillPath.quadraticBezierTo(
-        size.width * 0.2, size.height - 5, size.width * 0.4, size.height - 15);
-    frontHillPath.quadraticBezierTo(
-        size.width * 0.6, size.height, size.width * 0.8, size.height - 15);
-    frontHillPath.lineTo(size.width, size.height);
-    frontHillPath.close();
-
-    final Color frontHillColor = isDayTime
-        ? const Color(0xFFD4C2A8) // Solid darker sand accent in light mode
-        : (isAmoled ? const Color(0xFF2E2463) : const Color(0xFF3B2F7E));
-
-    final frontHillPaint = Paint()
-      ..color = frontHillColor
-      ..style = PaintingStyle.fill;
-    canvas.drawPath(frontHillPath, frontHillPaint);
-
-    // 5. Draw trees (Swaying dynamically with a virtual wind)
-    final swayOffset = 3.5 * math.sin(animationValue * 2 * math.pi * 2);
-    _drawTree(
-        canvas, Offset(size.width * 0.15, size.height - 10), 22, swayOffset);
-    _drawTree(canvas, Offset(size.width * 0.85, size.height - 15), 18,
-        -swayOffset * 0.7);
-  }
-
-  void _drawStars(Canvas canvas, Size size) {
-    if (brightness == Brightness.light) {
-      return; // Stars are invisible on light backgrounds
+    cloud(135 + 20 * t, 63, .65);
+    cloud(316 - 23 * t, 99, .94);
+    cloud(169 - 29 * t, 114, .85);
+    // Each bird banks on a separate arc. The flock settles in view.
+    for (int i = 0; i < 5; i++) {
+      final x = 227 + i * 14 - 49 * t;
+      final y = 84 + (i - 2).abs() * 7 + 5 * math.sin(phase + i * .6);
+      final wing = 4.2 * math.cos(12 * phase + i) * math.pow(1 - t, 0.4) - 2;
+      c.save();
+      c.translate(x, y);
+      c.scale(i == 2 ? 1 : .7);
+      c.drawPath(
+          Path()
+            ..moveTo(-6, wing)
+            ..quadraticBezierTo(-2, wing - 1, 0, 1)
+            ..quadraticBezierTo(2, wing - 2, 6, wing - .8),
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 1.6
+            ..strokeCap = StrokeCap.round
+            ..color = const Color(0xff132450));
+      c.restore();
     }
-    final starPaint = Paint()
-      ..color = Colors.white.withValues(
-          alpha: 0.45 + 0.4 * math.sin(animationValue * 2 * math.pi * 5));
-
-    canvas.drawCircle(Offset(size.width * 0.08, 14), 1.0, starPaint);
-    canvas.drawCircle(Offset(size.width * 0.22, 28), 1.2, starPaint);
-    canvas.drawCircle(Offset(size.width * 0.45, 10), 0.9, starPaint);
-    canvas.drawCircle(Offset(size.width * 0.68, 25), 1.4, starPaint);
-    canvas.drawCircle(Offset(size.width * 0.35, 35), 0.8, starPaint);
-  }
-
-  void _drawConstellations(Canvas canvas, Size size) {
-    if (brightness == Brightness.light) return;
-    final linePaint = Paint()
-      ..color = Colors.white.withValues(alpha: 0.08)
-      ..strokeWidth = 0.8
-      ..style = PaintingStyle.stroke;
-
-    canvas.drawLine(Offset(size.width * 0.08, 14),
-        Offset(size.width * 0.22, 28), linePaint);
-    canvas.drawLine(Offset(size.width * 0.22, 28),
-        Offset(size.width * 0.35, 35), linePaint);
-    canvas.drawLine(Offset(size.width * 0.35, 35),
-        Offset(size.width * 0.45, 10), linePaint);
-  }
-
-  void _drawShootingStar(Canvas canvas, Size size) {
-    if (brightness == Brightness.light) return;
-    final double starProgress = (animationValue * 3.5) % 4;
-    if (starProgress < 1.0) {
-      final startX = size.width * 0.55;
-      const startY = -12.0;
-      final delta = starProgress * 65;
-
-      final trailPaint = Paint()
-        ..shader = LinearGradient(
-          colors: [
-            Colors.white.withValues(alpha: 0.85),
-            Colors.white.withValues(alpha: 0.0)
-          ],
-        ).createShader(Rect.fromLTWH(startX - delta, startY + delta, 20, 20))
-        ..strokeWidth = 1.8
-        ..style = PaintingStyle.stroke;
-
-      canvas.drawLine(
-        Offset(startX - delta + 12, startY + delta - 12),
-        Offset(startX - delta, startY + delta),
-        trailPaint,
-      );
+    fill(
+        Path()
+          ..moveTo(0, 90)
+          ..lineTo(110, 128)
+          ..lineTo(159, 100)
+          ..lineTo(207, 135)
+          ..lineTo(246, 112)
+          ..lineTo(278, 132)
+          ..lineTo(323, 108)
+          ..lineTo(349, 118)
+          ..lineTo(400, 80)
+          ..lineTo(400, 170)
+          ..lineTo(0, 170),
+        night
+            ? 0xff6563ad
+            : twilight
+                ? 0xffaf6791
+                : 0xff659ac2);
+    fill(
+        Path()
+          ..moveTo(94, 164)
+          ..lineTo(180, 128)
+          ..lineTo(205, 138)
+          ..lineTo(254, 98)
+          ..lineTo(278, 121)
+          ..lineTo(290, 124)
+          ..lineTo(305, 140)
+          ..lineTo(355, 90)
+          ..lineTo(400, 132)
+          ..lineTo(400, 170),
+        night
+            ? 0xff333978
+            : twilight
+                ? 0xff52487b
+                : 0xff26669a);
+    fill(
+        Path()
+          ..moveTo(254, 98)
+          ..lineTo(278, 121)
+          ..lineTo(290, 124)
+          ..lineTo(323, 157)
+          ..lineTo(277, 144)
+          ..lineTo(264, 122)
+          ..close()
+          ..moveTo(355, 90)
+          ..lineTo(400, 132)
+          ..lineTo(400, 165)
+          ..lineTo(366, 130)
+          ..close(),
+        night ? 0xff202656 : 0xff173966);
+    fill(
+        Path()
+          ..moveTo(222, 124)
+          ..lineTo(254, 98)
+          ..lineTo(278, 121)
+          ..lineTo(259, 111)
+          ..lineTo(252, 117)
+          ..lineTo(249, 112)
+          ..lineTo(238, 122)
+          ..lineTo(240, 116)
+          ..close()
+          ..moveTo(322, 123)
+          ..lineTo(355, 90)
+          ..lineTo(382, 115)
+          ..lineTo(358, 102)
+          ..lineTo(353, 110)
+          ..lineTo(349, 106)
+          ..lineTo(337, 120)
+          ..lineTo(338, 113)
+          ..close(),
+        night
+            ? 0xffa6b9ff
+            : twilight
+                ? 0xffffcab0
+                : 0xffe5f7ff);
+    gradient(
+        const Rect.fromLTWH(0, 158, 400, 52),
+        night
+            ? [0xff8488db, 0xff192f67]
+            : twilight
+                ? [0xffffb496, 0xff51549b]
+                : [0xff90e3ed, 0xff116998]);
+    for (int i = 0; i < 17; i++) {
+      final x = 299 + math.sin(i * 18 + phase * 2) * 11;
+      c.drawRRect(
+          RRect.fromRectAndRadius(
+              Rect.fromCenter(
+                  center: Offset(x, 160 + i * 2.8),
+                  width: 4 + (i * 17 % 27).toDouble(),
+                  height: 1.2),
+              const Radius.circular(1)),
+          p..color = Color(night ? 0x70e2faff : 0x99ffefcb));
     }
+    fill(
+        Path()
+          ..moveTo(0, 84)
+          ..quadraticBezierTo(161, 107, 269, 166)
+          ..lineTo(0, 179)
+          ..close()
+          ..moveTo(400, 121)
+          ..lineTo(314, 165)
+          ..lineTo(400, 168),
+        0xff19365b);
+    for (int side in [-1, 1]) {
+      final path = Path();
+      for (int i = 0; i < 31; i++) {
+        final x = side == 1 ? 398 - i * 3.0 : 70 + i * 6.5;
+        final y = side == 1 ? 156 + i * 1.8 : 143 + i * 2.2;
+        final h = (32 - i) * (.55 + (i * 13 % 17) * .075);
+        path
+          ..moveTo(x, y - h)
+          ..lineTo(x + h * .12, y - h * .57)
+          ..lineTo(x + h * .065, y - h * .61)
+          ..lineTo(x + h * .18, y - h * .28)
+          ..lineTo(x + h * .10, y - h * .33)
+          ..lineTo(x + h * .23, y)
+          ..lineTo(x - h * .23, y)
+          ..lineTo(x - h * .10, y - h * .33)
+          ..lineTo(x - h * .18, y - h * .28)
+          ..lineTo(x - h * .065, y - h * .61)
+          ..lineTo(x - h * .12, y - h * .57)
+          ..close();
+      }
+      fill(path, 0xff091d39);
+    }
+    fill(
+        Path()
+          ..moveTo(0, 115)
+          ..lineTo(70, 138)
+          ..lineTo(277, 210)
+          ..lineTo(0, 210)
+          ..close()
+          ..moveTo(400, 152)
+          ..lineTo(300, 210)
+          ..lineTo(400, 210),
+        0xff091d39);
+    c.drawRect(
+        sky,
+        Paint()
+          ..shader = const LinearGradient(
+              colors: [Color(0xe7081632), Color(0x99071938), Color(0x00071938)],
+              stops: [0, .33, .72]).createShader(sky));
+    c.restore();
   }
-
-  void _drawDayBirds(Canvas canvas, Size size) {
-    final birdPaint = Paint()
-      ..color = primaryColor.withValues(alpha: 0.35)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.3;
-
-    // First bird
-    double bird1X = (size.width * 0.15) + (animationValue * 45);
-    if (bird1X > size.width + 10) bird1X = -10;
-    final wing1Angle = math.sin(animationValue * 2 * math.pi * 8) * 3;
-    final path1 = Path();
-    path1.moveTo(bird1X - 3.5, 14 - wing1Angle);
-    path1.quadraticBezierTo(bird1X - 1.8, 12, bird1X, 14);
-    path1.quadraticBezierTo(bird1X + 1.8, 12, bird1X + 3.5, 14 - wing1Angle);
-    canvas.drawPath(path1, birdPaint);
-
-    // Second bird flying slightly offset
-    double bird2X = (size.width * 0.38) + (animationValue * 38);
-    if (bird2X > size.width + 10) bird2X = -10;
-    final wing2Angle = math.cos(animationValue * 2 * math.pi * 8) * 2.5;
-    final path2 = Path();
-    path2.moveTo(bird2X - 3.0, 18 - wing2Angle);
-    path2.quadraticBezierTo(bird2X - 1.5, 16.5, bird2X, 18);
-    path2.quadraticBezierTo(bird2X + 1.5, 16.5, bird2X + 3.0, 18 - wing2Angle);
-    canvas.drawPath(path2, birdPaint);
-  }
-
-  void _drawLightShafts(Canvas canvas, Size size) {
-    final shaftPaint = Paint()
-      ..color = Colors.amber.withValues(
-          alpha: 0.05 + 0.03 * math.sin(animationValue * 2 * math.pi * 2))
-      ..style = PaintingStyle.fill;
-
-    final path = Path();
-    path.moveTo(size.width - 25, 20);
-    path.lineTo(size.width * 0.4, size.height);
-    path.lineTo(size.width * 0.5, size.height);
-    path.close();
-    canvas.drawPath(path, shaftPaint);
-  }
-
-  void _drawCloud(Canvas canvas, Offset center, double width) {
-    final baseColor = isDayTime
-        ? Colors.white.withValues(alpha: 0.35)
-        : (brightness == Brightness.light
-            ? Colors.grey.withValues(alpha: 0.15)
-            : primaryColor.withValues(alpha: 0.06));
-
-    final shadowColor = isDayTime
-        ? Colors.white.withValues(alpha: 0.45)
-        : (brightness == Brightness.light
-            ? Colors.grey.withValues(alpha: 0.25)
-            : primaryColor.withValues(alpha: 0.12));
-
-    // Shadow Layer
-    final shadowPaint = Paint()..color = shadowColor;
-    canvas.drawCircle(
-        center + const Offset(1.5, 1.5), width * 0.5, shadowPaint);
-    canvas.drawCircle(center + Offset(-width * 0.35 + 1.5, width * 0.1 + 1.5),
-        width * 0.35, shadowPaint);
-    canvas.drawCircle(center + Offset(width * 0.35 + 1.5, width * 0.1 + 1.5),
-        width * 0.35, shadowPaint);
-
-    // Base Layer
-    final cloudPaint = Paint()..color = baseColor;
-    canvas.drawCircle(center, width * 0.5, cloudPaint);
-    canvas.drawCircle(
-        center + Offset(-width * 0.35, width * 0.1), width * 0.35, cloudPaint);
-    canvas.drawCircle(
-        center + Offset(width * 0.35, width * 0.1), width * 0.35, cloudPaint);
-    canvas.drawRect(
-      Rect.fromLTRB(
-        center.dx - width * 0.5,
-        center.dy,
-        center.dx + width * 0.5,
-        center.dy + width * 0.4,
-      ),
-      cloudPaint,
-    );
-  }
-
-  void _drawTree(Canvas canvas, Offset base, double height, double sway) {
-    final trunkColor = isDayTime
-        ? const Color(0xFF5D4037)
-        : (brightness == Brightness.light
-            ? const Color(0xFF8D6E63)
-            : (isAmoled ? const Color(0xFF16123F) : const Color(0xFF1D1743)));
-    final trunkPaint = Paint()..color = trunkColor;
-
-    final trunkPath = Path();
-    trunkPath.moveTo(base.dx - 1.2, base.dy);
-    trunkPath.lineTo(base.dx + 1.2, base.dy);
-    trunkPath.lineTo(base.dx + 0.9 + (sway * 0.1), base.dy - height * 0.3);
-    trunkPath.lineTo(base.dx - 0.9 + (sway * 0.1), base.dy - height * 0.3);
-    trunkPath.close();
-    canvas.drawPath(trunkPath, trunkPaint);
-
-    final leafColor = isDayTime
-        ? const Color(0xFF4CAF50)
-        : (brightness == Brightness.light
-            ? primaryColor.withValues(alpha: 0.6)
-            : (isAmoled ? const Color(0xFF3F32B0) : const Color(0xFF5B4BD8)));
-    final highlightColor = isDayTime
-        ? const Color(0xFF81C784)
-        : (brightness == Brightness.light
-            ? primaryColor.withValues(alpha: 0.8)
-            : (isAmoled ? const Color(0xFF594AD3) : const Color(0xFF7E73FF)));
-
-    final leafPaint = Paint()..color = leafColor;
-    final leafPath = Path();
-    leafPath.moveTo(base.dx + sway, base.dy - height);
-    leafPath.lineTo(
-        base.dx - height * 0.32 + (sway * 0.3), base.dy - height * 0.3);
-    leafPath.lineTo(
-        base.dx + height * 0.32 + (sway * 0.3), base.dy - height * 0.3);
-    leafPath.close();
-    canvas.drawPath(leafPath, leafPaint);
-
-    final highlightPaint = Paint()..color = highlightColor;
-    final highlightPath = Path();
-    highlightPath.moveTo(base.dx + sway, base.dy - height);
-    highlightPath.lineTo(base.dx + (sway * 0.3), base.dy - height * 0.3);
-    highlightPath.lineTo(
-        base.dx + height * 0.32 + (sway * 0.3), base.dy - height * 0.3);
-    highlightPath.close();
-    canvas.drawPath(highlightPath, highlightPaint);
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => true;
 }

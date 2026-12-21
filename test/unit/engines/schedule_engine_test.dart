@@ -4,6 +4,12 @@ import 'package:attendify/engines/schedule_engine.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  test('rejects invalid clock values', () {
+    for (final time in ['24:00', '10:60', '-1:10', '12:5']) {
+      expect(() => ScheduleEngine.timeToMinutes(time),
+          throwsA(isA<ValidationException>()));
+    }
+  });
   group('ScheduleEngine time format validation', () {
     test('throws ValidationException for invalid format', () {
       expect(() => ScheduleEngine.timeToMinutes('900'),

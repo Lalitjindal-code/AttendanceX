@@ -1,3 +1,4 @@
+import 'package:attendify/core/constants/app_durations.dart';
 import 'package:attendify/core/theme/app_color_scheme.dart';
 import 'package:attendify/features/dashboard/widgets/header_illustration.dart';
 import 'package:flutter/material.dart';
@@ -36,6 +37,8 @@ void main() {
       if (!reduced) {
         expect(tester.binding.transientCallbackCount, greaterThan(0));
         await tester.pump(const Duration(seconds: 1));
+        expect(tester.binding.transientCallbackCount, greaterThan(0));
+        await tester.pump(AppDurations.skyEntrance);
       }
       expect(tester.binding.transientCallbackCount, 0);
     });

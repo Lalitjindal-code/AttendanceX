@@ -2,6 +2,9 @@ import 'package:attendify/engines/subject_validator.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  test('rejects non-finite goals', () {
+    expect(SubjectValidator.validateGoal('NaN'), isNotNull);
+  });
   group('SubjectValidator Normalization', () {
     test('normalizes complex strings correctly', () {
       expect(SubjectValidator.normalizeName('  DATA   STRUCTURES  '),

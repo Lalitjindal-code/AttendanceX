@@ -37,33 +37,35 @@ class _ScheduleFormSheetState extends ConsumerState<ScheduleFormSheet> {
   late int _dayOfWeek;
 
   bool _isLoading = true;
+  bool _saving = false;
+  String? _error;
+  int? _semesterId;
   Schedule? _existingSchedule;
 
   @override
   void initState() {
     super.initState();
     _dayOfWeek = widget.dayOfWeek ?? DayOfWeek.monday.value;
-    _loadData();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _loadData();
+    });
   }
 
   Future<void> _loadData() async {
-    final activeSemester = ref.read(semesterStateProvider);
-    if (activeSemester == null) {
-      if (mounted) {
-        Navigator.of(context).pop();
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('No active semester selected')),
-        );
+    try {
+      _semesterId = ref.read(semesterStateProvider)?.id;
+      if (_semesterId == null) {
+        throw const ValidationException('Choose a semester first.');
       }
-      return;
-    }
-
-    if (widget.scheduleId != null) {
-      final repo = ref.read(scheduleRepositoryProvider);
-
-      _existingSchedule = await repo.getById(widget.scheduleId!);
-
-      if (_existingSchedule != null) {
+      if (widget.scheduleId != null) {
+        _existingSchedule = await ref
+            .read(scheduleRepositoryProvider)
+            .getById(widget.scheduleId!);
+        if (!mounted) return;
+        if (_existingSchedule == null ||
+            _existingSchedule!.semesterId != _semesterId) {
+          throw const ValidationException('Class no longer available.');
+        }
         _selectedSubjectId = _existingSchedule!.subjectId;
 
         _dayOfWeek = _existingSchedule!.dayOfWeek;
@@ -73,15 +75,13 @@ class _ScheduleFormSheetState extends ConsumerState<ScheduleFormSheet> {
         _roomController.text = _existingSchedule!.room ?? '';
         _facultyController.text = _existingSchedule!.facultyOverride ?? '';
       }
-    }
-
-    // Preload subjects so it's ready for rendering
-    await ref.read(subjectsProvider.future);
-
-    if (mounted) {
-      setState(() {
-        _isLoading = false;
-      });
+      if (mounted) setState(() => _isLoading = false);
+    } catch (e) {
+      if (mounted) {
+        _showError(
+            e is AppException ? e.message : 'Unable to open this class.');
+        Navigator.of(context).pop();
+      }
     }
   }
 
@@ -117,10 +117,13 @@ class _ScheduleFormSheetState extends ConsumerState<ScheduleFormSheet> {
       },
     );
 
-    if (picked != null) {
+    if (picked != null && mounted) {
       setState(() {
         if (isStart) {
           _startTime = picked;
+          if (_endTime == null && picked.hour < 23) {
+            _endTime = TimeOfDay(hour: picked.hour + 1, minute: picked.minute);
+          }
         } else {
           _endTime = picked;
         }
@@ -129,7 +132,7 @@ class _ScheduleFormSheetState extends ConsumerState<ScheduleFormSheet> {
   }
 
   Future<void> _save() async {
-    if (!_formKey.currentState!.validate()) return;
+    if (_saving || !_formKey.currentState!.validate()) return;
 
     if (_selectedSubjectId == null) {
       _showError('Please select a subject');
@@ -144,7 +147,10 @@ class _ScheduleFormSheetState extends ConsumerState<ScheduleFormSheet> {
     final endStr = _formatTime(_endTime!);
 
     try {
-      // Validate time range
+      setState(() {
+        _saving = true;
+        _error = null;
+      });
       ScheduleEngine.validateTimeRange(startStr, endStr);
 
       final repo = ref.read(scheduleRepositoryProvider);
@@ -162,57 +168,82 @@ class _ScheduleFormSheetState extends ConsumerState<ScheduleFormSheet> {
           ? null
           : _facultyController.text.trim();
 
-      // Check conflicts
-      final activeSemester = ref.read(semesterStateProvider);
-      if (activeSemester == null) return;
-      final existingSchedules =
-          await repo.getByDay(activeSemester.id, _dayOfWeek);
-      ScheduleEngine.checkForConflicts(schedule, existingSchedules);
-
-      if (_existingSchedule == null) {
-        schedule.semesterId = activeSemester.id;
-        // Find max order
-        int maxOrder = 0;
-        if (existingSchedules.isNotEmpty) {
-          maxOrder = existingSchedules
-                  .map((e) => e.order)
-                  .reduce((a, b) => a > b ? a : b) +
-              1;
-        }
-        schedule.order = maxOrder;
+      if (_semesterId != ref.read(semesterStateProvider)?.id ||
+          ref
+                  .read(subjectsProvider)
+                  .valueOrNull
+                  ?.any((s) => s.id == schedule.subjectId) !=
+              true) {
+        throw const ValidationException(
+            'Select an active subject in this semester.');
+      }
+      schedule.semesterId = _semesterId!;
+      if (widget.scheduleId == null) {
         await repo.create(schedule);
       } else {
         await repo.update(schedule);
       }
-
-      if (mounted) {
-        Navigator.of(context).pop();
-      }
+      if (mounted) Navigator.of(context).pop();
     } on AppException catch (e) {
       _showError(e.message);
     } catch (e) {
-      _showError('An unexpected error occurred');
+      _showError('Could not save class. Please try again.');
+    } finally {
+      if (mounted) setState(() => _saving = false);
     }
   }
 
   void _showError(String message) {
     if (!mounted) return;
+    if (!_isLoading) {
+      setState(() => _error = message);
+      return;
+    }
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text(message)),
     );
   }
 
   Future<void> _delete() async {
-    if (_existingSchedule != null) {
-      final repo = ref.read(scheduleRepositoryProvider);
-      await repo.delete(_existingSchedule!.id);
+    if (_saving || _existingSchedule == null) return;
+    final ok = await showDialog<bool>(
+        context: context,
+        builder: (dialog) => AlertDialog(
+                title: const Text('Remove recurring class?'),
+                content: const Text(
+                    'This removes the weekly time slot. Recorded attendance will be kept.'),
+                actions: [
+                  TextButton(
+                      onPressed: () => Navigator.pop(dialog, false),
+                      child: const Text('Cancel')),
+                  FilledButton(
+                      onPressed: () => Navigator.pop(dialog, true),
+                      child: const Text('Remove'))
+                ]));
+    if (!mounted ||
+        ok != true ||
+        ref.read(semesterStateProvider)?.id != _semesterId) {
+      return;
+    }
+    setState(() {
+      _saving = true;
+      _error = null;
+    });
+    try {
+      await ref.read(scheduleRepositoryProvider).delete(widget.scheduleId!);
       if (mounted) Navigator.of(context).pop();
+    } catch (_) {
+      _showError('Unable to remove class.');
+    } finally {
+      if (mounted) setState(() => _saving = false);
     }
   }
 
   @override
   Widget build(BuildContext context) {
     final isEditing = widget.scheduleId != null;
+    final stack = MediaQuery.sizeOf(context).width < 370 ||
+        MediaQuery.textScalerOf(context).scale(16) > 18;
     final bottomInset = MediaQuery.of(context).viewInsets.bottom;
     final subjectsAsync = ref.watch(subjectsProvider);
 
@@ -261,7 +292,7 @@ class _ScheduleFormSheetState extends ConsumerState<ScheduleFormSheet> {
                     icon: Icon(Icons.delete_outline,
                         color: Theme.of(context).colorScheme.error),
                     tooltip: 'Delete Class',
-                    onPressed: _delete,
+                    onPressed: _saving || _isLoading ? null : _delete,
                   ),
                 IconButton(
                   icon: const Icon(Icons.close),
@@ -273,7 +304,15 @@ class _ScheduleFormSheetState extends ConsumerState<ScheduleFormSheet> {
           ),
           const Divider(),
 
-          // Form Content
+          if (_error != null)
+            Padding(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+                child: Semantics(
+                    liveRegion: true,
+                    child: Text(_error!,
+                        style: TextStyle(
+                            color: Theme.of(context).colorScheme.error)))),
           Flexible(
             child: _isLoading
                 ? const Center(
@@ -306,7 +345,10 @@ class _ScheduleFormSheetState extends ConsumerState<ScheduleFormSheet> {
                               return DropdownButtonFormField<int>(
                                 decoration: const InputDecoration(
                                     labelText: 'Subject *'),
-                                initialValue: _selectedSubjectId,
+                                initialValue: subjects
+                                        .any((s) => s.id == _selectedSubjectId)
+                                    ? _selectedSubjectId
+                                    : null,
                                 isExpanded: true,
                                 items: subjects
                                     .map((s) => DropdownMenuItem<int>(
@@ -326,16 +368,23 @@ class _ScheduleFormSheetState extends ConsumerState<ScheduleFormSheet> {
                                 const Text('Failed to load subjects'),
                           ),
                           const SizedBox(height: AppSpacing.lg),
-                          Row(
+                          Flex(
+                            direction: stack ? Axis.vertical : Axis.horizontal,
+                            mainAxisSize: MainAxisSize.min,
                             children: [
-                              Expanded(
+                              Flexible(
+                                flex: stack ? 0 : 1,
+                                fit: stack ? FlexFit.loose : FlexFit.tight,
                                 child: DropdownButtonFormField<DayOfWeek>(
+                                  isExpanded: true,
                                   decoration:
                                       const InputDecoration(labelText: 'Day'),
                                   initialValue: DayOfWeek.fromInt(_dayOfWeek),
                                   items: DayOfWeek.values
                                       .map((d) => DropdownMenuItem(
-                                          value: d, child: Text(d.label)))
+                                          value: d,
+                                          child: Text(d.label,
+                                              overflow: TextOverflow.ellipsis)))
                                       .toList(),
                                   onChanged: (val) {
                                     if (val != null) {
@@ -344,16 +393,24 @@ class _ScheduleFormSheetState extends ConsumerState<ScheduleFormSheet> {
                                   },
                                 ),
                               ),
-                              const SizedBox(width: AppSpacing.lg),
-                              Expanded(
+                              SizedBox(
+                                  width: stack ? 0 : 12,
+                                  height: stack ? 16 : 0),
+                              Flexible(
+                                flex: stack ? 0 : 1,
+                                fit: stack ? FlexFit.loose : FlexFit.tight,
                                 child: DropdownButtonFormField<LectureType>(
+                                  isExpanded: true,
                                   decoration:
                                       const InputDecoration(labelText: 'Type'),
                                   initialValue: _selectedType,
                                   items: LectureType.values
                                       .map((t) => DropdownMenuItem(
                                           value: t,
-                                          child: Text(t.name.toUpperCase())))
+                                          child: Text(
+                                              t.name[0].toUpperCase() +
+                                                  t.name.substring(1),
+                                              overflow: TextOverflow.ellipsis)))
                                       .toList(),
                                   onChanged: (val) {
                                     if (val != null) {
@@ -365,9 +422,13 @@ class _ScheduleFormSheetState extends ConsumerState<ScheduleFormSheet> {
                             ],
                           ),
                           const SizedBox(height: AppSpacing.lg),
-                          Row(
+                          Flex(
+                            direction: stack ? Axis.vertical : Axis.horizontal,
+                            mainAxisSize: MainAxisSize.min,
                             children: [
-                              Expanded(
+                              Flexible(
+                                flex: stack ? 0 : 1,
+                                fit: stack ? FlexFit.loose : FlexFit.tight,
                                 child: InkWell(
                                   onTap: () => _selectTime(context, true),
                                   borderRadius: BorderRadius.circular(8),
@@ -383,8 +444,12 @@ class _ScheduleFormSheetState extends ConsumerState<ScheduleFormSheet> {
                                   ),
                                 ),
                               ),
-                              const SizedBox(width: AppSpacing.lg),
-                              Expanded(
+                              SizedBox(
+                                  width: stack ? 0 : 12,
+                                  height: stack ? 16 : 0),
+                              Flexible(
+                                flex: stack ? 0 : 1,
+                                fit: stack ? FlexFit.loose : FlexFit.tight,
                                 child: InkWell(
                                   onTap: () => _selectTime(context, false),
                                   borderRadius: BorderRadius.circular(8),
@@ -422,7 +487,7 @@ class _ScheduleFormSheetState extends ConsumerState<ScheduleFormSheet> {
                           ),
                           const SizedBox(height: AppSpacing.xxl),
                           FilledButton(
-                            onPressed: _save,
+                            onPressed: _saving ? null : _save,
                             child:
                                 Text(isEditing ? 'Save Changes' : 'Add Class'),
                           ),

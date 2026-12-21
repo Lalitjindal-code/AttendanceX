@@ -1,0 +1,15 @@
+<!DOCTYPE html><html lang="en"><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Attendify · Dashboard</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#10121c;color:#f5f7ff;font:15px system-ui}main{width:min(100%,390px);margin:auto;padding:16px 0}nav{display:flex;gap:4px;margin:0 8px 14px;justify-content:center}button{background:#252938;color:#e4e9ff;font:inherit;padding:10px 13px;border-radius:25px;border:0;cursor:pointer}button[aria-pressed=true]{background:#b8aaff;color:#1e1541}button:disabled{opacity:.35;cursor:auto}section{position:relative;border-radius:26px;overflow:hidden}img{display:block;width:100%}#sky{position:absolute;top:0;background:#000;cursor:pointer}#sky[hidden]{display:none}p{text-align:center;color:#bdc3db;font-size:13px}</style>
+<main><nav><button>Day</button><button>Sunset</button><button>Night</button><button id="play">Replay</button></nav>
+<section><img id="base" alt="Attendify dashboard with sample attendance"><img id="sky" alt="Animated moonlit mountain lake" hidden></section><p>Sample data · Night includes motion</p></main>
+<script>
+const {screens,frames}=/*DATA*/;
+const buttons=[...document.querySelectorAll('button')],base=document.querySelector('#base'),sky=document.querySelector('#sky'),play=buttons[3];
+let request=0,start=0,mode=2;
+const src=data=>'data:image/png;base64,'+data;
+function frame(t){if(!start)start=t;const i=Math.min(frames.length-1,Math.floor((t-start)*.024));sky.src=src(frames[i]);if(i<frames.length-1)request=requestAnimationFrame(frame);else play.textContent='Replay'}
+function restart(){cancelAnimationFrame(request);start=0;sky.hidden=false;play.textContent='Restart';request=requestAnimationFrame(frame)}
+function select(i){mode=i;cancelAnimationFrame(request);buttons.slice(0,3).forEach((b,j)=>b.setAttribute('aria-pressed',i==j));base.src=src(screens[i]);sky.hidden=true;play.textContent='Replay';play.disabled=i!==2;if(i===2&&!matchMedia('(prefers-reduced-motion: reduce)').matches)restart()}
+buttons.slice(0,3).forEach((b,i)=>b.onclick=()=>select(i));play.onclick=sky.onclick=restart;select(2)
+</script></html>

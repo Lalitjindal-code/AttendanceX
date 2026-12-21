@@ -1,3 +1,5 @@
+import '../../../database/repositories/subject_repository.dart';
+import '../../settings/providers/settings_provider.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/constants/app_spacing.dart';
@@ -31,22 +33,33 @@ class _SubjectFormSheetState extends ConsumerState<SubjectFormSheet> {
   int _selectedColor = SubjectColorPicker.defaultColors[0];
 
   bool _isLoading = false;
+  String? _error;
   Subject? _existingSubject;
+  int? _semesterId;
 
   @override
   void initState() {
     super.initState();
+    _semesterId = ref.read(semesterStateProvider)?.id;
+    _goalController.text =
+        ref.read(settingsProvider).defaultGoalPercentage.toString();
     if (widget.subjectId != null) {
       _loadSubject();
     }
   }
 
   Future<void> _loadSubject() async {
-    setState(() => _isLoading = true);
+    setState(() {
+      _isLoading = true;
+      _error = null;
+    });
     try {
       final subject =
           await ref.read(subjectRepositoryProvider).getById(widget.subjectId!);
-      if (subject != null) {
+      if (!mounted) return;
+      if (subject == null || subject.semesterId != _semesterId) {
+        throw StateError('Missing subject');
+      } else {
         _existingSubject = subject;
         _nameController.text = subject.name;
         _facultyNameController.text = subject.facultyName ?? '';
@@ -56,6 +69,12 @@ class _SubjectFormSheetState extends ConsumerState<SubjectFormSheet> {
         _goalController.text = subject.goalPercentage.toString();
         _notesController.text = subject.notes ?? '';
         _selectedColor = subject.colorValue;
+      }
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Subject unavailable.')));
+        Navigator.pop(context);
       }
     } finally {
       if (mounted) setState(() => _isLoading = false);
@@ -75,9 +94,12 @@ class _SubjectFormSheetState extends ConsumerState<SubjectFormSheet> {
   }
 
   Future<void> _save() async {
-    if (!_formKey.currentState!.validate()) return;
+    if (_isLoading || !_formKey.currentState!.validate()) return;
 
-    setState(() => _isLoading = true);
+    setState(() {
+      _isLoading = true;
+      _error = null;
+    });
     final repo = ref.read(subjectRepositoryProvider);
 
     final subject = _existingSubject ?? Subject();
@@ -99,7 +121,8 @@ class _SubjectFormSheetState extends ConsumerState<SubjectFormSheet> {
     subject.colorValue = _selectedColor;
 
     final activeSemester = ref.read(semesterStateProvider);
-    if (activeSemester == null) {
+    if (activeSemester == null || activeSemester.id != _semesterId) {
+      setState(() => _isLoading = false);
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('No active semester selected')),
@@ -115,6 +138,8 @@ class _SubjectFormSheetState extends ConsumerState<SubjectFormSheet> {
       } else {
         await repo.update(subject);
       }
+      if (!mounted) return;
+      ref.invalidate(subjectProvider(subject.id));
       InterstitialAdManager.instance.showAdIfAvailable(
         feature: 'subject_save',
         onNavigation: () {
@@ -122,12 +147,21 @@ class _SubjectFormSheetState extends ConsumerState<SubjectFormSheet> {
         },
       );
     } on AppException catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(e.message)));
-      }
+      _error = e.message;
+    } catch (_) {
+      _error = 'Could not save subject.';
     } finally {
       if (mounted) setState(() => _isLoading = false);
+    }
+  }
+
+  Future<SubjectDeletionImpact?> _impact() async {
+    try {
+      return await ref
+          .read(subjectRepositoryProvider)
+          .getDeletionImpact(widget.subjectId!);
+    } catch (_) {
+      return null;
     }
   }
 
@@ -135,7 +169,11 @@ class _SubjectFormSheetState extends ConsumerState<SubjectFormSheet> {
     if (widget.subjectId == null) return;
 
     final repo = ref.read(subjectRepositoryProvider);
-    final impact = await repo.getDeletionImpact(widget.subjectId!);
+    final impact = await _impact();
+    if (impact == null) {
+      if (mounted) setState(() => _error = 'Could not check linked records.');
+      return;
+    }
 
     if (!mounted) return;
 
@@ -166,9 +204,23 @@ class _SubjectFormSheetState extends ConsumerState<SubjectFormSheet> {
       ),
     );
 
-    if (confirm == true) {
-      setState(() => _isLoading = true);
-      await repo.deletePermanently(widget.subjectId!);
+    if (mounted &&
+        confirm == true &&
+        ref.read(semesterStateProvider)?.id == _semesterId) {
+      setState(() {
+        _isLoading = true;
+        _error = null;
+      });
+      try {
+        await repo.deletePermanently(widget.subjectId!);
+      } catch (_) {
+        if (mounted) {
+          setState(() => _isLoading = false);
+          ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(content: Text('Could not delete subject.')));
+        }
+        return;
+      }
       if (mounted) {
         Navigator.of(context).pop(); // Pop form sheet
       }
@@ -227,7 +279,7 @@ class _SubjectFormSheetState extends ConsumerState<SubjectFormSheet> {
                       icon: const Icon(Icons.delete_outline),
                       tooltip: 'Delete Subject',
                       color: Theme.of(context).colorScheme.error,
-                      onPressed: _delete,
+                      onPressed: _isLoading ? null : _delete,
                     ),
                   IconButton(
                     icon: const Icon(Icons.close),
@@ -239,6 +291,15 @@ class _SubjectFormSheetState extends ConsumerState<SubjectFormSheet> {
             ),
             const Divider(),
             // Content
+            if (_error != null)
+              Padding(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+                  child: Semantics(
+                      liveRegion: true,
+                      child: Text(_error!,
+                          style: TextStyle(
+                              color: Theme.of(context).colorScheme.error)))),
             Flexible(
               child: _isLoading
                   ? const Center(

@@ -1,269 +1,307 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_animate/flutter_animate.dart';
-import '../../../core/constants/app_spacing.dart';
-import '../providers/subject_providers.dart';
-import 'subject_form_screen.dart'; // Which now contains the sheet
-import '../widgets/subject_card.dart';
-import '../widgets/subject_card_skeleton.dart';
+import 'package:go_router/go_router.dart';
+import 'package:collection/collection.dart';
+import 'package:showcaseview/showcaseview.dart';
 import '../../../core/widgets/banner_ad_widget.dart';
 import '../../../core/widgets/native_ad_widget.dart';
 import '../../../core/ads/providers/ad_free_provider.dart';
-import '../../../core/utils/haptics.dart';
-import 'package:flutter/rendering.dart';
-import 'package:showcaseview/showcaseview.dart';
+import '../../../database/collections/subject_collection.dart';
+import '../../../engines/attendance_engine.dart';
+import '../../../navigation/app_routes.dart';
+import '../../attendance/providers/attendance_providers.dart';
+import '../../dashboard/models/attendance_summary.dart';
+import '../../settings/providers/semester_provider.dart';
+import '../../settings/providers/settings_provider.dart';
 import '../../tutorials/providers/tutorial_provider.dart';
+import '../providers/subject_providers.dart';
+import '../widgets/subject_card.dart';
+import 'subject_form_screen.dart';
+
+typedef Course = ({Subject subject, SubjectAttendanceSummary stats});
+final _courses = StreamProvider.autoDispose<List<Course>>((ref) {
+  final semester = ref.watch(semesterStateProvider);
+  final settings = ref.watch(settingsProvider);
+  final subjects = ref.watch(subjectsProvider).requireValue;
+  if (semester == null || subjects.isEmpty) return Stream.value([]);
+  return ref
+      .watch(attendanceRepositoryProvider)
+      .watchAll(semester.id)
+      .map((records) {
+    final groups = groupBy(records, (a) => a.subjectId);
+    return [
+      for (final s in subjects)
+        (
+          subject: s,
+          stats: AttendanceEngine.calculateSubjectSummary(
+              s.id, groups[s.id] ?? const [], settings, semester)
+        )
+    ];
+  });
+});
 
 class SubjectsScreen extends ConsumerStatefulWidget {
   const SubjectsScreen({super.key});
-
   @override
   ConsumerState<SubjectsScreen> createState() => _SubjectsScreenState();
 }
 
 class _SubjectsScreenState extends ConsumerState<SubjectsScreen> {
-  final ScrollController _scrollController = ScrollController();
-  bool _isFabExtended = true;
-  final GlobalKey _addSubjectKey = GlobalKey();
-
+  final addKey = GlobalKey();
   @override
   void initState() {
     super.initState();
-    _scrollController.addListener(_onScroll);
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      final hasShown = ref.read(subjectsTutorialNotifierProvider);
-      if (!hasShown) {
-        ShowCaseWidget.of(context).startShowCase([_addSubjectKey]);
+      if (mounted && !ref.read(subjectsTutorialNotifierProvider)) {
+        ShowcaseView.get().startShowCase([addKey]);
         ref.read(subjectsTutorialNotifierProvider.notifier).markShown();
       }
     });
   }
 
-  @override
-  void dispose() {
-    _scrollController.removeListener(_onScroll);
-    _scrollController.dispose();
-    super.dispose();
-  }
-
-  void _onScroll() {
-    if (_scrollController.position.userScrollDirection ==
-        ScrollDirection.reverse) {
-      if (_isFabExtended) {
-        setState(() => _isFabExtended = false);
-      }
-    } else if (_scrollController.position.userScrollDirection ==
-        ScrollDirection.forward) {
-      if (!_isFabExtended) {
-        setState(() => _isFabExtended = true);
+  Future<void> refresh() async {
+    try {
+      ref.invalidate(subjectsProvider);
+      await ref.read(subjectsProvider.future);
+      if (!mounted) return;
+      ref.invalidate(_courses);
+      await ref.read(_courses.future);
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Could not reload subjects.')));
       }
     }
   }
 
-  Future<void> _onRefresh() async {
-    Haptics.selection();
-    ref.invalidate(subjectsProvider);
-    await Future.delayed(const Duration(milliseconds: 500));
-  }
-
   @override
   Widget build(BuildContext context) {
-    final subjectsAsync = ref.watch(subjectsProvider);
-    final isAdFree = ref.watch(adFreeProvider);
-
+    final subjects = ref.watch(subjectsProvider);
+    final semester = ref.watch(semesterStateProvider);
+    final data = subjects.hasValue ? ref.watch(_courses) : null;
+    final adFree = ref.watch(adFreeProvider);
     return Scaffold(
-      body: RefreshIndicator(
-        color: const Color(0xFF7E73FF),
-        backgroundColor: Theme.of(context).colorScheme.surfaceContainer,
-        onRefresh: _onRefresh,
-        child: CustomScrollView(
-          controller: _scrollController,
-          cacheExtent: 500, // Pre-render more items for smooth fast scrolling
-          slivers: [
-            SliverAppBar(
-              title: Text('Subjects',
-                  style: TextStyle(
-                      color: Theme.of(context).colorScheme.onSurface,
-                      fontWeight: FontWeight.bold)),
-              floating: true,
-              pinned: true,
-              backgroundColor: Theme.of(context).colorScheme.surface,
-              surfaceTintColor: Colors.transparent,
-              actions: [
-                Showcase(
-                  key: _addSubjectKey,
-                  description: 'Tap here to add your subjects',
-                  child: IconButton(
-                    icon: Icon(Icons.add,
-                        color: Theme.of(context).colorScheme.onSurface),
-                    tooltip: 'Add Subject',
-                    onPressed: () => showSubjectFormSheet(context),
-                  ),
-                ),
-              ],
-            ),
-            subjectsAsync.when(
-              data: (subjects) {
-                if (subjects.isEmpty) {
-                  return SliverFillRemaining(
-                    hasScrollBody: false,
-                    child: Center(
-                      child: Padding(
-                        padding: const EdgeInsets.all(AppSpacing.xl),
-                        child: Container(
-                          padding: const EdgeInsets.all(32),
-                          decoration: BoxDecoration(
-                            color:
-                                Theme.of(context).colorScheme.surfaceContainer,
-                            borderRadius: BorderRadius.circular(24),
-                            border: Border.all(
-                              color:
-                                  Theme.of(context).colorScheme.outlineVariant,
-                            ),
-                          ),
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Container(
-                                padding: const EdgeInsets.all(20),
-                                decoration: BoxDecoration(
-                                  color: const Color(0xFF7E73FF)
-                                      .withValues(alpha: 0.2),
-                                  shape: BoxShape.circle,
-                                ),
-                                child: const Icon(
-                                  Icons.library_books_rounded,
-                                  size: 48,
-                                  color: Color(0xFF7E73FF),
-                                ),
-                              ),
-                              const SizedBox(height: AppSpacing.lg),
-                              Text(
-                                'No Subjects Yet',
-                                style: Theme.of(context)
-                                    .textTheme
-                                    .titleLarge
-                                    ?.copyWith(
-                                      color: Theme.of(context)
-                                          .colorScheme
-                                          .onSurface,
-                                      fontWeight: FontWeight.bold,
-                                    ),
-                              ),
-                              const SizedBox(height: AppSpacing.sm),
-                              Text(
-                                'Add your first subject to start tracking attendance.',
-                                textAlign: TextAlign.center,
-                                style: Theme.of(context)
-                                    .textTheme
-                                    .bodyMedium
-                                    ?.copyWith(
-                                      color: Theme.of(context)
-                                          .colorScheme
-                                          .onSurface
-                                          .withValues(alpha: 0.6),
-                                    ),
-                              ),
-                              const SizedBox(height: AppSpacing.xl),
-                              FilledButton.icon(
-                                onPressed: () => showSubjectFormSheet(context),
-                                style: FilledButton.styleFrom(
-                                  backgroundColor:
-                                      Theme.of(context).colorScheme.primary,
-                                  foregroundColor:
-                                      Theme.of(context).colorScheme.onPrimary,
-                                  padding: const EdgeInsets.symmetric(
-                                      horizontal: 24, vertical: 12),
-                                  shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(12)),
-                                ),
-                                icon: const Icon(Icons.add_rounded),
-                                label: const Text('Add Subject'),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-                  );
-                }
+        appBar: AppBar(title: const Text('Subjects'), actions: [
+          Showcase(
+              key: addKey,
+              description: 'Add a subject and set its attendance goal.',
+              child: IconButton.filled(
+                  tooltip: 'Add subject',
+                  onPressed: semester == null
+                      ? null
+                      : () => showSubjectFormSheet(context),
+                  icon: const Icon(Icons.add_rounded))),
+          const SizedBox(width: 12)
+        ]),
+        body: subjects.hasError || data?.hasError == true
+            ? Center(
+                child: FilledButton(
+                    onPressed: refresh,
+                    child: const Text('Retry loading subjects')))
+            : data?.hasValue != true
+                ? const Center(child: CircularProgressIndicator())
+                : RefreshIndicator(
+                    onRefresh: refresh,
+                    child: CourseList(
+                        key: ValueKey(semester?.id),
+                        items: data!.requireValue,
+                        adFree: adFree,
+                        hasSemester: semester != null)));
+  }
+}
 
-                return SliverPadding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: AppSpacing.md,
-                    vertical: AppSpacing.md,
-                  ),
-                  sliver: SliverList(
-                    delegate: SliverChildBuilderDelegate(
-                      (context, index) {
-                        final showNativeAd = !isAdFree && subjects.length >= 2;
+class CourseList extends StatefulWidget {
+  const CourseList(
+      {super.key,
+      required this.items,
+      required this.adFree,
+      required this.hasSemester,
+      this.showBanner = true});
+  final List<Course> items;
+  final bool adFree, hasSemester, showBanner;
+  @override
+  State<CourseList> createState() => _CourseListState();
+}
 
-                        if (showNativeAd && index == 2) {
-                          return const Padding(
-                            padding: EdgeInsets.only(bottom: AppSpacing.md),
-                            child: NativeAdWidget(),
-                          )
-                              .animate(
-                                  delay: Duration(milliseconds: 60 * index))
-                              .fadeIn(
-                                  duration: 350.ms, curve: Curves.easeOutQuad)
-                              .slideY(
-                                  begin: 0.12,
-                                  duration: 350.ms,
-                                  curve: Curves.easeOutQuad);
-                        }
+class _CourseListState extends State<CourseList> {
+  final search = TextEditingController();
+  int filter = 0;
+  @override
+  void dispose() {
+    search.dispose();
+    super.dispose();
+  }
 
-                        final subjectIndex =
-                            showNativeAd && index > 2 ? index - 1 : index;
-
-                        return Padding(
-                          padding: const EdgeInsets.only(bottom: AppSpacing.md),
-                          child: RepaintBoundary(
-                            child: SubjectCard(subject: subjects[subjectIndex]),
-                          ),
-                        )
-                            .animate(delay: Duration(milliseconds: 60 * index))
-                            .fadeIn(duration: 350.ms, curve: Curves.easeOutQuad)
-                            .slideY(
-                                begin: 0.12,
-                                duration: 350.ms,
-                                curve: Curves.easeOutQuad);
-                      },
-                      childCount: subjects.length +
-                          (!isAdFree && subjects.length >= 2 ? 1 : 0),
-                    ),
-                  ),
-                );
-              },
-              loading: () => SliverPadding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: AppSpacing.md,
-                  vertical: AppSpacing.md,
-                ),
-                sliver: SliverList(
-                  delegate: SliverChildBuilderDelegate(
-                    (context, index) => const Padding(
-                      padding: EdgeInsets.only(bottom: AppSpacing.md),
-                      child: SubjectCardSkeleton(),
-                    ),
-                    childCount: 4,
-                  ),
-                ),
-              ),
-              error: (error, stack) => SliverFillRemaining(
+  int bucket(Course item) => item.stats.effectiveTotal == 0
+      ? 3
+      : item.stats.attendancePercentage < item.subject.goalPercentage
+          ? 1
+          : 2;
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context), c = t.colorScheme;
+    final all = widget.items;
+    final query = search.text.trim().toLowerCase();
+    final filtered = all
+        .where((e) =>
+            (filter == 0 || bucket(e) == filter) &&
+            '${e.subject.name} ${e.subject.facultyName ?? ''}'
+                .toLowerCase()
+                .contains(query))
+        .toList();
+    final counts = [all.length, 0, 0, 0];
+    for (final e in all) {
+      counts[bucket(e)]++;
+    }
+    final labels = ['All', 'Below goal', 'On target', 'Unmarked'];
+    final ads = !widget.adFree && filtered.length >= 2;
+    return CustomScrollView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+        slivers: [
+          if (all.isEmpty)
+            SliverFillRemaining(
+                hasScrollBody: false,
                 child: Center(
-                    child: Text('Error: $error',
-                        style: TextStyle(
-                            color: Theme.of(context).colorScheme.error))),
-              ),
-            ),
-            const SliverToBoxAdapter(
-              child: BannerAdWidget(),
-            ),
-            const SliverPadding(padding: EdgeInsets.only(bottom: 24)),
+                    child: Column(mainAxisSize: MainAxisSize.min, children: [
+                  Icon(Icons.auto_stories_rounded, size: 56, color: c.primary),
+                  const SizedBox(height: 14),
+                  Text(
+                      widget.hasSemester
+                          ? 'Start your subject list'
+                          : 'Set up your semester',
+                      style: t.textTheme.titleLarge),
+                  const SizedBox(height: 14),
+                  FilledButton.icon(
+                      onPressed: () {
+                        if (widget.hasSemester) {
+                          showSubjectFormSheet(context);
+                        } else {
+                          context.push(AppRoutes.settings);
+                        }
+                      },
+                      icon: const Icon(Icons.add),
+                      label: Text(
+                          widget.hasSemester ? 'Add subject' : 'Open settings'))
+                ])))
+          else ...[
+            SliverToBoxAdapter(
+                child: Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 6, 16, 14),
+                    child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Container(
+                              width: double.infinity,
+                              padding: const EdgeInsets.all(20),
+                              decoration: BoxDecoration(
+                                  borderRadius: BorderRadius.circular(24),
+                                  gradient: const LinearGradient(colors: [
+                                    Color(0xff142954),
+                                    Color(0xff454593)
+                                  ])),
+                              child: DefaultTextStyle(
+                                  style: const TextStyle(
+                                      fontFamily: 'PlusJakartaSans',
+                                      color: Colors.white,
+                                      fontWeight: FontWeight.w600),
+                                  child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                            '${all.length} ${all.length == 1 ? 'subject' : 'subjects'}   ·   ${all.map((e) => e.subject.credits).sum} credits',
+                                            style: const TextStyle(
+                                                color: Color(0xffd8e4ff))),
+                                        const SizedBox(height: 8),
+                                        Text('${counts[2]} on target',
+                                            style: const TextStyle(
+                                                fontWeight: FontWeight.w800,
+                                                fontSize: 26)),
+                                        const SizedBox(height: 16),
+                                        ClipRRect(
+                                            borderRadius:
+                                                BorderRadius.circular(6),
+                                            child: Row(children: [
+                                              for (int i in [2, 1, 3])
+                                                if (counts[i] > 0)
+                                                  Expanded(
+                                                      flex: counts[i],
+                                                      child: Container(
+                                                          height: 9,
+                                                          color: [
+                                                            Colors.transparent,
+                                                            const Color(
+                                                                0xffffb595),
+                                                            const Color(
+                                                                0xff54e0c1),
+                                                            const Color(
+                                                                0xffacbada)
+                                                          ][i]))
+                                            ])),
+                                        const SizedBox(height: 10),
+                                        Text(
+                                            '${counts[1]} below goal   ·   ${counts[3]} unmarked')
+                                      ]))),
+                          const SizedBox(height: 16),
+                          TextField(
+                              controller: search,
+                              onChanged: (_) => setState(() {}),
+                              decoration: InputDecoration(
+                                  prefixIcon: const Icon(Icons.search_rounded),
+                                  hintText: 'Search subject or faculty',
+                                  suffixIcon: search.text.isEmpty
+                                      ? null
+                                      : IconButton(
+                                          tooltip: 'Clear search',
+                                          onPressed: () =>
+                                              setState(search.clear),
+                                          icon: const Icon(Icons.close)))),
+                          const SizedBox(height: 10),
+                          Wrap(spacing: 6, runSpacing: 3, children: [
+                            for (int i = 0; i < 4; i++)
+                              ChoiceChip(
+                                  showCheckmark: false,
+                                  padding:
+                                      const EdgeInsets.symmetric(horizontal: 3),
+                                  labelPadding:
+                                      const EdgeInsets.symmetric(horizontal: 6),
+                                  label: Text('${labels[i]}  ${counts[i]}',
+                                      style: const TextStyle(
+                                          fontFamily: 'PlusJakartaSans',
+                                          fontSize: 12,
+                                          fontWeight: FontWeight.w700)),
+                                  selected: filter == i,
+                                  onSelected: (_) => setState(() => filter = i))
+                          ]),
+                          if (filtered.isEmpty)
+                            Center(
+                                child: TextButton(
+                                    onPressed: () => setState(() {
+                                          search.clear();
+                                          filter = 0;
+                                        }),
+                                    child: const Text(
+                                        'No matches · Reset filters')))
+                        ]))),
+            SliverList.builder(
+                itemCount: filtered.length + (ads ? 1 : 0),
+                itemBuilder: (context, index) {
+                  if (ads && index == 2) return const NativeAdWidget();
+                  final e = filtered[ads && index > 2 ? index - 1 : index];
+                  return Padding(
+                      key: ValueKey(e.subject.id),
+                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                      child: SubjectCard(
+                          subject: e.subject,
+                          summary: e.stats,
+                          onOpen: () => context.go(
+                              '${AppRoutes.subjects}/detail/${e.subject.id}')));
+                })
           ],
-        ),
-      ),
-    );
+          if (widget.showBanner)
+            const SliverToBoxAdapter(child: BannerAdWidget()),
+          const SliverToBoxAdapter(child: SizedBox(height: 32))
+        ]);
   }
 }
