@@ -1,3 +1,4 @@
+import '../../../engines/attendance_engine.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -154,36 +155,14 @@ class SubjectDetailScreen extends ConsumerWidget {
     final currentPercentage = summary.attendancePercentage;
     final total = summary.effectiveTotal;
     final present = summary.effectivePresent;
-    final target = subject.goalPercentage / 100.0;
-
-    int safeToBunk = 0;
-    int classesNeeded = 0;
-
-    if (currentPercentage >= subject.goalPercentage) {
-      // Calculate how many we can bunk before dropping below target
-      // (present) / (total + x) >= target
-      // present >= target * total + target * x
-      // present - target * total >= target * x
-      // x <= (present - target * total) / target
-      if (target > 0) {
-        final x = (present - (target * total)) / target;
-        safeToBunk = x.floor();
-      }
-    } else {
-      // Calculate how many consecutive present classes needed to reach target
-      // (present + x) / (total + x) >= target
-      // present + x >= target * total + target * x
-      // x - target * x >= target * total - present
-      // x * (1 - target) >= target * total - present
-      // x >= (target * total - present) / (1 - target)
-      if (target < 1.0) {
-        final x = ((target * total) - present) / (1 - target);
-        classesNeeded = x.ceil();
-      } else {
-        // If target is 100% and we are below, we can never reach it
-        classesNeeded = -1;
-      }
-    }
+    final advice = AttendanceEngine.calculateSmartSuggestion(
+        effectivePresent: present,
+        effectiveTotal: total,
+        goalPercentage: subject.goalPercentage);
+    final safeToBunk =
+        currentPercentage >= subject.goalPercentage ? advice.classes : 0;
+    final classesNeeded =
+        currentPercentage < subject.goalPercentage ? advice.classes : 0;
 
     return Card(
       elevation: 0,

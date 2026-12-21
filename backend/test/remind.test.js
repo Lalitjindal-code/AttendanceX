@@ -1,0 +1,42 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const {send} = require('../api/remind');
+const response = () => ({ status(n){this.code=n;return this}, json(body){this.body=body} });
+test('invalid or missing audience never broadcasts',async()=>{
+  for(const target of [undefined,'','everyone']){
+    const res=response();
+    await send({body:{title:'A',message:'B',target}},res,{},'admin');
+    assert.equal(res.code,400);
+  }
+});
+test('paginate, deduplicate, split sends and throttle repeats',async()=>{
+  const sizes=[];
+  let throttle;
+  const db={
+    runTransaction:fn=>fn({
+      get:async()=>({data:()=>throttle}),
+      set:(ref,value)=>{if(ref.name==='broadcast_limits')throttle=value}
+    }),
+    collection:name=>({
+      doc:()=>({name,update:async()=>{}}),
+      where:(_k,_op,ids)=>({get:async()=>ids.map(uid=>({data:()=>({token:uid})}))})
+    })
+  };
+  const fake={
+    firestore:()=>db,
+    auth:()=>({listUsers:async(_size,token)=>token ?
+      {users:[{uid:'1'},{uid:'1001'}]} :
+      {users:Array.from({length:1000},(_,i)=>({uid:String(i)})),pageToken:'next'}}),
+    messaging:()=>({sendEachForMulticast:async({tokens})=>{
+      sizes.push(tokens.length);
+      return {successCount:tokens.length,failureCount:0,responses:[]};
+    }})
+  };
+  const res=response();
+  const req={body:{target:'all',title:'A',message:'B'}};
+  await send(req,res,fake,'owner');
+  assert.equal(res.body.sent,1001);
+  assert.deepEqual(sizes,[500,500,1]);
+  await send(req,res,fake,'owner');
+  assert.equal(res.code,429);
+});

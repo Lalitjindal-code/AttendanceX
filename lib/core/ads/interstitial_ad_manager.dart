@@ -16,7 +16,8 @@ class InterstitialAdManager {
   bool _isShowingAd = false;
 
   final String _realAdMobUnitId = 'ca-app-pub-1540123321445233/6219657470';
-  final String _testAdMobUnitIdAndroid = 'ca-app-pub-3940256099942544/1033173712';
+  final String _testAdMobUnitIdAndroid =
+      'ca-app-pub-3940256099942544/1033173712';
   final String _testAdMobUnitIdIOS = 'ca-app-pub-3940256099942544/4411468910';
 
   final String _unityAdUnitIdAndroid = 'Interstitial_Android';

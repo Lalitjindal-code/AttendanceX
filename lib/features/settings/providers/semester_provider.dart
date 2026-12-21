@@ -21,8 +21,10 @@ class SemesterState extends _$SemesterState {
     // Note: We use the synchronous get to populate initial state
     Semester? semester = isar.semesters.getSync(activeSemesterId);
 
-    if (semester == null) {
-      semester = isar.semesters.where().build().findFirstSync();
+    final profileId = prefs.getInt('active_profile_id', defaultValue: 1);
+    if (semester == null || semester.profileId != profileId) {
+      semester =
+          isar.semesters.filter().profileIdEqualTo(profileId).findFirstSync();
       if (semester != null) {
         // Defer async side-effect — can't await inside a sync build()
         Future(() => prefs.setInt('active_semester_id', semester!.id));
@@ -102,7 +104,13 @@ class SemesterState extends _$SemesterState {
 
   Future<void> setActiveSemester(int id) async {
     final prefs = PreferencesService.instance;
+    final selected = await ref.read(semesterRepositoryProvider).getSemester(id);
+    if (selected == null ||
+        selected.profileId !=
+            prefs.getInt('active_profile_id', defaultValue: 1)) {
+      return;
+    }
     await prefs.setInt('active_semester_id', id);
-    state = await ref.read(semesterRepositoryProvider).getSemester(id);
+    state = selected;
   }
 }

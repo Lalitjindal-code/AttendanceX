@@ -83,7 +83,7 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
   Widget build(BuildContext context) {
     final user = ref.watch(authStateProvider).valueOrNull;
     final isAdFree = ref.watch(adFreeProvider);
-    final isAdmin = user?.email == 'lalitjindal519@gmail.com';
+    final isAdmin = ref.watch(adminAccessProvider).valueOrNull == true;
 
     return Scaffold(
       appBar: AppBar(
@@ -112,7 +112,8 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
             icon: AppIcons.analytics,
             iconColor: const Color(0xFFAB47BC),
             title: 'Analytics',
-            onTap: () => _navigateWithInterstitial(AppRoutes.analytics, 'analytics'),
+            onTap: () =>
+                _navigateWithInterstitial(AppRoutes.analytics, 'analytics'),
           ),
           const SizedBox(height: 12),
           Showcase(
@@ -123,13 +124,15 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
               icon: Icons.psychology_outlined,
               iconColor: Colors.orangeAccent,
               title: 'Bunk Simulator & Predictor',
-              onTap: () => _navigateWithInterstitial(AppRoutes.bunkSimulator, 'bunk_simulator'),
+              onTap: () => _navigateWithInterstitial(
+                  AppRoutes.bunkSimulator, 'bunk_simulator'),
             ),
           ),
           const SizedBox(height: 12),
           Showcase(
             key: _settingsKey,
-            description: 'Go to Settings here to find the WhatsApp Community link!',
+            description:
+                'Go to Settings here to find the WhatsApp Community link!',
             child: _buildMenuCard(
               context: context,
               icon: AppIcons.settings,
@@ -419,7 +422,9 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
         onPressed: () async {
           AppOpenAdManager.instance.isPaused = true;
           try {
-            await ref.read(backupControllerProvider.notifier).createAutoBackup();
+            await ref
+                .read(backupControllerProvider.notifier)
+                .createAutoBackup();
             await ref.read(authProvider).signOut();
           } finally {
             AppOpenAdManager.instance.isPaused = false;

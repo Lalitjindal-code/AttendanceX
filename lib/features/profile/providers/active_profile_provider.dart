@@ -10,11 +10,12 @@ part 'active_profile_provider.g.dart';
 @riverpod
 Stream<Profile> activeProfileStream(Ref ref) {
   final repo = ref.watch(profileRepositoryProvider);
-  final activeProfileId = PreferencesService.instance.getInt('active_profile_id', defaultValue: 1);
-  
+  final activeProfileId =
+      PreferencesService.instance.getInt('active_profile_id', defaultValue: 1);
+
   // Watch settingsProvider so that when settingsProvider updates the profile,
   // we might want to re-fetch, but Isar stream will handle DB updates automatically.
   ref.watch(settingsProvider);
-  
+
   return repo.watchProfile(activeProfileId).map((p) => p ?? Profile());
 }

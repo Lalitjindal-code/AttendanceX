@@ -4,7 +4,8 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:rxdart/rxdart.dart' hide Subject;
 
 import '../../../core/enums/attendance_status.dart';
-import '../../../core/enums/gt_mode.dart';
+import '../../../database/collections/semester_collection.dart';
+import '../../settings/models/app_settings.dart';
 import '../../../core/enums/day_of_week.dart';
 import '../../../database/collections/attendance_collection.dart';
 import '../../../database/collections/schedule_collection.dart';
@@ -21,7 +22,7 @@ import '../../../database/collections/academic_task_collection.dart';
 import '../models/dashboard_state.dart'; // Provides LectureCardModel
 import '../models/attendance_summary.dart'; // Provides SubjectAttendanceSummary
 import '../models/smart_suggestion.dart'; // Provides SmartSuggestion
-import '../../../services/widget_service.dart';
+import '../../../database/repositories/attendance_repository.dart';
 
 part 'dashboard_provider.g.dart';
 
@@ -37,6 +38,9 @@ class DashboardNotifier extends _$DashboardNotifier {
     }
 
     final now = DateTime.now();
+    final midnight = DateTime(now.year, now.month, now.day + 1);
+    final rollover = Timer(midnight.difference(now), ref.invalidateSelf);
+    ref.onDispose(rollover.cancel);
     final todayUtc = DateTime.utc(now.year, now.month, now.day);
     final dayOfWeek = DayOfWeek.fromInt(now.weekday);
 
@@ -62,7 +66,7 @@ class DashboardNotifier extends _$DashboardNotifier {
             .map((s) => s.id)
             .toSet();
         final includedAttendances = allAttendances
-            .where((a) => includedSubjectIds.contains(a.subjectId))
+            .where((a) => includedSubjectIds.contains(a.subjectId) && AttendanceEngine.isWithinSemester(a.date, semester))
             .toList();
 
         final overallSummary = AttendanceEngine.calculateOverallSummary(
@@ -74,21 +78,16 @@ class DashboardNotifier extends _$DashboardNotifier {
           goalPercentage: settings.defaultGoalPercentage,
         );
 
-        final todaysAttendances = allAttendances
-            .where((a) =>
-                a.date.isAtSameMomentAs(todayUtc) ||
-                (a.date.year == now.year &&
-                    a.date.month == now.month &&
-                    a.date.day == now.day))
-            .toList();
-
-        // ── Pre-compute per-subject summaries ONCE (O(n) per stream tick) ──
-        // Previously this was computed inside the per-schedule loop → O(n*m) jank
-        final subjectSummaryMap = <int, SubjectAttendanceSummary>{};
+        final bySubject = groupBy(allAttendances, (Attendance a)=>a.subjectId);
+final subjectsById={for(final subject in subjects) subject.id:subject};
+final slots={for(final a in allAttendances)
+ if(a.date.year==now.year && a.date.month==now.month && a.date.day==now.day)
+ (a.scheduleId,a.subjectId):a};
+final subjectSummaryMap = <int, SubjectAttendanceSummary>{};
         final subjectSuggestionMap = <int, SmartSuggestion>{};
         for (final subject in subjects) {
           final summary = AttendanceEngine.calculateSubjectSummary(
-              subject.id, allAttendances, settings, semester);
+              subject.id, bySubject[subject.id] ?? const <Attendance>[], settings, semester);
           final suggestion = AttendanceEngine.calculateSmartSuggestion(
             subjectId: subject.id,
             effectivePresent: summary.effectivePresent,
@@ -99,27 +98,12 @@ class DashboardNotifier extends _$DashboardNotifier {
           subjectSuggestionMap[subject.id] = suggestion;
         }
 
-        final todayNormalized = DateTime(now.year, now.month, now.day);
-        final isWithinSemester = !todayNormalized.isBefore(DateTime(
-                semester.startDate.year,
-                semester.startDate.month,
-                semester.startDate.day)) &&
-            (semester.endDate == null ||
-                !todayNormalized.isAfter(DateTime(semester.endDate!.year,
-                    semester.endDate!.month, semester.endDate!.day)));
-
-        final todaysLectures = isWithinSemester
+        final isWithinSemester=AttendanceEngine.isWithinSemester(now,semester);
+final todaysLectures = isWithinSemester
             ? schedules
                 .map((schedule) {
-                  final subject = subjects
-                      .firstWhereOrNull((s) => s.id == schedule.subjectId);
-                  if (subject == null) return null;
-
-                  final attendanceForThisSlot = todaysAttendances
-                      .firstWhereOrNull((a) => a.scheduleId == schedule.id);
-
-                  // Use pre-computed values — no more inner loops!
-                  final subjectSummary = subjectSummaryMap[subject.id]!;
+                  final subject=subjectsById[schedule.subjectId]; if(subject==null) return null; final attendanceForThisSlot=slots[(schedule.id,subject.id)];
+final subjectSummary = subjectSummaryMap[subject.id]!;
                   final suggestion = subjectSuggestionMap[subject.id]!;
 
                   return LectureCardModel(
@@ -161,77 +145,8 @@ class DashboardNotifier extends _$DashboardNotifier {
         final upcomingTasks =
             PlannerEngine.getDashboardUpcomingDeadlines(tasks);
 
-        // Quick Stats calculation
-        int attendedToday = 0;
-        int totalToday = 0;
-        int attendedThisWeek = 0;
-        int totalThisWeek = 0;
-        int attendedThisMonth = 0;
-        int totalThisMonth = 0;
-
-        final startOfWeek =
-            todayUtc.subtract(Duration(days: todayUtc.weekday - 1));
-        final endOfWeek = startOfWeek
-            .add(const Duration(days: 6, hours: 23, minutes: 59, seconds: 59));
-
-        for (final attendance in includedAttendances) {
-          if (attendance.status == AttendanceStatus.pending ||
-              attendance.status == AttendanceStatus.holiday) {
-            continue;
-          }
-
-          final bool isPresent =
-              attendance.status == AttendanceStatus.present ||
-                  (attendance.status == AttendanceStatus.medical &&
-                      settings.medicalCountsAsPresent) ||
-                  (attendance.status == AttendanceStatus.gt &&
-                      settings.gtMode == GtMode.countAsPresent);
-
-          final bool isCounted =
-              attendance.status == AttendanceStatus.present ||
-                  attendance.status == AttendanceStatus.absent ||
-                  (attendance.status == AttendanceStatus.medical &&
-                      settings.medicalCountsAsPresent) ||
-                  (attendance.status == AttendanceStatus.gt &&
-                      settings.gtMode != GtMode.exclude);
-
-          if (!isCounted) continue;
-
-          // Today
-          if (attendance.date.year == todayUtc.year &&
-              attendance.date.month == todayUtc.month &&
-              attendance.date.day == todayUtc.day) {
-            totalToday++;
-            if (isPresent) attendedToday++;
-          }
-
-          // This week
-          if (attendance.date
-                  .isAfter(startOfWeek.subtract(const Duration(seconds: 1))) &&
-              attendance.date
-                  .isBefore(endOfWeek.add(const Duration(seconds: 1)))) {
-            totalThisWeek++;
-            if (isPresent) attendedThisWeek++;
-          }
-
-          // This month
-          if (attendance.date.year == todayUtc.year &&
-              attendance.date.month == todayUtc.month) {
-            totalThisMonth++;
-            if (isPresent) attendedThisMonth++;
-          }
-        }
-
-        final quickStats = QuickStats(
-          attendedToday: attendedToday,
-          totalToday: totalToday,
-          attendedThisWeek: attendedThisWeek,
-          totalThisWeek: totalThisWeek,
-          attendedThisMonth: attendedThisMonth,
-          totalThisMonth: totalThisMonth,
-        );
-
-        // Calculate weekday with most absences (e.g. Friday)
+        final quickStats=dashboardStats(includedAttendances,settings,semester,todayUtc);
+// Calculate weekday with most absences (e.g. Friday)
         String? patternInsight;
         final absencesByWeekday = <int, int>{};
         for (final attendance in includedAttendances) {
@@ -257,7 +172,8 @@ class DashboardNotifier extends _$DashboardNotifier {
             ];
             final dayName = weekdays[entry.key - 1];
             patternInsight =
-                'You tend to miss the most classes on ${dayName}s (${entry.value} absences). Try not to miss classes this $dayName!';
+                'Most absences fell on ${dayName}s (${entry.value} total).
+';
           }
         }
 
@@ -274,19 +190,15 @@ class DashboardNotifier extends _$DashboardNotifier {
           patternInsight: patternInsight,
         );
       },
-    ).handleError((error) {
-      return DashboardState(isLoading: false, errorMessage: error.toString());
-    });
-  }
-
-  Future<void> markAttendance(
+    ); }
+Future<AttendanceChange?> markAttendance(
       int scheduleId, int subjectId, AttendanceStatus status) async {
     final repo = ref.read(attendanceRepositoryProvider);
     final now = DateTime.now();
     final todayUtc = DateTime.utc(now.year, now.month, now.day);
 
     final semester = ref.read(semesterStateProvider);
-    if (semester == null) return;
+    if (semester == null) return null;
 
     final attendance = Attendance()
       ..semesterId = semester.id
@@ -295,9 +207,21 @@ class DashboardNotifier extends _$DashboardNotifier {
       ..date = todayUtc
       ..status = status;
 
-    await repo.upsertAttendance(attendance);
-
-    // Refresh the home screen widget with the latest attendance %
-    WidgetService.instance.updateWidget();
+    return repo.markWithUndo(attendance);
   }
+}
+
+QuickStats dashboardStats(List<Attendance> records,AppSettings settings,Semester semester,DateTime now){
+final today=DateTime.utc(now.year,now.month,now.day);
+OverallAttendanceSummary since(DateTime start){
+ final range=records.where((a){
+ final day=DateTime.utc(a.date.year,a.date.month,a.date.day);
+ return !day.isBefore(start)&& !day.isAfter(today);
+ }).toList();
+ return AttendanceEngine.calculateOverallSummary(range,settings,semester);
+}
+final day=since(today);
+final week=since(today.subtract(Duration(days:today.weekday-1)));
+final month=since(DateTime.utc(now.year,now.month));
+return QuickStats(attendedToday:day.effectivePresent,totalToday:day.effectiveTotal,attendedThisWeek:week.effectivePresent,totalThisWeek:week.effectiveTotal,attendedThisMonth:month.effectivePresent,totalThisMonth:month.effectiveTotal);
 }

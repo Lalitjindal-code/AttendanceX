@@ -2,6 +2,10 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 	<dict>
+    <key>NSCameraUsageDescription</key>
+    <string>Scan a timetable QR code to preview classes before importing them.</string>
+    <key>NSPhotoLibraryUsageDescription</key>
+    <string>Select a saved timetable QR or photo to preview classes.</string>
 		<key>GADApplicationIdentifier</key>
 		<string>ca-app-pub-1540123321445233~2455021916</string>
 		<key>NSFaceIDUsageDescription</key>

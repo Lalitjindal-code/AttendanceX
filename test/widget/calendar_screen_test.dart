@@ -1,3 +1,4 @@
+import 'package:showcaseview/showcaseview.dart';
 import 'dart:collection';
 import 'package:attendify/core/enums/attendance_status.dart';
 import 'package:attendify/core/enums/lecture_type.dart';
@@ -57,6 +58,8 @@ void main() {
   setUpAll(() async {
     SharedPreferences.setMockInitialValues({});
     await PreferencesService.instance.initialize();
+    await PreferencesService.instance
+        .setBool(PreferencesService.keyHasShownCalendarTutorial, true);
   });
 
   final testDate = DateTime(2026, 1, 15);
@@ -110,7 +113,8 @@ void main() {
           calendarNotifierProvider
               .overrideWith(() => FakeCalendarNotifier(state)),
         ],
-        child: const MaterialApp(home: CalendarScreen()),
+        child: MaterialApp(
+            home: ShowCaseWidget(builder: (_) => const CalendarScreen())),
       ));
       await tester.pumpAndSettle();
 
@@ -128,7 +132,8 @@ void main() {
           attendanceRepositoryProvider.overrideWithValue(fakeAttendanceRepo),
           semesterStateProvider.overrideWith(() => FakeSemesterState()),
         ],
-        child: const MaterialApp(home: CalendarScreen()),
+        child: MaterialApp(
+            home: ShowCaseWidget(builder: (_) => const CalendarScreen())),
       ));
       await tester.pumpAndSettle();
 
@@ -178,7 +183,7 @@ void main() {
                 child: child!,
               );
             },
-            home: const CalendarScreen(),
+            home: ShowCaseWidget(builder: (_) => const CalendarScreen()),
           ),
         ));
         await tester.pumpAndSettle();
@@ -201,7 +206,7 @@ void main() {
             overrides: [
               calendarNotifierProvider.overrideWith(() => fakeNotifier),
             ],
-            child: const CalendarScreen(),
+            child: ShowCaseWidget(builder: (_) => const CalendarScreen()),
           ),
           name: 'loaded_state',
         );

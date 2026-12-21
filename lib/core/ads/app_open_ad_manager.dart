@@ -49,7 +49,8 @@ class AppOpenAdManager {
 
     try {
       if (FirebaseAuth.instance.currentUser == null || isPaused) {
-        debugPrint('User not logged in or ads paused. Skipping AppOpenAd load.');
+        debugPrint(
+            'User not logged in or ads paused. Skipping AppOpenAd load.');
         onAdFailedToLoad?.call();
         return;
       }
@@ -100,7 +101,8 @@ class AppOpenAdManager {
 
     try {
       if (FirebaseAuth.instance.currentUser == null || isPaused) {
-        debugPrint('User not logged in or ads paused. Skipping AppOpenAd show.');
+        debugPrint(
+            'User not logged in or ads paused. Skipping AppOpenAd show.');
         onAdDismissed?.call();
         return;
       }

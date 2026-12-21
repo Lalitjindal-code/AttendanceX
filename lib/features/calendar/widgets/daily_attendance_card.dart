@@ -163,7 +163,8 @@ class DailyAttendanceCard extends ConsumerWidget {
                                 ? (item.attendance?.examType != null
                                     ? 'EXAM (${item.attendance!.examType!.shortName.toUpperCase()})'
                                     : 'EXAM')
-                                : (item.status?.name.toUpperCase() ?? 'PENDING'),
+                                : (item.status?.name.toUpperCase() ??
+                                    'PENDING'),
                             style: theme.textTheme.labelMedium?.copyWith(
                               color: item.status != null
                                   ? statusColor

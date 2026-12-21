@@ -1,3 +1,4 @@
+import '../../sync/services/firebase_sync_service.dart' show validateSnapshot;
 import 'dart:io';
 import 'package:isar/isar.dart';
 import 'package:package_info_plus/package_info_plus.dart';
@@ -35,15 +36,12 @@ class BackupRestoreService {
     // 1. Validate & Parse
     final backupModel = await engine.parseAndValidateBackup(path);
 
-    // Duplicate Protection: Not fully implemented bit-for-bit,
-    // but we can check if the db version and lengths exactly match (simplified).
-    final currentSubjects = await isar.subjects.count();
-    final currentRecords = await isar.attendances.count();
-    if (currentSubjects == backupModel.subjects.length &&
-        currentRecords == backupModel.attendanceRecords.length) {
-      // Very basic duplicate protection. Could be expanded with checksums of current DB.
-    }
-
+    final payload = backupModel.toMap()['data'] as Map<String, dynamic>;
+    validateSnapshot({
+      ...payload,
+      'attendances': payload['attendanceRecords'],
+      'history': payload['attendanceHistory']
+    });
     onProgress?.call(0.3);
 
     // 2. Create Temporary Backup

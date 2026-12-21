@@ -16,7 +16,13 @@ import '../database/isar_service.dart';
 Future<void> widgetInteractiveCallback(Uri? uri) async {
   if (uri?.host == 'refresh') {
     await PreferencesService.instance.initialize();
-    await IsarService.instance.initialize();
+    final store = PreferencesService.instance;
+    await store.prefs.reload();
+    if (!store.prefs.containsKey('session_uid')) return;
+    store.namespace = store.prefs.getString('session_namespace') ?? '';
+    final name = store.prefs.getString('session_store');
+    if (name == null) return;
+    await IsarService.instance.initialize(name: name);
     await WidgetService.instance.initialize();
     await WidgetService.instance.updateWidget();
   }
@@ -40,6 +46,12 @@ class WidgetService {
   WidgetService._();
   static final WidgetService instance = WidgetService._();
 
+  Future<void> clear() async {
+    if (kIsWeb || Platform.isWindows) return;
+    await HomeWidget.saveWidgetData<String>(_kWidgetDataKey, null);
+    await HomeWidget.updateWidget(androidName: _kAndroidWidgetName);
+  }
+
   bool _initialized = false;
 
   /// Must be called once (e.g., in [main]) before [updateWidget].
@@ -55,13 +67,15 @@ class WidgetService {
   Future<void> updateWidget() async {
     if (!kIsWeb && Platform.isWindows) return;
     try {
+      final account =
+          PreferencesService.instance.prefs.getString('session_uid');
+      if (account == null) return;
       final isar = IsarService.instance.isar;
       final now = DateTime.now();
       final todayWeekday = now.weekday; // 1=Mon … 7=Sun
 
-      final activeSemesterId = PreferencesService.instance.getInt(
-          'active_semester_id',
-          defaultValue: 1);
+      final activeSemesterId = PreferencesService.instance
+          .getInt('active_semester_id', defaultValue: 1);
 
       // Fetch ALL schedule slots for the entire week
       final schedules = await isar.schedules
@@ -105,8 +119,8 @@ class WidgetService {
                 a.status.name == 'medical')
             .length;
         final present = subjectRecords
-            .where((a) =>
-                a.status.name == 'present' || a.status.name == 'medical')
+            .where(
+                (a) => a.status.name == 'present' || a.status.name == 'medical')
             .length;
 
         if (subject.isIncludedInOverall) {
@@ -174,6 +188,11 @@ class WidgetService {
         'isDarkMode': isDarkMode,
       });
 
+      await PreferencesService.instance.prefs.reload();
+      if (account !=
+          PreferencesService.instance.prefs.getString('session_uid')) {
+        return;
+      }
       await HomeWidget.saveWidgetData<String>(_kWidgetDataKey, payload);
       await HomeWidget.updateWidget(androidName: _kAndroidWidgetName);
     } catch (e) {

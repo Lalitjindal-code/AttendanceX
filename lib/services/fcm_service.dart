@@ -1,3 +1,6 @@
+import 'dart:async';
+import 'dart:math';
+import 'preferences_service.dart';
 import 'dart:io' show Platform;
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -10,15 +13,17 @@ final fcmServiceProvider = Provider<FCMService?>((ref) {
   if (kIsWeb || Platform.isWindows) {
     return null; // FCM is not supported on Windows, and we don't need it on web for this specific admin feature currently.
   }
-  
+
   final isInit = ref.watch(firebaseInitProvider).hasValue;
   if (!isInit) return null;
 
-  return FCMService(
+  final service = FCMService(
     FirebaseAuth.instance,
     FirebaseFirestore.instance,
     FirebaseMessaging.instance,
   );
+  ref.onDispose(service.dispose);
+  return service;
 });
 
 final fcmTokenOrchestratorProvider = Provider<void>((ref) {
@@ -33,26 +38,44 @@ class FCMService {
   final FirebaseFirestore _firestore;
   final FirebaseMessaging _messaging;
 
-  bool _isListening = false;
-
+  StreamSubscription<String>? _refresh;
+  bool _closed = false;
   FCMService(this._auth, this._firestore, this._messaging);
-
   void startListening() {
-    if (_isListening) return;
-    _isListening = true;
+    final user = _auth.currentUser;
+    if (user != null) _setupFCM(user.uid);
+  }
 
-    // Listen to authentication state changes
-    _auth.authStateChanges().listen((user) async {
-      if (user != null) {
-        await _setupFCM(user.uid);
+  void dispose() {
+    _closed = true;
+    _refresh?.cancel();
+  }
+
+  Future<void> unlink() async {
+    dispose();
+    final id = PreferencesService.instance.getStringNullable('push_device');
+    if (id != null) {
+      try {
+        await _firestore
+            .collection('fcm_devices')
+            .doc(id)
+            .delete()
+            .timeout(const Duration(seconds: 4));
+      } catch (_) {
+        debugPrint('Device unlink pending');
       }
-    });
+    }
+    try {
+      await _messaging.deleteToken().timeout(const Duration(seconds: 4));
+    } catch (_) {
+      debugPrint('FCM token removal unavailable');
+    }
   }
 
   Future<void> _setupFCM(String uid) async {
     try {
       // Request permission (Required for iOS)
-      NotificationSettings settings = await _messaging.requestPermission(
+      final NotificationSettings settings = await _messaging.requestPermission(
         alert: true,
         badge: true,
         sound: true,
@@ -61,13 +84,14 @@ class FCMService {
       if (settings.authorizationStatus == AuthorizationStatus.authorized ||
           settings.authorizationStatus == AuthorizationStatus.provisional) {
         // Get the initial token
-        String? token = await _messaging.getToken();
+        final String? token = await _messaging.getToken();
         if (token != null) {
           await _saveTokenToFirestore(uid, token);
         }
 
         // Listen for token refreshes
-        _messaging.onTokenRefresh.listen((newToken) {
+        if (_closed) return;
+        _refresh = _messaging.onTokenRefresh.listen((newToken) {
           _saveTokenToFirestore(uid, newToken);
         });
       }
@@ -78,8 +102,17 @@ class FCMService {
 
   Future<void> _saveTokenToFirestore(String uid, String token) async {
     try {
-      await _firestore.collection('fcm_tokens').doc(uid).set({
-        'fcmToken': token,
+      final prefs = PreferencesService.instance;
+      final random = Random.secure();
+      final id = prefs.getStringNullable('push_device') ??
+          List.generate(24,
+                  (_) => random.nextInt(256).toRadixString(16).padLeft(2, '0'))
+              .join();
+      await prefs.setString('push_device', id);
+      if (_closed || _auth.currentUser?.uid != uid) return;
+      await _firestore.collection('fcm_devices').doc(id).set({
+        'uid': uid,
+        'token': token,
         'updatedAt': FieldValue.serverTimestamp(),
       }, SetOptions(merge: true));
     } catch (e) {

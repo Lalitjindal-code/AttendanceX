@@ -12,8 +12,11 @@ import '../../settings/providers/settings_provider.dart';
 
 class OnboardingSemesterForm extends ConsumerStatefulWidget {
   final VoidCallback onComplete;
+  final ValueChanged<bool>? onSaving;
+  final VoidCallback? onImported;
 
-  const OnboardingSemesterForm({super.key, required this.onComplete});
+  const OnboardingSemesterForm(
+      {super.key, required this.onComplete, this.onSaving, this.onImported});
 
   @override
   ConsumerState<OnboardingSemesterForm> createState() =>
@@ -27,6 +30,7 @@ class _OnboardingSemesterFormState
   DateTime? _selectedDate;
   final _dateFormatter = DateFormat('MMMM d, yyyy');
   bool _isLoading = false;
+  bool _useTemplate = false;
   int _selectedSemester = 1;
   String _selectedBranch = CollegeData.branches.first;
 
@@ -73,6 +77,8 @@ class _OnboardingSemesterFormState
   Future<void> _submit() async {
     if (!_formKey.currentState!.validate()) return;
 
+    if (_isLoading) return;
+    widget.onSaving?.call(true);
     setState(() => _isLoading = true);
 
     try {
@@ -80,34 +86,49 @@ class _OnboardingSemesterFormState
       final name = isCollegeUser
           ? 'Semester $_selectedSemester - $_selectedBranch'
           : _nameController.text.trim();
-          
+
       // Also update the profile with these details
       if (isCollegeUser) {
         await ref.read(settingsProvider.notifier).updateProfile(
-          branch: _selectedBranch,
-          currentSemester: 'Semester $_selectedSemester',
-        );
+              branch: _selectedBranch,
+              currentSemester: 'Semester $_selectedSemester',
+            );
       }
 
       await ref
           .read(semesterStateProvider.notifier)
           .updateSemester(name, _selectedDate ?? DateTime.now());
 
-      if (isCollegeUser) {
+      final importing = isCollegeUser &&
+          _useTemplate &&
+          _isAvailable(_selectedSemester, _selectedBranch);
+      if (importing) {
+        final goal = ref.read(settingsProvider).defaultGoalPercentage;
         if (_selectedSemester == 1 && _selectedBranch == 'AIADS') {
-          await ImportAids1stSem.run();
+          await ImportAids1stSem.run(onboardingGoal: goal);
         } else if (_selectedSemester == 3 && _selectedBranch == 'AIADS') {
-          await ImportTimetableAiads3rdSem.run();
-        } else if (_selectedSemester == 1 && _selectedBranch == 'BCT (Blockchain Technology)') {
-          await ImportTimetableCseBlockchain1stSem.run();
+          await ImportTimetableAiads3rdSem.run(onboardingGoal: goal);
+        } else if (_selectedSemester == 1 &&
+            _selectedBranch == 'BCT (Blockchain Technology)') {
+          await ImportTimetableCseBlockchain1stSem.run(onboardingGoal: goal);
         }
       }
 
-      widget.onComplete();
+      if (!mounted) return;
+      widget.onSaving?.call(false);
+      setState(() => _isLoading = false);
+      if (importing) {
+        (widget.onImported ?? widget.onComplete)();
+      } else {
+        widget.onComplete();
+      }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text('Error: $e')));
+        widget.onSaving?.call(false);
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+            content: Text(e is StateError && e.message == 'existing-schedule'
+                ? 'Classes already exist. Uncheck the college timetable to keep them and continue.'
+                : 'Could not save your semester. Please try again.')));
         setState(() => _isLoading = false);
       }
     }
@@ -137,7 +158,7 @@ class _OnboardingSemesterFormState
                 ),
                 const SizedBox(height: AppSpacing.md),
                 Text(
-                  'Specify your current semester name and when it started.',
+                  'Choose your semester and when it started.',
                   style: theme.textTheme.bodyLarge?.copyWith(
                     color: theme.colorScheme.onSurfaceVariant,
                   ),
@@ -146,6 +167,7 @@ class _OnboardingSemesterFormState
                 const SizedBox(height: AppSpacing.xxl),
                 if (ref.watch(isCollegeUserProvider)) ...[
                   DropdownButtonFormField<int>(
+                    isExpanded: true,
                     initialValue: _selectedSemester,
                     decoration: const InputDecoration(
                         labelText: 'Semester',
@@ -154,26 +176,39 @@ class _OnboardingSemesterFormState
                         .map((s) => DropdownMenuItem(
                             value: s, child: Text('Semester $s')))
                         .toList(),
-                    onChanged: (val) =>
-                        setState(() => _selectedSemester = val!),
+                    onChanged: (val) => setState(() {
+                      _useTemplate = false;
+                      _selectedSemester = val!;
+                    }),
                   ),
                   const SizedBox(height: AppSpacing.lg),
                   DropdownButtonFormField<String>(
+                    isExpanded: true,
                     initialValue: _selectedBranch,
                     decoration: const InputDecoration(
                         labelText: 'Branch',
                         prefixIcon: Icon(Icons.class_outlined)),
-                    items: CollegeData.branches
-                        .map((b) {
-                          final isAvailable = _isAvailable(_selectedSemester, b);
-                          return DropdownMenuItem(
-                            value: b, 
-                            child: Text(isAvailable ? '$b (Available)' : b)
-                          );
-                        })
-                        .toList(),
-                    onChanged: (val) => setState(() => _selectedBranch = val!),
+                    items: CollegeData.branches.map((b) {
+                      final isAvailable = _isAvailable(_selectedSemester, b);
+                      return DropdownMenuItem(
+                          value: b,
+                          child: Text(isAvailable ? '$b (Available)' : b,
+                              overflow: TextOverflow.ellipsis));
+                    }).toList(),
+                    onChanged: (val) => setState(() {
+                      _useTemplate = false;
+                      _selectedBranch = val!;
+                    }),
                   ),
+                  if (_isAvailable(_selectedSemester, _selectedBranch))
+                    CheckboxListTile(
+                        contentPadding: EdgeInsets.zero,
+                        value: _useTemplate,
+                        onChanged: (v) =>
+                            setState(() => _useTemplate = v ?? false),
+                        title: const Text('Use the college timetable'),
+                        subtitle: const Text(
+                            'For an empty timetable only. Leave unchecked to import a QR or add subjects yourself.')),
                 ] else ...[
                   TextFormField(
                     controller: _nameController,

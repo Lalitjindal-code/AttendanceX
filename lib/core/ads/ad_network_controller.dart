@@ -1,10 +1,7 @@
 import 'package:firebase_remote_config/firebase_remote_config.dart';
 import 'package:flutter/foundation.dart';
 
-enum AdNetworkType {
-  admob,
-  unity
-}
+enum AdNetworkType { admob, unity }
 
 class AdNetworkController {
   static final AdNetworkController instance = AdNetworkController._internal();
@@ -16,7 +13,8 @@ class AdNetworkController {
     try {
       await _remoteConfig.setConfigSettings(RemoteConfigSettings(
         fetchTimeout: const Duration(minutes: 1),
-        minimumFetchInterval: kDebugMode ? const Duration(minutes: 5) : const Duration(hours: 1),
+        minimumFetchInterval:
+            kDebugMode ? const Duration(minutes: 5) : const Duration(hours: 1),
       ));
 
       await _remoteConfig.setDefaults(const {
@@ -31,7 +29,8 @@ class AdNetworkController {
   }
 
   AdNetworkType get activeNetwork {
-    final networkString = _remoteConfig.getString('active_ad_network').toLowerCase();
+    final networkString =
+        _remoteConfig.getString('active_ad_network').toLowerCase();
     if (networkString == 'admob') {
       return AdNetworkType.admob;
     }

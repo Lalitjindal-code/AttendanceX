@@ -89,13 +89,18 @@ class BackupEngine {
     final bytes = await _repository.readBackup(path);
     final map = await compute(_decompressBackup, bytes);
 
-    // Validate Checksum (if it was implemented to hash the 'data' node)
-    // Here we assume checksum validation inside _decompressBackup or simply validate the structure.
-
     if (!map.containsKey('metadata') || !map.containsKey('data')) {
       throw Exception('Invalid backup format: Corrupted structure.');
     }
 
+    final data = map['data'];
+    if (data is! Map ||
+        map['metadata']['version'] != 1 ||
+        !['subjects', 'schedules', 'attendanceRecords']
+            .every((key) => data[key] is List) ||
+        data.containsKey('profiles') != data.containsKey('semesters')) {
+      throw const FormatException('Invalid backup data or unsupported version');
+    }
     final backupModel = BackupModel.fromMap(map);
     return backupModel;
   }
@@ -238,6 +243,8 @@ class BackupEngine {
 // ── Isolates ─────────────────────────────────────────────────────────────────
 
 List<int> _serializeJson(Map<String, dynamic> rawMap) {
+  rawMap['metadata']['checksum'] =
+      sha256.convert(utf8.encode(json.encode(rawMap))).toString();
   final jsonString = const JsonEncoder.withIndent('  ').convert(rawMap);
   return utf8.encode(jsonString);
 }
@@ -263,18 +270,31 @@ List<int> _compressBackup(Map<String, dynamic> rawMap) {
 }
 
 Map<String, dynamic> _decompressBackup(List<int> compressedBytes) {
+  const maxSize = 32 * 1024 * 1024;
+  if (compressedBytes.length > maxSize) {
+    throw const FormatException('File too large');
+  }
+  final binary = compressedBytes.length >= 2 &&
+      compressedBytes[0] == 31 &&
+      compressedBytes[1] == 139;
   String jsonString;
-  
+
   try {
     // Try to Decompress GZIP
-    final decompressedBytes = gzip.decode(compressedBytes);
+    final sink = _LimitedBytes(maxSize);
+    final decoder = gzip.decoder.startChunkedConversion(sink);
+    decoder.add(compressedBytes);
+    decoder.close();
+    final decompressedBytes = sink.bytes;
     jsonString = utf8.decode(decompressedBytes);
   } catch (e) {
+    if (binary) rethrow;
     // Fallback to plain JSON (for .json backups)
     try {
       jsonString = utf8.decode(compressedBytes);
     } catch (_) {
-      throw Exception('Invalid backup format: Not GZIP and not valid UTF-8 JSON.');
+      throw Exception(
+          'Invalid backup format: Not GZIP and not valid UTF-8 JSON.');
     }
   }
 
@@ -291,7 +311,10 @@ Map<String, dynamic> _decompressBackup(List<int> compressedBytes) {
   final compressionType = metadata['compressionType'] as String? ?? 'gzip';
   final storedChecksum = metadata['checksum'] as String? ?? '';
 
-  if (compressionType == 'gzip' && storedChecksum.isNotEmpty) {
+  if (binary && (compressionType != 'gzip' || storedChecksum.isEmpty)) {
+    throw const FormatException('Missing backup checksum');
+  }
+  if (storedChecksum.isNotEmpty) {
     // Temporarily clear checksum to re-calculate
     map['metadata']['checksum'] = '';
     final rawJsonBytes = utf8.encode(json.encode(map));
@@ -307,4 +330,20 @@ Map<String, dynamic> _decompressBackup(List<int> compressedBytes) {
   }
 
   return map;
+}
+
+class _LimitedBytes implements Sink<List<int>> {
+  final int limit;
+  final bytes = <int>[];
+  _LimitedBytes(this.limit);
+  @override
+  void add(List<int> chunk) {
+    if (chunk.length + bytes.length > limit) {
+      throw const FormatException('Backup too large');
+    }
+    bytes.addAll(chunk);
+  }
+
+  @override
+  void close() {}
 }

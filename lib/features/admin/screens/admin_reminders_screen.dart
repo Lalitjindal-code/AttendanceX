@@ -1,3 +1,4 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
@@ -11,11 +12,11 @@ class AdminRemindersScreen extends StatefulWidget {
   State<AdminRemindersScreen> createState() => _AdminRemindersScreenState();
 }
 
-class _AdminRemindersScreenState extends State<AdminRemindersScreen> with SingleTickerProviderStateMixin {
+class _AdminRemindersScreenState extends State<AdminRemindersScreen>
+    with SingleTickerProviderStateMixin {
   late TabController _tabController;
   final _messageController = TextEditingController();
   final _titleController = TextEditingController();
-  final _urlController = TextEditingController(text: 'https://attendify-backend-one.vercel.app/api/remind');
   String _selectedTarget = 'all';
   bool _isSending = false;
 
@@ -30,21 +31,14 @@ class _AdminRemindersScreenState extends State<AdminRemindersScreen> with Single
     _tabController.dispose();
     _messageController.dispose();
     _titleController.dispose();
-    _urlController.dispose();
+
     super.dispose();
   }
 
   Future<void> _sendReminders() async {
-    final apiUrl = _urlController.text.trim();
+    const apiUrl = 'https://attendify-backend-one.vercel.app/api/remind';
     final customMessage = _messageController.text.trim();
     final customTitle = _titleController.text.trim();
-
-    if (apiUrl.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('API URL cannot be empty')),
-      );
-      return;
-    }
 
     if (customMessage.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -58,9 +52,14 @@ class _AdminRemindersScreenState extends State<AdminRemindersScreen> with Single
     String responseMessage = '';
 
     try {
+      final token = await FirebaseAuth.instance.currentUser?.getIdToken();
+      if (token == null) throw StateError('Sign in again');
       final response = await http.post(
         Uri.parse(apiUrl),
-        headers: {'Content-Type': 'application/json'},
+        headers: {
+          'Authorization': 'Bearer $token',
+          'Content-Type': 'application/json'
+        },
         body: jsonEncode({
           'title': customTitle.isNotEmpty ? customTitle : 'Reminder',
           'message': customMessage,
@@ -119,7 +118,8 @@ class _AdminRemindersScreenState extends State<AdminRemindersScreen> with Single
         children: [
           Card(
             elevation: 2,
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+            shape:
+                RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
             child: Padding(
               padding: const EdgeInsets.all(20.0),
               child: Column(
@@ -127,7 +127,9 @@ class _AdminRemindersScreenState extends State<AdminRemindersScreen> with Single
                 children: [
                   Row(
                     children: [
-                      Icon(Icons.campaign_rounded, color: Theme.of(context).colorScheme.primary, size: 28),
+                      Icon(Icons.campaign_rounded,
+                          color: Theme.of(context).colorScheme.primary,
+                          size: 28),
                       const SizedBox(width: 12),
                       Text(
                         'Compose Notification',
@@ -151,7 +153,8 @@ class _AdminRemindersScreenState extends State<AdminRemindersScreen> with Single
                       labelText: 'Notification Title (Optional)',
                       hintText: 'e.g., Action Required',
                       prefixIcon: const Icon(Icons.title),
-                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                      border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12)),
                       filled: true,
                     ),
                   ),
@@ -161,9 +164,11 @@ class _AdminRemindersScreenState extends State<AdminRemindersScreen> with Single
                     maxLines: 3,
                     decoration: InputDecoration(
                       labelText: 'Message',
-                      hintText: 'e.g., Please complete your profile as soon as possible.',
+                      hintText:
+                          'e.g., Please complete your profile as soon as possible.',
                       prefixIcon: const Icon(Icons.message),
-                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                      border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12)),
                       filled: true,
                     ),
                   ),
@@ -174,7 +179,8 @@ class _AdminRemindersScreenState extends State<AdminRemindersScreen> with Single
                     decoration: InputDecoration(
                       labelText: 'Target Audience',
                       prefixIcon: const Icon(Icons.group),
-                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                      border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12)),
                       filled: true,
                     ),
                     items: const [
@@ -184,7 +190,8 @@ class _AdminRemindersScreenState extends State<AdminRemindersScreen> with Single
                       ),
                       DropdownMenuItem(
                         value: 'incomplete',
-                        child: Text('Users with Incomplete Profiles', overflow: TextOverflow.ellipsis),
+                        child: Text('Users with Incomplete Profiles',
+                            overflow: TextOverflow.ellipsis),
                       ),
                     ],
                     onChanged: (value) {
@@ -196,21 +203,6 @@ class _AdminRemindersScreenState extends State<AdminRemindersScreen> with Single
                   const SizedBox(height: 24),
                   const Divider(),
                   const SizedBox(height: 16),
-                  Text(
-                    'API Configuration',
-                    style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
-                  ),
-                  const SizedBox(height: 12),
-                  TextField(
-                    controller: _urlController,
-                    decoration: InputDecoration(
-                      labelText: 'Vercel API URL',
-                      prefixIcon: const Icon(Icons.link),
-                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-                      filled: true,
-                    ),
-                  ),
-                  const SizedBox(height: 24),
                   SizedBox(
                     height: 54,
                     width: double.infinity,
@@ -218,14 +210,21 @@ class _AdminRemindersScreenState extends State<AdminRemindersScreen> with Single
                       onPressed: _isSending ? null : _sendReminders,
                       icon: _isSending
                           ? const SizedBox(
-                              width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                              width: 20,
+                              height: 20,
+                              child: CircularProgressIndicator(
+                                  strokeWidth: 2, color: Colors.white))
                           : const Icon(Icons.send_rounded),
                       label: Text(
-                        _isSending ? 'Sending Notification...' : 'Send Notification',
-                        style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                        _isSending
+                            ? 'Sending Notification...'
+                            : 'Send Notification',
+                        style: const TextStyle(
+                            fontSize: 16, fontWeight: FontWeight.bold),
                       ),
                       style: FilledButton.styleFrom(
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                        shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12)),
                       ),
                     ),
                   ),
@@ -258,7 +257,10 @@ class _AdminRemindersScreenState extends State<AdminRemindersScreen> with Single
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Icon(Icons.history_rounded, size: 64, color: Theme.of(context).colorScheme.surfaceContainerHighest),
+                Icon(Icons.history_rounded,
+                    size: 64,
+                    color:
+                        Theme.of(context).colorScheme.surfaceContainerHighest),
                 const SizedBox(height: 16),
                 Text(
                   'No message history found.',
@@ -283,16 +285,20 @@ class _AdminRemindersScreenState extends State<AdminRemindersScreen> with Single
             final response = data['response'] as String? ?? '';
             final timestamp = data['sentAt'] as Timestamp?;
             final dateStr = timestamp != null
-                ? DateFormat('MMM dd, yyyy • hh:mm a').format(timestamp.toDate())
+                ? DateFormat('MMM dd, yyyy • hh:mm a')
+                    .format(timestamp.toDate())
                 : 'Unknown date';
 
             return Card(
               margin: const EdgeInsets.only(bottom: 12),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+              shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12)),
               elevation: 1,
               child: ExpansionTile(
                 leading: CircleAvatar(
-                  backgroundColor: success ? Colors.green.withOpacity(0.1) : Colors.red.withOpacity(0.1),
+                  backgroundColor: success
+                      ? Colors.green.withOpacity(0.1)
+                      : Colors.red.withOpacity(0.1),
                   child: Icon(
                     success ? Icons.check_circle_rounded : Icons.error_rounded,
                     color: success ? Colors.green : Colors.red,
@@ -304,7 +310,9 @@ class _AdminRemindersScreenState extends State<AdminRemindersScreen> with Single
                 ),
                 subtitle: Text(
                   dateStr,
-                  style: TextStyle(fontSize: 12, color: Theme.of(context).colorScheme.onSurfaceVariant),
+                  style: TextStyle(
+                      fontSize: 12,
+                      color: Theme.of(context).colorScheme.onSurfaceVariant),
                 ),
                 children: [
                   Padding(
@@ -313,18 +321,42 @@ class _AdminRemindersScreenState extends State<AdminRemindersScreen> with Single
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         if (message.isNotEmpty) ...[
-                          Text('Message:', style: Theme.of(context).textTheme.labelMedium?.copyWith(fontWeight: FontWeight.bold)),
+                          Text('Message:',
+                              style: Theme.of(context)
+                                  .textTheme
+                                  .labelMedium
+                                  ?.copyWith(fontWeight: FontWeight.bold)),
                           const SizedBox(height: 4),
-                          Text(message, style: Theme.of(context).textTheme.bodyMedium),
+                          Text(message,
+                              style: Theme.of(context).textTheme.bodyMedium),
                           const SizedBox(height: 16),
                         ],
-                        Text('Target:', style: Theme.of(context).textTheme.labelMedium?.copyWith(fontWeight: FontWeight.bold)),
+                        Text('Target:',
+                            style: Theme.of(context)
+                                .textTheme
+                                .labelMedium
+                                ?.copyWith(fontWeight: FontWeight.bold)),
                         const SizedBox(height: 4),
-                        Text(target == 'all' ? 'All Users' : 'Incomplete Profiles', style: Theme.of(context).textTheme.bodyMedium),
+                        Text(
+                            target == 'all'
+                                ? 'All Users'
+                                : 'Incomplete Profiles',
+                            style: Theme.of(context).textTheme.bodyMedium),
                         const SizedBox(height: 16),
-                        Text('Response:', style: Theme.of(context).textTheme.labelMedium?.copyWith(fontWeight: FontWeight.bold)),
+                        Text('Response:',
+                            style: Theme.of(context)
+                                .textTheme
+                                .labelMedium
+                                ?.copyWith(fontWeight: FontWeight.bold)),
                         const SizedBox(height: 4),
-                        Text(response, style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: success ? Colors.green[700] : Colors.red[700])),
+                        Text(response,
+                            style: Theme.of(context)
+                                .textTheme
+                                .bodyMedium
+                                ?.copyWith(
+                                    color: success
+                                        ? Colors.green[700]
+                                        : Colors.red[700])),
                       ],
                     ),
                   ),

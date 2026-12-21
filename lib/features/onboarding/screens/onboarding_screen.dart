@@ -1,14 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import '../../../core/constants/app_spacing.dart';
+import '../widgets/timetable_setup.dart';
+import '../../schedule/screens/timetable_qr_screen.dart';
 import '../../../navigation/app_routes.dart';
 import '../../settings/providers/settings_provider.dart';
 import '../widgets/onboarding_page.dart';
 import '../widgets/onboarding_subject_form.dart';
 import '../widgets/onboarding_semester_form.dart';
 import '../widgets/onboarding_profile_form.dart';
-import '../../college/providers/college_auth_provider.dart';
 
 class OnboardingScreen extends ConsumerStatefulWidget {
   const OnboardingScreen({super.key});
@@ -18,151 +18,180 @@ class OnboardingScreen extends ConsumerStatefulWidget {
 }
 
 class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
-  final PageController _pageController = PageController();
-  int _currentPage = 0;
+  int _step = 0;
+  int _furthest = 0;
+  bool _busy = false;
+  bool _reverse = false;
+  late double _goal = ref
+      .read(settingsProvider)
+      .defaultGoalPercentage
+      .clamp(10, 100)
+      .toDouble();
 
-  @override
-  void dispose() {
-    _pageController.dispose();
-    super.dispose();
+  void _saving(bool busy) {
+    if (mounted) setState(() => _busy = busy);
   }
 
-  void _onNext(int totalPages) {
-    if (_currentPage < totalPages - 1) {
-      _pageController.nextPage(
-        duration: const Duration(milliseconds: 300),
-        curve: Curves.easeIn,
-      );
+  void _move(int step) {
+    if (!mounted || _busy || _step == step) return;
+    FocusScope.of(context).unfocus();
+    setState(() {
+      _reverse = step < _step;
+      _step = step;
+      if (step > _furthest) _furthest = step;
+    });
+  }
+
+  Future<void> _saveGoal() async {
+    if (_busy) return;
+    _saving(true);
+    try {
+      await ref.read(settingsProvider.notifier).updateDefaultGoal(_goal);
+      _saving(false);
+      if (_furthest > 3) _furthest = 3;
+      _move(2);
+    } catch (_) {
+      _saving(false);
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+            content: Text('Could not save your target. Try again.')));
+      }
     }
   }
 
-  Future<void> _completeOnboarding() async {
-    await ref.read(settingsProvider.notifier).completeOnboarding();
-    if (mounted) {
-      context.go(AppRoutes.dashboard);
+  Future<void> _finish() async {
+    if (_busy || !mounted) return;
+    _saving(true);
+    try {
+      await ref.read(settingsProvider.notifier).completeOnboarding();
+      if (mounted) context.go(AppRoutes.dashboard);
+    } finally {
+      _saving(false);
     }
+  }
+
+  Future<void> _import() async {
+    if (_busy) return;
+    _saving(true);
+    final int? count;
+    try {
+      count = await Navigator.of(context).push<int>(
+          MaterialPageRoute(builder: (_) => const TimetableQrScreen()));
+    } finally {
+      _saving(false);
+    }
+    if (mounted && count != null && count > 0) await _finish();
   }
 
   @override
   Widget build(BuildContext context) {
-    final isCollegeUser = ref.watch(isCollegeUserProvider);
-    // 4 tutorial pages + 2 or 3 forms
-    final totalTutorialPages = 4;
-    final totalPages = isCollegeUser ? totalTutorialPages + 2 : totalTutorialPages + 3;
-
-    return Scaffold(
-      body: SafeArea(
-        child: Column(
-          children: [
-            // Top action bar
-            Padding(
-              padding: const EdgeInsets.symmetric(
-                  horizontal: AppSpacing.md, vertical: AppSpacing.sm),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.end,
-                children: [
-                  if (_currentPage >= totalTutorialPages)
-                    TextButton(
-                      onPressed: _completeOnboarding,
-                      child: const Text('Skip'),
-                    )
-                  else
-                    const SizedBox(height: 48), // Placeholder for alignment
-                ],
-              ),
-            ),
-
-            // Pages
-            Expanded(
-              child: PageView(
-                controller: _pageController,
-                onPageChanged: (index) {
-                  setState(() => _currentPage = index);
-                },
-                children: [
-                  OnboardingPage(
-                    iconData: Icons.school_outlined,
-                    title: 'Welcome to Attendify',
-                    subtitle:
-                        'Your ultimate companion to manage classes, track attendance, and stay on top of your academic schedule seamlessly.',
-                    color: Theme.of(context).colorScheme.primary,
-                  ),
-                  const OnboardingPage(
-                    iconData: Icons.cloud_done_outlined,
-                    title: 'Seamless Cloud Sync',
-                    subtitle:
-                        'Your data is now safely backed up to the cloud! Enjoy the new Dashboard with cleaner progress rings and insights.',
-                    color: Colors.blue,
-                  ),
-                  const OnboardingPage(
-                    iconData: Icons.groups_rounded,
-                    title: 'Join Our Community',
-                    subtitle:
-                        'Connect with other students, share feedback, and get the latest updates by joining our WhatsApp community.',
-                    color: Color(0xFF4CAF50),
-                  ),
-                  const OnboardingPage(
-                    iconData: Icons.notifications_active_outlined,
-                    title: 'Bunk Predictor & Reminders',
-                    subtitle:
-                        'Get smart suggestions on when it is safe to bunk, and never miss a class with timely notifications.',
-                    color: Colors.orange,
-                  ),
-                  OnboardingProfileForm(
-                    onComplete: () => _onNext(totalPages),
-                  ),
-                  OnboardingSemesterForm(
-                    onComplete: isCollegeUser ? _completeOnboarding : () => _onNext(totalPages),
-                  ),
-                  if (!isCollegeUser)
-                    OnboardingSubjectForm(
-                      onComplete: _completeOnboarding,
-                    ),
-                ],
-              ),
-            ),
-
-            // Bottom indicators and next button
-            if (_currentPage < totalTutorialPages)
-              Padding(
-                padding: const EdgeInsets.all(AppSpacing.xl),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    // Dot indicators
-                    Row(
-                      children: List.generate(
-                        totalPages,
-                        (index) => AnimatedContainer(
-                          duration: const Duration(milliseconds: 300),
-                          margin: const EdgeInsets.only(right: 8),
-                          height: 8,
-                          width: _currentPage == index ? 24 : 8,
+    const total = 5;
+    final number = (_step + 1).clamp(1, total);
+    final theme = Theme.of(context);
+    final duration = MediaQuery.disableAnimationsOf(context)
+        ? Duration.zero
+        : const Duration(milliseconds: 260);
+    Widget content(int step) => switch (step) {
+          0 => OnboardingPage(goal: _goal, onNext: () => _move(1)),
+          1 => OnboardingPage(
+              goal: _goal,
+              onNext: _saveGoal,
+              onChanged: (v) => setState(() => _goal = v)),
+          2 => OnboardingProfileForm(
+              onSaving: _saving, onComplete: () => _move(3)),
+          3 => OnboardingSemesterForm(
+              onImported: _finish,
+              onSaving: _saving,
+              onComplete: () => _move(4)),
+          4 => TimetableSetup(
+              onImport: _import, onManual: () => _move(5), onLater: _finish),
+          _ => OnboardingSubjectForm(onSaving: _saving, onComplete: _finish),
+        };
+    return PopScope(
+      canPop: _step == 0 && !_busy,
+      onPopInvokedWithResult: (popped, result) {
+        if (!popped && _step > 0) _move(_step - 1);
+      },
+      child: Scaffold(
+          body: SafeArea(
+              child: Center(
+                  child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 560),
+        child: Column(children: [
+          Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+              child: Row(children: [
+                if (_step > 0)
+                  IconButton(
+                      tooltip: 'Back',
+                      onPressed: _busy ? null : () => _move(_step - 1),
+                      icon: const Icon(Icons.arrow_back_rounded)),
+                const SizedBox(width: 8),
+                Expanded(
+                    child: Text('Step $number of $total',
+                        style: theme.textTheme.labelLarge)),
+                if (_step < 4)
+                  TextButton(
+                      onPressed: _busy ? null : _finish,
+                      child: const Text('Skip setup')),
+              ])),
+          Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 24),
+              child: Row(children: [
+                for (var i = 0; i < total; i++)
+                  Expanded(
+                      child: AnimatedContainer(
+                          duration: duration,
+                          height: 5,
+                          margin: const EdgeInsets.symmetric(horizontal: 2),
                           decoration: BoxDecoration(
-                            color: _currentPage == index
-                                ? Theme.of(context).colorScheme.primary
-                                : Theme.of(context).colorScheme.outlineVariant,
-                            borderRadius: BorderRadius.circular(4),
-                          ),
-                        ),
-                      ),
-                    ),
-
-                    // Next Button
-                    FloatingActionButton(
-                      heroTag: 'onboarding_fab',
-                      onPressed: () => _onNext(totalPages),
-                      elevation: 0,
-                      child: const Icon(Icons.arrow_forward),
-                    ),
-                  ],
-                ),
-              )
-            else
-              const SizedBox(height: 100), // padding for form on last page
-          ],
-        ),
-      ),
+                              color: i < number
+                                  ? theme.colorScheme.primary
+                                  : theme.colorScheme.surfaceContainerHighest,
+                              borderRadius: BorderRadius.circular(8)))),
+              ])),
+          const SizedBox(height: 12),
+          Expanded(
+              child: IgnorePointer(
+                  ignoring: _busy,
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onHorizontalDragEnd: _step > 1
+                        ? null
+                        : (details) {
+                            final speed = (details.primaryVelocity ?? 0) *
+                                (Directionality.of(context) == TextDirection.ltr
+                                    ? 1
+                                    : -1);
+                            if (_step == 0 && speed < -300) _move(1);
+                            if (_step == 1 && speed > 300) _move(0);
+                          },
+                    child: Stack(fit: StackFit.expand, children: [
+                      for (int i = 0; i <= _furthest; i++)
+                        Offstage(
+                            offstage: i != _step,
+                            child: TickerMode(
+                                enabled: i == _step,
+                                child: TweenAnimationBuilder<double>(
+                                  duration:
+                                      i == _step ? duration : Duration.zero,
+                                  curve: Curves.easeOutCubic,
+                                  tween:
+                                      Tween(begin: 0, end: i == _step ? 1 : 0),
+                                  builder: (context, v, child) => Opacity(
+                                      opacity: v,
+                                      child: FractionalTranslation(
+                                          translation: Offset(
+                                              (_reverse ? -.08 : .08) * (1 - v),
+                                              0),
+                                          child: child)),
+                                  child: content(i),
+                                ))),
+                    ]),
+                  ))),
+          const SizedBox(height: 12),
+        ]),
+      )))),
     );
   }
 }

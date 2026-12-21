@@ -1,0 +1,73 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signed() { return request.auth != null; }
+    function owner(uid) { return signed() && request.auth.uid == uid; }
+    function admin() { return signed() && request.auth.token.get('admin', false) == true; }
+    function mine() { return owner(resource.data.userId); }
+    function newTicket() {
+      return owner(request.resource.data.userId)
+        && !request.resource.data.keys().hasAny(['messages','isChatClosed']);
+    }
+    function appendMessage() {
+      let old = resource.data.get('messages', []);
+      let next = request.resource.data.messages;
+      let item = next[old.size()];
+      return mine() && !resource.data.get('isChatClosed',false)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['messages','updatedAt'])
+        && next.size() == old.size()+1 && next == old.concat([item])
+        && item.keys().hasOnly(['sender','timestamp','text'])
+        && item.sender == 'user' && item.timestamp is timestamp
+        && item.text is string && item.text.size() > 0 && item.text.size() <= 4000;
+    }
+    match /users/{uid} {
+      allow get: if owner(uid) || admin();
+      allow list: if admin();
+      allow create, update: if owner(uid) &&
+        request.resource.data.diff(resource == null ? {} : resource.data).affectedKeys()
+          .hasOnly(['name','email','branch','semester','updatedAt','complete']);
+      match /backups/latest {
+        allow get: if owner(uid);
+        allow create, update: if owner(uid) && request.resource.data.uid == uid
+          && request.resource.data.schema == 2 && request.resource.data.revision.matches('[a-f0-9]{64}')
+          && request.resource.data.count is int && request.resource.data.count > 0
+          && request.resource.data.count <= 64;
+        match /chunks/{part} {
+          allow get, delete: if owner(uid);
+          allow create, update: if owner(uid) && part.matches('[a-f0-9]{64}-[0-9]+')
+            && request.resource.data.keys().hasOnly(['data'])
+            && request.resource.data.data is bytes && request.resource.data.data.size() <= 524288;
+        }
+      }
+    }
+    match /fcm_devices/{device} {
+      allow create, update: if owner(request.resource.data.uid)
+        && device.matches('[a-f0-9]{48}')
+        && request.resource.data.keys().hasOnly(['uid','token','updatedAt'])
+        && request.resource.data.token is string && request.resource.data.token.size() <= 4096
+        && (resource == null || owner(resource.data.uid));
+      allow delete: if owner(resource.data.uid);
+    }
+    match /feedbacks/{id} {
+      allow read: if admin() || mine();
+      allow create: if newTicket() && request.resource.data.status == 'new'
+        && request.resource.data.keys().hasOnly(['name','email','message','imageUrl','userId','createdAt','status']);
+      allow update: if admin() || appendMessage();
+      allow delete: if admin();
+    }
+    match /schedule_requests/{id} {
+      allow read: if admin() || mine();
+      allow create: if newTicket() && request.resource.data.status == 'pending'
+        && request.resource.data.adminMessage == ''
+        && request.resource.data.keys().hasOnly(['userId','userEmail','branch','semester','imageUrl','status','adminMessage','userMessage','createdAt','updatedAt']);
+      allow update: if admin() || appendMessage() || (mine() && !resource.data.get('isChatClosed', false)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['userMessage','updatedAt']));
+      allow delete: if admin();
+    }
+    match /global_schedules/{id} {
+      allow read: if signed();
+      allow write: if admin();
+    }
+    match /sent_reminders/{id} { allow read, create: if admin(); }
+  }
+}

@@ -1,9 +1,8 @@
 import 'package:flutter/material.dart';
 import '../../../core/constants/app_spacing.dart';
 import '../../../core/enums/day_of_week.dart';
-import '../../../core/utils/haptics.dart';
 
-class DaySelectorPills extends StatelessWidget {
+class DaySelectorPills extends StatefulWidget {
   final List<DayOfWeek> days;
   final int selectedDayIndex;
   final ValueChanged<int> onDaySelected;
@@ -16,7 +15,42 @@ class DaySelectorPills extends StatelessWidget {
   });
 
   @override
+  State<DaySelectorPills> createState() => _DaySelectorPillsState();
+}
+
+class _DaySelectorPillsState extends State<DaySelectorPills> {
+  final keys = List.generate(7, (_) => GlobalKey());
+  void reveal() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final chip = keys[widget.selectedDayIndex].currentContext;
+      if (chip != null)
+        Scrollable.of(chip).position.ensureVisible(chip.findRenderObject()!,
+            alignment: .5,
+            duration: MediaQuery.disableAnimationsOf(context)
+                ? Duration.zero
+                : const Duration(milliseconds: 200),
+            curve: Curves.easeOutCubic);
+    });
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    reveal();
+  }
+
+  @override
+  void didUpdateWidget(DaySelectorPills oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.selectedDayIndex != widget.selectedDayIndex) reveal();
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final days = widget.days;
+    final selectedDayIndex = widget.selectedDayIndex;
+    final onDaySelected = widget.onDaySelected;
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
       padding: const EdgeInsets.symmetric(
@@ -29,11 +63,11 @@ class DaySelectorPills extends StatelessWidget {
           return Padding(
             padding: const EdgeInsets.only(right: AppSpacing.sm),
             child: ChoiceChip(
+              key: keys[index],
               label: Text(day.shortLabel),
               selected: isSelected,
               onSelected: (selected) {
                 if (selected) {
-                  Haptics.selection();
                   onDaySelected(index);
                 }
               },

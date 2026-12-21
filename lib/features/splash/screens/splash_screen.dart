@@ -1,3 +1,10 @@
+import 'animated_splash_screen.dart';
+import 'launch_artwork.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
+import '../../../services/preferences_service.dart';
+import '../../sync/services/firebase_sync_service.dart';
+import '../../settings/providers/settings_provider.dart';
 import 'dart:async';
 import 'dart:io';
 
@@ -13,16 +20,14 @@ import '../../../core/ads/ad_network_controller.dart';
 import '../../../navigation/app_routes.dart';
 import 'package:unity_ads_plugin/unity_ads_plugin.dart';
 
-class SplashScreen extends StatefulWidget {
+class SplashScreen extends ConsumerStatefulWidget {
   const SplashScreen({super.key});
 
   @override
-  State<SplashScreen> createState() => _SplashScreenState();
+  ConsumerState<SplashScreen> createState() => _SplashScreenState();
 }
 
-class _SplashScreenState extends State<SplashScreen> {
-  final bool _isInitializing = true;
-
+class _SplashScreenState extends ConsumerState<SplashScreen> {
   @override
   void initState() {
     super.initState();
@@ -38,44 +43,61 @@ class _SplashScreenState extends State<SplashScreen> {
 
     // 2. Gather consent (UMP)
     ConsentManager().gatherConsent(() async {
-      // 3. Initialize Ads and Remote Config
-      await AdNetworkController.instance.initialize();
-      await MobileAds.instance.initialize();
-      
-      UnityAds.init(
-        gameId: '800356638', 
-        testMode: kDebugMode,
-        onComplete: () => debugPrint('Unity initialized'),
-        onFailed: (error, message) => debugPrint('Unity failed: $error $message'),
-      );
+      if (!mounted) return;
+      try {
+        await AdNetworkController.instance.initialize();
+        await MobileAds.instance.initialize();
 
-      // If the active network is Unity, we don't need to show an AdMob App Open Ad.
-      // Navigate to dashboard immediately to speed up startup.
-      if (AdNetworkController.instance.activeNetwork == AdNetworkType.unity) {
+        if (!mounted) return;
+        UnityAds.init(
+          gameId: '800356638',
+          testMode: kDebugMode,
+          onComplete: () => debugPrint('Unity initialized'),
+          onFailed: (error, message) =>
+              debugPrint('Unity failed: $error $message'),
+        );
+
+        // If the active network is Unity, we don't need to show an AdMob App Open Ad.
+        // Navigate to dashboard immediately to speed up startup.
+        if (AdNetworkController.instance.activeNetwork == AdNetworkType.unity) {
+          if (mounted) _navigateToDashboard();
+          return;
+        }
+
+        // 4. Start loading App Open Ad and set up lifecycle reactor for warm starts
+        AppLifecycleReactor.instance.listenToAppStateChanges();
+
+        // 5. Try to load and show the ad on cold start with a timeout
+        final bool adShown = await _tryShowAppOpenAdWithTimeout();
+
+        // 6. If ad was not shown (failed or timed out), navigate immediately.
+        // If it WAS shown, the ad's onAdDismissedFullScreenContent callback
+        // will handle the navigation to the dashboard.
+        if (!adShown && mounted) {
+          _navigateToDashboard();
+        }
+      } catch (error) {
+        debugPrint('Startup ads unavailable: $error');
         if (mounted) _navigateToDashboard();
-        return;
-      }
-
-      // 4. Start loading App Open Ad and set up lifecycle reactor for warm starts
-      AppLifecycleReactor.instance.listenToAppStateChanges();
-
-      // 5. Try to load and show the ad on cold start with a timeout
-      bool adShown = await _tryShowAppOpenAdWithTimeout();
-
-      // 6. If ad was not shown (failed or timed out), navigate immediately.
-      // If it WAS shown, the ad's onAdDismissedFullScreenContent callback
-      // will handle the navigation to the dashboard.
-      if (!adShown && mounted) {
-        _navigateToDashboard();
       }
     });
   }
 
+  Timer? _adTimeout;
+  Completer<bool>? _pendingAd;
+  @override
+  void dispose() {
+    _adTimeout?.cancel();
+    final pending = _pendingAd;
+    if (pending != null && !pending.isCompleted) pending.complete(false);
+    super.dispose();
+  }
+
   Future<bool> _tryShowAppOpenAdWithTimeout() async {
-    final completer = Completer<bool>();
+    final completer = _pendingAd = Completer<bool>();
 
     // Set a max timeout for loading the ad
-    Timer(const Duration(seconds: 3), () {
+    final timeout = _adTimeout = Timer(const Duration(seconds: 3), () {
       if (!completer.isCompleted) {
         debugPrint('AppOpenAd load timed out during splash screen.');
         completer.complete(false);
@@ -105,27 +127,77 @@ class _SplashScreenState extends State<SplashScreen> {
       },
     );
 
-    return completer.future;
+    return completer.future.whenComplete(timeout.cancel);
   }
 
-  void _navigateToDashboard() {
+  bool _navigating = false;
+  Future<void> _navigateToDashboard() async {
+    if (!mounted || _navigating) return;
+    _navigating = true;
+    await WidgetsBinding.instance.endOfFrame;
+    if (!mounted) return;
+    final prefs = PreferencesService.instance;
+    final uid = prefs.prefs.getString('session_uid');
+    if (uid != null &&
+        !prefs.getBool(PreferencesService.keyIsOnboardingComplete,
+            defaultValue: false) &&
+        !prefs.getBool('restore_offered', defaultValue: false)) {
+      try {
+        final doc = await FirebaseFirestore.instance
+            .collection('users')
+            .doc(uid)
+            .collection('backups')
+            .doc('latest')
+            .get(const GetOptions(source: Source.server))
+            .timeout(const Duration(seconds: 5));
+        if (!mounted) return;
+        if (doc.exists) {
+          LaunchHost.ready.value = true;
+          final restore = await showDialog<bool>(
+              context: context,
+              builder: (ctx) => AlertDialog(
+                    title: const Text('Restore your saved attendance?'),
+                    content: const Text(
+                        'Use your cloud backup on this device? This replaces any local setup for this account.'),
+                    actions: [
+                      TextButton(
+                          onPressed: () => Navigator.pop(ctx, false),
+                          child: const Text('Set up manually')),
+                      TextButton(
+                          onPressed: () => Navigator.pop(ctx, true),
+                          child: const Text('Restore')),
+                    ],
+                  ));
+          if (!mounted) return;
+          if (restore == true) {
+            final result =
+                await ref.read(firebaseSyncServiceProvider).restoreData();
+            if (!mounted) return;
+            if (result.startsWith('Restore complete')) {
+              await prefs.setBool(
+                  PreferencesService.keyIsOnboardingComplete, true);
+              ref.invalidate(settingsProvider);
+            } else {
+              ScaffoldMessenger.of(context)
+                  .showSnackBar(SnackBar(content: Text(result)));
+            }
+          }
+          if (mounted) await prefs.setBool('restore_offered', true);
+        }
+      } catch (_) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+              content:
+                  Text('Cloud check unavailable. Restore later in Settings.')));
+        }
+      }
+    }
     if (!mounted) return;
     context.go(AppRoutes.dashboard);
   }
 
   @override
-  Widget build(BuildContext context) {
-    // A simple splash UI that matches the native splash screen (flutter_native_splash).
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    
-    return Scaffold(
-      backgroundColor: isDark ? const Color(0xFF000000) : const Color(0xFFFFFFFF),
-      body: Center(
-        child: Image.asset(
-          'assets/images/app_logo.png',
-          // Assuming the native splash shows the logo at its natural size or a reasonable centered size
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => SplashArtwork(
+      dark: Theme.of(context).brightness == Brightness.dark,
+      amoled: Theme.of(context).colorScheme.surface == Colors.black);
 }

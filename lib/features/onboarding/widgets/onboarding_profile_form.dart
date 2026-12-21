@@ -5,8 +5,10 @@ import '../../settings/providers/settings_provider.dart';
 
 class OnboardingProfileForm extends ConsumerStatefulWidget {
   final VoidCallback onComplete;
+  final ValueChanged<bool>? onSaving;
 
-  const OnboardingProfileForm({super.key, required this.onComplete});
+  const OnboardingProfileForm(
+      {super.key, required this.onComplete, this.onSaving});
 
   @override
   ConsumerState<OnboardingProfileForm> createState() =>
@@ -16,7 +18,7 @@ class OnboardingProfileForm extends ConsumerStatefulWidget {
 class _OnboardingProfileFormState extends ConsumerState<OnboardingProfileForm> {
   final _formKey = GlobalKey<FormState>();
   final _nameController = TextEditingController();
-  
+
   bool _isLoading = false;
 
   @override
@@ -28,16 +30,22 @@ class _OnboardingProfileFormState extends ConsumerState<OnboardingProfileForm> {
   Future<void> _submit() async {
     if (!_formKey.currentState!.validate()) return;
 
+    if (_isLoading) return;
+    widget.onSaving?.call(true);
     setState(() => _isLoading = true);
 
     try {
       await ref.read(settingsProvider.notifier).updateProfile(
-        name: _nameController.text.trim(),
-      );
+            name: _nameController.text.trim(),
+          );
 
+      if (!mounted) return;
+      widget.onSaving?.call(false);
+      setState(() => _isLoading = false);
       widget.onComplete();
     } catch (e) {
       if (mounted) {
+        widget.onSaving?.call(false);
         ScaffoldMessenger.of(context)
             .showSnackBar(SnackBar(content: Text('Error: $e')));
         setState(() => _isLoading = false);
@@ -58,7 +66,7 @@ class _OnboardingProfileFormState extends ConsumerState<OnboardingProfileForm> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Text(
-                  "Set up your Profile",
+                  'Set up your profile',
                   style: Theme.of(context).textTheme.headlineMedium?.copyWith(
                         fontWeight: FontWeight.bold,
                         color: Theme.of(context).colorScheme.onSurface,

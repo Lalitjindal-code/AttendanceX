@@ -9,16 +9,31 @@ import '../../backup/providers/backup_provider.dart';
 class ProfileScreen extends ConsumerWidget {
   const ProfileScreen({super.key});
 
-  void _showEditProfileDialog(BuildContext context, WidgetRef ref, String currentName, String? currentBranch, String? currentSemester) {
+  void _showEditProfileDialog(BuildContext context, WidgetRef ref,
+      String currentName, String? currentBranch, String? currentSemester) {
     final nameController = TextEditingController(text: currentName);
     String? selectedBranch = currentBranch;
     String? selectedSemester = currentSemester;
-    
-    final branches = CollegeData.branches.toList();
-    final semesters = ['1st Semester', '2nd Semester', '3rd Semester', '4th Semester', '5th Semester', '6th Semester', '7th Semester', '8th Semester', 'Other'];
 
-    if (selectedBranch != null && !branches.contains(selectedBranch)) branches.add(selectedBranch);
-    if (selectedSemester != null && !semesters.contains(selectedSemester)) semesters.add(selectedSemester);
+    final branches = CollegeData.branches.toList();
+    final semesters = [
+      '1st Semester',
+      '2nd Semester',
+      '3rd Semester',
+      '4th Semester',
+      '5th Semester',
+      '6th Semester',
+      '7th Semester',
+      '8th Semester',
+      'Other'
+    ];
+
+    if (selectedBranch != null && !branches.contains(selectedBranch)) {
+      branches.add(selectedBranch);
+    }
+    if (selectedSemester != null && !semesters.contains(selectedSemester)) {
+      semesters.add(selectedSemester);
+    }
 
     showDialog(
       context: context,
@@ -40,7 +55,11 @@ class ProfileScreen extends ConsumerWidget {
                       decoration: const InputDecoration(labelText: 'Branch'),
                       value: selectedBranch,
                       isExpanded: true,
-                      items: branches.map((b) => DropdownMenuItem(value: b, child: Text(b, overflow: TextOverflow.ellipsis))).toList(),
+                      items: branches
+                          .map((b) => DropdownMenuItem(
+                              value: b,
+                              child: Text(b, overflow: TextOverflow.ellipsis)))
+                          .toList(),
                       onChanged: (val) => setState(() => selectedBranch = val),
                     ),
                     const SizedBox(height: 16),
@@ -48,8 +67,13 @@ class ProfileScreen extends ConsumerWidget {
                       decoration: const InputDecoration(labelText: 'Semester'),
                       value: selectedSemester,
                       isExpanded: true,
-                      items: semesters.map((s) => DropdownMenuItem(value: s, child: Text(s, overflow: TextOverflow.ellipsis))).toList(),
-                      onChanged: (val) => setState(() => selectedSemester = val),
+                      items: semesters
+                          .map((s) => DropdownMenuItem(
+                              value: s,
+                              child: Text(s, overflow: TextOverflow.ellipsis)))
+                          .toList(),
+                      onChanged: (val) =>
+                          setState(() => selectedSemester = val),
                     ),
                   ],
                 ),
@@ -62,10 +86,10 @@ class ProfileScreen extends ConsumerWidget {
                 FilledButton(
                   onPressed: () {
                     ref.read(settingsProvider.notifier).updateProfile(
-                      name: nameController.text.trim(),
-                      branch: selectedBranch,
-                      currentSemester: selectedSemester,
-                    );
+                          name: nameController.text.trim(),
+                          branch: selectedBranch,
+                          currentSemester: selectedSemester,
+                        );
                     Navigator.pop(context);
                   },
                   child: const Text('Save'),
@@ -100,14 +124,21 @@ class ProfileScreen extends ConsumerWidget {
             tooltip: 'Edit Profile',
             onPressed: () {
               final profile = profileAsync.valueOrNull;
-              _showEditProfileDialog(context, ref, profile?.name ?? user.displayName ?? '', profile?.branch, profile?.currentSemester);
+              _showEditProfileDialog(
+                  context,
+                  ref,
+                  profile?.name ?? user.displayName ?? '',
+                  profile?.branch,
+                  profile?.currentSemester);
             },
           ),
           IconButton(
             icon: const Icon(Icons.logout),
             tooltip: 'Sign Out',
             onPressed: () async {
-              await ref.read(backupControllerProvider.notifier).createAutoBackup();
+              await ref
+                  .read(backupControllerProvider.notifier)
+                  .createAutoBackup();
               await ref.read(authProvider).signOut();
             },
           ),
@@ -134,7 +165,9 @@ class ProfileScreen extends ConsumerWidget {
               data: (profile) => Column(
                 children: [
                   Text(
-                    profile.name.isNotEmpty ? profile.name : (user.displayName ?? 'Student'),
+                    profile.name.isNotEmpty
+                        ? profile.name
+                        : (user.displayName ?? 'Student'),
                     style: theme.textTheme.headlineMedium
                         ?.copyWith(fontWeight: FontWeight.bold),
                   ),
@@ -145,7 +178,7 @@ class ProfileScreen extends ConsumerWidget {
                         ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
                   ),
                   const SizedBox(height: 32),
-                  
+
                   // Academic Details Card
                   Card(
                     elevation: 0,
@@ -158,19 +191,25 @@ class ProfileScreen extends ConsumerWidget {
                         ListTile(
                           leading: const Icon(Icons.school_outlined),
                           title: const Text('Branch'),
-                          subtitle: Text(profile.branch?.isNotEmpty == true ? profile.branch! : 'Not set'),
+                          subtitle: Text(profile.branch?.isNotEmpty == true
+                              ? profile.branch!
+                              : 'Not set'),
                         ),
                         const Divider(height: 1),
                         ListTile(
                           leading: const Icon(Icons.menu_book_outlined),
                           title: const Text('Semester'),
-                          subtitle: Text(profile.currentSemester?.isNotEmpty == true ? profile.currentSemester! : 'Not set'),
+                          subtitle: Text(
+                              profile.currentSemester?.isNotEmpty == true
+                                  ? profile.currentSemester!
+                                  : 'Not set'),
                         ),
                         const Divider(height: 1),
                         ListTile(
                           leading: const Icon(Icons.track_changes_outlined),
                           title: const Text('Attendance Goal'),
-                          subtitle: Text('${profile.defaultGoalPercentage.toStringAsFixed(0)}%'),
+                          subtitle: Text(
+                              '${profile.defaultGoalPercentage.toStringAsFixed(0)}%'),
                         ),
                       ],
                     ),
@@ -212,7 +251,9 @@ class ProfileScreen extends ConsumerWidget {
               width: double.infinity,
               child: OutlinedButton.icon(
                 onPressed: () async {
-                  await ref.read(backupControllerProvider.notifier).createAutoBackup();
+                  await ref
+                      .read(backupControllerProvider.notifier)
+                      .createAutoBackup();
                   await ref.read(authProvider).signOut();
                 },
                 icon: Icon(Icons.logout,

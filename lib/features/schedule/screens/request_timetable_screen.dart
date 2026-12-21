@@ -16,17 +16,19 @@ class RequestTimetableScreen extends ConsumerStatefulWidget {
   });
 
   @override
-  ConsumerState<RequestTimetableScreen> createState() => _RequestTimetableScreenState();
+  ConsumerState<RequestTimetableScreen> createState() =>
+      _RequestTimetableScreenState();
 }
 
-class _RequestTimetableScreenState extends ConsumerState<RequestTimetableScreen> {
+class _RequestTimetableScreenState
+    extends ConsumerState<RequestTimetableScreen> {
   File? _selectedImage;
   bool _isLoading = false;
 
   Future<void> _pickImage() async {
     final ImagePicker picker = ImagePicker();
     final XFile? image = await picker.pickImage(source: ImageSource.gallery);
-    
+
     if (image != null) {
       setState(() {
         _selectedImage = File(image.path);
@@ -38,21 +40,20 @@ class _RequestTimetableScreenState extends ConsumerState<RequestTimetableScreen>
     if (_selectedImage == null) return;
 
     setState(() => _isLoading = true);
-    
+
     try {
-      await ref.read(scheduleRequestServiceProvider).requestTimetable(
-        widget.branch, 
-        widget.semester, 
-        _selectedImage!
-      );
-      
+      await ref
+          .read(scheduleRequestServiceProvider)
+          .requestTimetable(widget.branch, widget.semester, _selectedImage!);
+
       if (mounted) {
         showDialog(
           context: context,
           barrierDismissible: false,
           builder: (context) => AlertDialog(
             title: const Text('Request Submitted!'),
-            content: const Text('Your timetable request has been successfully submitted. We will review it shortly. Thank you!'),
+            content: const Text(
+                'Your timetable request has been successfully submitted. We will review it shortly. Thank you!'),
             actions: [
               TextButton(
                 onPressed: () {
@@ -100,7 +101,10 @@ class _RequestTimetableScreenState extends ConsumerState<RequestTimetableScreen>
             Text(
               'Upload a clear image of the timetable for Semester ${widget.semester} - ${widget.branch}. Our team will verify and add it soon.',
               style: TextStyle(
-                color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7),
+                color: Theme.of(context)
+                    .colorScheme
+                    .onSurface
+                    .withValues(alpha: 0.7),
                 fontSize: 16,
               ),
             ),
@@ -149,7 +153,9 @@ class _RequestTimetableScreenState extends ConsumerState<RequestTimetableScreen>
             ),
             const SizedBox(height: 32),
             FilledButton(
-              onPressed: (_selectedImage != null && !_isLoading) ? _submitRequest : null,
+              onPressed: (_selectedImage != null && !_isLoading)
+                  ? _submitRequest
+                  : null,
               style: FilledButton.styleFrom(
                 padding: const EdgeInsets.symmetric(vertical: 16),
                 shape: RoundedRectangleBorder(
@@ -160,11 +166,13 @@ class _RequestTimetableScreenState extends ConsumerState<RequestTimetableScreen>
                   ? const SizedBox(
                       height: 20,
                       width: 20,
-                      child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                      child: CircularProgressIndicator(
+                          strokeWidth: 2, color: Colors.white),
                     )
                   : const Text(
                       'Submit Request',
-                      style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                      style:
+                          TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
                     ),
             ),
           ],

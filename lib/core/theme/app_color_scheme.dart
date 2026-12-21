@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 /// Seed color and generated [ColorScheme]s for Attendify — Meridian design language.
 ///
-/// Primary seed: Deep Indigo (#4B39EF).
+/// Primary seed: Deep Indigo (#5546E8).
 /// Provides [light], [dark], and [amoled] color schemes.
 /// Semantic tokens (success, warning, semantic attendance colors) are defined
 /// as static constants below and referenced throughout the app.
@@ -12,7 +12,7 @@ abstract final class AppColorScheme {
   // ── Brand Seed ──────────────────────────────────────────────────────────────
 
   /// Primary brand seed — Deep Indigo.
-  static const Color seedColor = Color(0xFF4B39EF);
+  static const Color seedColor = Color(0xFF5546E8);
 
   // ── Generated Schemes ────────────────────────────────────────────────────────
 
@@ -21,28 +21,28 @@ abstract final class AppColorScheme {
     seedColor: seedColor,
     brightness: Brightness.light,
     // Override specific semantic roles for Meridian precision
-    primary: const Color(0xFF4B39EF),
+    primary: const Color(0xFF5546E8),
     onPrimary: Colors.white,
     primaryContainer: const Color(0xFFE0DEFF),
     onPrimaryContainer: const Color(0xFF13008E),
     secondary: const Color(0xFFF59E0B),
-    onSecondary: Colors.white,
+    onSecondary: const Color(0xFF382000),
     secondaryContainer: const Color(0xFFFEF3C7),
     onSecondaryContainer: const Color(0xFF78350F),
-    tertiary: const Color(0xFFEF4444),
+    tertiary: const Color(0xFFBE123C),
     onTertiary: Colors.white,
     tertiaryContainer: const Color(0xFFFEE2E2),
     onTertiaryContainer: const Color(0xFF7F1D1D),
-    error: const Color(0xFFEF4444),
+    error: const Color(0xFFBE123C),
     onError: Colors.white,
     surface: Colors.white,
-    onSurface: const Color(0xFF1A1A2E),
-    onSurfaceVariant: const Color(0xFF5C5A7A),
+    onSurface: const Color(0xFF141527),
+    onSurfaceVariant: const Color(0xFF62677B),
     surfaceContainerLowest: Colors.white,
-    surfaceContainerLow: const Color(0xFFF8F7FF),
-    surfaceContainer: const Color(0xFFF1F0FF),
-    surfaceContainerHigh: const Color(0xFFE8E7FF),
-    surfaceContainerHighest: const Color(0xFFDDD9FF),
+    surfaceContainerLow: const Color(0xFFF7F8FC),
+    surfaceContainer: const Color(0xFFF0F1F8),
+    surfaceContainerHigh: const Color(0xFFE9EBF4),
+    surfaceContainerHighest: const Color(0xFFDFE2EF),
     outline: const Color(0xFFC4C2E0),
     outlineVariant: const Color(0xFFE8E7F5),
   );
@@ -51,7 +51,7 @@ abstract final class AppColorScheme {
   static final ColorScheme dark = ColorScheme.fromSeed(
     seedColor: seedColor,
     brightness: Brightness.dark,
-    primary: const Color(0xFF8B83FF),
+    primary: const Color(0xFFA99CFF),
     onPrimary: const Color(0xFF220077),
     primaryContainer: const Color(0xFF3300A8),
     onPrimaryContainer: const Color(0xFFE0DEFF),
@@ -60,19 +60,19 @@ abstract final class AppColorScheme {
     secondaryContainer: const Color(0xFF92400E),
     onSecondaryContainer: const Color(0xFFFEF3C7),
     tertiary: const Color(0xFFF87171),
-    onTertiary: const Color(0xFF7F1D1D),
+    onTertiary: const Color(0xFF410E18),
     tertiaryContainer: const Color(0xFF991B1B),
     onTertiaryContainer: const Color(0xFFFEE2E2),
     error: const Color(0xFFF87171),
-    onError: const Color(0xFF7F1D1D),
-    surface: const Color(0xFF1A1828),
-    onSurface: const Color(0xFFE8E6FF),
-    onSurfaceVariant: const Color(0xFFA9A6CC),
+    onError: const Color(0xFF410E18),
+    surface: const Color(0xFF0D0E16),
+    onSurface: const Color(0xFFF5F6FA),
+    onSurfaceVariant: const Color(0xFFA8AEC2),
     surfaceContainerLowest: const Color(0xFF0C0B14),
-    surfaceContainerLow: const Color(0xFF161524),
-    surfaceContainer: const Color(0xFF1E1C2D),
-    surfaceContainerHigh: const Color(0xFF262438),
-    surfaceContainerHighest: const Color(0xFF2E2C42),
+    surfaceContainerLow: const Color(0xFF171924),
+    surfaceContainer: const Color(0xFF202331),
+    surfaceContainerHigh: const Color(0xFF292D3C),
+    surfaceContainerHighest: const Color(0xFF323747),
     outline: const Color(0xFF6E6B8A),
     outlineVariant: const Color(0xFF3A3850),
   );
@@ -82,11 +82,11 @@ abstract final class AppColorScheme {
   static final ColorScheme amoled = dark.copyWith(
     surface: const Color(0xFF000000),
     surfaceContainerLowest: const Color(0xFF000000),
-    surfaceContainerLow: const Color(0xFF080811),
-    surfaceContainer: const Color(0xFF0E0E1E),
-    surfaceContainerHigh: const Color(0xFF151526),
-    surfaceContainerHighest: const Color(0xFF1C1C30),
-    onSurface: const Color(0xFFF0EEFF),
+    surfaceContainerLow: const Color(0xFF0C0D12),
+    surfaceContainer: const Color(0xFF15161C),
+    surfaceContainerHigh: const Color(0xFF1C1D26),
+    surfaceContainerHighest: const Color(0xFF252632),
+    onSurface: const Color(0xFFFAFAFF),
   );
 
   // ── Semantic / Custom Color Overrides ────────────────────────────────────────

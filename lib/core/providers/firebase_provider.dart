@@ -12,9 +12,11 @@ final firebaseInitProvider = FutureProvider<FirebaseApp?>((ref) async {
     return null;
   }
 
-  final app = await Firebase.initializeApp(
-    options: DefaultFirebaseOptions.currentPlatform,
-  );
+  final app = Firebase.apps.isNotEmpty
+      ? Firebase.app()
+      : await Firebase.initializeApp(
+          options: DefaultFirebaseOptions.currentPlatform,
+        );
 
   if (!kIsWeb && !Platform.isWindows) {
     FlutterError.onError = FirebaseCrashlytics.instance.recordFlutterFatalError;

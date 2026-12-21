@@ -8,12 +8,20 @@ import 'package:isar/isar.dart';
 import 'package:attendify/services/widget_service.dart';
 
 class ImportTimetableCseBlockchain1stSem {
-  static Future<void> run() async {
+  static Future<void> run({double? onboardingGoal}) async {
     final isar = IsarService.instance.isar;
     final prefs = PreferencesService.instance;
     final semesterId = prefs.getInt('active_semester_id', defaultValue: 1);
 
     await isar.writeTxn(() async {
+      if (onboardingGoal != null &&
+          await isar.schedules
+                  .filter()
+                  .semesterIdEqualTo(semesterId)
+                  .findFirst() !=
+              null) {
+        throw StateError('existing-schedule');
+      }
       final subjects = {
         'CH26101': Subject()
           ..name = 'CH26101 Applied Chemistry'
@@ -56,6 +64,7 @@ class ImportTimetableCseBlockchain1stSem {
 
       for (final entry in subjects.entries) {
         entry.value.semesterId = semesterId;
+        if (onboardingGoal != null) entry.value.goalPercentage = onboardingGoal;
         final existingList = await isar.subjects
             .filter()
             .nameEqualTo(entry.value.name)
@@ -94,7 +103,9 @@ class ImportTimetableCseBlockchain1stSem {
         await isar.schedules.put(s);
       }
 
-      await isar.schedules.filter().semesterIdEqualTo(semesterId).deleteAll();
+      if (onboardingGoal == null) {
+        await isar.schedules.filter().semesterIdEqualTo(semesterId).deleteAll();
+      }
 
       // MONDAY (Day 1)
       await addSchedule(

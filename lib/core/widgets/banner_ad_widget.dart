@@ -1,3 +1,4 @@
+import 'package:firebase_core/firebase_core.dart';
 import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -17,10 +18,10 @@ class BannerAdWidget extends ConsumerStatefulWidget {
 class _BannerAdWidgetState extends ConsumerState<BannerAdWidget> {
   BannerAd? _admobBannerAd;
   bool _isAdmobLoaded = false;
-  bool _isUnityLoaded = true; // Unity banner handles its own loading state visually
 
   final String _realAdMobUnitId = 'ca-app-pub-1540123321445233/9516802444';
-  final String _testAdMobUnitIdAndroid = 'ca-app-pub-3940256099942544/6300978111';
+  final String _testAdMobUnitIdAndroid =
+      'ca-app-pub-3940256099942544/6300978111';
   final String _testAdMobUnitIdIOS = 'ca-app-pub-3940256099942544/2934735716';
 
   final String _unityAdUnitIdAndroid = 'Banner_Android';
@@ -53,6 +54,7 @@ class _BannerAdWidgetState extends ConsumerState<BannerAdWidget> {
       listener: BannerAdListener(
         onAdLoaded: (ad) {
           debugPrint('$ad loaded.');
+          if (!mounted) return;
           setState(() {
             _isAdmobLoaded = true;
           });
@@ -73,6 +75,11 @@ class _BannerAdWidgetState extends ConsumerState<BannerAdWidget> {
 
   @override
   Widget build(BuildContext context) {
+    if (kIsWeb ||
+        !(Platform.isAndroid || Platform.isIOS) ||
+        Firebase.apps.isEmpty) {
+      return const SizedBox.shrink();
+    }
     final isAdFree = ref.watch(adFreeProvider);
     if (isAdFree) {
       if (_admobBannerAd != null) {
@@ -106,13 +113,16 @@ class _BannerAdWidgetState extends ConsumerState<BannerAdWidget> {
         alignment: Alignment.center,
         child: UnityBannerAd(
           placementId: _unityAdUnitId,
-          onLoad: (placementId) => debugPrint('Unity Banner loaded: $placementId'),
-          onClick: (placementId) => debugPrint('Unity Banner clicked: $placementId'),
-          onFailed: (placementId, error, message) => debugPrint('Unity Banner failed: $error $message'),
+          onLoad: (placementId) =>
+              debugPrint('Unity Banner loaded: $placementId'),
+          onClick: (placementId) =>
+              debugPrint('Unity Banner clicked: $placementId'),
+          onFailed: (placementId, error, message) =>
+              debugPrint('Unity Banner failed: $error $message'),
         ),
       );
     }
-    
+
     return const SizedBox(); // Empty space if ad isn't loaded yet
   }
 }

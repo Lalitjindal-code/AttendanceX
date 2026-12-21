@@ -1,4 +1,4 @@
-import 'dart:typed_data';
+import 'package:package_info_plus/package_info_plus.dart';
 import 'package:flutter/foundation.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:intl/intl.dart';
@@ -57,7 +57,8 @@ class BackupController extends _$BackupController {
         attendanceHistory: history,
         tasks: tasks,
         settings: currentSettings,
-        appVersion: '1.0.0', // Standardize app version
+        appVersion: (await PackageInfo.fromPlatform())
+            .version, // Standardize app version
         databaseVersion: 1,
         onProgress: (progress) {
           state = progress;
@@ -90,7 +91,8 @@ class BackupController extends _$BackupController {
         attendanceHistory: history,
         tasks: tasks,
         settings: currentSettings,
-        appVersion: '1.0.0', // Standardize app version
+        appVersion: (await PackageInfo.fromPlatform())
+            .version, // Standardize app version
         databaseVersion: 1,
         onProgress: (progress) {
           state = progress;
@@ -124,7 +126,8 @@ class BackupController extends _$BackupController {
         attendanceHistory: history,
         tasks: tasks,
         settings: currentSettings,
-        appVersion: '1.0.0', // Standardize app version
+        appVersion: (await PackageInfo.fromPlatform())
+            .version, // Standardize app version
         databaseVersion: 1,
         onProgress: (progress) {
           state = progress;
@@ -157,7 +160,8 @@ class BackupController extends _$BackupController {
         attendanceHistory: history,
         tasks: tasks,
         settings: currentSettings,
-        appVersion: '1.0.0', // Standardize app version
+        appVersion: (await PackageInfo.fromPlatform())
+            .version, // Standardize app version
         databaseVersion: 1,
         onProgress: (progress) {
           state = progress;
@@ -201,7 +205,8 @@ class BackupController extends _$BackupController {
 
       final dir = await getApplicationDocumentsDirectory();
       final formatter = DateFormat('yyyy-MM-dd_HH-mm');
-      final customPath = '${dir.path}/Attendify_AutoBackup_${formatter.format(DateTime.now())}.atfy';
+      final customPath =
+          '${dir.path}/Attendify_${isar.name}_AutoBackup_${formatter.format(DateTime.now())}.atfy';
 
       await _engine.exportBackup(
         path: customPath,
@@ -213,14 +218,17 @@ class BackupController extends _$BackupController {
         attendanceHistory: history,
         tasks: tasks,
         settings: currentSettings,
-        appVersion: '1.0.0', // Standardize app version
+        appVersion: (await PackageInfo.fromPlatform())
+            .version, // Standardize app version
         databaseVersion: 1,
         onProgress: (progress) {
           state = progress;
         },
       );
-      
-      await ref.read(settingsProvider.notifier).updateLastBackupDate(DateTime.now());
+
+      await ref
+          .read(settingsProvider.notifier)
+          .updateLastBackupDate(DateTime.now());
       debugPrint('Auto backup created at: $customPath');
     } catch (e) {
       debugPrint('Auto backup failed: $e');

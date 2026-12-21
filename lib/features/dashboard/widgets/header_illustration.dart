@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import '../../../core/constants/app_durations.dart';
 
 class HeaderIllustration extends StatefulWidget {
   const HeaderIllustration({super.key});
@@ -17,8 +18,18 @@ class _HeaderIllustrationState extends State<HeaderIllustration>
     super.initState();
     _controller = AnimationController(
       vsync: this,
-      duration: const Duration(seconds: 15),
-    )..repeat();
+      duration: AppDurations.skyEntrance,
+    );
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _controller.value = 1;
+    } else if (!_controller.isAnimating && !_controller.isCompleted) {
+      _controller.forward();
+    }
   }
 
   @override
@@ -31,7 +42,7 @@ class _HeaderIllustrationState extends State<HeaderIllustration>
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final brightness = theme.brightness;
-    final isAmoled = theme.colorScheme.surface.value == 0xFF000000;
+    final isAmoled = theme.colorScheme.surface == Colors.black;
 
     // Connect dynamic Sun/Moon directly to Light/Dark mode state as well as system time
     // If theme brightness is Light, force isDayTime = true to show the Sun (and vice versa)
@@ -43,7 +54,8 @@ class _HeaderIllustrationState extends State<HeaderIllustration>
         return CustomPaint(
           size: const Size(140, 80),
           painter: _DynamicSkyPainter(
-            animationValue: _controller.value,
+            animationValue:
+                0.95 + 0.05 * Curves.easeOutCubic.transform(_controller.value),
             isDayTime: isDayTime,
             brightness: brightness,
             isAmoled: isAmoled,
@@ -230,8 +242,9 @@ class _DynamicSkyPainter extends CustomPainter {
   }
 
   void _drawStars(Canvas canvas, Size size) {
-    if (brightness == Brightness.light)
+    if (brightness == Brightness.light) {
       return; // Stars are invisible on light backgrounds
+    }
     final starPaint = Paint()
       ..color = Colors.white.withValues(
           alpha: 0.45 + 0.4 * math.sin(animationValue * 2 * math.pi * 5));
@@ -263,7 +276,7 @@ class _DynamicSkyPainter extends CustomPainter {
     final double starProgress = (animationValue * 3.5) % 4;
     if (starProgress < 1.0) {
       final startX = size.width * 0.55;
-      final startY = -12.0;
+      const startY = -12.0;
       final delta = starProgress * 65;
 
       final trailPaint = Paint()

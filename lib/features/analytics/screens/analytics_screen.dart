@@ -81,7 +81,8 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
               mainAxisSize: MainAxisSize.min,
               children: [
                 Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
                   child: Text(
                     'Select Report Type',
                     style: Theme.of(context).textTheme.titleLarge?.copyWith(
@@ -93,7 +94,8 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
                 ListTile(
                   leading: const Icon(Icons.description_outlined),
                   title: const Text('Brief Report'),
-                  subtitle: const Text('Overview and subject summary (Current)'),
+                  subtitle:
+                      const Text('Overview and subject summary (Current)'),
                   onTap: () {
                     Navigator.pop(context);
                     _exportPdf(state, false);
@@ -102,7 +104,8 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
                 ListTile(
                   leading: const Icon(Icons.list_alt_outlined),
                   title: const Text('Detailed Report'),
-                  subtitle: const Text('Includes date-by-date attendance for each subject'),
+                  subtitle: const Text(
+                      'Includes date-by-date attendance for each subject'),
                   onTap: () {
                     Navigator.pop(context);
                     _exportPdf(state, true);
@@ -162,7 +165,8 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
                   else
                     Showcase(
                       key: _exportPdfKey,
-                      description: 'Tap here to export your analytics as a PDF report',
+                      description:
+                          'Tap here to export your analytics as a PDF report',
                       child: IconButton(
                         icon: const Icon(Icons.picture_as_pdf_outlined),
                         tooltip: 'Export PDF Report',

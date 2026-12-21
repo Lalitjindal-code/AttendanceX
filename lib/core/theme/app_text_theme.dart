@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 /// Material 3 type scale using Plus Jakarta Sans — Meridian design language.
 ///
@@ -7,7 +6,7 @@ import 'package:google_fonts/google_fonts.dart';
 /// produce a Plus Jakarta Sans-based theme preserving M3 role semantics.
 ///
 /// Scale logic:
-///   - Display      → 400 weight, tight letter-spacing (expressive hero stats)
+///   - Display      → 400–700 weight, tight letter-spacing (expressive hero stats)
 ///   - Headline     → 700 weight, normal spacing (bold section titles)
 ///   - Title        → 600 weight, slight tracking (card/dialog heads)
 ///   - Body         → 400 weight, comfortable leading (readable content)
@@ -17,26 +16,23 @@ abstract final class AppTextTheme {
 
   /// Builds a Plus Jakarta Sans [TextTheme] from the given [base] theme.
   static TextTheme build(TextTheme base) {
-    final t = GoogleFonts.plusJakartaSansTextTheme(base);
+    final t = base.apply(fontFamily: 'PlusJakartaSans');
     return t.copyWith(
       // ── Display ─────────────────────────────────────────────────────────────
       // Large hero stats, percentage numbers, dashboard big text
-      displayLarge: GoogleFonts.plusJakartaSans(
-        textStyle: t.displayLarge,
+      displayLarge: t.displayLarge?.copyWith(
         fontSize: 57,
-        fontWeight: FontWeight.w300,
+        fontWeight: FontWeight.w700,
         letterSpacing: -1.0,
         height: 1.12,
       ),
-      displayMedium: GoogleFonts.plusJakartaSans(
-        textStyle: t.displayMedium,
+      displayMedium: t.displayMedium?.copyWith(
         fontSize: 45,
-        fontWeight: FontWeight.w300,
+        fontWeight: FontWeight.w700,
         letterSpacing: -0.5,
         height: 1.16,
       ),
-      displaySmall: GoogleFonts.plusJakartaSans(
-        textStyle: t.displaySmall,
+      displaySmall: t.displaySmall?.copyWith(
         fontSize: 36,
         fontWeight: FontWeight.w400,
         letterSpacing: -0.25,
@@ -45,22 +41,19 @@ abstract final class AppTextTheme {
 
       // ── Headline ─────────────────────────────────────────────────────────────
       // Screen titles, modal titles, section heads
-      headlineLarge: GoogleFonts.plusJakartaSans(
-        textStyle: t.headlineLarge,
+      headlineLarge: t.headlineLarge?.copyWith(
         fontSize: 32,
         fontWeight: FontWeight.w700,
         letterSpacing: -0.5,
         height: 1.25,
       ),
-      headlineMedium: GoogleFonts.plusJakartaSans(
-        textStyle: t.headlineMedium,
+      headlineMedium: t.headlineMedium?.copyWith(
         fontSize: 28,
         fontWeight: FontWeight.w700,
         letterSpacing: -0.25,
         height: 1.29,
       ),
-      headlineSmall: GoogleFonts.plusJakartaSans(
-        textStyle: t.headlineSmall,
+      headlineSmall: t.headlineSmall?.copyWith(
         fontSize: 24,
         fontWeight: FontWeight.w600,
         letterSpacing: 0,
@@ -69,22 +62,19 @@ abstract final class AppTextTheme {
 
       // ── Title ────────────────────────────────────────────────────────────────
       // Card headings, dialog titles, section labels
-      titleLarge: GoogleFonts.plusJakartaSans(
-        textStyle: t.titleLarge,
+      titleLarge: t.titleLarge?.copyWith(
         fontSize: 22,
         fontWeight: FontWeight.w600,
         letterSpacing: -0.1,
         height: 1.27,
       ),
-      titleMedium: GoogleFonts.plusJakartaSans(
-        textStyle: t.titleMedium,
+      titleMedium: t.titleMedium?.copyWith(
         fontSize: 16,
         fontWeight: FontWeight.w600,
         letterSpacing: 0.1,
         height: 1.5,
       ),
-      titleSmall: GoogleFonts.plusJakartaSans(
-        textStyle: t.titleSmall,
+      titleSmall: t.titleSmall?.copyWith(
         fontSize: 14,
         fontWeight: FontWeight.w600,
         letterSpacing: 0.1,
@@ -93,22 +83,19 @@ abstract final class AppTextTheme {
 
       // ── Body ─────────────────────────────────────────────────────────────────
       // Primary reading content, descriptions, list items
-      bodyLarge: GoogleFonts.plusJakartaSans(
-        textStyle: t.bodyLarge,
+      bodyLarge: t.bodyLarge?.copyWith(
         fontSize: 16,
         fontWeight: FontWeight.w400,
         letterSpacing: 0.15,
         height: 1.5,
       ),
-      bodyMedium: GoogleFonts.plusJakartaSans(
-        textStyle: t.bodyMedium,
+      bodyMedium: t.bodyMedium?.copyWith(
         fontSize: 14,
         fontWeight: FontWeight.w400,
         letterSpacing: 0.1,
         height: 1.43,
       ),
-      bodySmall: GoogleFonts.plusJakartaSans(
-        textStyle: t.bodySmall,
+      bodySmall: t.bodySmall?.copyWith(
         fontSize: 12,
         fontWeight: FontWeight.w400,
         letterSpacing: 0.2,
@@ -117,23 +104,20 @@ abstract final class AppTextTheme {
 
       // ── Label ────────────────────────────────────────────────────────────────
       // Buttons, chips, navigation labels, badges
-      labelLarge: GoogleFonts.plusJakartaSans(
-        textStyle: t.labelLarge,
+      labelLarge: t.labelLarge?.copyWith(
         fontSize: 14,
         fontWeight: FontWeight.w600,
         letterSpacing: 0.1,
         height: 1.43,
       ),
-      labelMedium: GoogleFonts.plusJakartaSans(
-        textStyle: t.labelMedium,
+      labelMedium: t.labelMedium?.copyWith(
         fontSize: 12,
         fontWeight: FontWeight.w600,
         letterSpacing: 0.4,
         height: 1.33,
       ),
-      labelSmall: GoogleFonts.plusJakartaSans(
-        textStyle: t.labelSmall,
-        fontSize: 11,
+      labelSmall: t.labelSmall?.copyWith(
+        fontSize: 12,
         fontWeight: FontWeight.w600,
         letterSpacing: 0.5,
         height: 1.45,

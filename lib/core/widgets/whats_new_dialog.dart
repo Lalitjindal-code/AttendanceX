@@ -19,7 +19,8 @@ class WhatsNewDialog extends StatelessWidget {
         children: [
           Row(
             children: [
-              Icon(Icons.new_releases_rounded, color: Theme.of(context).colorScheme.primary),
+              Icon(Icons.new_releases_rounded,
+                  color: Theme.of(context).colorScheme.primary),
               const SizedBox(width: 8),
               const Text('What\'s New!'),
             ],
@@ -28,7 +29,10 @@ class WhatsNewDialog extends StatelessWidget {
           Text(
             'Version $version',
             style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
+                  color: Theme.of(context)
+                      .colorScheme
+                      .onSurface
+                      .withValues(alpha: 0.6),
                 ),
           ),
         ],
@@ -39,7 +43,9 @@ class WhatsNewDialog extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              releaseNotes.isNotEmpty ? releaseNotes : 'Bug fixes and performance improvements.',
+              releaseNotes.isNotEmpty
+                  ? releaseNotes
+                  : 'Bug fixes and performance improvements.',
               style: Theme.of(context).textTheme.bodyMedium,
             ),
           ],

@@ -1,11 +1,11 @@
+import 'dart:io' show Platform;
+import 'package:flutter/foundation.dart' show kIsWeb, kDebugMode;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:attendify/core/constants/app_spacing.dart';
 import 'package:attendify/core/constants/app_radius.dart';
 import 'package:attendify/features/auth/providers/auth_provider.dart';
-import 'package:attendify/features/sync/services/firebase_sync_service.dart';
-import 'package:attendify/features/settings/providers/settings_provider.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:attendify/core/ads/app_open_ad_manager.dart';
 
@@ -41,19 +41,13 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             _emailController.text.trim(),
             _passwordController.text.trim(),
           );
-
-      // Existing user logging in with email/password, so skip onboarding
-      await ref.read(settingsProvider.notifier).setOnboardingStatus(true);
-
-      // Wait for the auth state to settle, then restore data
-      await ref.read(firebaseSyncServiceProvider).restoreData();
-
-      // Navigation is handled by the auth state listener in app_router.dart
     } on FirebaseAuthException catch (e) {
+      if (!mounted) return;
       setState(() {
         _errorMessage = e.message ?? 'An error occurred during login.';
       });
     } catch (e) {
+      if (!mounted) return;
       setState(() {
         _errorMessage = 'An unexpected error occurred.';
       });
@@ -75,25 +69,14 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
     AppOpenAdManager.instance.isPaused = true;
     try {
-      final credential = await ref.read(authProvider).signInWithGoogle();
-      if (credential != null) {
-        if (credential.additionalUserInfo?.isNewUser != true) {
-          // Existing user logging in with Google, skip onboarding
-          await ref.read(settingsProvider.notifier).setOnboardingStatus(true);
-        } else {
-          // It's technically a new user who clicked login with Google.
-          // Let them go through onboarding.
-          await ref.read(settingsProvider.notifier).setOnboardingStatus(false);
-        }
-        // Wait for the auth state to settle, then restore data
-        await ref.read(firebaseSyncServiceProvider).restoreData();
-        // Navigation handled by auth state listener
-      }
+      await ref.read(authProvider).signInWithGoogle();
     } on FirebaseAuthException catch (e) {
+      if (!mounted) return;
       setState(() {
         _errorMessage = e.message ?? 'An error occurred during Google sign in.';
       });
     } catch (e) {
+      if (!mounted) return;
       setState(() {
         _errorMessage = 'An unexpected error occurred.';
       });
@@ -109,6 +92,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
   @override
   Widget build(BuildContext context) {
+    if (!kIsWeb && Platform.isWindows && !kDebugMode) {
+      return const Scaffold(
+          body:
+              Center(child: Text('Sign-in is available on Android and iOS.')));
+    }
     final theme = Theme.of(context);
 
     return Scaffold(
@@ -120,6 +108,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
               mainAxisAlignment: MainAxisAlignment.center,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
+                if (!kIsWeb && Platform.isWindows)
+                  const Text(
+                      'Local Windows demo. Enter sample credentials only.'),
                 Icon(
                   Icons.school_rounded,
                   size: 80,

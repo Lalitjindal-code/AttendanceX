@@ -43,7 +43,8 @@ class _TicketChatScreenState extends ConsumerState<TicketChatScreen> {
 
   Stream<DocumentSnapshot<Map<String, dynamic>>> _getStream() {
     final firestore = FirebaseFirestore.instance;
-    final collection = widget.ticketType == 'feedback' ? 'feedbacks' : 'schedule_requests';
+    final collection =
+        widget.ticketType == 'feedback' ? 'feedbacks' : 'schedule_requests';
     return firestore.collection(collection).doc(widget.ticketId).snapshots();
   }
 
@@ -54,11 +55,15 @@ class _TicketChatScreenState extends ConsumerState<TicketChatScreen> {
     _controller.clear();
 
     if (widget.ticketType == 'feedback') {
-      await ref.read(feedbackServiceProvider).sendChatMessage(widget.ticketId, 'user', text);
+      await ref
+          .read(feedbackServiceProvider)
+          .sendChatMessage(widget.ticketId, 'user', text);
     } else {
-      await ref.read(scheduleRequestServiceProvider).sendChatMessage(widget.ticketId, 'user', text);
+      await ref
+          .read(scheduleRequestServiceProvider)
+          .sendChatMessage(widget.ticketId, 'user', text);
     }
-    
+
     // Auto-scroll after sending
     Future.delayed(const Duration(milliseconds: 100), _scrollToBottom);
   }
@@ -69,7 +74,8 @@ class _TicketChatScreenState extends ConsumerState<TicketChatScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(widget.ticketType == 'feedback' ? 'Feedback Chat' : 'Request Chat'),
+        title: Text(
+            widget.ticketType == 'feedback' ? 'Feedback Chat' : 'Request Chat'),
       ),
       body: StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
         stream: _getStream(),
@@ -89,19 +95,27 @@ class _TicketChatScreenState extends ConsumerState<TicketChatScreen> {
 
           final data = doc.data()!;
           final isChatClosed = data['isChatClosed'] as bool? ?? false;
-          
+
           final messages = <Map<String, dynamic>>[];
-          
+
           // Legacy admin/user messages (schedule_requests)
           final adminMessage = data['adminMessage'] as String? ?? '';
           final userMessage = data['userMessage'] as String? ?? '';
           final timestamp = data['createdAt'] as Timestamp?;
 
           if (adminMessage.isNotEmpty) {
-            messages.add({'sender': 'admin', 'text': adminMessage, 'timestamp': timestamp});
+            messages.add({
+              'sender': 'admin',
+              'text': adminMessage,
+              'timestamp': timestamp
+            });
           }
           if (userMessage.isNotEmpty) {
-            messages.add({'sender': 'user', 'text': userMessage, 'timestamp': timestamp});
+            messages.add({
+              'sender': 'user',
+              'text': userMessage,
+              'timestamp': timestamp
+            });
           }
 
           // New chat messages
@@ -112,13 +126,16 @@ class _TicketChatScreenState extends ConsumerState<TicketChatScreen> {
 
           // Sort messages by timestamp
           messages.sort((a, b) {
-            final ta = (a['timestamp'] as Timestamp?)?.toDate() ?? DateTime.fromMillisecondsSinceEpoch(0);
-            final tb = (b['timestamp'] as Timestamp?)?.toDate() ?? DateTime.fromMillisecondsSinceEpoch(0);
+            final ta = (a['timestamp'] as Timestamp?)?.toDate() ??
+                DateTime.fromMillisecondsSinceEpoch(0);
+            final tb = (b['timestamp'] as Timestamp?)?.toDate() ??
+                DateTime.fromMillisecondsSinceEpoch(0);
             return ta.compareTo(tb);
           });
 
           // Scroll to bottom on new data
-          WidgetsBinding.instance.addPostFrameCallback((_) => _scrollToBottom());
+          WidgetsBinding.instance
+              .addPostFrameCallback((_) => _scrollToBottom());
 
           return Column(
             children: [
@@ -132,17 +149,21 @@ class _TicketChatScreenState extends ConsumerState<TicketChatScreen> {
                     final m = messages[index];
                     final isUser = m['sender'] == 'user';
                     final time = (m['timestamp'] as Timestamp?)?.toDate();
-                    final timeStr = time != null ? DateFormat('hh:mm a').format(time) : '';
+                    final timeStr =
+                        time != null ? DateFormat('hh:mm a').format(time) : '';
 
                     return Align(
-                      alignment: isUser ? Alignment.centerRight : Alignment.centerLeft,
+                      alignment:
+                          isUser ? Alignment.centerRight : Alignment.centerLeft,
                       child: Container(
                         margin: const EdgeInsets.only(bottom: 8),
-                        constraints: BoxConstraints(maxWidth: MediaQuery.of(context).size.width * 0.75),
-                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                        constraints: BoxConstraints(
+                            maxWidth: MediaQuery.of(context).size.width * 0.75),
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 16, vertical: 10),
                         decoration: BoxDecoration(
-                          color: isUser 
-                              ? theme.colorScheme.primary 
+                          color: isUser
+                              ? theme.colorScheme.primary
                               : theme.colorScheme.surfaceContainerHigh,
                           borderRadius: BorderRadius.only(
                             topLeft: const Radius.circular(16),
@@ -158,9 +179,9 @@ class _TicketChatScreenState extends ConsumerState<TicketChatScreen> {
                             Text(
                               m['text']?.toString() ?? '',
                               style: TextStyle(
-                                color: isUser 
-                                  ? theme.colorScheme.onPrimary 
-                                  : theme.colorScheme.onSurface,
+                                color: isUser
+                                    ? theme.colorScheme.onPrimary
+                                    : theme.colorScheme.onSurface,
                               ),
                             ),
                             if (timeStr.isNotEmpty) ...[
@@ -169,9 +190,10 @@ class _TicketChatScreenState extends ConsumerState<TicketChatScreen> {
                                 timeStr,
                                 style: TextStyle(
                                   fontSize: 10,
-                                  color: isUser 
-                                    ? theme.colorScheme.onPrimary.withOpacity(0.7) 
-                                    : theme.colorScheme.onSurfaceVariant,
+                                  color: isUser
+                                      ? theme.colorScheme.onPrimary
+                                          .withOpacity(0.7)
+                                      : theme.colorScheme.onSurfaceVariant,
                                 ),
                               ),
                             ]
@@ -193,7 +215,10 @@ class _TicketChatScreenState extends ConsumerState<TicketChatScreen> {
                         children: [
                           Icon(Icons.lock, color: theme.colorScheme.error),
                           const SizedBox(width: 8),
-                          Text('This ticket has been closed.', style: TextStyle(color: theme.colorScheme.error, fontWeight: FontWeight.bold)),
+                          Text('This ticket has been closed.',
+                              style: TextStyle(
+                                  color: theme.colorScheme.error,
+                                  fontWeight: FontWeight.bold)),
                         ],
                       )
                     : Row(
@@ -204,12 +229,14 @@ class _TicketChatScreenState extends ConsumerState<TicketChatScreen> {
                               decoration: InputDecoration(
                                 hintText: 'Type your message...',
                                 filled: true,
-                                fillColor: theme.colorScheme.surfaceContainerHigh,
+                                fillColor:
+                                    theme.colorScheme.surfaceContainerHigh,
                                 border: OutlineInputBorder(
                                   borderRadius: BorderRadius.circular(24),
                                   borderSide: BorderSide.none,
                                 ),
-                                contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                                contentPadding: const EdgeInsets.symmetric(
+                                    horizontal: 16, vertical: 12),
                               ),
                               textInputAction: TextInputAction.send,
                               onSubmitted: (_) => _sendMessage(),
@@ -219,7 +246,8 @@ class _TicketChatScreenState extends ConsumerState<TicketChatScreen> {
                           CircleAvatar(
                             backgroundColor: theme.colorScheme.primary,
                             child: IconButton(
-                              icon: Icon(Icons.send, color: theme.colorScheme.onPrimary, size: 18),
+                              icon: Icon(Icons.send,
+                                  color: theme.colorScheme.onPrimary, size: 18),
                               onPressed: _sendMessage,
                             ),
                           ),

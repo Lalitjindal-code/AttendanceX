@@ -8,13 +8,6 @@ import '../../schedule/services/schedule_request_service.dart';
 class AdminRequestsScreen extends ConsumerWidget {
   const AdminRequestsScreen({super.key});
 
-  Future<void> _launchUrl(String url) async {
-    final uri = Uri.parse(url);
-    if (await canLaunchUrl(uri)) {
-      await launchUrl(uri);
-    }
-  }
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
@@ -24,7 +17,8 @@ class AdminRequestsScreen extends ConsumerWidget {
         title: const Text('Schedule Requests'),
       ),
       body: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
-        stream: ref.read(scheduleRequestServiceProvider).watchAllScheduleRequests(),
+        stream:
+            ref.read(scheduleRequestServiceProvider).watchAllScheduleRequests(),
         builder: (context, snapshot) {
           if (snapshot.connectionState == ConnectionState.waiting) {
             return const Center(child: CircularProgressIndicator());
@@ -48,18 +42,11 @@ class AdminRequestsScreen extends ConsumerWidget {
           return ListView.separated(
             padding: const EdgeInsets.all(AppSpacing.md),
             itemCount: docs.length,
-            separatorBuilder: (context, index) => const SizedBox(height: AppSpacing.sm),
+            separatorBuilder: (context, index) =>
+                const SizedBox(height: AppSpacing.sm),
             itemBuilder: (context, index) {
               final doc = docs[index];
               final data = doc.data();
-              final branch = data['branch'] ?? 'Unknown';
-              final semester = data['semester'] ?? 'Unknown';
-              final userEmail = data['userEmail'] ?? 'Legacy Request';
-              final imageUrl = data['imageUrl'] ?? '';
-              final imageUrls = data['imageUrls'] != null ? List<String>.from(data['imageUrls']) : <String>[];
-              final status = data['status'] ?? 'pending';
-              final adminMessage = data['adminMessage'] ?? '';
-              final userMessage = data['userMessage'] ?? '';
               return _AdminRequestCard(doc: doc, data: data, theme: theme);
             },
           );
@@ -74,7 +61,8 @@ class _AdminRequestCard extends ConsumerStatefulWidget {
   final Map<String, dynamic> data;
   final ThemeData theme;
 
-  const _AdminRequestCard({required this.doc, required this.data, required this.theme});
+  const _AdminRequestCard(
+      {required this.doc, required this.data, required this.theme});
 
   @override
   ConsumerState<_AdminRequestCard> createState() => _AdminRequestCardState();
@@ -90,7 +78,10 @@ class _AdminRequestCardState extends ConsumerState<_AdminRequestCard> {
   }
 
   Future<void> _launchUrl(String url) async {
-    final uri = Uri.parse(url);
+    final uri = Uri.tryParse(url);
+    if (uri == null ||
+        uri.scheme != 'https' ||
+        uri.host != 'res.cloudinary.com') return;
     if (await canLaunchUrl(uri)) {
       await launchUrl(uri);
     }
@@ -98,9 +89,12 @@ class _AdminRequestCardState extends ConsumerState<_AdminRequestCard> {
 
   Color _getStatusColor(String status) {
     switch (status) {
-      case 'approved': return Colors.green;
-      case 'rejected': return Colors.red;
-      default: return Colors.orange;
+      case 'approved':
+        return Colors.green;
+      case 'rejected':
+        return Colors.red;
+      default:
+        return Colors.orange;
     }
   }
 
@@ -114,7 +108,9 @@ class _AdminRequestCardState extends ConsumerState<_AdminRequestCard> {
     final semester = data['semester'] ?? 'Unknown';
     final userEmail = data['userEmail'] ?? 'Legacy Request';
     final imageUrl = data['imageUrl'] ?? '';
-    final imageUrls = data['imageUrls'] != null ? List<String>.from(data['imageUrls']) : <String>[];
+    final imageUrls = data['imageUrls'] != null
+        ? List<String>.from(data['imageUrls'])
+        : <String>[];
     final status = data['status'] ?? 'pending';
     final adminMessage = data['adminMessage'] ?? '';
     final userMessage = data['userMessage'] ?? '';
@@ -137,7 +133,7 @@ class _AdminRequestCardState extends ConsumerState<_AdminRequestCard> {
         'timestamp': timestamp,
       });
     }
-    
+
     final rawMessages = data['messages'] as List<dynamic>? ?? [];
     for (final rm in rawMessages) {
       messages.add(Map<String, dynamic>.from(rm as Map));
@@ -145,8 +141,10 @@ class _AdminRequestCardState extends ConsumerState<_AdminRequestCard> {
 
     // Sort messages by timestamp
     messages.sort((a, b) {
-      final ta = (a['timestamp'] as Timestamp?)?.toDate() ?? DateTime.fromMillisecondsSinceEpoch(0);
-      final tb = (b['timestamp'] as Timestamp?)?.toDate() ?? DateTime.fromMillisecondsSinceEpoch(0);
+      final ta = (a['timestamp'] as Timestamp?)?.toDate() ??
+          DateTime.fromMillisecondsSinceEpoch(0);
+      final tb = (b['timestamp'] as Timestamp?)?.toDate() ??
+          DateTime.fromMillisecondsSinceEpoch(0);
       return ta.compareTo(tb);
     });
 
@@ -171,17 +169,16 @@ class _AdminRequestCardState extends ConsumerState<_AdminRequestCard> {
             )
           else if (imageUrls.isNotEmpty)
             ...imageUrls.map((url) => ListTile(
-              leading: const Icon(Icons.image),
-              title: const Text('View Legacy Image'),
-              trailing: const Icon(Icons.open_in_new),
-              onTap: () => _launchUrl(url),
-            ))
+                  leading: const Icon(Icons.image),
+                  title: const Text('View Legacy Image'),
+                  trailing: const Icon(Icons.open_in_new),
+                  onTap: () => _launchUrl(url),
+                ))
           else
             const Padding(
               padding: EdgeInsets.all(AppSpacing.md),
               child: Text('No image provided.'),
             ),
-          
           const SizedBox(height: AppSpacing.md),
           if (messages.isNotEmpty)
             Container(
@@ -191,13 +188,15 @@ class _AdminRequestCardState extends ConsumerState<_AdminRequestCard> {
                 children: messages.map((m) {
                   final isAdmin = m['sender'] == 'admin';
                   return Align(
-                    alignment: isAdmin ? Alignment.centerRight : Alignment.centerLeft,
+                    alignment:
+                        isAdmin ? Alignment.centerRight : Alignment.centerLeft,
                     child: Container(
                       margin: const EdgeInsets.only(bottom: 8),
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 12, vertical: 8),
                       decoration: BoxDecoration(
-                        color: isAdmin 
-                            ? theme.colorScheme.primaryContainer 
+                        color: isAdmin
+                            ? theme.colorScheme.primaryContainer
                             : theme.colorScheme.secondaryContainer,
                         borderRadius: BorderRadius.only(
                           topLeft: const Radius.circular(12),
@@ -207,25 +206,29 @@ class _AdminRequestCardState extends ConsumerState<_AdminRequestCard> {
                         ),
                       ),
                       child: Column(
-                        crossAxisAlignment: isAdmin ? CrossAxisAlignment.end : CrossAxisAlignment.start,
+                        crossAxisAlignment: isAdmin
+                            ? CrossAxisAlignment.end
+                            : CrossAxisAlignment.start,
                         children: [
                           Text(
                             isAdmin ? 'You' : 'User',
                             style: TextStyle(
-                              fontSize: 10, 
+                              fontSize: 10,
                               fontWeight: FontWeight.bold,
-                              color: isAdmin 
-                                ? theme.colorScheme.onPrimaryContainer.withOpacity(0.6)
-                                : theme.colorScheme.onSecondaryContainer.withOpacity(0.6),
+                              color: isAdmin
+                                  ? theme.colorScheme.onPrimaryContainer
+                                      .withOpacity(0.6)
+                                  : theme.colorScheme.onSecondaryContainer
+                                      .withOpacity(0.6),
                             ),
                           ),
                           const SizedBox(height: 2),
                           Text(
                             m['text']?.toString() ?? '',
                             style: TextStyle(
-                              color: isAdmin 
-                                ? theme.colorScheme.onPrimaryContainer 
-                                : theme.colorScheme.onSecondaryContainer,
+                              color: isAdmin
+                                  ? theme.colorScheme.onPrimaryContainer
+                                  : theme.colorScheme.onSecondaryContainer,
                             ),
                           ),
                         ],
@@ -235,7 +238,6 @@ class _AdminRequestCardState extends ConsumerState<_AdminRequestCard> {
                 }).toList(),
               ),
             ),
-          
           if (!isChatClosed)
             Padding(
               padding: const EdgeInsets.all(AppSpacing.md),
@@ -257,7 +259,9 @@ class _AdminRequestCardState extends ConsumerState<_AdminRequestCard> {
                         onPressed: () {
                           final text = _controller.text.trim();
                           if (text.isNotEmpty) {
-                            ref.read(scheduleRequestServiceProvider).sendChatMessage(doc.id, 'admin', text);
+                            ref
+                                .read(scheduleRequestServiceProvider)
+                                .sendChatMessage(doc.id, 'admin', text);
                             _controller.clear();
                           }
                         },
@@ -266,7 +270,9 @@ class _AdminRequestCardState extends ConsumerState<_AdminRequestCard> {
                       ),
                       FilledButton.tonalIcon(
                         onPressed: () {
-                          ref.read(scheduleRequestServiceProvider).closeChatSession(doc.id);
+                          ref
+                              .read(scheduleRequestServiceProvider)
+                              .closeChatSession(doc.id);
                         },
                         icon: const Icon(Icons.lock),
                         label: const Text('Close Session'),
@@ -279,21 +285,25 @@ class _AdminRequestCardState extends ConsumerState<_AdminRequestCard> {
                     children: [
                       OutlinedButton.icon(
                         onPressed: () {
-                          ref.read(scheduleRequestServiceProvider)
+                          ref
+                              .read(scheduleRequestServiceProvider)
                               .updateRequestStatus(doc.id, 'approved', '');
                         },
                         icon: const Icon(Icons.check),
                         label: const Text('Approve Req'),
-                        style: OutlinedButton.styleFrom(foregroundColor: Colors.green),
+                        style: OutlinedButton.styleFrom(
+                            foregroundColor: Colors.green),
                       ),
                       OutlinedButton.icon(
                         onPressed: () {
-                          ref.read(scheduleRequestServiceProvider)
+                          ref
+                              .read(scheduleRequestServiceProvider)
                               .updateRequestStatus(doc.id, 'rejected', '');
                         },
                         icon: const Icon(Icons.close),
                         label: const Text('Reject Req'),
-                        style: OutlinedButton.styleFrom(foregroundColor: Colors.red),
+                        style: OutlinedButton.styleFrom(
+                            foregroundColor: Colors.red),
                       ),
                     ],
                   ),
@@ -308,7 +318,10 @@ class _AdminRequestCardState extends ConsumerState<_AdminRequestCard> {
                 children: [
                   Icon(Icons.lock, color: theme.colorScheme.error),
                   const SizedBox(width: 8),
-                  Text('Session Closed', style: TextStyle(color: theme.colorScheme.error, fontWeight: FontWeight.bold)),
+                  Text('Session Closed',
+                      style: TextStyle(
+                          color: theme.colorScheme.error,
+                          fontWeight: FontWeight.bold)),
                 ],
               ),
             ),

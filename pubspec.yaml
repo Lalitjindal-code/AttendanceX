@@ -50,7 +50,6 @@ dependencies:
   share_plus: ^10.0.2
 
   # ── Typography ───────────────────────────────────────────────────────────────
-  google_fonts: ^6.2.1
   rxdart: ^0.27.7
   collection: ^1.19.1
   timezone: ^0.9.4
@@ -73,6 +72,8 @@ dependencies:
   firebase_remote_config: ^6.5.6
   showcaseview: ^5.1.0
   url_launcher: ^6.3.2
+  qr: ^3.0.2
+  mobile_scanner: ^7.1.4
   image_picker: ^1.2.3
   font_awesome_flutter: ^11.0.0
   firebase_crashlytics: ^5.2.7
@@ -108,7 +109,16 @@ dev_dependencies:
 flutter:
   uses-material-design: true
 
+  fonts:
+    - family: PlusJakartaSans
+      fonts:
+        - asset: assets/fonts/PlusJakartaSans.ttf
+    - family: Inter
+      fonts:
+        - asset: assets/fonts/Inter.ttf
   assets:
+    - assets/fonts/PlusJakartaSans-OFL.txt
+    - assets/fonts/Inter-OFL.txt
     - assets/images/
     - assets/icons/
     - shorebird.yaml

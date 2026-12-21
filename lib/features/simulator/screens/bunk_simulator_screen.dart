@@ -1,3 +1,5 @@
+import 'leave_planner.dart';
+import '../../../engines/leave_projection.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/utils/haptics.dart';
@@ -21,6 +23,8 @@ class BunkSimulatorScreen extends ConsumerStatefulWidget {
 
 class _BunkSimulatorScreenState extends ConsumerState<BunkSimulatorScreen> {
   int? _selectedSubjectId; // null means "Overall"
+  bool _dateMode = false;
+  DateTimeRange? _leave;
   double _futurePresent = 0;
   double _futureAbsent = 0;
   double _futureMedical = 0;
@@ -28,6 +32,7 @@ class _BunkSimulatorScreenState extends ConsumerState<BunkSimulatorScreen> {
 
   void _resetSliders() {
     setState(() {
+      _leave = null;
       _futurePresent = 0;
       _futureAbsent = 0;
       _futureMedical = 0;
@@ -105,6 +110,10 @@ class _BunkSimulatorScreenState extends ConsumerState<BunkSimulatorScreen> {
         data: (subjects) {
           final activeSubjects = subjects.where((s) => s.isActive).toList();
 
+          final selectedId =
+              activeSubjects.any((s) => s.id == _selectedSubjectId)
+                  ? _selectedSubjectId
+                  : null;
           return StreamBuilder<List<Attendance>>(
             stream: attendanceAsync,
             builder: (context, snapshot) {
@@ -112,14 +121,19 @@ class _BunkSimulatorScreenState extends ConsumerState<BunkSimulatorScreen> {
                 return const Center(child: CircularProgressIndicator());
               }
 
-              final allAttendances = snapshot.data!;
+              final today = calendarDay(DateTime.now());
+              final allAttendances = _dateMode
+                  ? snapshot.data!
+                      .where((a) => !calendarDay(a.date).isAfter(today))
+                      .toList()
+                  : snapshot.data!;
 
               // Calculate current and simulated values
               double currentPresent = 0;
               double currentTotal = 0;
               double targetGoal = settings.defaultGoalPercentage;
 
-              if (_selectedSubjectId == null) {
+              if (selectedId == null) {
                 // Overall Attendance Calculation
                 final includedSubjectIds = activeSubjects
                     .where((s) => s.isIncludedInOverall)
@@ -135,8 +149,8 @@ class _BunkSimulatorScreenState extends ConsumerState<BunkSimulatorScreen> {
                 currentTotal = summary.effectiveTotal.toDouble();
               } else {
                 // Per-Subject Calculation
-                final subject = activeSubjects
-                    .firstWhere((s) => s.id == _selectedSubjectId);
+                final subject =
+                    activeSubjects.firstWhere((s) => s.id == selectedId);
                 targetGoal = subject.goalPercentage;
 
                 final summary = AttendanceEngine.calculateSubjectSummary(
@@ -170,86 +184,114 @@ class _BunkSimulatorScreenState extends ConsumerState<BunkSimulatorScreen> {
                 padding: const EdgeInsets.all(24.0),
                 children: [
                   // Dropdown Card
-                  _buildSubjectSelectorCard(activeSubjects),
-                  const SizedBox(height: 24),
+                  _buildSubjectSelectorCard(activeSubjects, selectedId),
+                  const SizedBox(height: 16),
+                  SegmentedButton<bool>(
+                      segments: const [
+                        ButtonSegment(value: false, label: Text('Classes')),
+                        ButtonSegment(value: true, label: Text('Dates')),
+                      ],
+                      selected: {
+                        _dateMode
+                      },
+                      onSelectionChanged: (v) =>
+                          setState(() => _dateMode = v.first)),
+                  if (_dateMode) ...[
+                    const SizedBox(height: 16),
+                    LeavePlanner(
+                        semester: semester,
+                        subjects: activeSubjects
+                            .where((s) => selectedId == null
+                                ? s.isIncludedInOverall
+                                : s.id == selectedId)
+                            .toList(),
+                        records: snapshot.data!,
+                        present: currentPresent.toInt(),
+                        total: currentTotal.toInt(),
+                        goal: targetGoal,
+                        range: _leave,
+                        onPick: (range) => setState(() => _leave = range)),
+                  ] else ...[
+                    const SizedBox(height: 24),
 
-                  // Projected Card
-                  _buildProjectionCard(
-                    currentPercentage: currentPercentage,
-                    currentPresent: currentPresent.toInt(),
-                    currentTotal: currentTotal.toInt(),
-                    projectedPercentage: projectedPercentage,
-                    projectedPresent: projectedPresent.toInt(),
-                    projectedTotal: projectedTotal.toInt(),
-                    targetGoal: targetGoal,
-                    statusColor: statusColor,
-                    isSafe: isSafe,
-                  ),
-                  const SizedBox(height: 32),
-
-                  // Sliders Section
-                  Text(
-                    'SIMULATE FUTURE CLASSES',
-                    style: theme.textTheme.labelMedium?.copyWith(
-                      color: Theme.of(context)
-                          .colorScheme
-                          .onSurface
-                          .withValues(alpha: 0.5),
-                      fontWeight: FontWeight.bold,
-                      letterSpacing: 1.5,
+                    // Projected Card
+                    _buildProjectionCard(
+                      currentPercentage: currentPercentage,
+                      currentPresent: currentPresent.toInt(),
+                      currentTotal: currentTotal.toInt(),
+                      projectedPercentage: projectedPercentage,
+                      projectedPresent: projectedPresent.toInt(),
+                      projectedTotal: projectedTotal.toInt(),
+                      targetGoal: targetGoal,
+                      statusColor: statusColor,
+                      isSafe: isSafe,
                     ),
-                  ),
-                  const SizedBox(height: 16),
+                    const SizedBox(height: 32),
 
-                  _buildSlider(
-                    title: 'Attend (Present)',
-                    value: _futurePresent,
-                    max: 30,
-                    icon: Icons.check_circle_outline_rounded,
-                    activeColor: Colors.greenAccent,
-                    onChanged: (val) {
-                      setState(() => _futurePresent = val);
-                    },
-                  ),
-                  const SizedBox(height: 16),
+                    // Sliders Section
+                    Text(
+                      'SIMULATE FUTURE CLASSES',
+                      style: theme.textTheme.labelMedium?.copyWith(
+                        color: Theme.of(context)
+                            .colorScheme
+                            .onSurface
+                            .withValues(alpha: 0.5),
+                        fontWeight: FontWeight.bold,
+                        letterSpacing: 1.5,
+                      ),
+                    ),
+                    const SizedBox(height: 16),
 
-                  _buildSlider(
-                    title: 'Bunk (Absent)',
-                    value: _futureAbsent,
-                    max: 30,
-                    icon: Icons.cancel_outlined,
-                    activeColor: const Color(0xFFFF5F5F),
-                    onChanged: (val) {
-                      setState(() => _futureAbsent = val);
-                    },
-                  ),
-                  const SizedBox(height: 16),
+                    _buildSlider(
+                      title: 'Attend (Present)',
+                      value: _futurePresent,
+                      max: 30,
+                      icon: Icons.check_circle_outline_rounded,
+                      activeColor: Colors.greenAccent,
+                      onChanged: (val) {
+                        setState(() => _futurePresent = val);
+                      },
+                    ),
+                    const SizedBox(height: 16),
 
-                  _buildSlider(
-                    title: 'Medical Leaves',
-                    value: _futureMedical,
-                    max: 30,
-                    icon: Icons.local_hospital_outlined,
-                    activeColor: Colors.orange,
-                    subtitle: 'Counts as Present',
-                    onChanged: (val) {
-                      setState(() => _futureMedical = val);
-                    },
-                  ),
-                  const SizedBox(height: 16),
+                    _buildSlider(
+                      title: 'Bunk (Absent)',
+                      value: _futureAbsent,
+                      max: 30,
+                      icon: Icons.cancel_outlined,
+                      activeColor: const Color(0xFFFF5F5F),
+                      onChanged: (val) {
+                        setState(() => _futureAbsent = val);
+                      },
+                    ),
+                    const SizedBox(height: 16),
 
-                  _buildSlider(
-                    title: 'GT / Duty Leaves',
-                    value: _futureGT,
-                    max: 30,
-                    icon: Icons.stars_rounded,
-                    activeColor: Colors.purpleAccent,
-                    subtitle: 'Excluded from totals',
-                    onChanged: (val) {
-                      setState(() => _futureGT = val);
-                    },
-                  ),
-                  const SizedBox(height: 24),
+                    _buildSlider(
+                      title: 'Medical Leaves',
+                      value: _futureMedical,
+                      max: 30,
+                      icon: Icons.local_hospital_outlined,
+                      activeColor: Colors.orange,
+                      subtitle: 'Counts as Present',
+                      onChanged: (val) {
+                        setState(() => _futureMedical = val);
+                      },
+                    ),
+                    const SizedBox(height: 16),
+
+                    _buildSlider(
+                      title: 'GT / Duty Leaves',
+                      value: _futureGT,
+                      max: 30,
+                      icon: Icons.stars_rounded,
+                      activeColor: Colors.purpleAccent,
+                      subtitle: 'Excluded from totals',
+                      onChanged: (val) {
+                        setState(() => _futureGT = val);
+                      },
+                    ),
+                    const SizedBox(height: 24),
+                  ],
                   const BannerAdWidget(),
                   const SizedBox(height: 48),
                 ],
@@ -265,7 +307,7 @@ class _BunkSimulatorScreenState extends ConsumerState<BunkSimulatorScreen> {
     );
   }
 
-  Widget _buildSubjectSelectorCard(List<Subject> subjects) {
+  Widget _buildSubjectSelectorCard(List<Subject> subjects, int? selectedId) {
     return Container(
       decoration: BoxDecoration(
         color: Theme.of(context).colorScheme.surfaceContainer,
@@ -275,7 +317,7 @@ class _BunkSimulatorScreenState extends ConsumerState<BunkSimulatorScreen> {
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
       child: DropdownButtonHideUnderline(
         child: DropdownButton<int?>(
-          value: _selectedSubjectId,
+          value: selectedId,
           dropdownColor: Theme.of(context).colorScheme.surfaceContainer,
           icon: Icon(Icons.keyboard_arrow_down_rounded,
               color: Theme.of(context).colorScheme.onSurfaceVariant),

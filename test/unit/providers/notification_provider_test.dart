@@ -120,6 +120,11 @@ class FakeScheduleRepository implements ScheduleRepository {
 
 class FakeAttendanceRepository implements AttendanceRepository {
   @override
+  Future<AttendanceChange?> markWithUndo(Attendance attendance) async => null;
+  @override
+  Future<bool> undoMark(AttendanceChange change) async => false;
+
+  @override
   Stream<List<Attendance>> watchAll(int semesterId) => Stream.value([]);
 
   @override

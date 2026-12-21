@@ -49,25 +49,30 @@ class AnalyticsNotifier extends _$AnalyticsNotifier {
           return const AnalyticsState(isLoading: false);
         }
 
+        final included = subjects
+            .where((s) => s.isActive && s.isIncludedInOverall)
+            .map((s) => s.id)
+            .toSet();
+        final overallRecords = allAttendances
+            .where((a) =>
+                included.contains(a.subjectId) &&
+                AttendanceEngine.isWithinSemester(a.date, semester))
+            .toList();
         // 1. Overall Monthly Trends
         final monthlyTrends = AnalyticsEngine.calculateMonthlyTrends(
-            allAttendances, settings, semester);
+            overallRecords, settings, semester);
 
         // 1.5. Day of Week Trends & Bunk Heatmap
         final dayOfWeekTrends = AnalyticsEngine.calculateDayOfWeekTrends(
-            allAttendances, settings, semester);
+            overallRecords, settings, semester);
         final bunkHeatmap =
-            AnalyticsEngine.calculateBunkHeatmap(allAttendances);
+            AnalyticsEngine.calculateBunkHeatmap(overallRecords);
 
         // 2. Overall Forecast
         final overallSummary = AttendanceEngine.calculateOverallSummary(
-            allAttendances, settings, semester);
+            overallRecords, settings, semester);
 
-        double avgGoal = 0.0;
-        for (var sub in subjects) {
-          avgGoal += sub.goalPercentage / 100.0;
-        }
-        avgGoal /= subjects.length;
+        final overallGoal = settings.defaultGoalPercentage / 100;
 
         final dummySubjectSummary = SubjectAttendanceSummary(
           subjectId: -1,
@@ -82,7 +87,7 @@ class AnalyticsNotifier extends _$AnalyticsNotifier {
         );
 
         final overallForecast =
-            AnalyticsEngine.calculateForecast(dummySubjectSummary, avgGoal);
+            AnalyticsEngine.calculateForecast(dummySubjectSummary, overallGoal);
 
         // 3. Subject Stats
         final subjectStats = <SubjectStatistics>[];

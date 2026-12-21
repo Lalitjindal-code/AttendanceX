@@ -1,3 +1,4 @@
+import '../../dashboard/models/smart_suggestion.dart';
 import 'package:attendify/features/dashboard/models/attendance_summary.dart';
 import 'package:attendify/features/settings/models/app_settings.dart';
 import 'package:attendify/database/collections/attendance_collection.dart';
@@ -144,33 +145,18 @@ class AnalyticsEngine {
       ifBunk = 0.0;
     }
 
-    int safeBunks = 0;
-    int classesNeeded = 0;
-
-    if (goalPercentage > 0.0) {
-      if (goalPercentage >= 1.0) {
-        safeBunks = 0;
-        if (currentPercentage < 1.0 && total > 0) {
-          classesNeeded = -1; // impossible
-        } else {
-          classesNeeded = 0;
-        }
-      } else {
-        final double rawSafe = (present / goalPercentage) - total;
-        safeBunks = rawSafe.isFinite && rawSafe > 0 ? rawSafe.floor() : 0;
-
-        final double rawNeeded =
-            (goalPercentage * total - present) / (1 - goalPercentage);
-        if (rawNeeded > 0) {
-          classesNeeded = rawNeeded.ceil();
-        } else {
-          classesNeeded = 0;
-        }
-      }
-    } else {
-      safeBunks = 999; // effectively infinite if goal is 0
-      classesNeeded = 0;
-    }
+    final advice = AttendanceEngine.calculateSmartSuggestion(
+      effectivePresent: present,
+      effectiveTotal: total,
+      goalPercentage: goalPercentage * 100,
+    );
+    final safeBunks = goalPercentage <= 0
+        ? 999
+        : advice.type == SmartSuggestionType.safeBunk
+            ? advice.classes
+            : 0;
+    final classesNeeded =
+        advice.type == SmartSuggestionType.attendMore ? advice.classes : 0;
 
     return AttendanceForecast(
       currentPercentage: currentPercentage,

@@ -1,3 +1,6 @@
+import '../../../services/fcm_service.dart';
+import '../../../services/preferences_service.dart';
+import 'package:flutter/foundation.dart' show kDebugMode;
 import 'dart:async';
 import 'dart:io' show Platform;
 import 'package:flutter/foundation.dart' show kIsWeb;
@@ -63,27 +66,33 @@ final authStateProvider = StreamProvider<User?>((ref) async* {
     yield* controller.stream;
     return;
   }
-  
+
   // Wait for Firebase to initialize before reading auth state
   await ref.watch(firebaseInitProvider.future);
-  yield* ref.watch(firebaseAuthProvider).authStateChanges();
+  final owner = PreferencesService.instance.prefs.getString('session_uid');
+  yield* ref
+      .watch(firebaseAuthProvider)
+      .authStateChanges()
+      .where((user) => user?.uid == owner);
 });
 
 // Provider to handle authentication logic
 final authProvider = Provider<AuthService>((ref) {
   final auth =
       (!kIsWeb && Platform.isWindows) ? null : ref.watch(firebaseAuthProvider);
-  return AuthService(auth);
+  return AuthService(auth, ref.read(fcmServiceProvider));
 });
 
 class AuthService {
   final FirebaseAuth? _auth;
 
-  AuthService(this._auth);
+  final FCMService? _fcm;
+  AuthService(this._auth, this._fcm);
 
   Future<UserCredential> signInWithEmailPassword(
       String email, String password) async {
     if (!kIsWeb && Platform.isWindows) {
+      if (!kDebugMode) throw UnsupportedError('Windows sign-in is unavailable');
       _mockCurrentUser = MockUser(
         displayName: email.split('@')[0],
         email: email,
@@ -100,6 +109,7 @@ class AuthService {
   Future<UserCredential> signUpWithEmailPassword(
       String email, String password) async {
     if (!kIsWeb && Platform.isWindows) {
+      if (!kDebugMode) throw UnsupportedError('Windows sign-in is unavailable');
       _mockCurrentUser = MockUser(
         displayName: email.split('@')[0],
         email: email,
@@ -119,7 +129,8 @@ class AuthService {
       _mockAuthStreamController.add(null);
       return;
     }
-    
+
+    await _fcm?.unlink();
     // Sign out and disconnect from Google to force account selection next time
     try {
       await GoogleSignIn().signOut();
@@ -127,12 +138,13 @@ class AuthService {
     } catch (e) {
       // Ignore disconnect errors (e.g. if not signed in via Google)
     }
-    
+
     await _auth!.signOut();
   }
 
   Future<UserCredential?> signInWithGoogle() async {
     if (!kIsWeb && Platform.isWindows) {
+      if (!kDebugMode) throw UnsupportedError('Windows sign-in is unavailable');
       _mockCurrentUser = MockUser(
         displayName: 'Google Student',
         email: 'google@example.com',
@@ -161,3 +173,9 @@ class AuthService {
     return await _auth!.signInWithCredential(credential);
   }
 }
+
+final adminAccessProvider = FutureProvider<bool>((ref) async {
+  final user = ref.watch(authStateProvider).valueOrNull;
+  if (user == null || (!kIsWeb && Platform.isWindows)) return false;
+  return (await user.getIdTokenResult()).claims?['admin'] == true;
+});

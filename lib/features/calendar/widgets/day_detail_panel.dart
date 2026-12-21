@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import '../../../core/constants/app_spacing.dart';
 import '../../../core/enums/attendance_status.dart';
-import '../../../core/enums/exam_type.dart';
 import '../models/calendar_state.dart';
 import '../../settings/providers/semester_provider.dart';
 import '../../attendance/providers/attendance_providers.dart';

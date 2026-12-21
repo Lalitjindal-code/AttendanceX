@@ -13,7 +13,7 @@ void main() {
   setUp(() {
     mockRemoteConfig = MockFirebaseRemoteConfig();
     updateService = UpdateService(mockRemoteConfig);
-    
+
     // Set initial dummy values for package info to avoid platform channel errors
     PackageInfo.setMockInitialValues(
       appName: 'Attendify',
@@ -26,10 +26,14 @@ void main() {
 
   group('UpdateService', () {
     test('checkForUpdate returns true when remote version is higher', () async {
-      when(() => mockRemoteConfig.getString('latest_app_version')).thenReturn('1.1.0');
-      when(() => mockRemoteConfig.getString('latest_apk_url')).thenReturn('http://example.com/apk');
-      when(() => mockRemoteConfig.getString('update_release_notes')).thenReturn('Bug fixes');
-      when(() => mockRemoteConfig.getBool('is_update_mandatory')).thenReturn(false);
+      when(() => mockRemoteConfig.getString('latest_app_version'))
+          .thenReturn('1.1.0');
+      when(() => mockRemoteConfig.getString('latest_apk_url'))
+          .thenReturn('http://example.com/apk');
+      when(() => mockRemoteConfig.getString('update_release_notes'))
+          .thenReturn('Bug fixes');
+      when(() => mockRemoteConfig.getBool('is_update_mandatory'))
+          .thenReturn(false);
 
       final updateInfo = await updateService.checkForUpdate();
 
@@ -41,10 +45,14 @@ void main() {
     });
 
     test('checkForUpdate returns false when remote version is equal', () async {
-      when(() => mockRemoteConfig.getString('latest_app_version')).thenReturn('1.0.0');
-      when(() => mockRemoteConfig.getString('latest_apk_url')).thenReturn('http://example.com/apk');
-      when(() => mockRemoteConfig.getString('update_release_notes')).thenReturn('Bug fixes');
-      when(() => mockRemoteConfig.getBool('is_update_mandatory')).thenReturn(false);
+      when(() => mockRemoteConfig.getString('latest_app_version'))
+          .thenReturn('1.0.0');
+      when(() => mockRemoteConfig.getString('latest_apk_url'))
+          .thenReturn('http://example.com/apk');
+      when(() => mockRemoteConfig.getString('update_release_notes'))
+          .thenReturn('Bug fixes');
+      when(() => mockRemoteConfig.getBool('is_update_mandatory'))
+          .thenReturn(false);
 
       final updateInfo = await updateService.checkForUpdate();
 
@@ -52,10 +60,14 @@ void main() {
     });
 
     test('checkForUpdate returns false when remote version is lower', () async {
-      when(() => mockRemoteConfig.getString('latest_app_version')).thenReturn('0.9.0');
-      when(() => mockRemoteConfig.getString('latest_apk_url')).thenReturn('http://example.com/apk');
-      when(() => mockRemoteConfig.getString('update_release_notes')).thenReturn('Bug fixes');
-      when(() => mockRemoteConfig.getBool('is_update_mandatory')).thenReturn(false);
+      when(() => mockRemoteConfig.getString('latest_app_version'))
+          .thenReturn('0.9.0');
+      when(() => mockRemoteConfig.getString('latest_apk_url'))
+          .thenReturn('http://example.com/apk');
+      when(() => mockRemoteConfig.getString('update_release_notes'))
+          .thenReturn('Bug fixes');
+      when(() => mockRemoteConfig.getBool('is_update_mandatory'))
+          .thenReturn(false);
 
       final updateInfo = await updateService.checkForUpdate();
 

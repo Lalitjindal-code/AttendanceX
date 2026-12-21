@@ -11,9 +11,10 @@ class PreferencesService {
   static PreferencesService get instance => _instance;
 
   SharedPreferences? _prefs;
+  String namespace = '';
+  String _key(String key) => namespace + key;
 
   Future<void> initialize() async {
-    if (_prefs != null) return;
     _prefs = await SharedPreferences.getInstance();
   }
 
@@ -43,16 +44,24 @@ class PreferencesService {
   static const String keyLastBackupDate = 'last_backup_date';
   static const String keyIsOnboardingComplete = 'is_onboarding_complete';
   static const String keyIsAppLockEnabled = 'is_app_lock_enabled';
-  static const String keyHasShownDashboardTutorial = 'has_shown_dashboard_tutorial';
-  static const String keyHasShownSubjectsTutorial = 'has_shown_subjects_tutorial';
+  static const String keyHasShownDashboardTutorial =
+      'has_shown_dashboard_tutorial';
+  static const String keyHasShownSubjectsTutorial =
+      'has_shown_subjects_tutorial';
   static const String keyHasShownPlannerTutorial = 'has_shown_planner_tutorial';
-  static const String keyHasShownScheduleTutorial = 'has_shown_schedule_tutorial';
+  static const String keyHasShownScheduleTutorial =
+      'has_shown_schedule_tutorial';
   static const String keyHasShownMoreTutorial = 'has_shown_more_tutorial';
-  static const String keyHasShownAnalyticsTutorial = 'has_shown_analytics_tutorial';
-  static const String keyHasShownCalendarTutorial = 'has_shown_calendar_tutorial';
-  static const String keyHasShownFeedbackTutorial = 'has_shown_feedback_tutorial';
-  static const String keyHasShownBottomNavTutorial = 'has_shown_bottom_nav_tutorial';
-  static const String keyHasShownSettingsTutorial = 'has_shown_settings_tutorial';
+  static const String keyHasShownAnalyticsTutorial =
+      'has_shown_analytics_tutorial';
+  static const String keyHasShownCalendarTutorial =
+      'has_shown_calendar_tutorial';
+  static const String keyHasShownFeedbackTutorial =
+      'has_shown_feedback_tutorial';
+  static const String keyHasShownBottomNavTutorial =
+      'has_shown_bottom_nav_tutorial';
+  static const String keyHasShownSettingsTutorial =
+      'has_shown_settings_tutorial';
   static const String keyTutorialsMigrated = 'tutorials_migrated';
   static const String keyLastSeenAppVersion = 'last_seen_app_version';
 
@@ -61,41 +70,42 @@ class PreferencesService {
   static const String keyLastInterstitialTime = 'last_interstitial_time';
 
   // ── Contains ──────────────────────────────────────────────────────────────────
-  bool containsKey(String key) => prefs.containsKey(key);
+  bool containsKey(String key) => prefs.containsKey(_key(key));
 
   // ── Getters ───────────────────────────────────────────────────────────────────
   String getString(String key, {required String defaultValue}) {
-    return prefs.getString(key) ?? defaultValue;
+    return prefs.getString(_key(key)) ?? defaultValue;
   }
 
   String? getStringNullable(String key) {
-    return prefs.getString(key);
+    return prefs.getString(_key(key));
   }
 
   bool getBool(String key, {required bool defaultValue}) {
-    return prefs.getBool(key) ?? defaultValue;
+    return prefs.getBool(_key(key)) ?? defaultValue;
   }
 
   double getDouble(String key, {required double defaultValue}) {
-    return prefs.getDouble(key) ?? defaultValue;
+    return prefs.getDouble(_key(key)) ?? defaultValue;
   }
 
   int getInt(String key, {required int defaultValue}) {
-    return prefs.getInt(key) ?? defaultValue;
+    return prefs.getInt(_key(key)) ?? defaultValue;
   }
 
   List<String> getStringList(String key, {required List<String> defaultValue}) {
-    return prefs.getStringList(key) ?? defaultValue;
+    return prefs.getStringList(_key(key)) ?? defaultValue;
   }
 
   // ── Setters ───────────────────────────────────────────────────────────────────
   Future<void> setString(String key, String value) =>
-      prefs.setString(key, value);
-  Future<void> setBool(String key, bool value) => prefs.setBool(key, value);
+      prefs.setString(_key(key), value);
+  Future<void> setBool(String key, bool value) =>
+      prefs.setBool(_key(key), value);
   Future<void> setDouble(String key, double value) =>
-      prefs.setDouble(key, value);
-  Future<void> setInt(String key, int value) => prefs.setInt(key, value);
+      prefs.setDouble(_key(key), value);
+  Future<void> setInt(String key, int value) => prefs.setInt(_key(key), value);
   Future<void> setStringList(String key, List<String> value) =>
-      prefs.setStringList(key, value);
-  Future<void> remove(String key) => prefs.remove(key);
+      prefs.setStringList(_key(key), value);
+  Future<void> remove(String key) => prefs.remove(_key(key));
 }

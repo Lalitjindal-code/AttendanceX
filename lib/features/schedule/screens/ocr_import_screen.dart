@@ -55,8 +55,9 @@ class _OcrImportScreenState extends ConsumerState<OcrImportScreen> {
     setState(() => _isProcessing = true);
 
     try {
-      final parsed = await OcrTimetableService.parseImageAdvanced(_selectedImage!);
-      
+      final parsed =
+          await OcrTimetableService.parseImageAdvanced(_selectedImage!);
+
       // We still want to extract raw text for the error display fallback
       final text = await OcrTimetableService.extractText(_selectedImage!);
 
@@ -133,7 +134,7 @@ class _OcrImportScreenState extends ConsumerState<OcrImportScreen> {
         endTime: '10:00',
       ));
       // if error was showing, clear it so we can see the list
-      _rawText ??= ''; 
+      _rawText ??= '';
     });
   }
 
@@ -258,8 +259,8 @@ class _OcrImportScreenState extends ConsumerState<OcrImportScreen> {
                     const SizedBox(height: AppSpacing.sm),
                     Text(
                       'Could not detect schedule entries',
-                      style: theme.textTheme.titleMedium?.copyWith(
-                          color: theme.colorScheme.onErrorContainer),
+                      style: theme.textTheme.titleMedium
+                          ?.copyWith(color: theme.colorScheme.onErrorContainer),
                     ),
                     const SizedBox(height: AppSpacing.xs),
                     Text(
@@ -523,22 +524,26 @@ class _ParsedEntryTile extends StatelessWidget {
               labelText: 'Match to Subject',
               labelStyle: TextStyle(
                   fontSize: 12, color: theme.colorScheme.onSurfaceVariant),
-              border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(8)),
+              border:
+                  OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
               contentPadding:
                   const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
               isDense: true,
             ),
             isExpanded: true,
             initialValue: entry.matchedSubjectId,
-            hint: const Text('Select a subject', style: TextStyle(fontSize: 12)),
+            hint:
+                const Text('Select a subject', style: TextStyle(fontSize: 12)),
             items: subjects
                 .map((s) => DropdownMenuItem(
                       value: s.id,
-                      child: Text(s.name, style: const TextStyle(fontSize: 13), overflow: TextOverflow.ellipsis),
+                      child: Text(s.name,
+                          style: const TextStyle(fontSize: 13),
+                          overflow: TextOverflow.ellipsis),
                     ))
                 .toList(),
-            onChanged: (val) => onChanged(entry.copyWith(matchedSubjectId: val)),
+            onChanged: (val) =>
+                onChanged(entry.copyWith(matchedSubjectId: val)),
           ),
         ],
       ),

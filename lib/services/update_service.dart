@@ -25,7 +25,7 @@ class UpdateInfo {
 
 class UpdateService {
   final FirebaseRemoteConfig _remoteConfig;
-  
+
   UpdateService(this._remoteConfig);
 
   /// Initializes Remote Config and fetches latest values
@@ -40,7 +40,7 @@ class UpdateService {
       'update_release_notes': '',
       'is_update_mandatory': false,
     });
-    
+
     try {
       await _remoteConfig.fetchAndActivate();
     } catch (e) {
@@ -52,14 +52,15 @@ class UpdateService {
   Future<UpdateInfo> checkForUpdate() async {
     final packageInfo = await PackageInfo.fromPlatform();
     final currentVersion = packageInfo.version;
-    
+
     final remoteVersion = _remoteConfig.getString('latest_app_version');
     final apkUrl = _remoteConfig.getString('latest_apk_url');
     final releaseNotes = _remoteConfig.getString('update_release_notes');
     final isMandatory = _remoteConfig.getBool('is_update_mandatory');
 
     final isAvailable = _isVersionGreaterThan(remoteVersion, currentVersion);
-    debugPrint('UPDATE ENGINE: local=$currentVersion, remote=$remoteVersion, isAvailable=$isAvailable, apkUrl=$apkUrl');
+    debugPrint(
+        'UPDATE ENGINE: local=$currentVersion, remote=$remoteVersion, isAvailable=$isAvailable, apkUrl=$apkUrl');
 
     return UpdateInfo(
       isUpdateAvailable: isAvailable && apkUrl.isNotEmpty,
@@ -73,7 +74,7 @@ class UpdateService {
   /// Helper to compare version strings like "1.0.1" and "1.0.0"
   bool _isVersionGreaterThan(String remote, String local) {
     if (remote.isEmpty || local.isEmpty) return false;
-    
+
     try {
       // Remove any build numbers if present e.g., 1.0.0+1 -> 1.0.0
       final cleanRemote = remote.split('+')[0];
@@ -81,7 +82,7 @@ class UpdateService {
 
       final remoteParts = cleanRemote.split('.').map(int.parse).toList();
       final localParts = cleanLocal.split('.').map(int.parse).toList();
-      
+
       for (int i = 0; i < remoteParts.length; i++) {
         if (i >= localParts.length) return true;
         if (remoteParts[i] > localParts[i]) return true;
@@ -103,7 +104,7 @@ class UpdateService {
   }) async {
     try {
       if (Platform.isAndroid) {
-        var status = await Permission.requestInstallPackages.status;
+        final status = await Permission.requestInstallPackages.status;
         if (!status.isGranted) {
           await Permission.requestInstallPackages.request();
         }
@@ -115,7 +116,7 @@ class UpdateService {
       } else {
         dir = await getApplicationDocumentsDirectory();
       }
-      
+
       if (dir == null) {
         onError('Could not access storage directory');
         return;
@@ -135,13 +136,13 @@ class UpdateService {
           }
         },
       );
-      
+
       onComplete();
-      
+
       // Attempt to install
       if (Platform.isAndroid) {
-         final result = await OpenFilex.open(savePath);
-         debugPrint('Install result: ${result.message}');
+        final result = await OpenFilex.open(savePath);
+        debugPrint('Install result: ${result.message}');
       }
     } catch (e) {
       debugPrint('Download error: $e');

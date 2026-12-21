@@ -215,13 +215,12 @@ class AttendanceEngine {
       );
     }
 
-    final double goal = goalPercentage / 100.0;
-    final double currentPercentage = effectivePresent / effectiveTotal;
-
-    if (currentPercentage >= goal) {
-      // Safe bunks
-      final double safeBunksDouble = (effectivePresent / goal) - effectiveTotal;
-      final int safeBunks = safeBunksDouble.floor();
+    // Compare scaled integers so exact boundaries never round up.
+    const scale = 1000000;
+    final goal = (goalPercentage.clamp(0, 100) * scale / 100).round();
+    final deficit = goal * effectiveTotal - scale * effectivePresent;
+    if (deficit <= 0) {
+      final safeBunks = goal == 0 ? 0 : (-deficit) ~/ goal;
 
       if (safeBunks > 0) {
         return SmartSuggestion(
@@ -241,7 +240,7 @@ class AttendanceEngine {
       }
     } else {
       // Required classes
-      if (goal >= 1.0) {
+      if (goal >= scale) {
         return SmartSuggestion(
           type: SmartSuggestionType.attendMore,
           subjectId: subjectId,
@@ -250,9 +249,8 @@ class AttendanceEngine {
         );
       }
 
-      final double requiredClassesDouble =
-          ((goal * effectiveTotal) - effectivePresent) / (1.0 - goal);
-      final int requiredClasses = requiredClassesDouble.ceil();
+      final gain = scale - goal;
+      final requiredClasses = (deficit + gain - 1) ~/ gain;
 
       return SmartSuggestion(
         type: SmartSuggestionType.attendMore,

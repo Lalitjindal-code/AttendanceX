@@ -44,7 +44,7 @@ class IsarService {
   ///
   /// Safe to call multiple times — subsequent calls are no-ops if already open.
   /// Stores the database in [getApplicationDocumentsDirectory].
-  Future<void> initialize({String? directory}) async {
+  Future<void> initialize({String? directory, String? name}) async {
     if (isOpen) return;
 
     final dirPath =
@@ -61,7 +61,7 @@ class IsarService {
         AcademicTaskSchema,
       ],
       directory: dirPath,
-      name: AppConfig.isarDbName,
+      name: name ?? AppConfig.isarDbName,
     );
   }
 

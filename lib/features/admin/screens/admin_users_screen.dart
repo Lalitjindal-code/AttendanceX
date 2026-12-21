@@ -1,3 +1,4 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
@@ -19,13 +20,24 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
   }
 
   Future<List<dynamic>> _fetchUsers() async {
-    final response = await http.get(Uri.parse('https://attendify-backend-one.vercel.app/api/users'));
-    if (response.statusCode == 200) {
+    final token = await FirebaseAuth.instance.currentUser?.getIdToken();
+    if (token == null) throw StateError('Sign in again');
+    final users = <dynamic>[];
+    String? cursor;
+    do {
+      final response = await http.get(
+          Uri.https('attendify-backend-one.vercel.app', '/api/users', {
+            if (cursor != null) 'after': cursor,
+          }),
+          headers: {
+            'Authorization': 'Bearer $token'
+          }).timeout(const Duration(seconds: 20));
+      if (response.statusCode != 200) throw StateError('User list unavailable');
       final data = jsonDecode(response.body);
-      return data['users'] ?? [];
-    } else {
-      throw Exception('Failed to load users: ${response.statusCode} - ${response.body}');
-    }
+      users.addAll(data['users'] as List);
+      cursor = data['next'] as String?;
+    } while (cursor != null);
+    return users;
   }
 
   @override
@@ -80,23 +92,31 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
                 ),
                 child: ListTile(
                   leading: CircleAvatar(
-                    backgroundColor: Theme.of(context).colorScheme.primaryContainer,
+                    backgroundColor:
+                        Theme.of(context).colorScheme.primaryContainer,
                     child: Text(
-                      name.toString().isNotEmpty ? name.toString()[0].toUpperCase() : '?',
+                      name.toString().isNotEmpty
+                          ? name.toString()[0].toUpperCase()
+                          : '?',
                       style: TextStyle(
                         color: Theme.of(context).colorScheme.onPrimaryContainer,
                         fontWeight: FontWeight.bold,
                       ),
                     ),
                   ),
-                  title: Text(name, style: const TextStyle(fontWeight: FontWeight.bold)),
+                  title: Text(name,
+                      style: const TextStyle(fontWeight: FontWeight.bold)),
                   subtitle: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       const SizedBox(height: 4),
-                      Text(email, style: TextStyle(fontSize: 12, color: Theme.of(context).colorScheme.primary)),
+                      Text(email,
+                          style: TextStyle(
+                              fontSize: 12,
+                              color: Theme.of(context).colorScheme.primary)),
                       const SizedBox(height: 4),
-                      Text('Branch: $branch | Sem: $semester', style: const TextStyle(fontSize: 12)),
+                      Text('Branch: $branch | Sem: $semester',
+                          style: const TextStyle(fontSize: 12)),
                     ],
                   ),
                 ),

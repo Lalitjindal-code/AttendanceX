@@ -199,10 +199,9 @@ class _SubjectsScreenState extends ConsumerState<SubjectsScreen> {
                         final showNativeAd = !isAdFree && subjects.length >= 2;
 
                         if (showNativeAd && index == 2) {
-                          return Padding(
-                            padding:
-                                const EdgeInsets.only(bottom: AppSpacing.md),
-                            child: const NativeAdWidget(),
+                          return const Padding(
+                            padding: EdgeInsets.only(bottom: AppSpacing.md),
+                            child: NativeAdWidget(),
                           )
                               .animate(
                                   delay: Duration(milliseconds: 60 * index))

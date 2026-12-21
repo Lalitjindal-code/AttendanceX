@@ -39,13 +39,23 @@ class OcrTimetableService {
   static final _textRecognizer = TextRecognizer();
 
   static const _dayMap = {
-    'mon': 1, 'monday': 1,
-    'tue': 2, 'tues': 2, 'tuesday': 2,
-    'wed': 3, 'wednesday': 3,
-    'thu': 4, 'thur': 4, 'thurs': 4, 'thursday': 4,
-    'fri': 5, 'friday': 5,
-    'sat': 6, 'saturday': 6,
-    'sun': 7, 'sunday': 7,
+    'mon': 1,
+    'monday': 1,
+    'tue': 2,
+    'tues': 2,
+    'tuesday': 2,
+    'wed': 3,
+    'wednesday': 3,
+    'thu': 4,
+    'thur': 4,
+    'thurs': 4,
+    'thursday': 4,
+    'fri': 5,
+    'friday': 5,
+    'sat': 6,
+    'saturday': 6,
+    'sun': 7,
+    'sunday': 7,
   };
 
   static const _dayNames = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
@@ -59,22 +69,24 @@ class OcrTimetableService {
 
   /// Advanced 2D Spatial Grid Parsing
   /// Uses ML Kit's bounding boxes to accurately map classes to Days and Times.
-  static Future<List<ParsedScheduleEntry>> parseImageAdvanced(File imageFile) async {
+  static Future<List<ParsedScheduleEntry>> parseImageAdvanced(
+      File imageFile) async {
     final inputImage = InputImage.fromFile(imageFile);
     final recognizedText = await _textRecognizer.processImage(inputImage);
-    
-    final timePattern = RegExp(r'(\d{1,2}[:\.]\d{2})\s*[-–to]+\s*(\d{1,2}[:\.]\d{2})');
+
+    final timePattern =
+        RegExp(r'(\d{1,2}[:\.]\d{2})\s*[-–to]+\s*(\d{1,2}[:\.]\d{2})');
     final courseCodePattern = RegExp(r'\b[A-Za-z]{2,4}[-\s]?\d{3,4}\b');
-    
+
     final List<Map<String, dynamic>> timeColumns = [];
     final List<Map<String, dynamic>> dayRows = [];
     final List<TextLine> courseLines = [];
-    
+
     // 1. Identify Columns (Times), Rows (Days), and Cells (Courses)
     for (final block in recognizedText.blocks) {
       for (final line in block.lines) {
         final text = line.text.toLowerCase().trim();
-        
+
         // Is it a Time Header?
         final timeMatch = timePattern.firstMatch(text);
         if (timeMatch != null) {
@@ -85,11 +97,13 @@ class OcrTimetableService {
           });
           continue;
         }
-        
+
         // Is it a Day Header?
         bool isDay = false;
         for (final entry in _dayMap.entries) {
-          if (text == entry.key || text.startsWith('${entry.key} ') || text.startsWith('${entry.key}:')) {
+          if (text == entry.key ||
+              text.startsWith('${entry.key} ') ||
+              text.startsWith('${entry.key}:')) {
             dayRows.add({
               'day': entry.value,
               'rect': line.boundingBox,
@@ -99,22 +113,22 @@ class OcrTimetableService {
           }
         }
         if (isDay) continue;
-        
+
         // Does it contain a course code?
         if (courseCodePattern.hasMatch(text)) {
           courseLines.add(line);
         }
       }
     }
-    
+
     final entries = <ParsedScheduleEntry>[];
-    
+
     // 2. Map Cells to nearest Row and Column
     for (final line in courseLines) {
       final box = line.boundingBox;
       final centerX = box.left + (box.width / 2);
       final centerY = box.top + (box.height / 2);
-      
+
       int? matchedDay;
       double minDy = double.infinity;
       for (final row in dayRows) {
@@ -126,7 +140,7 @@ class OcrTimetableService {
           matchedDay = row['day'];
         }
       }
-      
+
       String matchedStart = '09:00';
       String matchedEnd = '10:00';
       double minDx = double.infinity;
@@ -140,25 +154,26 @@ class OcrTimetableService {
           matchedEnd = col['end'];
         }
       }
-      
+
       final matches = courseCodePattern.allMatches(line.text);
       for (final match in matches) {
         String subject = match.group(0)!.toUpperCase();
-        
-        final remainder = line.text.substring(match.end).toLowerCase().trimLeft();
+
+        final remainder =
+            line.text.substring(match.end).toLowerCase().trimLeft();
         if (remainder.startsWith('lab') || remainder.startsWith('-lab')) {
-           subject += ' LAB';
+          subject += ' LAB';
         }
-        
+
         entries.add(ParsedScheduleEntry(
           subjectName: subject,
-          dayOfWeek: matchedDay ?? 1, 
+          dayOfWeek: matchedDay ?? 1,
           startTime: matchedStart,
           endTime: matchedEnd,
         ));
       }
     }
-    
+
     // Deduplicate
     final unique = <String, ParsedScheduleEntry>{};
     for (var e in entries) {
@@ -167,19 +182,19 @@ class OcrTimetableService {
         unique[key] = e;
       }
     }
-    
+
     // 3. Fallback if Spatial Parsing found nothing
     if (unique.isEmpty) {
-       return parseText(recognizedText.text);
+      return parseText(recognizedText.text);
     }
-    
+
     final result = unique.values.toList();
     result.sort((a, b) {
       final dayCompare = a.dayOfWeek.compareTo(b.dayOfWeek);
       if (dayCompare != 0) return dayCompare;
       return a.startTime.compareTo(b.startTime);
     });
-    
+
     return result;
   }
 
@@ -198,7 +213,7 @@ class OcrTimetableService {
     // Examples: "Mon Data Structures 9:00-10:00", "Tuesday OS Lab 10:00 - 11:30"
     final timePattern = RegExp(
         r'(\d{1,2}[:\.]\d{2})\s*(?:AM|PM|am|pm)?\s*[-–to]+\s*(\d{1,2}[:\.]\d{2})\s*(?:AM|PM|am|pm)?');
-    
+
     int? currentDay;
 
     for (final line in lines) {
@@ -237,7 +252,7 @@ class OcrTimetableService {
             break;
           }
         }
-        
+
         // Clean up common separators
         subjectPart = subjectPart.replaceAll(RegExp(r'^[-:,]+'), '').trim();
 
@@ -293,12 +308,10 @@ class OcrTimetableService {
 
       final timeMatch = timePattern.firstMatch(line);
       if (timeMatch != null) {
-        var subjectPart = line
-            .replaceAll(timeMatch.group(0)!, '')
-            .trim();
+        var subjectPart = line.replaceAll(timeMatch.group(0)!, '').trim();
         for (final dayKey in _dayMap.keys) {
-          subjectPart = subjectPart.replaceAll(
-              RegExp(dayKey, caseSensitive: false), '');
+          subjectPart =
+              subjectPart.replaceAll(RegExp(dayKey, caseSensitive: false), '');
         }
         subjectPart = subjectPart.replaceAll(RegExp(r'[-:,|]+'), ' ').trim();
 
@@ -315,37 +328,39 @@ class OcrTimetableService {
     return entries;
   }
 
-  /// Third strategy: Grid fallback. Extracts course codes (e.g. AI-302, CS101) 
+  /// Third strategy: Grid fallback. Extracts course codes (e.g. AI-302, CS101)
   /// and attempts to associate them with the last seen day.
   static List<ParsedScheduleEntry> _tryGridParse(List<String> lines) {
     final entries = <ParsedScheduleEntry>[];
     int? currentDay;
-    
+
     // Regex for common college course codes: 2-4 letters, optional dash/space, 3-4 digits.
     final courseCodePattern = RegExp(r'\b[A-Za-z]{2,4}[-\s]?\d{3,4}\b');
-    
+
     for (final line in lines) {
       final lowerLine = line.toLowerCase();
-      
+
       // Determine if the line starts with or is a day
       for (final entry in _dayMap.entries) {
-        if (lowerLine == entry.key || lowerLine.startsWith('${entry.key} ') || lowerLine.startsWith('${entry.key}:')) {
+        if (lowerLine == entry.key ||
+            lowerLine.startsWith('${entry.key} ') ||
+            lowerLine.startsWith('${entry.key}:')) {
           currentDay = entry.value;
           break;
         }
       }
-      
+
       // Find all course codes in this line
       final matches = courseCodePattern.allMatches(line);
       for (final match in matches) {
         String subject = match.group(0)!.toUpperCase();
-        
+
         // Grab context if it's a lab
         final remainder = line.substring(match.end).toLowerCase().trimLeft();
         if (remainder.startsWith('lab') || remainder.startsWith('-lab')) {
-           subject += ' LAB';
+          subject += ' LAB';
         }
-        
+
         entries.add(ParsedScheduleEntry(
           subjectName: subject,
           dayOfWeek: currentDay ?? 1, // Default to Monday if no day seen
@@ -354,7 +369,7 @@ class OcrTimetableService {
         ));
       }
     }
-    
+
     // Deduplicate entries that might have been picked up multiple times
     // (e.g., if a 2-hour class is written twice)
     final unique = <String, ParsedScheduleEntry>{};
@@ -364,7 +379,7 @@ class OcrTimetableService {
         unique[key] = e;
       }
     }
-    
+
     return unique.values.toList();
   }
 

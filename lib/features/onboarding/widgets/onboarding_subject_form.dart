@@ -1,3 +1,4 @@
+import '../../settings/providers/settings_provider.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/constants/app_spacing.dart';
@@ -8,8 +9,10 @@ import '../../subjects/widgets/subject_color_picker.dart';
 
 class OnboardingSubjectForm extends ConsumerStatefulWidget {
   final VoidCallback onComplete;
+  final ValueChanged<bool>? onSaving;
 
-  const OnboardingSubjectForm({super.key, required this.onComplete});
+  const OnboardingSubjectForm(
+      {super.key, required this.onComplete, this.onSaving});
 
   @override
   ConsumerState<OnboardingSubjectForm> createState() =>
@@ -19,7 +22,8 @@ class OnboardingSubjectForm extends ConsumerStatefulWidget {
 class _OnboardingSubjectFormState extends ConsumerState<OnboardingSubjectForm> {
   final _formKey = GlobalKey<FormState>();
   final _nameController = TextEditingController();
-  final _goalController = TextEditingController(text: '75.0');
+  late final _goalController = TextEditingController(
+      text: ref.read(settingsProvider).defaultGoalPercentage.toString());
   int _selectedColor = SubjectColorPicker.defaultColors[0];
   bool _isLoading = false;
 
@@ -33,6 +37,8 @@ class _OnboardingSubjectFormState extends ConsumerState<OnboardingSubjectForm> {
   Future<void> _submit() async {
     if (!_formKey.currentState!.validate()) return;
 
+    if (_isLoading) return;
+    widget.onSaving?.call(true);
     setState(() => _isLoading = true);
 
     try {
@@ -51,9 +57,13 @@ class _OnboardingSubjectFormState extends ConsumerState<OnboardingSubjectForm> {
 
       await ref.read(subjectRepositoryProvider).create(subject);
 
+      if (!mounted) return;
+      widget.onSaving?.call(false);
+      setState(() => _isLoading = false);
       widget.onComplete();
     } catch (e) {
       if (mounted) {
+        widget.onSaving?.call(false);
         ScaffoldMessenger.of(context)
             .showSnackBar(SnackBar(content: Text('Error: $e')));
         setState(() => _isLoading = false);
@@ -74,7 +84,7 @@ class _OnboardingSubjectFormState extends ConsumerState<OnboardingSubjectForm> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Text(
-                  "Let's add your first subject",
+                  'Add a subject',
                   style: Theme.of(context).textTheme.headlineMedium?.copyWith(
                         fontWeight: FontWeight.bold,
                         color: Theme.of(context).colorScheme.onSurface,
@@ -120,7 +130,10 @@ class _OnboardingSubjectFormState extends ConsumerState<OnboardingSubjectForm> {
                       return 'Please enter a goal';
                     }
                     final parsed = double.tryParse(val);
-                    if (parsed == null || parsed < 1 || parsed > 100) {
+                    if (parsed == null ||
+                        !parsed.isFinite ||
+                        parsed < 1 ||
+                        parsed > 100) {
                       return 'Enter a valid percentage';
                     }
                     return null;
@@ -152,7 +165,7 @@ class _OnboardingSubjectFormState extends ConsumerState<OnboardingSubjectForm> {
                 ),
                 const SizedBox(height: AppSpacing.lg),
                 TextButton(
-                  onPressed: widget.onComplete,
+                  onPressed: _isLoading ? null : widget.onComplete,
                   child: const Text('Skip for now'),
                 ),
               ],

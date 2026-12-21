@@ -139,4 +139,38 @@ void main() {
       expect(histories.length, 2);
     });
   });
+
+  Attendance mark(AttendanceStatus status) => Attendance()
+    ..semesterId = 1
+    ..subjectId = 2
+    ..scheduleId = 3
+    ..date = DateTime.utc(2026, 1, 1)
+    ..status = status;
+  test('undo a first mark once and keep the audit trail', () async {
+    final row = mark(AttendanceStatus.present);
+    final change = await repository.markWithUndo(row);
+    expect(await repository.undoMark(change!), isTrue);
+    expect(
+        (await repository.getById(row.id))!.status, AttendanceStatus.pending);
+    expect(await repository.undoMark(change), isFalse);
+    expect(await isar.attendanceHistorys.count(), 2);
+  });
+  test('undo restores original notes and holiday reason', () async {
+    final row = mark(AttendanceStatus.holiday)
+      ..notes = 'notes'
+      ..holidayReason = 'Break';
+    await repository.upsertAttendance(row);
+    final change = await repository.markWithUndo(mark(AttendanceStatus.absent));
+    expect(await repository.undoMark(change!), isTrue);
+    final restored = await repository.getById(row.id);
+    expect(restored!.status, AttendanceStatus.holiday);
+    expect(restored.notes, 'notes');
+    expect(restored.holidayReason, 'Break');
+  });
+  test('an old undo cannot overwrite a later edit', () async {
+    final first = await repository.markWithUndo(mark(AttendanceStatus.present));
+    await repository.markWithUndo(mark(AttendanceStatus.absent));
+    await repository.markWithUndo(mark(AttendanceStatus.present));
+    expect(await repository.undoMark(first!), isFalse);
+  });
 }

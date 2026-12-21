@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Attendify · Launch animation</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101218;color:#eef2ff;font:15px system-ui,sans-serif;display:grid;place-items:center;min-height:100svh;padding:16px}
+main{width:min(100%,680px);min-width:0}header,footer,.controls,.detail,.tools{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+h1{font-size:20px;letter-spacing:-.6px;margin:0}h1 span{color:#99a5bb;font-weight:400;font-size:15px;margin-left:8px}
+#screen{height:clamp(310px,56svh,630px);background:#000;border-radius:22px;display:grid;place-items:center;margin:18px 0;border:1px solid #313744;overflow:hidden}
+img{width:min(100%,320px);height:auto;max-height:100%;object-fit:contain}
+button,select{background:#202530;color:inherit;border:1px solid #373e4c;padding:9px 13px;font:inherit;border-radius:11px;cursor:pointer;min-height:42px}
+button:hover{border-color:#80f0da}#go{min-width:96px;background:#67ebd1;font-weight:650;color:#09221f}
+.detail{font-variant-numeric:tabular-nums;color:#aebbd0;font-size:14px}#label{color:#73e3d0;font-weight:600}
+input{width:100%;accent-color:#67ebd1;cursor:pointer;margin:8px 0 14px;height:26px}footer{font-size:12px;color:#a2adc0;margin-top:16px;line-height:1.65}
+@media(max-width:480px){body{padding:12px}button,select{font-size:14px;padding:8px 10px}h1 span{display:none}.tools{gap:6px}.detail{font-size:13px}}
+</style>
+<main>
+<header><h1>Attendify <span>Launch animation</span></h1>
+<select aria-label="Appearance" id="mode"><option>AMOLED</option><option>Midnight</option><option>Light</option></select></header>
+<div id="screen"><img id="view" alt="Attendify animation frame" width="320" height="330"></div>
+<div class="detail"><span id="label"></span><output id="counter"></output></div>
+<input type="range" min="0" max="120" step="1" id="seek" aria-label="Frame">
+<div class="controls"><div class="tools"><button id="prev" aria-label="Previous frame">←</button><button id="go">Play</button><button id="next" aria-label="Next frame">→</button><button id="restart">Replay</button></div>
+<select aria-label="Playback speed" id="speed"><option value="1">1× speed</option><option value=".5">0.5× speed</option><option value=".25">0.25× speed</option></select></div>
+<footer>Space to pause or play · Arrow keys to step through frames<br>Flutter render at 60 samples per second. The preview fades to a blank surface. The app reveals the next screen.</footer>
+</main>
+<script>
+const frames=/*FRAMES*/;
+const $=id=>document.getElementById(id);
+let frame=105, playing=false, cursor=105, last=0, raf=0, images=[];
+function show(n){
+ frame=Math.min(120,Math.max(0,n)); $('seek').value=frame;
+ $('view').src=images[frame].src;
+ const ms=Math.round(frame*1000/60);
+ $('label').textContent=ms<320?'Launch':ms<615?'Timeline':ms<725?'Light sweep':ms<965?'Check':ms<1250?'Logo':ms<1750?'Wordmark':'Fade out';
+ $('counter').textContent='Frame '+String(frame).padStart(2,'0')+' / 120   ·   '+ms+' ms';
+}
+function stop(){cancelAnimationFrame(raf);playing=false;$('go').textContent='Play'}
+function step(n){stop();show(n)}
+function tick(now){
+ cursor+=Math.max(0,now-last)*.06*Number($('speed').value); last=now;
+ const n=Math.min(120,Math.floor(cursor));
+ if(n!==frame)show(n);
+ if(n===120){stop();setTimeout(()=>{if(!playing&&frame===120)show(105)},350);return}
+ raf=requestAnimationFrame(tick);
+}
+function play(){stop();if(frame>=120||frame===105)show(0);playing=true;cursor=frame;last=performance.now();$('go').textContent='Pause';raf=requestAnimationFrame(tick)}
+function load(){
+ stop();const m=$('mode').selectedIndex;
+ $('screen').style.background=['#000','#0f172a','#fff'][m];
+ images=frames[m].map(data=>{const img=new Image();img.src='data:image/png;base64,'+data;return img});
+ show(frame);
+}
+$('mode').onchange=load;
+$('go').onclick=()=>playing?stop():play();
+$('restart').onclick=()=>{step(0);play()};
+$('prev').onclick=()=>step(frame-1);$('next').onclick=()=>step(frame+1);
+$('seek').oninput=e=>step(Number(e.target.value));
+document.addEventListener('keydown',e=>{
+ if(e.target.tagName==='SELECT')return;
+ if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();step(frame+(e.key==='ArrowRight'?1:-1))}
+ if(e.code==='Space'&&e.target.tagName!=='BUTTON'){e.preventDefault();$('go').click()}
+});
+load();
+if(!matchMedia('(prefers-reduced-motion: reduce)').matches)Promise.allSettled(images.map(i=>i.decode())).then(()=>{if(frame===105&&!playing)$('restart').click()});
+</script>
+</html>

@@ -29,10 +29,14 @@ abstract final class AppTheme {
   static ThemeData _build(ColorScheme scheme, Brightness brightness) {
     final base = ThemeData(
       colorScheme: scheme,
+      fontFamily: 'PlusJakartaSans',
       useMaterial3: true,
       brightness: brightness,
     );
     return base.copyWith(
+      scaffoldBackgroundColor: brightness == Brightness.light
+          ? scheme.surfaceContainerLow
+          : scheme.surface,
       textTheme: AppTextTheme.build(base.textTheme),
       appBarTheme: _appBar(scheme, brightness),
       cardTheme: _card(scheme),
@@ -93,7 +97,9 @@ abstract final class AppTheme {
   static CardThemeData _card(ColorScheme scheme) {
     return CardThemeData(
       elevation: 0,
-      color: scheme.surfaceContainerLow,
+      color: scheme.brightness == Brightness.light
+          ? scheme.surface
+          : scheme.surfaceContainerLow,
       surfaceTintColor: Colors.transparent,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(AppRadius.card),

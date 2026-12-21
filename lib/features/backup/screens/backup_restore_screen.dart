@@ -1,5 +1,4 @@
 import 'dart:io';
-import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:file_picker/file_picker.dart';
@@ -44,7 +43,7 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
       }
 
       if (outputFile == null) return;
-      
+
       if (!Platform.isAndroid && !Platform.isIOS) {
         final file = File(outputFile);
         await file.writeAsBytes(backupBytes, flush: true);
@@ -56,7 +55,7 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
 
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Backup created successfully!')),
+          const SnackBar(content: Text('Backup created successfully!')),
         );
       }
     } catch (e) {
@@ -71,7 +70,7 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
   Future<void> _handleCreateJsonBackup() async {
     try {
       String? outputFile;
-      
+
       final controller = ref.read(backupControllerProvider.notifier);
       final jsonBytes = await controller.generateJsonBackupBytes();
 
@@ -92,7 +91,7 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
       }
 
       if (outputFile == null) return;
-      
+
       // For desktop/web, write to the output file directly if bytes aren't auto-saved
       if (!Platform.isAndroid && !Platform.isIOS) {
         final file = File(outputFile);
@@ -101,7 +100,7 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
 
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('JSON Backup created successfully!')),
+          const SnackBar(content: Text('JSON Backup created successfully!')),
         );
       }
     } catch (e) {
@@ -126,7 +125,8 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
       if (path == null) throw Exception('Unable to access file path.');
 
       if (!path.endsWith('.atfy') && !path.endsWith('.json')) {
-        throw Exception('Please select a valid Attendify backup file (.atfy or .json)');
+        throw Exception(
+            'Please select a valid Attendify backup file (.atfy or .json)');
       }
 
       final controller = ref.read(backupControllerProvider.notifier);

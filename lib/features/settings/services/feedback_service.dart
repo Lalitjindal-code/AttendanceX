@@ -16,12 +16,17 @@ class FeedbackService {
   static const String _uploadPreset = 'attendify_preset';
 
   Future<String?> uploadImageToCloudinary(File imageFile) async {
-    final uri = Uri.parse('https://api.cloudinary.com/v1_1/$_cloudName/image/upload');
+    if (_auth.currentUser == null ||
+        await imageFile.length() > 5 * 1024 * 1024) {
+      throw Exception('Sign in and select an image up to 5 MB.');
+    }
+    final uri =
+        Uri.parse('https://api.cloudinary.com/v1_1/$_cloudName/image/upload');
     final request = http.MultipartRequest('POST', uri)
       ..fields['upload_preset'] = _uploadPreset
       ..files.add(await http.MultipartFile.fromPath('file', imageFile.path));
 
-    final response = await request.send();
+    final response = await request.send().timeout(const Duration(seconds: 30));
 
     if (response.statusCode == 200) {
       final responseData = await response.stream.bytesToString();
@@ -39,7 +44,7 @@ class FeedbackService {
     File? imageFile,
   }) async {
     String? imageUrl;
-    
+
     if (imageFile != null) {
       imageUrl = await uploadImageToCloudinary(imageFile);
     }
@@ -72,7 +77,8 @@ class FeedbackService {
         .snapshots();
   }
 
-  Future<void> sendChatMessage(String feedbackId, String sender, String text) async {
+  Future<void> sendChatMessage(
+      String feedbackId, String sender, String text) async {
     await _firestore.collection('feedbacks').doc(feedbackId).update({
       'messages': FieldValue.arrayUnion([
         {

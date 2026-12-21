@@ -150,7 +150,9 @@ class PlannerEngine {
 
       // Skip if this task type notification is disabled
       if (enabledTaskTypes != null &&
-          !enabledTaskTypes.contains(task.type.name)) continue;
+          !enabledTaskTypes.contains(task.type.name)) {
+        continue;
+      }
 
       DateTime dueDateTime = task.dueDate;
       if (task.dueTime != null) {

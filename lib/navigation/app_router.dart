@@ -1,3 +1,4 @@
+import '../core/widgets/motion.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
@@ -52,7 +53,21 @@ GoRouter appRouter(AppRouterRef ref) {
   return GoRouter(
     navigatorKey: rootNavigatorKey,
     initialLocation: AppRoutes.splash,
-    redirect: (context, state) {
+    redirect: (context, state) async {
+      if (const [
+        AppRoutes.adminRequests,
+        AppRoutes.adminFeedbacks,
+        AppRoutes.adminUsers,
+        AppRoutes.adminReminders
+      ].contains(state.uri.path)) {
+        try {
+          if (!await ref.read(adminAccessProvider.future)) {
+            return AppRoutes.dashboard;
+          }
+        } catch (_) {
+          return AppRoutes.dashboard;
+        }
+      }
       final isGoingToSplash = state.uri.path == AppRoutes.splash;
       final isGoingToOnboarding = state.uri.path == AppRoutes.onboarding;
       final isGoingToLogin = state.uri.path == AppRoutes.login;
@@ -112,7 +127,9 @@ GoRouter appRouter(AppRouterRef ref) {
           );
         },
       ),
-      StatefulShellRoute.indexedStack(
+      StatefulShellRoute(
+        navigatorContainerBuilder: (context, shell, children) =>
+            TabMotion(index: shell.currentIndex, children: children),
         builder: (context, state, navigationShell) {
           return ShellScaffold(navigationShell: navigationShell);
         },

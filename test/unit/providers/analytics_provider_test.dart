@@ -124,4 +124,41 @@ void main() {
     expect(state.overallForecast, isNotNull);
     expect(state.overallForecast!.currentPercentage, 1.0);
   });
+
+  test('overall forecast uses profile goal and excludes opt-out subjects',
+      () async {
+    final subjects = container.read(subjectRepositoryProvider);
+    final attendance = container.read(attendanceRepositoryProvider);
+    final counted = Subject()
+      ..semesterId = 1
+      ..name = 'Physics'
+      ..goalPercentage = 90;
+    final excluded = Subject()
+      ..semesterId = 1
+      ..name = 'Elective'
+      ..goalPercentage = 90
+      ..isIncludedInOverall = false;
+    await subjects.create(counted);
+    await subjects.create(excluded);
+    for (final item in [counted, excluded]) {
+      await attendance.upsertAttendance(Attendance()
+        ..semesterId = 1
+        ..subjectId = item.id
+        ..scheduleId = item.id
+        ..date = DateTime.utc(2026, 1, 5)
+        ..status = item == counted
+            ? AttendanceStatus.absent
+            : AttendanceStatus.present);
+    }
+    final state = await container.read(analyticsNotifierProvider.future);
+    expect(state.overallSummary!.effectiveTotal, 1);
+    expect(state.overallSummary!.effectivePresent, 0);
+    expect(state.overallForecast!.classesNeededToReachGoal, 3);
+    expect(
+        state.subjectStats
+            .firstWhere((s) => s.subject.id == counted.id)
+            .forecast
+            .classesNeededToReachGoal,
+        9);
+  });
 }

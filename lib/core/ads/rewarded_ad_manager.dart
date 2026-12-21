@@ -2,7 +2,6 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
 import 'package:unity_ads_plugin/unity_ads_plugin.dart';
-import 'ad_eligibility_service.dart';
 import 'ad_network_controller.dart';
 
 class RewardedAdManager {
@@ -13,8 +12,9 @@ class RewardedAdManager {
   bool _isAdLoaded = false;
   bool _isShowingAd = false;
 
-  final String _realAdMobUnitId = 'ca-app-pub-1540123321445233/5445631850'; 
-  final String _testAdMobUnitIdAndroid = 'ca-app-pub-3940256099942544/5224354917';
+  final String _realAdMobUnitId = 'ca-app-pub-1540123321445233/5445631850';
+  final String _testAdMobUnitIdAndroid =
+      'ca-app-pub-3940256099942544/5224354917';
   final String _testAdMobUnitIdIOS = 'ca-app-pub-3940256099942544/1712485313';
 
   final String _unityAdUnitIdAndroid = 'Rewarded_Android';
@@ -127,7 +127,8 @@ class RewardedAdManager {
       },
     );
 
-    _rewardedAd!.show(onUserEarnedReward: (AdWithoutView ad, RewardItem reward) {
+    _rewardedAd!.show(
+        onUserEarnedReward: (AdWithoutView ad, RewardItem reward) {
       onRewardEarned();
     });
   }

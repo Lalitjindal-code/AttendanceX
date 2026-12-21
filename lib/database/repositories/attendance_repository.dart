@@ -19,7 +19,15 @@ class AttendanceRepository {
   /// The [AttendanceHistory] is only created if the status actually changes
   /// or if it's a completely new record with a status other than pending.
   Future<void> upsertAttendance(Attendance attendance) async {
-    await _isar.writeTxn(() async {
+    await _save(attendance, dashboardMark: false);
+  }
+
+  Future<AttendanceChange?> markWithUndo(Attendance attendance) =>
+      _save(attendance, dashboardMark: true);
+
+  Future<AttendanceChange?> _save(Attendance attendance,
+      {required bool dashboardMark}) async {
+    final change = await _isar.writeTxn<AttendanceChange?>(() async {
       Attendance? existing;
 
       if (attendance.id != Isar.autoIncrement) {
@@ -42,13 +50,20 @@ class AttendanceRepository {
       }
 
       final previousStatus = existing?.status ?? AttendanceStatus.pending;
+      if (dashboardMark && existing != null) {
+        if (existing.subjectId != attendance.subjectId ||
+            previousStatus == attendance.status) {
+          return null;
+        }
+        attendance.notes = existing.notes;
+      }
 
       // Do nothing if status hasn't changed (prevents duplicate history entries)
       if (existing != null && previousStatus == attendance.status) {
         // We still save notes or other fields if they changed, but no history log.
         attendance.updatedAt = DateTime.now();
         await _isar.attendances.put(attendance);
-        return;
+        return null;
       }
 
       attendance.updatedAt = DateTime.now();
@@ -64,9 +79,53 @@ class AttendanceRepository {
         ..newStatus = attendance.status
         ..changedAt = attendance.updatedAt;
 
-      await _isar.attendanceHistorys.put(history);
+      final historyId = await _isar.attendanceHistorys.put(history);
+      if (!dashboardMark) return null;
+      final before = existing ??
+          (Attendance.fromMap(attendance.toMap())
+            ..status = AttendanceStatus.pending);
+      return AttendanceChange._(_isar, before, attendance.id, attendance.status,
+          attendance.updatedAt.microsecondsSinceEpoch, historyId);
     });
     WidgetService.instance.updateWidget();
+    return change;
+  }
+
+  /// Compare the saved version in the same transaction that restores it.
+  /// A first mark returns to pending so the audit trail remains linked.
+  Future<bool> undoMark(AttendanceChange change) async {
+    if (!identical(_isar, change._store) || !_isar.isOpen) return false;
+    final restored = await _isar.writeTxn(() async {
+      final current = await _isar.attendances.get(change._id);
+      if (current == null ||
+          current.updatedAt.microsecondsSinceEpoch != change._stamp ||
+          current.status != change._marked ||
+          current.semesterId != change.semesterId) {
+        return false;
+      }
+      final source = await _isar.attendanceHistorys.get(change._historyId);
+      if (source?.attendanceId != change._id) return false;
+      final newer = await _isar.attendanceHistorys
+          .filter()
+          .attendanceIdEqualTo(change._id)
+          .idGreaterThan(change._historyId)
+          .findFirst();
+      if (newer != null) return false;
+      final before = change._before;
+      before.updatedAt = DateTime.now();
+      await _isar.attendances.put(before);
+      await _isar.attendanceHistorys.put(AttendanceHistory()
+        ..semesterId = before.semesterId
+        ..attendanceId = before.id
+        ..subjectId = before.subjectId
+        ..date = before.date
+        ..previousStatus = current.status
+        ..newStatus = before.status
+        ..changedAt = before.updatedAt);
+      return true;
+    });
+    if (restored) WidgetService.instance.updateWidget();
+    return restored;
   }
 
   /// Returns a stream of all attendance records for a specific subject within a semester.
@@ -180,7 +239,7 @@ class AttendanceRepository {
           .filter()
           .semesterIdEqualTo(semesterId)
           .findAll();
-      
+
       final validScheduleIds = allSchedules.map((s) => s.id).toSet();
 
       final orphanedIds = allAttendances
@@ -207,10 +266,11 @@ class AttendanceRepository {
 
       for (final manual in manualAttendances) {
         final dayOfWeek = manual.date.weekday;
-        
+
         // Find matching schedules for this subject on this day
         final matchingSchedules = allSchedules
-            .where((s) => s.subjectId == manual.subjectId && s.dayOfWeek == dayOfWeek)
+            .where((s) =>
+                s.subjectId == manual.subjectId && s.dayOfWeek == dayOfWeek)
             .toList();
 
         if (matchingSchedules.isNotEmpty) {
@@ -253,19 +313,26 @@ class AttendanceRepository {
             }
             targetAttendance ??= existingScheduled.first;
 
-            if (targetAttendance.status == AttendanceStatus.pending && manual.status != AttendanceStatus.pending) {
+            if (targetAttendance.status == AttendanceStatus.pending &&
+                manual.status != AttendanceStatus.pending) {
               targetAttendance.status = manual.status;
               targetAttendance.updatedAt = DateTime.now();
               await _isar.attendances.put(targetAttendance);
             }
-            
+
             // Delete the duplicate manual attendance
-            await _isar.attendanceHistorys.filter().attendanceIdEqualTo(manual.id).deleteAll();
+            await _isar.attendanceHistorys
+                .filter()
+                .attendanceIdEqualTo(manual.id)
+                .deleteAll();
             await _isar.attendances.delete(manual.id);
             deletedCount++;
           }
         } else {
-          await _isar.attendanceHistorys.filter().attendanceIdEqualTo(manual.id).deleteAll();
+          await _isar.attendanceHistorys
+              .filter()
+              .attendanceIdEqualTo(manual.id)
+              .deleteAll();
           await _isar.attendances.delete(manual.id);
           deletedCount++;
         }
@@ -368,4 +435,16 @@ class AttendanceRepository {
 
     WidgetService.instance.updateWidget();
   }
+}
+
+class AttendanceChange {
+  final Isar _store;
+  final Attendance _before;
+  final int _id;
+  final AttendanceStatus _marked;
+  final int _stamp;
+  final int _historyId;
+  int get semesterId => _before.semesterId;
+  AttendanceChange._(this._store, this._before, this._id, this._marked,
+      this._stamp, this._historyId);
 }

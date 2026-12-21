@@ -1,3 +1,4 @@
+import 'package:showcaseview/showcaseview.dart';
 import 'package:attendify/core/enums/gt_mode.dart';
 import 'package:attendify/features/settings/screens/settings_screen.dart';
 import 'package:attendify/services/preferences_service.dart';
@@ -117,6 +118,8 @@ void main() {
   setUpAll(() async {
     SharedPreferences.setMockInitialValues({});
     await PreferencesService.instance.initialize();
+    await PreferencesService.instance
+        .setBool(PreferencesService.keyHasShownSettingsTutorial, true);
   });
 
   setUp(() async {
@@ -131,6 +134,8 @@ void main() {
       PreferencesService.keyLectureReminderMinutes: 10,
     });
     await PreferencesService.instance.initialize();
+    await PreferencesService.instance
+        .setBool(PreferencesService.keyHasShownSettingsTutorial, true);
   });
 
   Widget createTestWidget({List<Override> overrides = const []}) {
@@ -141,8 +146,8 @@ void main() {
         settingsProvider.overrideWith(() => FakeEnabledSettings()),
         ...overrides
       ],
-      child: const MaterialApp(
-        home: SettingsScreen(),
+      child: MaterialApp(
+        home: ShowCaseWidget(builder: (_) => const SettingsScreen()),
       ),
     );
   }
@@ -283,7 +288,7 @@ void main() {
                 child: child!,
               );
             },
-            home: const SettingsScreen(),
+            home: ShowCaseWidget(builder: (_) => const SettingsScreen()),
           ),
         ));
         await tester.pumpAndSettle();
@@ -315,7 +320,7 @@ void main() {
               semesterStateProvider.overrideWith(() => FakeSemesterState()),
               settingsProvider.overrideWith(() => FakeEnabledSettings()),
             ],
-            child: const SettingsScreen(),
+            child: ShowCaseWidget(builder: (_) => const SettingsScreen()),
           ),
           name: 'default_settings',
         );

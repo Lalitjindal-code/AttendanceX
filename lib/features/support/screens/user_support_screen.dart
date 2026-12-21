@@ -16,8 +16,10 @@ class UserSupportScreen extends ConsumerWidget {
     final theme = Theme.of(context);
 
     // Watch both streams
-    final feedbacksStream = ref.watch(feedbackServiceProvider).getUserFeedbacks();
-    final requestsStream = ref.watch(scheduleRequestServiceProvider).watchUserScheduleRequests();
+    final feedbacksStream =
+        ref.watch(feedbackServiceProvider).getUserFeedbacks();
+    final requestsStream =
+        ref.watch(scheduleRequestServiceProvider).watchUserScheduleRequests();
 
     return Scaffold(
       appBar: AppBar(
@@ -25,10 +27,7 @@ class UserSupportScreen extends ConsumerWidget {
       ),
       body: StreamBuilder<List<QuerySnapshot<Map<String, dynamic>>>>(
         stream: Rx.combineLatest2(
-          feedbacksStream, 
-          requestsStream, 
-          (a, b) => [a, b]
-        ),
+            feedbacksStream, requestsStream, (a, b) => [a, b]),
         builder: (context, snapshot) {
           if (snapshot.connectionState == ConnectionState.waiting) {
             return const Center(child: CircularProgressIndicator());
@@ -43,7 +42,7 @@ class UserSupportScreen extends ConsumerWidget {
 
           // Combine and sort by createdAt
           final allTickets = <Map<String, dynamic>>[];
-          
+
           for (var doc in feedbacks) {
             allTickets.add({
               'id': doc.id,
@@ -51,7 +50,7 @@ class UserSupportScreen extends ConsumerWidget {
               'data': doc.data(),
             });
           }
-          
+
           for (var doc in requests) {
             allTickets.add({
               'id': doc.id,
@@ -61,8 +60,10 @@ class UserSupportScreen extends ConsumerWidget {
           }
 
           allTickets.sort((a, b) {
-            final ta = (a['data']['createdAt'] as Timestamp?)?.toDate() ?? DateTime.fromMillisecondsSinceEpoch(0);
-            final tb = (b['data']['createdAt'] as Timestamp?)?.toDate() ?? DateTime.fromMillisecondsSinceEpoch(0);
+            final ta = (a['data']['createdAt'] as Timestamp?)?.toDate() ??
+                DateTime.fromMillisecondsSinceEpoch(0);
+            final tb = (b['data']['createdAt'] as Timestamp?)?.toDate() ??
+                DateTime.fromMillisecondsSinceEpoch(0);
             return tb.compareTo(ta); // Descending
           });
 
@@ -78,7 +79,8 @@ class UserSupportScreen extends ConsumerWidget {
           return ListView.separated(
             padding: const EdgeInsets.all(AppSpacing.md),
             itemCount: allTickets.length,
-            separatorBuilder: (context, index) => const SizedBox(height: AppSpacing.sm),
+            separatorBuilder: (context, index) =>
+                const SizedBox(height: AppSpacing.sm),
             itemBuilder: (context, index) {
               final ticket = allTickets[index];
               final id = ticket['id'] as String;
@@ -86,16 +88,18 @@ class UserSupportScreen extends ConsumerWidget {
               final data = ticket['data'] as Map<String, dynamic>;
 
               final timestamp = data['createdAt'] as Timestamp?;
-              final dateStr = timestamp != null 
-                  ? DateFormat('MMM dd, yyyy - hh:mm a').format(timestamp.toDate()) 
+              final dateStr = timestamp != null
+                  ? DateFormat('MMM dd, yyyy - hh:mm a')
+                      .format(timestamp.toDate())
                   : '';
 
               String title = '';
-              String status = data['status'] as String? ?? 'new';
+              final String status = data['status'] as String? ?? 'new';
               IconData icon = Icons.support_agent;
 
               if (type == 'feedback') {
-                title = 'Feedback: ${data['message']?.toString() ?? 'No message'}';
+                title =
+                    'Feedback: ${data['message']?.toString() ?? 'No message'}';
                 icon = Icons.feedback_outlined;
               } else if (type == 'request') {
                 final branch = data['branch'] ?? 'Unknown';
@@ -109,9 +113,13 @@ class UserSupportScreen extends ConsumerWidget {
               final replyCount = messages.length;
 
               Color statusColor = Colors.blue;
-              if (status == 'resolved' || status == 'approved') statusColor = Colors.green;
+              if (status == 'resolved' || status == 'approved') {
+                statusColor = Colors.green;
+              }
               if (status == 'rejected') statusColor = Colors.red;
-              if (status == 'new' || status == 'pending') statusColor = Colors.orange;
+              if (status == 'new' || status == 'pending') {
+                statusColor = Colors.orange;
+              }
 
               return Card(
                 elevation: 2,
@@ -130,10 +138,17 @@ class UserSupportScreen extends ConsumerWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       const SizedBox(height: 4),
-                      Text('Status: ${status.toUpperCase()}', style: TextStyle(color: statusColor, fontWeight: FontWeight.bold, fontSize: 12)),
+                      Text('Status: ${status.toUpperCase()}',
+                          style: TextStyle(
+                              color: statusColor,
+                              fontWeight: FontWeight.bold,
+                              fontSize: 12)),
                       Text(dateStr, style: const TextStyle(fontSize: 12)),
                       if (replyCount > 0)
-                        Text('$replyCount messages in thread', style: TextStyle(color: theme.colorScheme.secondary, fontSize: 12)),
+                        Text('$replyCount messages in thread',
+                            style: TextStyle(
+                                color: theme.colorScheme.secondary,
+                                fontSize: 12)),
                     ],
                   ),
                   trailing: const Icon(Icons.chevron_right),

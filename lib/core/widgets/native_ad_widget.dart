@@ -18,7 +18,8 @@ class _NativeAdWidgetState extends ConsumerState<NativeAdWidget> {
   NativeAd? _nativeAd;
   bool _nativeAdIsLoaded = false;
 
-  final String _realAdUnitId = 'ca-app-pub-1540123321445233/3965029224'; // Using a generic one
+  final String _realAdUnitId =
+      'ca-app-pub-1540123321445233/3965029224'; // Using a generic one
   final String _testAdUnitIdAndroid = 'ca-app-pub-3940256099942544/2247696110';
   final String _testAdUnitIdIOS = 'ca-app-pub-3940256099942544/3986624511';
 
@@ -31,12 +32,16 @@ class _NativeAdWidgetState extends ConsumerState<NativeAdWidget> {
   void _loadAd() {
     if (kIsWeb || Platform.isWindows) return;
     if (AdEligibilityService.isAdFree) return;
-    
+
     // Only load native ads if AdMob is the active network
-    if (AdNetworkController.instance.activeNetwork != AdNetworkType.admob) return;
+    if (AdNetworkController.instance.activeNetwork != AdNetworkType.admob) {
+      return;
+    }
 
     _nativeAd = NativeAd(
-      adUnitId: kDebugMode ? (Platform.isAndroid ? _testAdUnitIdAndroid : _testAdUnitIdIOS) : _realAdUnitId,
+      adUnitId: kDebugMode
+          ? (Platform.isAndroid ? _testAdUnitIdAndroid : _testAdUnitIdIOS)
+          : _realAdUnitId,
       request: const AdRequest(),
       listener: NativeAdListener(
         onAdLoaded: (Ad ad) {
@@ -86,9 +91,15 @@ class _NativeAdWidgetState extends ConsumerState<NativeAdWidget> {
   @override
   Widget build(BuildContext context) {
     final isAdFree = ref.watch(adFreeProvider);
-    final isAdMobActive = AdNetworkController.instance.activeNetwork == AdNetworkType.admob;
+    final isAdMobActive =
+        AdNetworkController.instance.activeNetwork == AdNetworkType.admob;
 
-    if (isAdFree || !_nativeAdIsLoaded || _nativeAd == null || kIsWeb || Platform.isWindows || !isAdMobActive) {
+    if (isAdFree ||
+        !_nativeAdIsLoaded ||
+        _nativeAd == null ||
+        kIsWeb ||
+        Platform.isWindows ||
+        !isAdMobActive) {
       return const SizedBox.shrink();
     }
 

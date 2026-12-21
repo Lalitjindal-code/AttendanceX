@@ -1,12 +1,9 @@
-import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/material.dart';
-import 'package:http/http.dart' as http;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:image_picker/image_picker.dart';
-import '../services/feedback_service.dart';
 import '../services/feedback_service.dart';
 import 'package:showcaseview/showcaseview.dart';
 import '../../tutorials/providers/tutorial_provider.dart';
@@ -23,7 +20,7 @@ class _FeedbackScreenState extends ConsumerState<FeedbackScreen> {
   final _nameController = TextEditingController();
   final _emailController = TextEditingController();
   final _messageController = TextEditingController();
-  
+
   XFile? _selectedImage;
   bool _isSubmitting = false;
   final GlobalKey _communityKey = GlobalKey();
@@ -74,7 +71,9 @@ class _FeedbackScreenState extends ConsumerState<FeedbackScreen> {
     try {
       final feedbackService = ref.read(feedbackServiceProvider);
       await feedbackService.submitFeedback(
-        name: _nameController.text.trim().isNotEmpty ? _nameController.text.trim() : 'Anonymous User',
+        name: _nameController.text.trim().isNotEmpty
+            ? _nameController.text.trim()
+            : 'Anonymous User',
         email: _emailController.text.trim(),
         message: _messageController.text.trim(),
         imageFile: _selectedImage != null ? File(_selectedImage!.path) : null,
@@ -83,8 +82,7 @@ class _FeedbackScreenState extends ConsumerState<FeedbackScreen> {
       if (!mounted) return;
 
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-            content: Text('Feedback sent successfully! Thank you.')),
+        const SnackBar(content: Text('Feedback sent successfully! Thank you.')),
       );
       context.pop();
     } catch (e) {
@@ -144,23 +142,31 @@ class _FeedbackScreenState extends ConsumerState<FeedbackScreen> {
                 const SizedBox(height: 16),
                 Showcase(
                   key: _communityKey,
-                  description: 'Join our WhatsApp community to directly share ideas with the team',
+                  description:
+                      'Join our WhatsApp community to directly share ideas with the team',
                   child: Card(
                     elevation: 0,
                     color: const Color(0xFF4CAF50).withValues(alpha: 0.1),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(16),
-                      side: BorderSide(color: const Color(0xFF4CAF50).withValues(alpha: 0.3)),
+                      side: BorderSide(
+                          color:
+                              const Color(0xFF4CAF50).withValues(alpha: 0.3)),
                     ),
                     child: ListTile(
-                      leading: const Icon(Icons.groups_rounded, color: Color(0xFF4CAF50)),
-                      title: const Text('Join the community', style: TextStyle(fontWeight: FontWeight.bold)),
+                      leading: const Icon(Icons.groups_rounded,
+                          color: Color(0xFF4CAF50)),
+                      title: const Text('Join the community',
+                          style: TextStyle(fontWeight: FontWeight.bold)),
                       subtitle: const Text('For fast feedback and review'),
-                      trailing: const Icon(Icons.open_in_new_rounded, color: Color(0xFF4CAF50)),
+                      trailing: const Icon(Icons.open_in_new_rounded,
+                          color: Color(0xFF4CAF50)),
                       onTap: () async {
-                        final url = Uri.parse('https://chat.whatsapp.com/JuejidlVtPpFTv4E1P4SF7');
+                        final url = Uri.parse(
+                            'https://chat.whatsapp.com/JuejidlVtPpFTv4E1P4SF7');
                         if (await canLaunchUrl(url)) {
-                          await launchUrl(url, mode: LaunchMode.externalApplication);
+                          await launchUrl(url,
+                              mode: LaunchMode.externalApplication);
                         }
                       },
                     ),
@@ -242,7 +248,7 @@ class _FeedbackScreenState extends ConsumerState<FeedbackScreen> {
                   ),
                 ),
                 const SizedBox(height: 16),
-                
+
                 // Image Attachment Section
                 if (_selectedImage == null)
                   OutlinedButton.icon(

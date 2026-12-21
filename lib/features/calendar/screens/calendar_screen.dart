@@ -55,7 +55,8 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
               SliverToBoxAdapter(
                 child: Showcase(
                   key: _calendarKey,
-                  description: 'Select any date to view your schedule and attendance for that day',
+                  description:
+                      'Select any date to view your schedule and attendance for that day',
                   child: CalendarWidget(state: state),
                 ),
               ),

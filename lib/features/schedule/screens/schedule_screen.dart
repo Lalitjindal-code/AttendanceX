@@ -1,3 +1,5 @@
+import '../../../core/widgets/motion.dart';
+import 'timetable_qr_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -27,19 +29,25 @@ class ScheduleScreen extends ConsumerStatefulWidget {
 class _ScheduleScreenState extends ConsumerState<ScheduleScreen> {
   final ScrollController _scrollController = ScrollController();
   int _currentDayIndex = 0;
+  int _direction = 1;
+  void _changeDay(int index) {
+    if (index == _currentDayIndex ||
+        index < 0 ||
+        index >= DayOfWeek.values.length) return;
+    Haptics.selection();
+    setState(() {
+      _direction = index > _currentDayIndex ? 1 : -1;
+      _currentDayIndex = index;
+    });
+  }
+
   bool _isFabExtended = true;
   final GlobalKey _importScheduleKey = GlobalKey();
 
   @override
   void initState() {
     super.initState();
-    // Default to today if it's a weekday, otherwise Monday
-    final today = DateTime.now().weekday;
-    if (today >= 1 && today <= 5) {
-      _currentDayIndex = today - 1;
-    } else {
-      _currentDayIndex = 0;
-    }
+    _currentDayIndex = DateTime.now().weekday - 1;
     _scrollController.addListener(_onScroll);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final hasShown = ref.read(scheduleTutorialNotifierProvider);
@@ -102,6 +110,20 @@ class _ScheduleScreenState extends ConsumerState<ScheduleScreen> {
               iconTheme:
                   IconThemeData(color: Theme.of(context).colorScheme.onSurface),
               actions: [
+                IconButton(
+                  tooltip: 'Share or scan timetable QR',
+                  icon: const Icon(Icons.qr_code_rounded),
+                  onPressed: () async {
+                    final count = await Navigator.of(context).push<int>(
+                        MaterialPageRoute(
+                            builder: (_) => const TimetableQrScreen()));
+                    if (count != null && context.mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+                          content:
+                              Text('Added $count classes to your timetable.')));
+                    }
+                  },
+                ),
                 Showcase(
                   key: _importScheduleKey,
                   description: 'Tap here to import your timetable from a photo',
@@ -122,7 +144,7 @@ class _ScheduleScreenState extends ConsumerState<ScheduleScreen> {
                         color: Theme.of(context).colorScheme.onSurface),
                     tooltip: 'Add Class',
                     onPressed: () => showScheduleFormSheet(context,
-                        dayOfWeek: DayOfWeek.weekdays[_currentDayIndex].value),
+                        dayOfWeek: DayOfWeek.values[_currentDayIndex].value),
                   ),
               ],
             ),
@@ -216,17 +238,49 @@ class _ScheduleScreenState extends ConsumerState<ScheduleScreen> {
                 return SliverList(
                   delegate: SliverChildListDelegate([
                     DaySelectorPills(
-                      days: DayOfWeek.weekdays,
+                      days: DayOfWeek.values,
                       selectedDayIndex: _currentDayIndex,
-                      onDaySelected: (index) {
-                        setState(() {
-                          _currentDayIndex = index;
-                        });
-                      },
+                      onDaySelected: _changeDay,
                     ),
+                    SwipeSteps(
+                        onStep: (delta) => _changeDay(_currentDayIndex + delta),
+                        child: Row(children: [
+                          IconButton(
+                              tooltip: 'Previous day',
+                              onPressed: _currentDayIndex == 0
+                                  ? null
+                                  : () => _changeDay(_currentDayIndex - 1),
+                              icon: const Icon(Icons.chevron_left_rounded)),
+                          Expanded(
+                              child: Column(children: [
+                            Text(DayOfWeek.values[_currentDayIndex].label,
+                                semanticsLabel:
+                                    DayOfWeek.values[_currentDayIndex].label,
+                                style: Theme.of(context).textTheme.titleMedium),
+                            Text('Swipe to change day',
+                                style: Theme.of(context).textTheme.bodySmall),
+                          ])),
+                          IconButton(
+                              tooltip: 'Next day',
+                              onPressed: _currentDayIndex == 6
+                                  ? null
+                                  : () => _changeDay(_currentDayIndex + 1),
+                              icon: const Icon(Icons.chevron_right_rounded)),
+                        ])),
                     const SizedBox(height: AppSpacing.md),
-                    _DayScheduleView(
-                        dayOfWeek: DayOfWeek.weekdays[_currentDayIndex].value),
+                    TweenAnimationBuilder<double>(
+                        key: ValueKey(_currentDayIndex),
+                        tween: Tween(begin: 0.0, end: 1.0),
+                        duration: MediaQuery.disableAnimationsOf(context)
+                            ? Duration.zero
+                            : const Duration(milliseconds: 235),
+                        curve: Curves.easeOutCubic,
+                        builder: (context, t, child) => FractionalTranslation(
+                            translation: Offset(_direction * .12 * (1 - t), 0),
+                            child: Opacity(opacity: t, child: child)),
+                        child: _DayScheduleView(
+                            dayOfWeek:
+                                DayOfWeek.values[_currentDayIndex].value)),
                     const SizedBox(height: 16),
                     const BannerAdWidget(),
                     const SizedBox(height: 24),

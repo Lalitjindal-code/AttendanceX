@@ -52,7 +52,7 @@ void main() {
       final buttonFinder = find.byType(FilledButton);
       await tester.ensureVisible(buttonFinder);
       await tester.pumpAndSettle();
-      
+
       await tester.tap(buttonFinder);
       await tester.pumpAndSettle();
 

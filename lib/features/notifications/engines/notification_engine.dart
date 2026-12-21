@@ -77,10 +77,13 @@ class NotificationEngine {
 
     // Check if target date is within semester
     if (semester != null) {
-      if (targetDate.isBefore(_normalizeDate(semester.startDate)))
+      if (targetDate.isBefore(_normalizeDate(semester.startDate))) {
         return alerts;
+      }
       if (semester.endDate != null &&
-          targetDate.isAfter(_normalizeDate(semester.endDate!))) return alerts;
+          targetDate.isAfter(_normalizeDate(semester.endDate!))) {
+        return alerts;
+      }
     }
 
     final dayOfWeek = DayOfWeek.fromInt(targetDate.weekday).value;
@@ -153,7 +156,9 @@ class NotificationEngine {
     if (semester != null) {
       if (targetDate.isBefore(_normalizeDate(semester.startDate))) return null;
       if (semester.endDate != null &&
-          targetDate.isAfter(_normalizeDate(semester.endDate!))) return null;
+          targetDate.isAfter(_normalizeDate(semester.endDate!))) {
+        return null;
+      }
     }
 
     // Parse daily reminder time
@@ -271,7 +276,8 @@ class NotificationEngine {
   static int _generateLectureId(int scheduleId, DateTime date) {
     final dateInt = date.year * 10000 + date.month * 100 + date.day;
     // Object.hash is not stable across app restarts. Use XOR and primes for a stable hash.
-    return (scheduleId.hashCode ^ dateInt.hashCode ^ _typeLecture.hashCode) & 0x7FFFFFFF;
+    return (scheduleId.hashCode ^ dateInt.hashCode ^ _typeLecture.hashCode) &
+        0x7FFFFFFF;
   }
 
   static int _generateDailyId(DateTime date) {

@@ -7,9 +7,6 @@ import 'package:intl/intl.dart';
 import '../../../core/constants/app_strings.dart';
 import '../../../navigation/app_routes.dart';
 import '../providers/settings_provider.dart';
-import '../../../database/database_providers.dart';
-import '../../../database/collections/attendance_collection.dart';
-import 'package:isar/isar.dart';
 import '../../sync/services/firebase_sync_service.dart';
 import '../../backup/screens/backup_restore_screen.dart';
 import '../providers/semester_provider.dart';
@@ -20,7 +17,6 @@ import '../../college/providers/college_auth_provider.dart';
 import '../../../database/collections/subject_collection.dart';
 import '../../../services/widget_service.dart';
 import '../../subjects/providers/subject_providers.dart';
-import '../../attendance/providers/attendance_providers.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:package_info_plus/package_info_plus.dart';
@@ -54,7 +50,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   Future<void> _loadVersion() async {
     final info = await PackageInfo.fromPlatform();
     if (mounted) {
-      setState(() => _appVersion = 'v${info.version} (Build ${info.buildNumber})');
+      setState(
+          () => _appVersion = 'v${info.version} (Build ${info.buildNumber})');
     }
   }
 
@@ -210,7 +207,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               title: const Text(
                 'AMOLED Dark Mode',
               ),
-              subtitle: Text(
+              subtitle: const Text(
                 'Use true black backgrounds',
               ),
               trailing: Switch(
@@ -250,7 +247,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               title: const Text(
                 'Change Semester & Branch',
               ),
-              subtitle: Text(
+              subtitle: const Text(
                 'Update your SATI Engineering details',
               ),
               trailing: Icon(Icons.chevron_right_rounded,
@@ -488,7 +485,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               title: const Text(
                 'Medical Leave (ML)',
               ),
-              subtitle: Text(
+              subtitle: const Text(
                 'Counts as Present',
               ),
             ),
@@ -500,7 +497,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               title: const Text(
                 'Duty Leave (GT)',
               ),
-              subtitle: Text(
+              subtitle: const Text(
                 'Excluded from calculation',
               ),
             ),
@@ -512,7 +509,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               title: const Text(
                 'Included in Overall %',
               ),
-              subtitle: Text(
+              subtitle: const Text(
                 'Select which subjects affect overall attendance',
               ),
               trailing: Icon(Icons.chevron_right_rounded,
@@ -544,7 +541,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               title: const Text(
                 'Enable Notifications',
               ),
-              subtitle: Text(
+              subtitle: const Text(
                 'Master switch for all alerts',
               ),
               trailing: Switch(
@@ -584,7 +581,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               title: const Text(
                 'Lecture Reminder',
               ),
-              subtitle: Text(
+              subtitle: const Text(
                 'Alert before class starts',
               ),
               enabled: settings.notificationsEnabled,
@@ -608,8 +605,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 }).toList(),
                 onChanged: settings.notificationsEnabled
                     ? (val) {
-                        if (val != null)
+                        if (val != null) {
                           notifier.updateLectureReminderMinutes(val);
+                        }
                       }
                     : null,
               ),
@@ -621,7 +619,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               title: const Text(
                 'Daily Missed Reminders',
               ),
-              subtitle: Text(
+              subtitle: const Text(
                 'Alert if attendance is pending',
               ),
               trailing: Switch(
@@ -650,7 +648,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               title: const Text(
                 'Notification Manager',
               ),
-              subtitle: Text(
+              subtitle: const Text(
                 'Manage notification preferences and filters',
               ),
               trailing: Icon(Icons.chevron_right_rounded,
@@ -684,16 +682,43 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 'Auto-Sync Status',
               ),
               subtitle: Text(
-                'Data securely synced to Google account',
+                PreferencesService.instance.getStringNullable('sync_time') ==
+                        null
+                    ? 'No confirmed sync on this device. Restore an existing backup before syncing.'
+                    : 'Last confirmed sync: ${PreferencesService.instance.getStringNullable("sync_time")}',
               ),
               trailing: TextButton(
                 onPressed: () async {
                   ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
                       content: Text('Syncing data to cloud...')));
-                  await ref.read(firebaseSyncServiceProvider).backupData();
+                  final service = ref.read(firebaseSyncServiceProvider);
+                  var result = await service.backupData();
+                  final revision = service.conflictingRevision;
+                  if (context.mounted &&
+                      revision != null &&
+                      result.startsWith('Cloud data differs')) {
+                    final replace = await showDialog<bool>(
+                        context: context,
+                        builder: (ctx) => AlertDialog(
+                              title: const Text('Cloud copy differs'),
+                              content: const Text(
+                                  'Replacing the cloud copy removes changes from other devices. Cancel to keep both copies and review your local export first.'),
+                              actions: [
+                                TextButton(
+                                    onPressed: () => Navigator.pop(ctx, false),
+                                    child: const Text('Cancel')),
+                                TextButton(
+                                    onPressed: () => Navigator.pop(ctx, true),
+                                    child: const Text('Replace cloud copy')),
+                              ],
+                            ));
+                    if (replace == true && context.mounted)
+                      result =
+                          await service.backupData(confirmedRevision: revision);
+                  }
                   if (context.mounted) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(content: Text('Cloud sync complete!')));
+                    ScaffoldMessenger.of(context)
+                        .showSnackBar(SnackBar(content: Text(result)));
                   }
                 },
                 style: TextButton.styleFrom(
@@ -710,22 +735,37 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             Divider(
                 color: Theme.of(context).colorScheme.outlineVariant, height: 1),
             ListTile(
-              leading:
-                  _buildIcon(Icons.cloud_download_rounded, const Color(0xFF42A5F5)),
+              leading: _buildIcon(
+                  Icons.cloud_download_rounded, const Color(0xFF42A5F5)),
               title: const Text(
                 'Restore from Cloud',
               ),
-              subtitle: Text(
+              subtitle: const Text(
                 'Fetch old data from Firebase',
               ),
               trailing: TextButton(
                 onPressed: () async {
-                  ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-                      content: Text('Restoring data from cloud...')));
-                  await ref.read(firebaseSyncServiceProvider).restoreData();
+                  final confirmed = await showDialog<bool>(
+                      context: context,
+                      builder: (ctx) => AlertDialog(
+                            title: const Text('Replace local data?'),
+                            content: const Text(
+                                'This replaces all local profiles and attendance with the cloud copy, which may be older. Export a backup first.'),
+                            actions: [
+                              TextButton(
+                                  onPressed: () => Navigator.pop(ctx, false),
+                                  child: const Text('Cancel')),
+                              TextButton(
+                                  onPressed: () => Navigator.pop(ctx, true),
+                                  child: const Text('Replace')),
+                            ],
+                          ));
+                  if (confirmed != true || !context.mounted) return;
+                  final result =
+                      await ref.read(firebaseSyncServiceProvider).restoreData();
                   if (context.mounted) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(content: Text('Restore complete!')));
+                    ScaffoldMessenger.of(context)
+                        .showSnackBar(SnackBar(content: Text(result)));
                   }
                 },
                 style: TextButton.styleFrom(
@@ -747,7 +787,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               title: const Text(
                 'Local Backup & Restore',
               ),
-              subtitle: Text(
+              subtitle: const Text(
                 'Export or import data locally (.atfy)',
               ),
               trailing: Icon(Icons.chevron_right_rounded,
@@ -791,7 +831,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 color: Theme.of(context).colorScheme.outlineVariant, height: 1),
             Showcase(
               key: _communityKey,
-              description: 'Join our WhatsApp Community to get updates, report bugs, and give feedback!',
+              description:
+                  'Join our WhatsApp Community to get updates, report bugs, and give feedback!',
               child: ListTile(
                 leading:
                     _buildIcon(Icons.groups_rounded, const Color(0xFF4CAF50)),
@@ -807,7 +848,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                         .onSurface
                         .withValues(alpha: 0.3)),
                 onTap: () async {
-                  final url = Uri.parse('https://chat.whatsapp.com/JuejidlVtPpFTv4E1P4SF7');
+                  final url = Uri.parse(
+                      'https://chat.whatsapp.com/JuejidlVtPpFTv4E1P4SF7');
                   if (await canLaunchUrl(url)) {
                     await launchUrl(url, mode: LaunchMode.externalApplication);
                   } else {
@@ -827,7 +869,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               title: const Text(
                 'Feedback',
               ),
-              subtitle: Text(
+              subtitle: const Text(
                 'Send us your thoughts',
               ),
               trailing: Icon(Icons.chevron_right_rounded,
@@ -840,8 +882,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             Divider(
                 color: Theme.of(context).colorScheme.outlineVariant, height: 1),
             ListTile(
-              leading:
-                  _buildIcon(Icons.support_agent_rounded, const Color(0xFF26A69A)),
+              leading: _buildIcon(
+                  Icons.support_agent_rounded, const Color(0xFF26A69A)),
               title: const Text(
                 'My Requests & Support',
               ),
@@ -858,12 +900,12 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             Divider(
                 color: Theme.of(context).colorScheme.outlineVariant, height: 1),
             ListTile(
-              leading:
-                  _buildIcon(Icons.privacy_tip_outlined, const Color(0xFF9575CD)),
+              leading: _buildIcon(
+                  Icons.privacy_tip_outlined, const Color(0xFF9575CD)),
               title: const Text(
                 'Privacy Policy',
               ),
-              subtitle: Text(
+              subtitle: const Text(
                 'How we handle your data',
               ),
               trailing: Icon(Icons.open_in_new_rounded,
@@ -872,7 +914,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                       .onSurface
                       .withValues(alpha: 0.3)),
               onTap: () async {
-                final url = Uri.parse('https://www.freeprivacypolicy.com/live/f06cdb75-10eb-4043-a6cd-567f13db79c2');
+                final url = Uri.parse(
+                    'https://www.freeprivacypolicy.com/live/f06cdb75-10eb-4043-a6cd-567f13db79c2');
                 if (await canLaunchUrl(url)) {
                   await launchUrl(url, mode: LaunchMode.externalApplication);
                 }
@@ -906,18 +949,29 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   Row(
                     children: [
                       InkWell(
-                        onTap: () => launchUrl(Uri.parse('https://www.linkedin.com/in/lalitjindal-ai/'), mode: LaunchMode.externalApplication),
-                        child: const FaIcon(FontAwesomeIcons.linkedin, size: 22, color: Color(0xFF0A66C2)),
+                        onTap: () => launchUrl(
+                            Uri.parse(
+                                'https://www.linkedin.com/in/lalitjindal-ai/'),
+                            mode: LaunchMode.externalApplication),
+                        child: const FaIcon(FontAwesomeIcons.linkedin,
+                            size: 22, color: Color(0xFF0A66C2)),
                       ),
                       const SizedBox(width: 16),
                       InkWell(
-                        onTap: () => launchUrl(Uri.parse('https://github.com/Lalitjindal-code'), mode: LaunchMode.externalApplication),
-                        child: const FaIcon(FontAwesomeIcons.github, size: 22, color: Colors.grey),
+                        onTap: () => launchUrl(
+                            Uri.parse('https://github.com/Lalitjindal-code'),
+                            mode: LaunchMode.externalApplication),
+                        child: const FaIcon(FontAwesomeIcons.github,
+                            size: 22, color: Colors.grey),
                       ),
                       const SizedBox(width: 16),
                       InkWell(
-                        onTap: () => launchUrl(Uri.parse('https://www.instagram.com/lalitjindal__/'), mode: LaunchMode.externalApplication),
-                        child: const FaIcon(FontAwesomeIcons.instagram, size: 22, color: Color(0xFFE1306C)),
+                        onTap: () => launchUrl(
+                            Uri.parse(
+                                'https://www.instagram.com/lalitjindal__/'),
+                            mode: LaunchMode.externalApplication),
+                        child: const FaIcon(FontAwesomeIcons.instagram,
+                            size: 22, color: Color(0xFFE1306C)),
                       ),
                     ],
                   ),

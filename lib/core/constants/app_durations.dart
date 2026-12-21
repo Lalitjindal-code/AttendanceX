@@ -3,6 +3,8 @@
 /// All animated widgets must reference these constants.
 /// Never use arbitrary [Duration] literals in widget files.
 abstract final class AppDurations {
+  static const Duration skyEntrance = Duration(milliseconds: 900);
+  static const Duration attendance = Duration(milliseconds: 650);
   AppDurations._();
 
   /// 100ms — instant tap feedback (ripple, icon swap).

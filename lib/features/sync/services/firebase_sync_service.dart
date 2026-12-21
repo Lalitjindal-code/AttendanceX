@@ -1,3 +1,13 @@
+import '../../settings/providers/settings_provider.dart';
+import 'package:package_info_plus/package_info_plus.dart';
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io' show File;
+import 'dart:math';
+import 'dart:typed_data';
+import 'package:path_provider/path_provider.dart';
+import 'package:crypto/crypto.dart';
+import '../../../database/collections/attendance_history_collection.dart';
 import 'dart:io' show Platform;
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -18,7 +28,8 @@ import 'package:attendify/services/preferences_service.dart';
 
 enum SyncState { online, offline, syncing }
 
-final syncStateProvider = StateNotifierProvider<SyncStateNotifier, SyncState>((ref) {
+final syncStateProvider =
+    StateNotifierProvider<SyncStateNotifier, SyncState>((ref) {
   return SyncStateNotifier();
 });
 
@@ -26,9 +37,16 @@ class SyncStateNotifier extends StateNotifier<SyncState> {
   SyncStateNotifier() : super(SyncState.offline) {
     _init();
   }
-  
+
+  StreamSubscription<List<ConnectivityResult>>? _connectivity;
+  @override
+  void dispose() {
+    _connectivity?.cancel();
+    super.dispose();
+  }
+
   void _init() {
-    Connectivity().onConnectivityChanged.listen((result) {
+    _connectivity = Connectivity().onConnectivityChanged.listen((result) {
       if (result.contains(ConnectivityResult.none)) {
         state = SyncState.offline;
       } else {
@@ -37,6 +55,7 @@ class SyncStateNotifier extends StateNotifier<SyncState> {
     });
     // Check initial status
     Connectivity().checkConnectivity().then((result) {
+      if (!mounted) return;
       if (result.contains(ConnectivityResult.none)) {
         state = SyncState.offline;
       } else {
@@ -44,7 +63,7 @@ class SyncStateNotifier extends StateNotifier<SyncState> {
       }
     });
   }
-  
+
   void setSyncing(bool isSyncing) {
     if (state == SyncState.offline) return;
     state = isSyncing ? SyncState.syncing : SyncState.online;
@@ -55,14 +74,16 @@ final firebaseSyncServiceProvider = Provider<FirebaseSyncService>((ref) {
   if (!kIsWeb && Platform.isWindows) {
     return FirebaseSyncService(null, null, IsarService.instance.isar, ref);
   }
-  
+
   final isInit = ref.watch(firebaseInitProvider).hasValue;
-  return FirebaseSyncService(
+  final service = FirebaseSyncService(
     isInit ? FirebaseAuth.instance : null,
     isInit ? FirebaseFirestore.instance : null,
     IsarService.instance.isar,
     ref,
   );
+  ref.onDispose(service.dispose);
+  return service;
 });
 
 final firebaseSyncOrchestratorProvider = Provider<void>((ref) {
@@ -79,195 +100,384 @@ class FirebaseSyncService {
 
   FirebaseSyncService(this._auth, this._firestore, this._isar, this._ref);
 
-  bool _isListening = false;
+  final List<StreamSubscription<void>> _subscriptions = [];
+  Timer? _timer;
+  bool _disposed = false;
+  bool _restoring = false;
+  int _changes = 0;
+  Future<void> _tail = Future.value();
+  final _prefs = PreferencesService.instance;
+
+  String? get _owner {
+    final uid = _auth?.currentUser?.uid;
+    return !_disposed &&
+            uid != null &&
+            _isar?.isOpen == true &&
+            _prefs.prefs.getString('session_uid') == uid &&
+            _prefs.prefs.getString('session_store') == _isar?.name
+        ? uid
+        : null;
+  }
+
+  void dispose() {
+    _disposed = true;
+    _timer?.cancel();
+    for (final sub in _subscriptions) {
+      sub.cancel();
+    }
+  }
 
   void startListeningToLocalChanges() {
-    final isar = _isar;
-    if (_auth == null || _firestore == null || isar == null) return;
-    if (_isListening) return; // Guard against duplicate listeners
-    _isListening = true;
-    // Debounce or listen to collection changes
-    isar.profiles.watchLazy().listen((_) => backupData());
-    isar.semesters.watchLazy().listen((_) => backupData());
-    isar.subjects.watchLazy().listen((_) => backupData());
-    isar.attendances.watchLazy().listen((_) => backupData());
-    isar.schedules.watchLazy().listen((_) => backupData());
-    isar.academicTasks.watchLazy().listen((_) => backupData());
+    final db = _isar;
+    if (db == null || _owner == null || _subscriptions.isNotEmpty) return;
+    for (final stream in [
+      db.profiles.watchLazy(),
+      db.semesters.watchLazy(),
+      db.subjects.watchLazy(),
+      db.schedules.watchLazy(),
+      db.attendances.watchLazy(),
+      db.attendanceHistorys.watchLazy(),
+      db.academicTasks.watchLazy()
+    ]) {
+      _subscriptions.add(stream.listen((_) {
+        _changes++;
+        if (!_restoring) _schedule();
+      }));
+    }
+    if (_prefs.getBool('sync_pending', defaultValue: false)) _schedule();
   }
 
-  /// Performs a full backup of the local Isar database to Firestore.
-  ///
-  /// This should be called automatically whenever local data changes.
-  Future<void> backupData() async {
-    final auth = _auth;
-    final firestore = _firestore;
-    final isar = _isar;
-    if (auth == null || firestore == null || isar == null) return;
-    final user = auth.currentUser;
-    if (user == null) return;
+  void _schedule() {
+    if (_owner == null) return;
+    _prefs.setBool('sync_pending', true);
+    _timer?.cancel();
+    _timer = Timer(const Duration(seconds: 2), () {
+      backupData();
+    });
+  }
 
-    _ref.read(syncStateProvider.notifier).setSyncing(true);
+  Future<String> _serialize(
+      Future<String> Function(
+              String uid, DocumentReference<Map<String, dynamic>> latest)
+          action) {
+    final uid = _owner;
+    if (uid == null || _firestore == null) {
+      return Future.value(
+          'Cloud sync unavailable. Sign in on a supported device.');
+    }
+    final latest = _firestore
+        .collection('users')
+        .doc(uid)
+        .collection('backups')
+        .doc('latest');
+    final next = _tail.then((_) async {
+      if (_owner != uid) return 'Account changed. Sync cancelled.';
+      final status = _ref.read(syncStateProvider.notifier);
+      status.setSyncing(true);
+      try {
+        return await action(uid, latest);
+      } on FormatException {
+        return 'Backup incomplete or invalid. Check your saved copy.';
+      } catch (_) {
+        if (_owner == uid &&
+            _prefs.getBool('sync_pending', defaultValue: false)) {
+          _timer?.cancel();
+          _timer = Timer(const Duration(minutes: 2), () {
+            backupData();
+          });
+        }
+        return 'Sync failed. Check your connection and permissions.';
+      } finally {
+        if (!_disposed) status.setSyncing(false);
+      }
+    });
+    _tail = next.then<void>((_) {}, onError: (Object _) {});
+    return next;
+  }
 
-    try {
-      final uid = user.uid;
-      final backupRef = firestore
-          .collection('users')
-          .doc(uid)
-          .collection('backups')
-          .doc('latest');
-
-      final profiles = await isar.profiles.where().findAll();
-      final semesters = await isar.semesters.where().findAll();
-      final subjects = await isar.subjects.where().findAll();
-      final attendances = await isar.attendances.where().findAll();
-      final schedules = await isar.schedules.where().findAll();
-      final tasks = await isar.academicTasks.where().findAll();
-
-      final backupData = {
-        'lastSynced': FieldValue.serverTimestamp(),
-        'profiles': profiles.map((p) => p.toMap()).toList(),
-        'semesters': semesters.map((s) => s.toMap()).toList(),
-        'subjects': subjects.map((s) => s.toMap()).toList(),
-        'attendances': attendances.map((a) => a.toMap()).toList(),
-        'schedules': schedules.map((s) => s.toMap()).toList(),
-        'tasks': tasks.map((t) => t.toMap()).toList(),
+  Map<String, dynamic> _snapshot(Isar db) => {
+        'profiles':
+            db.profiles.where().findAllSync().map((x) => x.toMap()).toList(),
+        'semesters':
+            db.semesters.where().findAllSync().map((x) => x.toMap()).toList(),
+        'subjects':
+            db.subjects.where().findAllSync().map((x) => x.toMap()).toList(),
+        'attendances':
+            db.attendances.where().findAllSync().map((x) => x.toMap()).toList(),
+        'schedules':
+            db.schedules.where().findAllSync().map((x) => x.toMap()).toList(),
+        'tasks': db.academicTasks
+            .where()
+            .findAllSync()
+            .map((x) => x.toMap())
+            .toList(),
+        'history': db.attendanceHistorys
+            .where()
+            .findAllSync()
+            .map((x) => x.toMap())
+            .toList(),
+        'profile': _prefs.getInt('active_profile_id', defaultValue: 1),
+        'semester': _prefs.getInt('active_semester_id', defaultValue: 1),
       };
 
-      await backupRef.set(backupData);
+  String _revision(Map<String, dynamic>? data) => data == null
+      ? ''
+      : data['revision'] as String? ?? 'legacy-${data['lastSynced']}';
 
-      // Write profile summary directly to users/{uid} for admin dash
-      String? name;
-      String? branch;
-      String? semester;
-      
-      if (profiles.isNotEmpty) {
-        final profile = profiles.first;
-        name = profile.name;
-        branch = profile.branch;
-        semester = profile.currentSemester;
-      }
-      
-      final userDocRef = firestore.collection('users').doc(uid);
-      await userDocRef.set({
-        'name': name ?? user.displayName ?? 'Unknown',
-        'email': user.email ?? 'No email',
-        'branch': branch ?? '-',
-        'semester': semester ?? '-',
-        'updatedAt': FieldValue.serverTimestamp(),
-      }, SetOptions(merge: true));
-
-    } catch (e) {
-      // Background backup failed, log it or handle it gracefully
-      debugPrint('Backup failed: $e');
-    } finally {
-      _ref.read(syncStateProvider.notifier).setSyncing(false);
-    }
-  }
-
-  /// Restores data from Firestore to the local Isar database.
-  ///
-  /// This should be called when a user logs in.
-  Future<void> restoreData() async {
-    final auth = _auth;
-    final firestore = _firestore;
-    final isar = _isar;
-    if (auth == null || firestore == null || isar == null) return;
-    final user = auth.currentUser;
-    if (user == null) return;
-
-    try {
-      final uid = user.uid;
-      final backupRef = firestore
-          .collection('users')
-          .doc(uid)
-          .collection('backups')
-          .doc('latest');
-
-      final snapshot = await backupRef.get();
-      if (!snapshot.exists) return;
-
-      final data = snapshot.data();
-      if (data == null) return;
-
-      final profilesData =
-          List<Map<String, dynamic>>.from(data['profiles'] ?? []);
-      final semestersData =
-          List<Map<String, dynamic>>.from(data['semesters'] ?? []);
-      final subjectsData =
-          List<Map<String, dynamic>>.from(data['subjects'] ?? []);
-      final attendancesData =
-          List<Map<String, dynamic>>.from(data['attendances'] ?? []);
-      final schedulesData =
-          List<Map<String, dynamic>>.from(data['schedules'] ?? []);
-      final tasksData = List<Map<String, dynamic>>.from(data['tasks'] ?? []);
-
-      final profiles = profilesData.map((e) => Profile.fromMap(e)).toList();
-      final semesters = semestersData.map((e) => Semester.fromMap(e)).toList();
-      final subjects = subjectsData.map((e) => Subject.fromMap(e)).toList();
-      final attendances =
-          attendancesData.map((e) => Attendance.fromMap(e)).toList();
-      final schedules = schedulesData.map((e) => Schedule.fromMap(e)).toList();
-      final tasks = tasksData.map((e) => AcademicTask.fromMap(e)).toList();
-
-      await isar.writeTxn(() async {
-        await isar.clear(); // Clear existing data before restoring
-
-        // Handle legacy backups that might not have profiles/semesters
-        if (profiles.isEmpty) {
-          profiles.add(Profile()
-            ..name = 'Restored Profile'
-            ..isDefault = true);
+  String? _conflictingRevision;
+  String? get conflictingRevision => _conflictingRevision;
+  Future<String> backupData({String? confirmedRevision}) =>
+      _serialize((uid, latest) async {
+        final db = _isar!;
+        final version = _changes;
+        final data = db.txnSync(() => _snapshot(db));
+        final profiles = data['profiles'] as List;
+        if (profiles.isEmpty || (data['semesters'] as List).isEmpty) {
+          return 'Create a profile and semester before syncing.';
         }
-        await isar.profiles.putAll(profiles);
-
-        final defaultProfileId = profiles.first.id;
-
-        if (semesters.isEmpty) {
-          semesters.add(Semester()
-                ..profileId = defaultProfileId
-                ..name = 'Restored Semester'
-                ..startDate = DateTime(2000, 1,
-                    1) // Safe old date to ensure all past attendance counts
-              );
+        validateSnapshot(data);
+        final profile = profiles.firstWhere((p) => p['id'] == data['profile'],
+            orElse: () => profiles.first);
+        final bytes = utf8.encode(jsonEncode(data));
+        final revision = sha256.convert(bytes).toString();
+        final known = confirmedRevision ??
+            _prefs.getStringNullable('sync_revision') ??
+            '';
+        final chunks = latest.collection('chunks');
+        const size = 512 * 1024;
+        final count = (bytes.length + size - 1) ~/ size;
+        if (count > 64) return 'Backup exceeds 32 MiB. Export a local copy.';
+        final outcome = await _firestore!.runTransaction<String>((tx) async {
+          final remote = (await tx.get(latest)).data();
+          if (_owner != uid) throw StateError('Account changed');
+          if (_revision(remote) == revision) return 'ok';
+          if (_revision(remote) != known) {
+            _conflictingRevision = _revision(remote);
+            return 'Cloud data differs. Export local changes before restoring the cloud copy.';
+          }
+          if (bytes.length > 8 * 1024 * 1024) {
+            return 'Backup too large for one atomic write. Export a local copy.';
+          }
+          for (var i = 0; i < count; i++) {
+            tx.set(chunks.doc('$revision-$i'), {
+              'data': Blob(Uint8List.fromList(
+                  bytes.sublist(i * size, min((i + 1) * size, bytes.length))))
+            });
+          }
+          // Keep one previous generation for recovery. Delete only older chunks.
+          final obsolete = remote?['previousRevision'];
+          final obsoleteCount = remote?['previousCount'];
+          if (obsolete is String &&
+              obsolete != revision &&
+              obsolete != remote?['revision'] &&
+              RegExp(r'^[a-f0-9]{64}$').hasMatch(obsolete) &&
+              obsoleteCount is int &&
+              obsoleteCount <= 16) {
+            for (var i = 0; i < obsoleteCount; i++) {
+              tx.delete(chunks.doc('$obsolete-$i'));
+            }
+          }
+          tx.set(latest, {
+            'previousRevision': remote?['revision'],
+            'previousCount': remote?['count'],
+            'uid': uid,
+            'schema': 2,
+            'revision': revision,
+            'count': count,
+            'lastSynced': FieldValue.serverTimestamp()
+          });
+          tx.set(
+              latest.parent.parent!,
+              {
+                'name': profile['name'] ?? 'Unknown',
+                'email': _auth!.currentUser?.email,
+                'branch': profile['branch'],
+                'semester': profile['currentSemester'],
+                'complete': [
+                  profile['name'],
+                  profile['branch'],
+                  profile['currentSemester']
+                ].every((x) => x != null && x.toString().trim().isNotEmpty),
+                'updatedAt': FieldValue.serverTimestamp(),
+              },
+              SetOptions(merge: true));
+          return 'ok';
+        });
+        if (_owner != uid) return 'Account changed.';
+        if (outcome != 'ok') return outcome;
+        _conflictingRevision = null;
+        await _prefs.setString('sync_revision', revision);
+        if (_owner != uid) return 'Account changed.';
+        await _prefs.setString('sync_time', DateTime.now().toIso8601String());
+        if (version == _changes && _owner == uid) {
+          await _prefs.setBool('sync_pending', false);
         }
-        await isar.semesters.putAll(semesters);
-
-        final activeSemesterId = semesters.first.id;
-
-        // Just use PreferencesService.instance.setInt
-        // If they were legacy, their subject's semesterId might point to a non-existent semester.
-        // So we force them all to the active semester if it was a legacy restore (semesters was initially empty, so we only have 1).
-        if (semesters.length == 1) {
-          for (var s in subjects) {
-            s.semesterId = activeSemesterId;
-          }
-          for (var a in attendances) {
-            a.semesterId = activeSemesterId;
-          }
-          for (var s in schedules) {
-            s.semesterId = activeSemesterId;
-          }
-          for (var t in tasks) {
-            t.semesterId = activeSemesterId;
-          }
-        }
-
-        await isar.subjects.putAll(subjects);
-        await isar.attendances.putAll(attendances);
-        await isar.schedules.putAll(schedules);
-        await isar.academicTasks.putAll(tasks);
+        return 'Cloud sync complete!';
       });
 
-      // Update preferences after transaction
-      final prefs = PreferencesService.instance;
-      if (profiles.isNotEmpty) {
-        await prefs.setInt('active_profile_id', profiles.first.id);
+  Future<String> restoreData() => _serialize((uid, latest) async {
+        final version = _changes;
+        final db = _isar!;
+        final manifest =
+            (await latest.get(const GetOptions(source: Source.server))).data();
+        if (manifest == null) return 'No cloud backup found.';
+        final revision = _revision(manifest);
+        final legacy = manifest['schema'] == null;
+        Map<String, dynamic> data;
+        if (legacy) {
+          data = {...manifest, 'history': []};
+        } else {
+          final count = manifest['count'];
+          if (manifest['schema'] != 2 ||
+              manifest['uid'] != uid ||
+              count is! int ||
+              count < 1 ||
+              count > 64 ||
+              !RegExp(r'^[a-f0-9]{64}$').hasMatch(revision)) {
+            throw const FormatException();
+          }
+          final bytes = BytesBuilder(copy: false);
+          for (var i = 0; i < count; i++) {
+            final doc = await latest
+                .collection('chunks')
+                .doc('$revision-$i')
+                .get(const GetOptions(source: Source.server));
+            final blob = doc.data()?['data'] as Blob;
+            if (blob.bytes.length > 512 * 1024) throw const FormatException();
+            bytes.add(blob.bytes);
+          }
+          final buffer = bytes.takeBytes();
+          if (sha256.convert(buffer).toString() != revision) {
+            throw const FormatException();
+          }
+          data = jsonDecode(utf8.decode(buffer)) as Map<String, dynamic>;
+        }
+        validateSnapshot(data);
+        if (_owner != uid || _changes != version) {
+          return 'Local changes detected. Restore cancelled.';
+        }
+        final previous = db.txnSync(() => _snapshot(db));
+        if (legacy && (previous['history'] as List).isNotEmpty) {
+          return 'Legacy cloud copy lacks edit history. Export your data first. Restore on a fresh installation.';
+        }
+        final path = (await getApplicationDocumentsDirectory()).path;
+        final rescue = File(
+            '$path/${db.name}-before-restore-${DateTime.now().millisecondsSinceEpoch}.json');
+        if (_owner != uid) return 'Account changed.';
+        final recovery = <String, dynamic>{
+          'metadata': <String, dynamic>{
+            'version': 1,
+            'databaseVersion': 1,
+            'compressionType': 'none',
+            'checksum': '',
+            'createdAt': DateTime.now().toIso8601String(),
+            'appVersion': (await PackageInfo.fromPlatform()).version,
+          },
+          'data': {
+            ...previous,
+            'attendanceRecords': previous['attendances'],
+            'attendanceHistory': previous['history'],
+            'settings': _ref.read(settingsProvider).toMap(),
+          },
+        };
+        recovery['metadata']['checksum'] =
+            sha256.convert(utf8.encode(jsonEncode(recovery))).toString();
+        await rescue.writeAsString(jsonEncode(recovery), flush: true);
+        final profiles =
+            (data['profiles'] as List).map((e) => Profile.fromMap(e)).toList();
+        final semesters = (data['semesters'] as List)
+            .map((e) => Semester.fromMap(e))
+            .toList();
+        final profile = profiles.firstWhere((p) => p.id == data['profile'],
+            orElse: () => profiles.first);
+        final owned = semesters.where((s) => s.profileId == profile.id);
+        final semester = owned.firstWhere((s) => s.id == data['semester'],
+            orElse: () => owned.first);
+        if (_owner != uid || _changes != version) {
+          return 'Local changes detected. Restore cancelled.';
+        }
+        _restoring = true;
+        _timer?.cancel();
+        try {
+          await db.writeTxn(() async {
+            if (_owner != uid || _changes != version) {
+              throw StateError('Account or data changed');
+            }
+            await db.clear();
+            await db.profiles.putAll(profiles);
+            await db.semesters.putAll(semesters);
+            await db.subjects.putAll((data['subjects'] as List)
+                .map((e) => Subject.fromMap(e))
+                .toList());
+            await db.attendances.putAll((data['attendances'] as List)
+                .map((e) => Attendance.fromMap(e))
+                .toList());
+            await db.attendanceHistorys.putAll((data['history'] as List)
+                .map((e) => AttendanceHistory.fromMap(e))
+                .toList());
+            await db.schedules.putAll((data['schedules'] as List)
+                .map((e) => Schedule.fromMap(e))
+                .toList());
+            await db.academicTasks.putAll((data['tasks'] as List)
+                .map((e) => AcademicTask.fromMap(e))
+                .toList());
+          });
+          if (_owner != uid) return 'Account changed.';
+          await Future.wait([
+            _prefs.setInt('active_profile_id', profile.id),
+            _prefs.setInt('active_semester_id', semester.id),
+            _prefs.setString('sync_revision', revision),
+            _prefs.setBool('sync_pending', false),
+          ]);
+          return 'Restore complete! Restart Attendify to refresh all views.';
+        } finally {
+          _restoring = false;
+        }
+      });
+}
+
+void validateSnapshot(Map<String, dynamic> data) {
+  final ids = <String, Set<int>>{};
+  for (final key in [
+    'profiles',
+    'semesters',
+    'subjects',
+    'attendances',
+    'history',
+    'schedules',
+    'tasks'
+  ]) {
+    final rows = data[key];
+    if (rows is! List) throw FormatException('Missing $key');
+    final seen = ids[key] = <int>{};
+    for (final item in rows) {
+      if (item is! Map<String, dynamic> ||
+          item['id'] is! int ||
+          item['id'] <= 0 ||
+          !seen.add(item['id'] as int)) {
+        throw FormatException('Invalid $key record');
       }
-      if (semesters.isNotEmpty) {
-        await prefs.setInt('active_semester_id', semesters.first.id);
+      if (key == 'profiles') continue;
+      if (key == 'semesters') {
+        if (!ids['profiles']!.contains(item['profileId'])) {
+          throw const FormatException('Missing profile');
+        }
+      } else {
+        if (!ids['semesters']!.contains(item['semesterId'])) {
+          throw const FormatException('Missing semester');
+        }
+        if (['attendances', 'history', 'schedules'].contains(key) &&
+            !ids['subjects']!.contains(item['subjectId'])) {
+          throw const FormatException('Missing subject');
+        }
+        if (key == 'history' &&
+            !ids['attendances']!.contains(item['attendanceId'])) {
+          throw const FormatException('Missing attendance');
+        }
       }
-    } catch (e) {
-      debugPrint('Restore failed: $e');
     }
+  }
+  if (ids['profiles']!.isEmpty || ids['semesters']!.isEmpty) {
+    throw const FormatException('Empty backup');
   }
 }

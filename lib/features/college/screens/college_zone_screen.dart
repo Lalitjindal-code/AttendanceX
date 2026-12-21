@@ -99,7 +99,7 @@ class _CollegeZoneScreenState extends ConsumerState<CollegeZoneScreen> {
       itemBuilder: (context, index) {
         final branch = CollegeData.branches[index];
         final available = _isAvailable(_selectedSemester, branch);
-        
+
         return Card(
           color: Theme.of(context).colorScheme.surfaceContainerHigh,
           margin: const EdgeInsets.only(bottom: AppSpacing.sm),
@@ -109,13 +109,16 @@ class _CollegeZoneScreenState extends ConsumerState<CollegeZoneScreen> {
             contentPadding: const EdgeInsets.symmetric(
                 horizontal: AppSpacing.lg, vertical: AppSpacing.xs),
             title: Text(
-                available 
-                    ? '$branch (Available)' 
+                available
+                    ? '$branch (Available)'
                     : '$branch (Not Available Request)',
                 style: TextStyle(
-                    color: available 
-                        ? Colors.green 
-                        : Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7),
+                    color: available
+                        ? Colors.green
+                        : Theme.of(context)
+                            .colorScheme
+                            .onSurface
+                            .withValues(alpha: 0.7),
                     fontSize: 14,
                     fontWeight: FontWeight.w600)),
             trailing: Icon(Icons.download_rounded,
@@ -125,9 +128,10 @@ class _CollegeZoneScreenState extends ConsumerState<CollegeZoneScreen> {
                 showDialog(
                   context: context,
                   barrierDismissible: false,
-                  builder: (context) => const Center(child: CircularProgressIndicator()),
+                  builder: (context) =>
+                      const Center(child: CircularProgressIndicator()),
                 );
-                
+
                 await ref.read(semesterStateProvider.notifier).updateSemester(
                       'B.Tech $branch ${_selectedSemester}th Sem',
                       DateTime(2026, 8, 17),
@@ -137,10 +141,11 @@ class _CollegeZoneScreenState extends ConsumerState<CollegeZoneScreen> {
                   await ImportAids1stSem.run();
                 } else if (_selectedSemester == 3 && branch == 'AIADS') {
                   await ImportTimetableAiads3rdSem.run();
-                } else if (_selectedSemester == 1 && branch == 'BCT (Blockchain Technology)') {
+                } else if (_selectedSemester == 1 &&
+                    branch == 'BCT (Blockchain Technology)') {
                   await ImportTimetableCseBlockchain1stSem.run();
                 }
-                
+
                 if (mounted) {
                   Navigator.pop(context); // hide loading
                   context.go(AppRoutes.dashboard); // or show success toast
@@ -179,7 +184,10 @@ class _CollegeZoneScreenState extends ConsumerState<CollegeZoneScreen> {
             onPressed: () => Navigator.pop(context),
             child: Text('Cancel',
                 style: TextStyle(
-                    color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
+                    color: Theme.of(context)
+                        .colorScheme
+                        .onSurface
+                        .withValues(alpha: 0.6),
                     fontWeight: FontWeight.bold,
                     fontSize: 16)),
           ),

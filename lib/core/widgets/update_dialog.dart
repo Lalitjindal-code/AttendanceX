@@ -28,7 +28,7 @@ class _UpdateDialogState extends ConsumerState<UpdateDialog> {
       _isDownloading = true;
       _error = null;
     });
-    
+
     await ref.read(backupControllerProvider.notifier).createAutoBackup();
 
     final fileName = 'attendify_update_${widget.updateInfo.latestVersion}.apk';
@@ -73,9 +73,9 @@ class _UpdateDialogState extends ConsumerState<UpdateDialog> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             if (widget.updateInfo.releaseNotes.isNotEmpty) ...[
-              Text(
+              const Text(
                 'What\'s new:',
-                style: const TextStyle(fontWeight: FontWeight.bold),
+                style: TextStyle(fontWeight: FontWeight.bold),
               ),
               const SizedBox(height: 8),
               Text(widget.updateInfo.releaseNotes),
@@ -91,9 +91,12 @@ class _UpdateDialogState extends ConsumerState<UpdateDialog> {
             if (_isDownloading) ...[
               LinearProgressIndicator(value: _progress),
               const SizedBox(height: 8),
-              Text(_isInstalling ? 'Installing...' : '${(_progress * 100).toStringAsFixed(1)}% Downloaded'),
+              Text(_isInstalling
+                  ? 'Installing...'
+                  : '${(_progress * 100).toStringAsFixed(1)}% Downloaded'),
             ] else ...[
-              const Text('A new version of Attendify is available. Do you want to update now?'),
+              const Text(
+                  'A new version of Attendify is available. Do you want to update now?'),
             ]
           ],
         ),

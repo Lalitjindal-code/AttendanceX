@@ -333,7 +333,7 @@ class _ScheduleFormSheetState extends ConsumerState<ScheduleFormSheet> {
                                   decoration:
                                       const InputDecoration(labelText: 'Day'),
                                   initialValue: DayOfWeek.fromInt(_dayOfWeek),
-                                  items: DayOfWeek.weekdays
+                                  items: DayOfWeek.values
                                       .map((d) => DropdownMenuItem(
                                           value: d, child: Text(d.label)))
                                       .toList(),
