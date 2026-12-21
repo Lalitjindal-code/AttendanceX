@@ -90,27 +90,29 @@ void main() {
           matching: find.byType(FadeTransition));
       double opacity(Finder f) =>
           tester.widget<FadeTransition>(f).opacity.value;
-      await tester.pump(const Duration(milliseconds: 1149));
+      await tester.pump(const Duration(milliseconds: 2299));
       expect(taps, 0);
+      expect(done, 0);
+      expect(AnimatedSplashScreen.duration, const Duration(seconds: 4));
       await tester.pump(const Duration(milliseconds: 1));
       expect(taps, 1,
           reason:
               'clock ${paint.clock.value} lifecycle ${tester.binding.lifecycleState}');
       expect(opacity(fades.last), 0);
-      await tester.pump(const Duration(milliseconds: 325));
+      await tester.pump(const Duration(milliseconds: 650));
       expect(opacity(fades.at(1)), greaterThan(opacity(fades.last)));
       expect(opacity(fades.last), inExclusiveRange(0, 1));
-      await tester.pump(const Duration(milliseconds: 275));
+      await tester.pump(const Duration(milliseconds: 550));
       expect(opacity(fades.last), 1);
       if (dark) {
-        await tester.pump(const Duration(seconds: 2));
+        await tester.pump(AnimatedSplashScreen.duration);
         expect(done, 0);
         expect(opacity(fades.first), 1);
         await tester.pumpWidget(app(true));
       }
-      await tester.pump(const Duration(milliseconds: 125));
+      await tester.pump(const Duration(milliseconds: 250));
       expect(opacity(fades.first), closeTo(.5, .01));
-      await tester.pump(const Duration(milliseconds: 125));
+      await tester.pump(const Duration(milliseconds: 250));
       await tester.pumpAndSettle();
       expect(done, 1);
       expect(taps, 1,
@@ -149,7 +151,7 @@ void main() {
     await tester.pumpWidget(
         const LaunchHost(session: MaterialApp(home: Text('Ready'))));
     expect(tester.state(find.byType(AnimatedSplashScreen)), same(state));
-    await tester.pump(const Duration(seconds: 2));
+    await tester.pump(AnimatedSplashScreen.duration);
     expect(LaunchHost.complete, isFalse);
     LaunchHost.ready.value = true;
     await tester.pumpAndSettle();
@@ -164,7 +166,7 @@ void main() {
             child: const SizedBox.expand())));
     await tester.pump(const Duration(milliseconds: 230));
     await tester.pumpWidget(const SizedBox.shrink());
-    await tester.pump(const Duration(seconds: 2));
+    await tester.pump(AnimatedSplashScreen.duration);
     expect(calls, 0);
     expect(tester.takeException(), isNull);
   });

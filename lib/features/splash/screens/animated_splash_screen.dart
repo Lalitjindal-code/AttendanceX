@@ -18,14 +18,17 @@ class AnimatedSplashScreen extends StatefulWidget {
   final bool ready;
   final Brightness? brightness;
   final bool amoled;
-  static const duration = Duration(milliseconds: 2000);
+  static const timelineMs = 2000;
+  // Keep the original keyframes in design time and scale the entire sequence once.
+  static const playbackRate = 0.5;
+  static const duration = Duration(milliseconds: timelineMs ~/ playbackRate);
   @override
   State<AnimatedSplashScreen> createState() => _AnimatedSplashScreenState();
 }
 
 class _AnimatedSplashScreenState extends State<AnimatedSplashScreen>
     with SingleTickerProviderStateMixin {
-  static const handoff = 1750 / 2000;
+  static const handoff = 1750 / AnimatedSplashScreen.timelineMs;
   late final AnimationController _clock = AnimationController(
       vsync: this,
       duration: AnimatedSplashScreen.duration,
@@ -43,7 +46,7 @@ class _AnimatedSplashScreenState extends State<AnimatedSplashScreen>
       _clock.value = handoff;
       return;
     }
-    if (!_tapped && (_clock.value * 2000).round() >= 1150) {
+    if (!_tapped && _clock.value >= 1150 / AnimatedSplashScreen.timelineMs) {
       _tapped = true;
       final state = WidgetsBinding.instance.lifecycleState;
       if (!_reduced && (state == null || state == AppLifecycleState.resumed)) {
@@ -198,7 +201,7 @@ class _Wordmark extends StatelessWidget {
 
   Widget _letter(String glyph, int index, TextStyle style) {
     final start = 1250 + 26 * index;
-    final total = AnimatedSplashScreen.duration.inMilliseconds;
+    final total = AnimatedSplashScreen.timelineMs;
     final reveal = clock.drive(CurveTween(
         curve: Interval(start / total, (start + 230) / total,
             curve: Curves.easeOutCubic)));
@@ -612,7 +615,7 @@ class AttendifyLogoPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final ms = clock.value * AnimatedSplashScreen.duration.inMilliseconds;
+    final ms = clock.value * AnimatedSplashScreen.timelineMs;
     final scale = math.min(size.width / 320, size.height / 330);
     canvas.save();
     canvas.translate(size.width / 2, size.height / 2 - 26 * scale);

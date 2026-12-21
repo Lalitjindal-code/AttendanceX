@@ -32,8 +32,8 @@ void main() {
                         child: SplashArtwork(
                             dark: dark,
                             amoled: dark,
-                            clock: AlwaysStoppedAnimation(ms /
-                                AnimatedSplashScreen.duration.inMilliseconds))),
+                            clock: AlwaysStoppedAnimation(
+                                ms / AnimatedSplashScreen.timelineMs))),
                 ])),
             ]))));
     expect(find.byType(SplashArtwork), findsNWidgets(12));
@@ -81,7 +81,9 @@ void main() {
                     onAnimationComplete: () => completions++,
                     child: ColoredBox(color: background)))));
         var us = 0;
-        for (var frame = 0; frame <= 120; frame++) {
+        for (var frame = 0;
+            frame <= AnimatedSplashScreen.duration.inSeconds * 60;
+            frame++) {
           final next = (frame * 1000000 / 60).round();
           if (frame > 0) await tester.pump(Duration(microseconds: next - us));
           us = next;
@@ -101,7 +103,7 @@ void main() {
         }
         await tester.pumpAndSettle();
         expect(completions, 1);
-        expect(frames, hasLength(121));
+        expect(frames, hasLength(241));
         sequences.add(frames);
       }
       final template = await tester

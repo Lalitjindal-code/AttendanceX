@@ -20,32 +20,32 @@ input{width:100%;accent-color:#67ebd1;cursor:pointer;margin:8px 0 14px;height:26
 <select aria-label="Appearance" id="mode"><option>AMOLED</option><option>Midnight</option><option>Light</option></select></header>
 <div id="screen"><img id="view" alt="Attendify animation frame" width="320" height="330"></div>
 <div class="detail"><span id="label"></span><output id="counter"></output></div>
-<input type="range" min="0" max="120" step="1" id="seek" aria-label="Frame">
+<input type="range" min="0" max="240" step="1" id="seek" aria-label="Frame">
 <div class="controls"><div class="tools"><button id="prev" aria-label="Previous frame">←</button><button id="go">Play</button><button id="next" aria-label="Next frame">→</button><button id="restart">Replay</button></div>
-<select aria-label="Playback speed" id="speed"><option value="1">1× speed</option><option value=".5">0.5× speed</option><option value=".25">0.25× speed</option></select></div>
+<select aria-label="Playback speed" id="speed"><option value="1">App speed · 0.5×</option><option value=".5">0.25× original</option><option value=".25">0.125× original</option></select></div>
 <footer>Space to pause or play · Arrow keys to step through frames<br>Flutter render at 60 samples per second. The preview fades to a blank surface. The app reveals the next screen.</footer>
 </main>
 <script>
 const frames=/*FRAMES*/;
 const $=id=>document.getElementById(id);
-let frame=105, playing=false, cursor=105, last=0, raf=0, images=[];
+let frame=210, playing=false, cursor=210, last=0, raf=0, images=[];
 function show(n){
- frame=Math.min(120,Math.max(0,n)); $('seek').value=frame;
+ frame=Math.min(240,Math.max(0,n)); $('seek').value=frame;
  $('view').src=images[frame].src;
  const ms=Math.round(frame*1000/60);
- $('label').textContent=ms<320?'Launch':ms<615?'Timeline':ms<725?'Light sweep':ms<965?'Check':ms<1250?'Logo':ms<1750?'Wordmark':'Fade out';
- $('counter').textContent='Frame '+String(frame).padStart(2,'0')+' / 120   ·   '+ms+' ms';
+ $('label').textContent=ms<640?'Launch':ms<1230?'Timeline':ms<1450?'Light sweep':ms<1930?'Check':ms<2500?'Logo':ms<3500?'Wordmark':'Fade out';
+ $('counter').textContent='Frame '+String(frame).padStart(2,'0')+' / 240   ·   '+ms+' ms';
 }
 function stop(){cancelAnimationFrame(raf);playing=false;$('go').textContent='Play'}
 function step(n){stop();show(n)}
 function tick(now){
  cursor+=Math.max(0,now-last)*.06*Number($('speed').value); last=now;
- const n=Math.min(120,Math.floor(cursor));
+ const n=Math.min(240,Math.floor(cursor));
  if(n!==frame)show(n);
- if(n===120){stop();setTimeout(()=>{if(!playing&&frame===120)show(105)},350);return}
+ if(n===240){stop();setTimeout(()=>{if(!playing&&frame===240)show(210)},350);return}
  raf=requestAnimationFrame(tick);
 }
-function play(){stop();if(frame>=120||frame===105)show(0);playing=true;cursor=frame;last=performance.now();$('go').textContent='Pause';raf=requestAnimationFrame(tick)}
+function play(){stop();if(frame>=240||frame===210)show(0);playing=true;cursor=frame;last=performance.now();$('go').textContent='Pause';raf=requestAnimationFrame(tick)}
 function load(){
  stop();const m=$('mode').selectedIndex;
  $('screen').style.background=['#000','#0f172a','#fff'][m];
@@ -63,6 +63,6 @@ document.addEventListener('keydown',e=>{
  if(e.code==='Space'&&e.target.tagName!=='BUTTON'){e.preventDefault();$('go').click()}
 });
 load();
-if(!matchMedia('(prefers-reduced-motion: reduce)').matches)Promise.allSettled(images.map(i=>i.decode())).then(()=>{if(frame===105&&!playing)$('restart').click()});
+if(!matchMedia('(prefers-reduced-motion: reduce)').matches)Promise.allSettled(images.map(i=>i.decode())).then(()=>{if(frame===210&&!playing)$('restart').click()});
 </script>
 </html>
