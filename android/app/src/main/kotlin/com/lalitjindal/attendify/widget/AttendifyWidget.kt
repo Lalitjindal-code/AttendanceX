@@ -2,8 +2,17 @@ package com.lalitjindal.attendify.widget
 
 import android.content.Context
 import android.content.Intent
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.RadialGradient
+import android.graphics.RectF
+import android.graphics.Shader
+import android.graphics.Typeface
+import android.widget.RemoteViews
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.glance.ColorFilter
@@ -14,7 +23,9 @@ import androidx.glance.Image
 import androidx.glance.ImageProvider
 import androidx.glance.LocalSize
 import androidx.glance.action.ActionParameters
+import androidx.glance.action.actionParametersOf
 import androidx.glance.action.clickable
+import androidx.glance.appwidget.AndroidRemoteViews
 import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.LinearProgressIndicator
 import androidx.glance.appwidget.SizeMode
@@ -334,6 +345,90 @@ private fun statusChipColors(status: String, palette: MeridianPalette): Pair<Col
         else -> Pair(palette.subText, palette.track)
     }
 
+private fun renderAttendanceGaugeBitmap(
+    percent: Double,
+    goal: Double,
+    hasData: Boolean,
+    accentColor: Color,
+    trackColor: Color,
+    textColor: Color,
+): Bitmap {
+    val size = 144
+    val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+    val canvas = Canvas(bitmap)
+    val cx = size / 2f
+    val cy = size / 2f
+    val stroke = 11f
+    val radius = (size - stroke * 2f) / 2f
+    val oval = RectF(cx - radius, cy - radius, cx + radius, cy + radius)
+
+    if (hasData) {
+        val glowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            shader = RadialGradient(
+                cx,
+                cy,
+                radius * 1.05f,
+                intArrayOf(
+                    accentColor.copy(alpha = 0.22f).toArgb(),
+                    android.graphics.Color.TRANSPARENT,
+                ),
+                floatArrayOf(0.35f, 1f),
+                Shader.TileMode.CLAMP,
+            )
+        }
+        canvas.drawCircle(cx, cy, radius * 1.05f, glowPaint)
+    }
+
+    val trackPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        strokeWidth = stroke
+        color = trackColor.toArgb()
+        strokeCap = Paint.Cap.ROUND
+    }
+    canvas.drawArc(oval, 0f, 360f, false, trackPaint)
+
+    if (hasData) {
+        val sweep = (360f * (percent / 100.0).toFloat().coerceIn(0f, 1f))
+        val arcPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.STROKE
+            strokeWidth = stroke
+            color = accentColor.toArgb()
+            strokeCap = Paint.Cap.ROUND
+        }
+        canvas.drawArc(oval, -90f, sweep, false, arcPaint)
+    }
+
+    // Goal tick marker matching HeroHealthCard's _Gauge
+    val goalRad = Math.toRadians((-90.0 + 360.0 * (goal / 100.0).coerceIn(0.0, 1.0)))
+    val innerR = radius - stroke * 0.65f
+    val outerR = radius + stroke * 0.65f
+    val tickPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        strokeWidth = 3.5f
+        color = textColor.copy(alpha = 0.55f).toArgb()
+        strokeCap = Paint.Cap.ROUND
+    }
+    canvas.drawLine(
+        (cx + innerR * Math.cos(goalRad)).toFloat(),
+        (cy + innerR * Math.sin(goalRad)).toFloat(),
+        (cx + outerR * Math.cos(goalRad)).toFloat(),
+        (cy + outerR * Math.sin(goalRad)).toFloat(),
+        tickPaint,
+    )
+
+    val label = if (hasData) "${percent.toInt()}%" else "—"
+    val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = textColor.toArgb()
+        textSize = 32f
+        typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
+        textAlign = Paint.Align.CENTER
+    }
+    val textY = cy - (textPaint.descent() + textPaint.ascent()) / 2f
+    canvas.drawText(label, cx, textY, textPaint)
+
+    return bitmap
+}
+
 // ─── Widget ───────────────────────────────────────────────────────────────────
 
 class AttendifyWidget : GlanceAppWidget() {
@@ -357,6 +452,7 @@ class AttendifyWidget : GlanceAppWidget() {
         provideContent {
             GlanceTheme {
                 WidgetContent(
+                    context = context,
                     data = data,
                     dateFormatted = dateFormatted,
                     selection = selection,
@@ -368,6 +464,7 @@ class AttendifyWidget : GlanceAppWidget() {
 
 @Composable
 private fun WidgetContent(
+    context: Context,
     data: WidgetData,
     dateFormatted: String,
     selection: CardSelection,
@@ -535,18 +632,29 @@ private fun WidgetContent(
                             .cornerRadius(17.dp)
                             .padding(horizontal = 13.dp, vertical = 11.dp)
                     ) {
-                        // Top row: subject dot + time + live/upcoming label + status pill
+                        // Top row: live pulse or subject dot + time + live/upcoming label + status pill
                         Row(
                             modifier = GlanceModifier.fillMaxWidth(),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Box(
-                                modifier = GlanceModifier
-                                    .size(9.dp)
-                                    .background(subjectDotColor)
-                                    .cornerRadius(5.dp)
-                            ) {}
-                            Spacer(GlanceModifier.width(7.dp))
+                            if (selection.isLive) {
+                                AndroidRemoteViews(
+                                    remoteViews = RemoteViews(
+                                        context.packageName,
+                                        R.layout.widget_live_dot,
+                                    ),
+                                    modifier = GlanceModifier.size(14.dp),
+                                )
+                                Spacer(GlanceModifier.width(5.dp))
+                            } else {
+                                Box(
+                                    modifier = GlanceModifier
+                                        .size(9.dp)
+                                        .background(subjectDotColor)
+                                        .cornerRadius(5.dp)
+                                ) {}
+                                Spacer(GlanceModifier.width(7.dp))
+                            }
                             Text(
                                 text = "${card.startTime} – ${card.endTime}",
                                 style = TextStyle(
@@ -592,28 +700,46 @@ private fun WidgetContent(
 
                         Spacer(GlanceModifier.height(6.dp))
 
-                        // Subject name
-                        Text(
-                            text = card.subjectName,
-                            style = TextStyle(
-                                color = ColorProvider(palette.text),
-                                fontSize = 15.sp,
-                                fontWeight = FontWeight.Bold,
-                            ),
-                            maxLines = 1,
-                        )
-
-                        Spacer(GlanceModifier.height(2.dp))
-
-                        // Meta line: Lecture · Room · Faculty
-                        Text(
-                            text = formatClassMeta(card),
-                            style = TextStyle(
-                                color = ColorProvider(palette.subText),
-                                fontSize = 11.sp,
-                            ),
-                            maxLines = 1,
-                        )
+                        // Subject info + Circular Gauge Ring
+                        Row(
+                            modifier = GlanceModifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Column(modifier = GlanceModifier.defaultWeight()) {
+                                Text(
+                                    text = card.subjectName,
+                                    style = TextStyle(
+                                        color = ColorProvider(palette.text),
+                                        fontSize = 15.sp,
+                                        fontWeight = FontWeight.Bold,
+                                    ),
+                                    maxLines = 1,
+                                )
+                                Spacer(GlanceModifier.height(2.dp))
+                                Text(
+                                    text = formatClassMeta(card),
+                                    style = TextStyle(
+                                        color = ColorProvider(palette.subText),
+                                        fontSize = 11.sp,
+                                    ),
+                                    maxLines = 1,
+                                )
+                            }
+                            Spacer(GlanceModifier.width(10.dp))
+                            val gaugeBitmap = renderAttendanceGaugeBitmap(
+                                percent = card.attendancePercent,
+                                goal = card.goalPercent,
+                                hasData = card.hasSubjectData,
+                                accentColor = attnColor,
+                                trackColor = palette.track,
+                                textColor = palette.text,
+                            )
+                            Image(
+                                provider = ImageProvider(gaugeBitmap),
+                                contentDescription = "Subject attendance gauge",
+                                modifier = GlanceModifier.size(44.dp),
+                            )
+                        }
 
                         Spacer(GlanceModifier.defaultWeight())
 
@@ -702,7 +828,7 @@ private fun WidgetContent(
                     }
                 }
 
-                // ─── Footer ───────────────────────────────────────────────────
+                // ─── Footer + Quick Mark Actions ──────────────────────────────
                 Spacer(GlanceModifier.height(6.dp))
                 val footerText = when {
                     selection.remainingAfter == -1 -> "Next scheduled day"
@@ -710,15 +836,73 @@ private fun WidgetContent(
                     selection.remainingAfter == 1 -> "1 more class today"
                     else -> "${selection.remainingAfter} more classes today"
                 }
-                Text(
-                    text = footerText,
-                    style = TextStyle(
-                        color = ColorProvider(palette.subText),
-                        fontSize = 10.sp,
-                        fontWeight = FontWeight.Medium,
-                    ),
-                    maxLines = 1,
-                )
+                val canQuickMark = selection.remainingAfter != -1 &&
+                    card.attendanceStatus.equals("pending", ignoreCase = true)
+
+                Row(
+                    modifier = GlanceModifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = footerText,
+                        style = TextStyle(
+                            color = ColorProvider(palette.subText),
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Medium,
+                        ),
+                        maxLines = 1,
+                        modifier = GlanceModifier.defaultWeight(),
+                    )
+                    if (canQuickMark) {
+                        Box(
+                            modifier = GlanceModifier
+                                .background(palette.successBg)
+                                .cornerRadius(8.dp)
+                                .padding(horizontal = 9.dp, vertical = 4.dp)
+                                .clickable(
+                                    actionRunCallback<MarkAttendanceAction>(
+                                        actionParametersOf(
+                                            MarkScheduleIdKey to card.scheduleId,
+                                            MarkStatusKey to "present",
+                                        )
+                                    )
+                                )
+                        ) {
+                            Text(
+                                text = "Present",
+                                style = TextStyle(
+                                    color = ColorProvider(palette.success),
+                                    fontSize = 10.sp,
+                                    fontWeight = FontWeight.Bold,
+                                )
+                            )
+                        }
+                        Spacer(GlanceModifier.width(6.dp))
+                        Box(
+                            modifier = GlanceModifier
+                                .background(palette.dangerBg)
+                                .cornerRadius(8.dp)
+                                .padding(horizontal = 9.dp, vertical = 4.dp)
+                                .clickable(
+                                    actionRunCallback<MarkAttendanceAction>(
+                                        actionParametersOf(
+                                            MarkScheduleIdKey to card.scheduleId,
+                                            MarkStatusKey to "absent",
+                                        )
+                                    )
+                                )
+                        ) {
+                            Text(
+                                text = "Absent",
+                                style = TextStyle(
+                                    color = ColorProvider(palette.danger),
+                                    fontSize = 10.sp,
+                                    fontWeight = FontWeight.Bold,
+                                )
+                            )
+                        }
+                    }
+                }
             }
         }
     }
@@ -736,6 +920,29 @@ class OpenAppCallback : ActionCallback {
             .getLaunchIntentForPackage(context.packageName)
             ?.apply { addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) }
         if (intent != null) context.startActivity(intent)
+    }
+}
+
+private val MarkScheduleIdKey = ActionParameters.Key<Int>("scheduleId")
+private val MarkStatusKey = ActionParameters.Key<String>("status")
+
+class MarkAttendanceAction : ActionCallback {
+    override suspend fun onAction(
+        context: Context,
+        glanceId: GlanceId,
+        parameters: ActionParameters,
+    ) {
+        val scheduleId = parameters[MarkScheduleIdKey] ?: return
+        val status = parameters[MarkStatusKey] ?: return
+        val pendingIntent = es.antonborri.home_widget.HomeWidgetBackgroundIntent.getBroadcast(
+            context,
+            android.net.Uri.parse("attendify://mark?scheduleId=$scheduleId&status=$status")
+        )
+        try {
+            pendingIntent.send()
+        } catch (e: Exception) {
+            e.printStackTrace()
+        }
     }
 }
 

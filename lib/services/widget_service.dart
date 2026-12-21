@@ -7,27 +7,68 @@ import 'package:home_widget/home_widget.dart';
 import 'package:isar/isar.dart';
 import 'preferences_service.dart';
 
+import '../core/enums/attendance_status.dart';
 import '../database/collections/attendance_collection.dart';
 import '../database/collections/profile_collection.dart';
 import '../database/collections/schedule_collection.dart';
 import '../database/collections/semester_collection.dart';
 import '../database/collections/subject_collection.dart';
 import '../database/isar_service.dart';
+import '../database/repositories/attendance_repository.dart';
 import '../engines/attendance_engine.dart';
+
+Future<bool> _initBackgroundSession() async {
+  await PreferencesService.instance.initialize();
+  final store = PreferencesService.instance;
+  await store.prefs.reload();
+  if (!store.prefs.containsKey('session_uid')) return false;
+  store.namespace = store.prefs.getString('session_namespace') ?? '';
+  final name = store.prefs.getString('session_store');
+  if (name == null) return false;
+  await IsarService.instance.initialize(name: name);
+  await WidgetService.instance.initialize();
+  return true;
+}
 
 @pragma('vm:entry-point')
 Future<void> widgetInteractiveCallback(Uri? uri) async {
-  if (uri?.host == 'refresh') {
-    await PreferencesService.instance.initialize();
-    final store = PreferencesService.instance;
-    await store.prefs.reload();
-    if (!store.prefs.containsKey('session_uid')) return;
-    store.namespace = store.prefs.getString('session_namespace') ?? '';
-    final name = store.prefs.getString('session_store');
-    if (name == null) return;
-    await IsarService.instance.initialize(name: name);
-    await WidgetService.instance.initialize();
+  if (uri == null) return;
+  if (uri.host == 'refresh') {
+    if (!await _initBackgroundSession()) return;
     await WidgetService.instance.updateWidget();
+    return;
+  }
+  if (uri.host == 'mark') {
+    final scheduleId = int.tryParse(uri.queryParameters['scheduleId'] ?? '');
+    final statusParam = uri.queryParameters['status'];
+    final status = switch (statusParam) {
+      'present' => AttendanceStatus.present,
+      'absent' => AttendanceStatus.absent,
+      _ => null,
+    };
+    if (scheduleId == null || status == null) return;
+    if (!await _initBackgroundSession()) return;
+
+    final isar = IsarService.instance.isar;
+    final activeSemesterId = PreferencesService.instance
+        .getInt('active_semester_id', defaultValue: 1);
+    final schedule = await isar.schedules.get(scheduleId);
+    final now = DateTime.now();
+    if (schedule == null ||
+        schedule.semesterId != activeSemesterId ||
+        schedule.dayOfWeek != now.weekday) {
+      await WidgetService.instance.updateWidget();
+      return;
+    }
+
+    final attendance = Attendance()
+      ..semesterId = activeSemesterId
+      ..scheduleId = schedule.id
+      ..subjectId = schedule.subjectId
+      ..date = DateTime.utc(now.year, now.month, now.day)
+      ..status = status;
+
+    await AttendanceRepository(isar).upsertAttendance(attendance);
   }
 }
 
