@@ -12,12 +12,12 @@ plugins {
 }
 
 import java.util.Properties
-import java.io.FileInputStream
+
 
 val keystorePropertiesFile = rootProject.file("key.properties")
 val keystoreProperties = Properties()
 if (keystorePropertiesFile.exists()) {
-    keystoreProperties.load(FileInputStream(keystorePropertiesFile))
+    keystorePropertiesFile.inputStream().use { keystoreProperties.load(it) }
 }
 
 android {
@@ -40,7 +40,7 @@ android {
     }
 
     defaultConfig {
-        // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
+
         applicationId = "com.lalitjindal.attendify"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
@@ -69,6 +69,13 @@ android {
             )
             signingConfig = signingConfigs.getByName("release")
         }
+    }
+}
+
+// Local verification must not upload mapping files. CI release builds keep uploads enabled.
+if (providers.gradleProperty("attendifyLocalVerification").orNull == "true") {
+    tasks.matching { it.name.startsWith("uploadCrashlytics") }.configureEach {
+        enabled = false
     }
 }
 

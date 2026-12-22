@@ -1,3 +1,4 @@
+import '../../../core/widgets/account_widgets.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
@@ -12,6 +13,7 @@ class AdminUsersScreen extends StatefulWidget {
 
 class _AdminUsersScreenState extends State<AdminUsersScreen> {
   late Future<List<dynamic>> _usersFuture;
+  String _query = '';
 
   @override
   void initState() {
@@ -44,7 +46,7 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('All Registered Users'),
+        title: const Text('Users'),
         actions: [
           IconButton(
             icon: const Icon(Icons.refresh),
@@ -60,12 +62,11 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
         future: _usersFuture,
         builder: (context, snapshot) {
           if (snapshot.hasError) {
-            return Center(
-              child: Padding(
-                padding: const EdgeInsets.all(16.0),
-                child: Text('Error: ${snapshot.error}'),
-              ),
-            );
+            return const Center(
+                child: Padding(
+                    padding: EdgeInsets.all(16),
+                    child:
+                        Text('Could not load users. Tap refresh to retry.')));
           }
           if (snapshot.connectionState == ConnectionState.waiting) {
             return const Center(child: CircularProgressIndicator());
@@ -76,10 +77,37 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
             return const Center(child: Text('No users found.'));
           }
 
+          final matches = users
+              .where((u) => [u['name'], u['email'], u['branch'], u['semester']]
+                  .join(' ')
+                  .toLowerCase()
+                  .contains(_query))
+              .toList();
           return ListView.builder(
-            itemCount: users.length,
+            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+            itemCount: matches.length + 1,
             itemBuilder: (context, index) {
-              final data = users[index];
+              if (index == 0) {
+                return Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Column(children: [
+                      AccountBanner(
+                          scene: CardScene.campus,
+                          label: 'Directory',
+                          title: '${users.length} registered',
+                          detail: _query.isEmpty
+                              ? 'Search by name, email, branch or semester.'
+                              : '${matches.length} matches'),
+                      const SizedBox(height: 14),
+                      TextField(
+                          decoration: const InputDecoration(
+                              hintText: 'Search users',
+                              prefixIcon: Icon(Icons.search)),
+                          onChanged: (v) =>
+                              setState(() => _query = v.toLowerCase().trim()))
+                    ]));
+              }
+              final data = matches[index - 1];
               final name = data['name'] ?? 'Unknown';
               final email = data['email'] ?? 'No email';
               final branch = data['branch'] ?? '-';
@@ -96,7 +124,7 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
                         Theme.of(context).colorScheme.primaryContainer,
                     child: Text(
                       name.toString().isNotEmpty
-                          ? name.toString()[0].toUpperCase()
+                          ? name.toString().characters.first.toUpperCase()
                           : '?',
                       style: TextStyle(
                         color: Theme.of(context).colorScheme.onPrimaryContainer,

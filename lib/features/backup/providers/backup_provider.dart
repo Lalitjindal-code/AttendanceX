@@ -190,7 +190,7 @@ class BackupController extends _$BackupController {
     }
   }
 
-  Future<void> createAutoBackup() async {
+  Future<bool> createAutoBackup() async {
     state = 0.0;
     try {
       final isar = ref.read(isarProvider);
@@ -230,8 +230,10 @@ class BackupController extends _$BackupController {
           .read(settingsProvider.notifier)
           .updateLastBackupDate(DateTime.now());
       debugPrint('Auto backup created at: $customPath');
+      return true;
     } catch (e) {
       debugPrint('Auto backup failed: $e');
+      return false;
     } finally {
       state = null;
     }

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../core/widgets/scene_card.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/constants/app_icons.dart';
@@ -266,7 +267,8 @@ class MoreMenu extends StatelessWidget {
           Material(
               clipBehavior: Clip.antiAlias,
               borderRadius: BorderRadius.circular(24),
-              child: Ink(
+              child: SceneCard(
+                  scene: CardScene.alpine,
                   decoration: const BoxDecoration(
                       gradient: LinearGradient(
                           colors: [Color(0xff142954), Color(0xff454593)])),

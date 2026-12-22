@@ -28,10 +28,13 @@ class NotificationEngine {
     }
 
     final notifications = <ScheduledNotification>[];
-    final startOfToday = DateTime(now.year, now.month, now.day);
+    final activeIds =
+        subjects.where((s) => s.isActive).map((s) => s.id).toSet();
+    schedules =
+        schedules.where((s) => activeIds.contains(s.subjectId)).toList();
 
     for (int i = 0; i < _schedulingWindowDays; i++) {
-      final targetDate = startOfToday.add(Duration(days: i));
+      final targetDate = DateTime(now.year, now.month, now.day + i);
 
       // 1. Generate Lecture Reminders
       notifications.addAll(_generateLectureAlertsForDate(
@@ -174,12 +177,6 @@ class NotificationEngine {
       return null; // Already passed
     }
 
-    // Now, pretend it's `reminderTime`. Would we have any missed attendances?
-    // We scan all scheduled lectures on `targetDate` that END before `reminderTime`
-    // (or just start before it, let's say "start before reminder time")
-    // Wait, the user said "lecture time has already passed".
-    // We will consider a lecture passed if its `endTime` is before `reminderTime`.
-
     final dayOfWeek = DayOfWeek.fromInt(targetDate.weekday).value;
     final todaysSchedules =
         schedules.where((s) => s.dayOfWeek == dayOfWeek).toList();
@@ -211,38 +208,31 @@ class NotificationEngine {
       }
     }
 
-    // Since a daily reminder scans past lectures, should we also scan days BEFORE targetDate?
-    // "Missed Attendance Reminders: Reminders if the user missed marking attendance for a completed lecture."
-    // If we only scan `targetDate`, then if they miss Monday's lecture, they get a reminder Monday at 20:00.
-    // On Tuesday at 20:00, if Tuesday has no missed lectures, they won't get a reminder, even though Monday is still missed.
-    // To strictly check if ANY past lecture is unmarked across the 7-day window leading up to targetDate:
-    if (missedCount == 0) {
-      // Let's check previous 6 days from `targetDate` for any unmarked past lectures.
-      for (int i = 1; i <= 6; i++) {
-        final checkDate = targetDate.subtract(Duration(days: i));
+    // Include all unmarked classes over the rolling seven calendar days.
+    for (int i = 1; i <= 6; i++) {
+      final checkDate =
+          DateTime(targetDate.year, targetDate.month, targetDate.day - i);
 
-        // We only care if `checkDate` is on or after the semester start date?
-        if (semester != null &&
-            checkDate.isBefore(_normalizeDate(semester.startDate))) {
-          continue;
-        }
+      // We only care if `checkDate` is on or after the semester start date?
+      if (semester != null &&
+          checkDate.isBefore(_normalizeDate(semester.startDate))) {
+        continue;
+      }
 
-        final dow = DayOfWeek.fromInt(checkDate.weekday).value;
-        final pastSchedules =
-            schedules.where((s) => s.dayOfWeek == dow).toList();
-        final pastAttendances = attendances
-            .where((a) => _normalizeDate(a.date) == checkDate)
-            .toList();
+      final dow = DayOfWeek.fromInt(checkDate.weekday).value;
+      final pastSchedules = schedules.where((s) => s.dayOfWeek == dow).toList();
+      final pastAttendances = attendances
+          .where((a) => _normalizeDate(a.date) == checkDate)
+          .toList();
 
-        for (final schedule in pastSchedules) {
-          final attendance = pastAttendances
-              .where((a) => a.scheduleId == schedule.id)
-              .firstOrNull;
-          if (attendance == null ||
-              attendance.status == AttendanceStatus.pending) {
-            // Lecture from a past day is completely in the past relative to `targetDate`'s reminder time.
-            missedCount++;
-          }
+      for (final schedule in pastSchedules) {
+        final attendance = pastAttendances
+            .where((a) => a.scheduleId == schedule.id)
+            .firstOrNull;
+        if (attendance == null ||
+            attendance.status == AttendanceStatus.pending) {
+          // Lecture from a past day is completely in the past relative to `targetDate`'s reminder time.
+          missedCount++;
         }
       }
     }
@@ -275,13 +265,13 @@ class NotificationEngine {
 
   static int _generateLectureId(int scheduleId, DateTime date) {
     final dateInt = date.year * 10000 + date.month * 100 + date.day;
-    // Object.hash is not stable across app restarts. Use XOR and primes for a stable hash.
-    return (scheduleId.hashCode ^ dateInt.hashCode ^ _typeLecture.hashCode) &
-        0x7FFFFFFF;
+    // Reserve distinct ID ranges for class, daily and planner alerts.
+    return 0x50000000 |
+        ((scheduleId * 65537 + dateInt * 31 + _typeLecture) & 0x0fffffff);
   }
 
   static int _generateDailyId(DateTime date) {
     final dateInt = date.year * 10000 + date.month * 100 + date.day;
-    return (dateInt.hashCode ^ _typeDaily.hashCode) & 0x7FFFFFFF;
+    return 0x60000000 | (dateInt + _typeDaily);
   }
 }

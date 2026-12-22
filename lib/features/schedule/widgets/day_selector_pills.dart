@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../core/widgets/scene_card.dart';
 import '../../../core/enums/day_of_week.dart';
 import '../../../core/widgets/motion.dart';
 
@@ -21,7 +22,9 @@ class DaySelectorPills extends StatelessWidget {
         : const Duration(milliseconds: 260);
     return SwipeSteps(
         onStep: (d) => onDaySelected(selectedDayIndex + d),
-        child: Container(
+        child: SceneCard(
+            placement: SkyPlacement.week,
+            scene: CardScene.campus,
             margin: const EdgeInsets.fromLTRB(16, 6, 16, 12),
             padding: const EdgeInsets.fromLTRB(10, 16, 10, 12),
             decoration: BoxDecoration(

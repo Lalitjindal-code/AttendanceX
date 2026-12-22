@@ -1,442 +1,249 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:attendify/features/settings/models/app_settings.dart';
-import 'package:attendify/features/settings/providers/settings_provider.dart';
-import 'package:attendify/database/collections/subject_collection.dart';
-import 'package:attendify/features/subjects/providers/subject_providers.dart';
-import 'package:attendify/services/notification_service.dart';
+import '../../../core/widgets/account_widgets.dart';
+import '../../../core/enums/task_type.dart';
+import '../../../database/collections/subject_collection.dart';
+import '../../../services/notification_service.dart';
+import '../../subjects/providers/subject_providers.dart';
+import '../../settings/providers/settings_provider.dart';
 
-class NotificationManagerScreen extends ConsumerWidget {
+class NotificationManagerScreen extends ConsumerStatefulWidget {
   const NotificationManagerScreen({super.key});
-
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final settings = ref.watch(settingsProvider);
-    final notifier = ref.read(settingsProvider.notifier);
-    final subjectsAsync = ref.watch(subjectsProvider);
+  ConsumerState<NotificationManagerScreen> createState() => _ManagerState();
+}
 
-    return Scaffold(
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        title: Text(
-          'Notification Manager',
-          style: TextStyle(
-              color: Theme.of(context).colorScheme.onSurface,
-              fontWeight: FontWeight.bold),
-        ),
-        iconTheme:
-            IconThemeData(color: Theme.of(context).colorScheme.onSurface),
-      ),
-      body: subjectsAsync.when(
-        data: (subjects) {
-          final isMasterEnabled = settings.notificationsEnabled;
-          return ListView(
-            padding: const EdgeInsets.only(bottom: 48),
-            children: [
-              _buildToggleSection(context, settings, notifier),
-              Divider(
-                  color: Theme.of(context)
-                      .colorScheme
-                      .onSurface
-                      .withValues(alpha: 0.05),
-                  height: 1),
-              Opacity(
-                opacity: isMasterEnabled ? 1.0 : 0.4,
-                child: AbsorbPointer(
-                  absorbing: !isMasterEnabled,
-                  child: Column(
-                    children: [
-                      _buildSubjectPreferencesSection(
-                          context, subjects, ref, isMasterEnabled),
-                      Divider(
-                          color: Theme.of(context)
-                              .colorScheme
-                              .onSurface
-                              .withValues(alpha: 0.05),
-                          height: 1),
-                      _buildTaskTypePreferencesSection(
-                          context, settings, notifier),
-                    ],
-                  ),
-                ),
-              ),
-            ],
-          );
-        },
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (err, stack) => Center(child: Text('Error: $err')),
-      ),
-    );
-  }
-
-  Widget _buildToggleSection(
-      BuildContext context, AppSettings settings, Settings notifier) {
-    return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surfaceContainerHigh,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(
-            color: Theme.of(context)
-                .colorScheme
-                .onSurface
-                .withValues(alpha: 0.05)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Text(
-            'GENERAL NOTIFICATIONS',
-            style: TextStyle(
-              color: Color(0xFF7E73FF),
-              fontWeight: FontWeight.bold,
-              letterSpacing: 1.2,
-              fontSize: 12,
-            ),
-          ),
-          const SizedBox(height: 16),
-          ListTile(
-            contentPadding: EdgeInsets.zero,
-            leading: Container(
-              padding: const EdgeInsets.all(10),
-              decoration: BoxDecoration(
-                color: Theme.of(context)
-                    .colorScheme
-                    .primary
-                    .withValues(alpha: 0.1),
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: const Icon(Icons.notifications_active_rounded,
-                  color: Color(0xFF7E73FF)),
-            ),
-            title: Text(
-              'Allow Notifications',
-              style: TextStyle(
-                  color: Theme.of(context).colorScheme.onSurface,
-                  fontWeight: FontWeight.bold),
-            ),
-            subtitle: Text(
-              'Enable scheduled alerts and summaries',
-              style: TextStyle(
-                  color: Theme.of(context)
-                      .colorScheme
-                      .onSurface
-                      .withValues(alpha: 0.6),
-                  fontSize: 12),
-            ),
-            trailing: Switch(
-              value: settings.notificationsEnabled,
-              activeTrackColor: Theme.of(context).colorScheme.primary,
-              activeThumbColor: Theme.of(context).colorScheme.onSurface,
-              inactiveTrackColor: Theme.of(context)
-                  .colorScheme
-                  .onSurface
-                  .withValues(alpha: 0.1),
-              inactiveThumbColor: Theme.of(context)
-                  .colorScheme
-                  .onSurface
-                  .withValues(alpha: 0.4),
-              trackOutlineColor: WidgetStateProperty.all(Colors.transparent),
-              onChanged: (val) async {
-                if (val) {
-                  final granted =
-                      await NotificationService.instance.requestPermissions();
-                  if (!context.mounted) return;
-                  if (granted != true) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text(
-                          'Notifications are off. Allow notifications in device settings.')),
-                    );
-                    return;
-                  }
-                }
-                await notifier.updateNotificationsEnabled(val);
-              },
-            ),
-          ),
-          Divider(
-              color: Theme.of(context).colorScheme.outlineVariant, height: 24),
-          ListTile(
-            contentPadding: EdgeInsets.zero,
-            leading: Container(
-              padding: const EdgeInsets.all(10),
-              decoration: BoxDecoration(
-                color: const Color(0xFFE28C38).withValues(alpha: 0.1),
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: const Icon(Icons.calendar_today_rounded,
-                  color: Color(0xFFE28C38)),
-            ),
-            title: Text(
-              'Daily Reminder',
-              style: TextStyle(
-                  color: Theme.of(context).colorScheme.onSurface,
-                  fontWeight: FontWeight.bold),
-            ),
-            subtitle: Text(
-              'Get a summary of classes every morning',
-              style: TextStyle(
-                  color: Theme.of(context)
-                      .colorScheme
-                      .onSurface
-                      .withValues(alpha: 0.6),
-                  fontSize: 12),
-            ),
-            trailing: Switch(
-              value: settings.dailyReminderEnabled,
-              activeTrackColor: Theme.of(context).colorScheme.primary,
-              activeThumbColor: Theme.of(context).colorScheme.onSurface,
-              inactiveTrackColor: Theme.of(context)
-                  .colorScheme
-                  .onSurface
-                  .withValues(alpha: 0.1),
-              inactiveThumbColor: Theme.of(context)
-                  .colorScheme
-                  .onSurface
-                  .withValues(alpha: 0.4),
-              trackOutlineColor: WidgetStateProperty.all(Colors.transparent),
-              onChanged: settings.notificationsEnabled
-                  ? (val) => notifier.updateDailyReminderEnabled(val)
-                  : null,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildSubjectPreferencesSection(BuildContext context,
-      List<Subject> subjects, WidgetRef ref, bool notificationsEnabled) {
-    if (subjects.isEmpty) return const SizedBox.shrink();
-
-    return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surfaceContainerHigh,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(
-            color: Theme.of(context)
-                .colorScheme
-                .onSurface
-                .withValues(alpha: 0.05)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Text(
-            'CLASS REMINDERS BY SUBJECT',
-            style: TextStyle(
-              color: Color(0xFF7E73FF),
-              fontWeight: FontWeight.bold,
-              letterSpacing: 1.2,
-              fontSize: 12,
-            ),
-          ),
-          const SizedBox(height: 16),
-          ...subjects.map((subject) {
-            return ListTile(
-              contentPadding: EdgeInsets.zero,
-              leading: Container(
-                width: 12,
-                height: 12,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: Color(subject.colorValue),
-                ),
-              ),
-              title: Text(
-                subject.name,
-                style: TextStyle(
-                    color: Theme.of(context).colorScheme.onSurface,
-                    fontSize: 15,
-                    fontWeight: FontWeight.w600),
-              ),
-              trailing: Switch(
-                value: subject.classNotificationsEnabled,
-                activeTrackColor: Theme.of(context).colorScheme.primary,
-                activeThumbColor: Theme.of(context).colorScheme.onSurface,
-                inactiveTrackColor:
-                    Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.1),
-                inactiveThumbColor:
-                    Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.4),
-                trackOutlineColor: WidgetStateProperty.all(Colors.transparent),
-                onChanged: notificationsEnabled
-                    ? (val) async {
-                        final repo = ref.read(subjectRepositoryProvider);
-                        subject.classNotificationsEnabled = val;
-                        await repo.update(subject);
-                      }
-                    : null,
-              ),
-            );
-          }),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildTaskTypePreferencesSection(
-      BuildContext context, AppSettings settings, Settings notifier) {
-    final allTypes = [
-      'assignment',
-      'homework',
-      'quiz',
-      'labFile',
-      'practical',
-      'viva',
-      'assessment',
-      'midSem',
-      'endSem',
-      'project',
-      'presentation',
-      'seminar',
-      'internship',
-      'other',
-    ];
-
-    return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surfaceContainerHigh,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(
-            color: Theme.of(context)
-                .colorScheme
-                .onSurface
-                .withValues(alpha: 0.05)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            'PLANNER REMINDERS BY TASK TYPE',
-            style: TextStyle(
-              color: Theme.of(context).colorScheme.primary,
-              fontWeight: FontWeight.bold,
-              letterSpacing: 1.2,
-              fontSize: 12,
-            ),
-          ),
-          const SizedBox(height: 16),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: allTypes.map((type) {
-              final isEnabled = settings.enabledTaskTypes.contains(type);
-              return GestureDetector(
-                onTap: settings.notificationsEnabled
-                    ? () {
-                        final currentList =
-                            List<String>.from(settings.enabledTaskTypes);
-                        if (!isEnabled) {
-                          currentList.add(type);
-                        } else {
-                          currentList.remove(type);
-                        }
-                        notifier.updateEnabledTaskTypes(currentList);
-                      }
-                    : null,
-                child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 200),
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                  decoration: BoxDecoration(
-                    color: isEnabled
-                        ? Theme.of(context).colorScheme.primary
-                        : Theme.of(context)
-                            .colorScheme
-                            .onSurface
-                            .withValues(alpha: 0.05),
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(
-                      color: isEnabled
-                          ? Theme.of(context).colorScheme.primary
-                          : Theme.of(context)
-                              .colorScheme
-                              .onSurface
-                              .withValues(alpha: 0.1),
-                    ),
-                    boxShadow: isEnabled
-                        ? [
-                            BoxShadow(
-                              color: Theme.of(context)
-                                  .colorScheme
-                                  .primary
-                                  .withValues(alpha: 0.3),
-                              blurRadius: 8,
-                              offset: const Offset(0, 2),
-                            )
-                          ]
-                        : null,
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      if (isEnabled) ...[
-                        Icon(Icons.check_rounded,
-                            color: Theme.of(context).colorScheme.onPrimary,
-                            size: 14),
-                        const SizedBox(width: 4),
-                      ],
-                      Text(
-                        _getTaskTypeDisplayName(type),
-                        style: TextStyle(
-                          color: isEnabled
-                              ? Theme.of(context).colorScheme.onPrimary
-                              : Theme.of(context)
-                                  .colorScheme
-                                  .onSurface
-                                  .withValues(alpha: 0.4),
-                          fontSize: 12,
-                          fontWeight:
-                              isEnabled ? FontWeight.bold : FontWeight.normal,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              );
-            }).toList(),
-          ),
-        ],
-      ),
-    );
-  }
-
-  String _getTaskTypeDisplayName(String typeName) {
-    switch (typeName) {
-      case 'assignment':
-        return 'Assignment';
-      case 'homework':
-        return 'Homework';
-      case 'quiz':
-        return 'Quiz';
-      case 'labFile':
-        return 'Lab File';
-      case 'practical':
-        return 'Practical';
-      case 'viva':
-        return 'Viva';
-      case 'assessment':
-        return 'Assessment';
-      case 'midSem':
-        return 'Mid Sem';
-      case 'endSem':
-        return 'End Sem';
-      case 'project':
-        return 'Project';
-      case 'presentation':
-        return 'Presentation';
-      case 'seminar':
-        return 'Seminar';
-      case 'internship':
-        return 'Internship';
-      default:
-        return 'Other';
+class _ManagerState extends ConsumerState<NotificationManagerScreen> {
+  bool saving = false;
+  Future<void> change(Future<void> Function() action) async {
+    if (saving) return;
+    setState(() => saving = true);
+    try {
+      await action();
+    } catch (_) {
+      if (mounted) {
+        ref.invalidate(settingsProvider);
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+            content: Text('Could not update reminders. Try again.')));
+      }
+    } finally {
+      if (mounted) {
+        setState(() => saving = false);
+      }
     }
   }
+
+  Future<void> toggle(bool value) async {
+    if (value) {
+      final granted = await NotificationService.instance.requestPermissions();
+      if (!mounted) return;
+      if (granted != true) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+            content: Text(
+                'Allow notifications in device settings to enable reminders.')));
+        return;
+      }
+    }
+    await ref.read(settingsProvider.notifier).updateNotificationsEnabled(value);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final settings = ref.watch(settingsProvider);
+    final notifier = ref.read(settingsProvider.notifier);
+    final subjects = ref.watch(subjectsProvider);
+    final enabled = settings.notificationsEnabled;
+    final edit = enabled && !saving;
+    final time = DateTime.tryParse('2000-01-01T${settings.dailyReminderTime}');
+    final daily = time == null
+        ? const TimeOfDay(hour: 20, minute: 0)
+        : TimeOfDay.fromDateTime(time);
+    final types = settings.enabledTaskTypes;
+    final minutes = settings.lectureReminderMinutes;
+    return Scaffold(
+        appBar: AppBar(
+            title: const FittedBox(
+                fit: BoxFit.scaleDown, child: Text('Reminder settings'))),
+        body: ListView(
+            padding: const EdgeInsets.fromLTRB(16, 6, 16, 40),
+            children: [
+              AccountBanner(
+                  scene: CardScene.coast,
+                  label: 'Notifications',
+                  title: enabled ? 'Reminders on' : 'Reminders off',
+                  detail: enabled
+                      ? 'Class alerts, missed attendance and deadlines.'
+                      : 'Your preferences are saved while alerts are off.',
+                  action: Semantics(
+                      label: 'Enable reminders',
+                      child: Switch(
+                          value: enabled,
+                          onChanged:
+                              saving ? null : (v) => change(() => toggle(v)),
+                          activeTrackColor: const Color(0xff75ebcf),
+                          activeThumbColor: const Color(0xff132659)))),
+              AccountSection('Timing', [
+                ListTile(
+                    enabled: edit,
+                    leading: const Icon(Icons.schedule),
+                    title: const Text('Before class'),
+                    trailing: DropdownButton<int>(
+                        value: minutes,
+                        items: [
+                          for (final n in {5, 10, 15, 30, minutes})
+                            DropdownMenuItem(
+                                value: n,
+                                child: Text('$n min',
+                                    style:
+                                        Theme.of(context).textTheme.labelLarge))
+                        ],
+                        onChanged: edit
+                            ? (v) {
+                                if (v != null) {
+                                  change(() =>
+                                      notifier.updateLectureReminderMinutes(v));
+                                }
+                              }
+                            : null)),
+                SwitchListTile(
+                    secondary: const Icon(Icons.fact_check_outlined),
+                    title: const Text('Missed attendance'),
+                    subtitle: const Text(
+                        'Daily check for unmarked classes over the last 7 days'),
+                    value: settings.dailyReminderEnabled,
+                    onChanged: edit
+                        ? (v) =>
+                            change(() => notifier.updateDailyReminderEnabled(v))
+                        : null),
+                if (settings.dailyReminderEnabled)
+                  ListTile(
+                      enabled: edit,
+                      leading: const Icon(Icons.alarm),
+                      title: const Text('Daily check time'),
+                      subtitle: Text(time == null
+                          ? 'Choose a valid time'
+                          : daily.format(context)),
+                      trailing: const Icon(Icons.chevron_right),
+                      onTap: () async {
+                        final value = await showTimePicker(
+                            context: context, initialTime: daily);
+                        if (mounted && value != null) {
+                          await change(() => notifier.updateDailyReminderTime(
+                              '${value.hour.toString().padLeft(2, "0")}:${value.minute.toString().padLeft(2, "0")}'));
+                        }
+                      })
+              ]),
+              AccountSection('Planner reminders', [
+                Padding(
+                    padding: const EdgeInsets.all(14),
+                    child: Align(
+                        alignment: Alignment.centerLeft,
+                        child: Wrap(spacing: 8, runSpacing: 4, children: [
+                          for (final type in TaskType.values)
+                            FilterChip(
+                                label: Text(taskLabel(type.name),
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .labelMedium
+                                        ?.copyWith(
+                                            color: types.contains(type.name)
+                                                ? Theme.of(context)
+                                                    .colorScheme
+                                                    .onPrimary
+                                                : Theme.of(context)
+                                                    .colorScheme
+                                                    .onSurface)),
+                                selectedColor:
+                                    Theme.of(context).colorScheme.primary,
+                                checkmarkColor:
+                                    Theme.of(context).colorScheme.onPrimary,
+                                selected: types.contains(type.name),
+                                onSelected: edit
+                                    ? (on) {
+                                        final next = types.toSet();
+                                        if (on) {
+                                          next.add(type.name);
+                                        } else {
+                                          next.remove(type.name);
+                                        }
+                                        change(() =>
+                                            notifier.updateEnabledTaskTypes(
+                                                next.toList()));
+                                      }
+                                    : null)
+                        ])))
+              ]),
+              AccountSection(
+                  'By subject',
+                  subjects.when<List<Widget>>(
+                      loading: () => [const LinearProgressIndicator()],
+                      error: (_, __) => [
+                            TextButton(
+                                onPressed: () =>
+                                    ref.invalidate(subjectsProvider),
+                                child: const Text('Retry subjects'))
+                          ],
+                      data: (all) {
+                        final active = all.where((s) => s.isActive);
+                        if (active.isEmpty) {
+                          return [
+                            const ListTile(title: Text('No active subjects'))
+                          ];
+                        }
+                        return [
+                          for (final s in active)
+                            ExpansionTile(
+                                key: PageStorageKey(s.id),
+                                leading: Icon(Icons.circle,
+                                    color: Color(s.colorValue), size: 14),
+                                title: Text(s.name,
+                                    style:
+                                        Theme.of(context).textTheme.titleSmall),
+                                subtitle: Text(
+                                    [
+                                      if (s.classNotificationsEnabled)
+                                        'Classes',
+                                      if (s.plannerNotificationsEnabled)
+                                        'Planner',
+                                      if (!s.classNotificationsEnabled &&
+                                          !s.plannerNotificationsEnabled)
+                                        'Off'
+                                    ].join(' · '),
+                                    style:
+                                        Theme.of(context).textTheme.bodySmall),
+                                children: [
+                                  for (final planner in [false, true])
+                                    SwitchListTile(
+                                        title: Text(planner
+                                            ? 'Planner reminders'
+                                            : 'Class alerts'),
+                                        value: planner
+                                            ? s.plannerNotificationsEnabled
+                                            : s.classNotificationsEnabled,
+                                        onChanged: edit
+                                            ? (v) => change(() async {
+                                                  final copy = Subject.fromMap(
+                                                      s.toMap());
+                                                  if (planner) {
+                                                    copy.plannerNotificationsEnabled =
+                                                        v;
+                                                  } else {
+                                                    copy.classNotificationsEnabled =
+                                                        v;
+                                                  }
+                                                  await ref
+                                                      .read(
+                                                          subjectRepositoryProvider)
+                                                      .update(copy);
+                                                })
+                                            : null)
+                                ])
+                        ];
+                      }))
+            ]));
+  }
+
+  String taskLabel(String name) =>
+      name[0].toUpperCase() +
+      name.substring(1).replaceAllMapped(RegExp('[A-Z]'), (m) => ' ${m[0]}');
 }

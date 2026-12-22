@@ -5,10 +5,10 @@ class WhatsNewDialog extends StatelessWidget {
   final String version;
 
   const WhatsNewDialog({
-    Key? key,
+    super.key,
     required this.releaseNotes,
     required this.version,
-  }) : super(key: key);
+  });
 
   @override
   Widget build(BuildContext context) {

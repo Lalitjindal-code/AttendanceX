@@ -113,7 +113,8 @@ class OcrTimetableService {
   static final _timePattern = RegExp(
     r'(\d{1,2}[:\.]\d{2})\s*(?:AM|PM|am|pm)?\s*[-–—to]+\s*(\d{1,2}[:\.]\d{2})\s*(?:AM|PM|am|pm)?',
   );
-  static final _courseCodePattern = RegExp(r'\b([A-Za-z]{2,5})[-\s]?(\d{2,4})\b');
+  static final _courseCodePattern =
+      RegExp(r'\b([A-Za-z]{2,5})[-\s]?(\d{2,4})\b');
   static final _subjectLegendPattern = RegExp(
     r'^\s*([A-Za-z]{2,5}[-\s]?\d{2,4})\s*[-–:]\s*(.+?)\s*$',
   );
@@ -245,8 +246,7 @@ class OcrTimetableService {
           : (row.rect.center.dy + next.rect.center.dy) / 2.0;
     }
 
-    final headerBottom =
-        timeColumns.map((c) => c.rect.bottom).reduce(math.max);
+    final headerBottom = timeColumns.map((c) => c.rect.bottom).reduce(math.max);
     final gridBottom = dayRows.map((r) => r.bandBottom).reduce(math.max);
     final dayColRight = dayRows.map((r) => r.rect.right).reduce(math.max);
 
@@ -258,7 +258,8 @@ class OcrTimetableService {
       final text = line.text.trim();
       final inLegendArea = line.boundingBox.top > gridBottom - 4;
       final subjMatch = _subjectLegendPattern.firstMatch(text);
-      if (subjMatch != null && (inLegendArea || text.contains(' - ') || text.contains('-'))) {
+      if (subjMatch != null &&
+          (inLegendArea || text.contains(' - ') || text.contains('-'))) {
         final code = _normalizeCourseCode(subjMatch.group(1)!);
         final name = subjMatch.group(2)!.trim();
         // Avoid accidentally treating "AI-304 LAB" as a legend entry
@@ -301,9 +302,8 @@ class OcrTimetableService {
           .toList()
         ..sort((a, b) => a.boundingBox.top.compareTo(b.boundingBox.top));
 
-      final courseLines = rowLines
-          .where((l) => _extractCourseCode(l.text) != null)
-          .toList();
+      final courseLines =
+          rowLines.where((l) => _extractCourseCode(l.text) != null).toList();
 
       for (final courseLine in courseLines) {
         final code = _extractCourseCode(courseLine.text);
@@ -335,8 +335,8 @@ class OcrTimetableService {
         final activeCols = timeColumns.where((c) => !c.isBreak).toList();
         final matchedCols = <_TimeColumn>[];
         for (final col in activeCols) {
-          final overlap =
-              math.min(cellRight, col.bandRight) - math.max(cellLeft, col.bandLeft);
+          final overlap = math.min(cellRight, col.bandRight) -
+              math.max(cellLeft, col.bandLeft);
           final colSpan = col.bandRight - col.bandLeft;
           final colCenterInside =
               col.rect.center.dx >= cellLeft && col.rect.center.dx <= cellRight;
@@ -427,7 +427,8 @@ class OcrTimetableService {
 
   static double _averageColWidth(List<_TimeColumn> cols) {
     if (cols.isEmpty) return 80.0;
-    final total = cols.fold<double>(0.0, (s, c) => s + (c.bandRight - c.bandLeft));
+    final total =
+        cols.fold<double>(0.0, (s, c) => s + (c.bandRight - c.bandLeft));
     return total / cols.length;
   }
 

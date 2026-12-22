@@ -6,6 +6,8 @@ int disposeCount = 0;
 
 void main() {
   testWidgets('SliverToBoxAdapter lifecycle test', (WidgetTester tester) async {
+    initCount = 0;
+    disposeCount = 0;
     await tester.pumpWidget(
       const MaterialApp(
         home: Scaffold(
@@ -20,20 +22,22 @@ void main() {
       ),
     );
 
-    print('Initial initCount: $initCount, disposeCount: $disposeCount');
+    expect(initCount, 1);
+    expect(disposeCount, 0);
 
     // Scroll down by 2000 pixels
     await tester.drag(find.byType(CustomScrollView), const Offset(0, -2000));
     await tester.pumpAndSettle();
 
-    print(
-        'After scroll down initCount: $initCount, disposeCount: $disposeCount');
+    expect(initCount, 1);
+    expect(disposeCount, 0);
 
     // Scroll back up
     await tester.drag(find.byType(CustomScrollView), const Offset(0, 2000));
     await tester.pumpAndSettle();
 
-    print('After scroll up initCount: $initCount, disposeCount: $disposeCount');
+    expect(initCount, 1);
+    expect(disposeCount, 0);
   });
 }
 

@@ -11,39 +11,69 @@ void main() {
       // Geometry modeled directly after SATI Vidisha B.Tech III Sem CSE-AIADS timetable
       final lines = <OcrTextLine>[
         // Header row (y = 100..120)
-        const OcrTextLine(text: 'DAY', boundingBox: Rect.fromLTWH(20, 100, 60, 20)),
-        const OcrTextLine(text: '10:30-11:30', boundingBox: Rect.fromLTWH(100, 100, 100, 20)),
-        const OcrTextLine(text: '11:30-12:30', boundingBox: Rect.fromLTWH(220, 100, 100, 20)),
-        const OcrTextLine(text: '12:30-01:30', boundingBox: Rect.fromLTWH(340, 100, 100, 20)),
-        const OcrTextLine(text: '01:30-02:30', boundingBox: Rect.fromLTWH(460, 100, 70, 20)),
-        const OcrTextLine(text: '02:30-03:30', boundingBox: Rect.fromLTWH(550, 100, 100, 20)),
-        const OcrTextLine(text: '03:30-04:30', boundingBox: Rect.fromLTWH(670, 100, 100, 20)),
-        const OcrTextLine(text: '04:30-05:30', boundingBox: Rect.fromLTWH(790, 100, 100, 20)),
+        const OcrTextLine(
+            text: 'DAY', boundingBox: Rect.fromLTWH(20, 100, 60, 20)),
+        const OcrTextLine(
+            text: '10:30-11:30', boundingBox: Rect.fromLTWH(100, 100, 100, 20)),
+        const OcrTextLine(
+            text: '11:30-12:30', boundingBox: Rect.fromLTWH(220, 100, 100, 20)),
+        const OcrTextLine(
+            text: '12:30-01:30', boundingBox: Rect.fromLTWH(340, 100, 100, 20)),
+        const OcrTextLine(
+            text: '01:30-02:30', boundingBox: Rect.fromLTWH(460, 100, 70, 20)),
+        const OcrTextLine(
+            text: '02:30-03:30', boundingBox: Rect.fromLTWH(550, 100, 100, 20)),
+        const OcrTextLine(
+            text: '03:30-04:30', boundingBox: Rect.fromLTWH(670, 100, 100, 20)),
+        const OcrTextLine(
+            text: '04:30-05:30', boundingBox: Rect.fromLTWH(790, 100, 100, 20)),
 
         // Lunch break label in 01:30-02:30 column
-        const OcrTextLine(text: 'Lunch Break', boundingBox: Rect.fromLTWH(470, 260, 50, 60)),
+        const OcrTextLine(
+            text: 'Lunch Break', boundingBox: Rect.fromLTWH(470, 260, 50, 60)),
 
         // MON (y = 140..195)
-        const OcrTextLine(text: 'MON', boundingBox: Rect.fromLTWH(25, 160, 45, 20)),
-        const OcrTextLine(text: 'AI-302', boundingBox: Rect.fromLTWH(130, 145, 50, 14)),
-        const OcrTextLine(text: 'RK', boundingBox: Rect.fromLTWH(142, 162, 24, 14)),
-        const OcrTextLine(text: 'Lab-VVNCC(Z-1)', boundingBox: Rect.fromLTWH(105, 179, 95, 14)),
-        const OcrTextLine(text: 'AI-303', boundingBox: Rect.fromLTWH(370, 145, 50, 14)),
-        const OcrTextLine(text: 'SC', boundingBox: Rect.fromLTWH(382, 162, 24, 14)),
-        const OcrTextLine(text: '(Room No 104)', boundingBox: Rect.fromLTWH(345, 179, 95, 14)),
-        const OcrTextLine(text: 'MAB-301', boundingBox: Rect.fromLTWH(695, 145, 60, 14)),
-        const OcrTextLine(text: 'PLP', boundingBox: Rect.fromLTWH(708, 162, 30, 14)),
-        const OcrTextLine(text: '(Room No 105)', boundingBox: Rect.fromLTWH(675, 179, 95, 14)),
+        const OcrTextLine(
+            text: 'MON', boundingBox: Rect.fromLTWH(25, 160, 45, 20)),
+        const OcrTextLine(
+            text: 'AI-302', boundingBox: Rect.fromLTWH(130, 145, 50, 14)),
+        const OcrTextLine(
+            text: 'RK', boundingBox: Rect.fromLTWH(142, 162, 24, 14)),
+        const OcrTextLine(
+            text: 'Lab-VVNCC(Z-1)',
+            boundingBox: Rect.fromLTWH(105, 179, 95, 14)),
+        const OcrTextLine(
+            text: 'AI-303', boundingBox: Rect.fromLTWH(370, 145, 50, 14)),
+        const OcrTextLine(
+            text: 'SC', boundingBox: Rect.fromLTWH(382, 162, 24, 14)),
+        const OcrTextLine(
+            text: '(Room No 104)',
+            boundingBox: Rect.fromLTWH(345, 179, 95, 14)),
+        const OcrTextLine(
+            text: 'MAB-301', boundingBox: Rect.fromLTWH(695, 145, 60, 14)),
+        const OcrTextLine(
+            text: 'PLP', boundingBox: Rect.fromLTWH(708, 162, 30, 14)),
+        const OcrTextLine(
+            text: '(Room No 105)',
+            boundingBox: Rect.fromLTWH(675, 179, 95, 14)),
 
         // WED (y = 280..335) with merged 2-hour lab across 02:30-03:30 and 03:30-04:30
-        const OcrTextLine(text: 'WED', boundingBox: Rect.fromLTWH(25, 300, 45, 20)),
-        const OcrTextLine(text: 'MAB-301', boundingBox: Rect.fromLTWH(125, 285, 60, 14)),
-        const OcrTextLine(text: 'PLP', boundingBox: Rect.fromLTWH(138, 302, 30, 14)),
-        const OcrTextLine(text: '(Room No 209)', boundingBox: Rect.fromLTWH(105, 319, 95, 14)),
+        const OcrTextLine(
+            text: 'WED', boundingBox: Rect.fromLTWH(25, 300, 45, 20)),
+        const OcrTextLine(
+            text: 'MAB-301', boundingBox: Rect.fromLTWH(125, 285, 60, 14)),
+        const OcrTextLine(
+            text: 'PLP', boundingBox: Rect.fromLTWH(138, 302, 30, 14)),
+        const OcrTextLine(
+            text: '(Room No 209)',
+            boundingBox: Rect.fromLTWH(105, 319, 95, 14)),
         // Merged cell centered around x=660 spanning 550..770
-        const OcrTextLine(text: 'AI-306', boundingBox: Rect.fromLTWH(565, 285, 190, 14)),
-        const OcrTextLine(text: 'SMD', boundingBox: Rect.fromLTWH(645, 302, 35, 14)),
-        const OcrTextLine(text: 'Lab-CSE', boundingBox: Rect.fromLTWH(625, 319, 75, 14)),
+        const OcrTextLine(
+            text: 'AI-306', boundingBox: Rect.fromLTWH(565, 285, 190, 14)),
+        const OcrTextLine(
+            text: 'SMD', boundingBox: Rect.fromLTWH(645, 302, 35, 14)),
+        const OcrTextLine(
+            text: 'Lab-CSE', boundingBox: Rect.fromLTWH(625, 319, 75, 14)),
 
         // Faculty legend below grid (y = 420)
         const OcrTextLine(

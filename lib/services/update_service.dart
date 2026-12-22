@@ -5,7 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:open_filex/open_filex.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:path_provider/path_provider.dart';
-import 'package:permission_handler/permission_handler.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 class UpdateInfo {
   final bool isUpdateAvailable;
@@ -32,7 +32,7 @@ class UpdateService {
   Future<void> initialize() async {
     await _remoteConfig.setConfigSettings(RemoteConfigSettings(
       fetchTimeout: const Duration(minutes: 1),
-      minimumFetchInterval: Duration.zero, // Instant fetch on launch
+      minimumFetchInterval: const Duration(hours: 1),
     ));
     await _remoteConfig.setDefaults(const {
       'latest_app_version': '1.0.0',
@@ -58,12 +58,11 @@ class UpdateService {
     final releaseNotes = _remoteConfig.getString('update_release_notes');
     final isMandatory = _remoteConfig.getBool('is_update_mandatory');
 
-    final isAvailable = _isVersionGreaterThan(remoteVersion, currentVersion);
-    debugPrint(
-        'UPDATE ENGINE: local=$currentVersion, remote=$remoteVersion, isAvailable=$isAvailable, apkUrl=$apkUrl');
-
+    final isAvailable = Platform.isAndroid &&
+        isNewerVersion(remoteVersion, currentVersion) &&
+        validUpdateUrl(apkUrl);
     return UpdateInfo(
-      isUpdateAvailable: isAvailable && apkUrl.isNotEmpty,
+      isUpdateAvailable: isAvailable,
       latestVersion: remoteVersion,
       apkUrl: apkUrl,
       releaseNotes: releaseNotes,
@@ -71,82 +70,70 @@ class UpdateService {
     );
   }
 
-  /// Helper to compare version strings like "1.0.1" and "1.0.0"
-  bool _isVersionGreaterThan(String remote, String local) {
-    if (remote.isEmpty || local.isEmpty) return false;
+  static bool validUpdateUrl(String url) {
+    final uri = Uri.tryParse(url);
+    return uri != null &&
+        uri.scheme == 'https' &&
+        uri.host.isNotEmpty &&
+        uri.userInfo.isEmpty;
+  }
 
-    try {
-      // Remove any build numbers if present e.g., 1.0.0+1 -> 1.0.0
-      final cleanRemote = remote.split('+')[0];
-      final cleanLocal = local.split('+')[0];
-
-      final remoteParts = cleanRemote.split('.').map(int.parse).toList();
-      final localParts = cleanLocal.split('.').map(int.parse).toList();
-
-      for (int i = 0; i < remoteParts.length; i++) {
-        if (i >= localParts.length) return true;
-        if (remoteParts[i] > localParts[i]) return true;
-        if (remoteParts[i] < localParts[i]) return false;
-      }
-    } catch (e) {
-      debugPrint('Error parsing versions: $e');
+  static bool isNewerVersion(String remote, String local) {
+    final version = RegExp(r'^\d+\.\d+\.\d+(?:\+\d+)?$');
+    if (!version.hasMatch(remote) || !version.hasMatch(local)) return false;
+    final a = remote.split('+').first.split('.');
+    final b = local.split('+').first.split('.');
+    for (var i = 0; i < 3; i++) {
+      final x = int.tryParse(a[i]), y = int.tryParse(b[i]);
+      if (x == null || y == null) return false;
+      if (x != y) return x > y;
     }
     return false;
   }
 
-  /// Downloads the APK and returns progress via callback
   Future<void> downloadAndInstallUpdate({
     required String url,
     required String fileName,
-    required Function(double progress) onProgress,
+    required ValueChanged<double> onProgress,
     required VoidCallback onComplete,
-    required Function(String error) onError,
+    required ValueChanged<String> onError,
   }) async {
+    if (!Platform.isAndroid ||
+        !validUpdateUrl(url) ||
+        !RegExp(r'^attendify_update_[0-9.+]+\.apk$').hasMatch(fileName)) {
+      onError('Invalid Android update link.');
+      return;
+    }
+    final dio = Dio(BaseOptions(
+        connectTimeout: const Duration(seconds: 15),
+        receiveTimeout: const Duration(seconds: 45)));
     try {
-      if (Platform.isAndroid) {
-        final status = await Permission.requestInstallPackages.status;
-        if (!status.isGranted) {
-          await Permission.requestInstallPackages.request();
-        }
-      }
-
-      Directory? dir;
-      if (Platform.isAndroid) {
-        dir = await getExternalStorageDirectory();
-      } else {
-        dir = await getApplicationDocumentsDirectory();
-      }
-
-      if (dir == null) {
-        onError('Could not access storage directory');
+      final dir = await getTemporaryDirectory();
+      final savePath = '${dir.path}/$fileName';
+      await dio.download(url, savePath, onReceiveProgress: (received, total) {
+        if (total > 0) onProgress((received / total).clamp(0.0, 1.0));
+      });
+      final result = await OpenFilex.open(savePath);
+      if (result.type != ResultType.done) {
+        onError(
+            'The installer could not open. Try downloading in your browser.');
         return;
       }
-
-      final savePath = '${dir.path}/$fileName';
-      final dio = Dio();
-
-      onProgress(0.0);
-
-      await dio.download(
-        url,
-        savePath,
-        onReceiveProgress: (received, total) {
-          if (total != -1) {
-            onProgress(received / total);
-          }
-        },
-      );
-
       onComplete();
+    } catch (_) {
+      onError('Update failed. Check your connection and available storage.');
+    } finally {
+      dio.close(force: true);
+    }
+  }
 
-      // Attempt to install
-      if (Platform.isAndroid) {
-        final result = await OpenFilex.open(savePath);
-        debugPrint('Install result: ${result.message}');
-      }
-    } catch (e) {
-      debugPrint('Download error: $e');
-      onError(e.toString());
+  Future<bool> openInBrowser(String url) async {
+    if (!validUpdateUrl(url)) return false;
+    try {
+      return await launchUrl(Uri.parse(url),
+          mode: LaunchMode.externalApplication);
+    } catch (_) {
+      return false;
     }
   }
 }

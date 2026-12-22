@@ -22,6 +22,8 @@ class EditAttendanceBottomSheet extends StatelessWidget {
     return showModalBottomSheet(
       context: context,
       isScrollControlled: true,
+      showDragHandle: true,
+      useSafeArea: true,
       builder: (context) => EditAttendanceBottomSheet(
         model: model,
         onStatusSelected: onStatusSelected,
@@ -35,8 +37,8 @@ class EditAttendanceBottomSheet extends StatelessWidget {
     final subject = model.subject;
 
     return SafeArea(
-      child: Padding(
-        padding: const EdgeInsets.all(24.0),
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -49,7 +51,7 @@ class EditAttendanceBottomSheet extends StatelessWidget {
             ),
             const SizedBox(height: 8),
             Text(
-              '${subject.name} â€¢ ${model.schedule.startTime}',
+              '${subject.name} · ${model.schedule.startTime}',
               style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                     color: Theme.of(context).colorScheme.onSurfaceVariant,
                   ),
@@ -76,14 +78,22 @@ class EditAttendanceBottomSheet extends StatelessWidget {
     final isSelected = currentStatus == status;
     final color = status.color;
 
+    final foreground =
+        ThemeData.estimateBrightnessForColor(color) == Brightness.dark
+            ? Colors.white
+            : Colors.black;
     return ActionChip(
-      label: Text(status.displayName),
-      avatar: Icon(status.icon,
-          size: 18,
-          color: isSelected ? Theme.of(context).colorScheme.onPrimary : color),
+      label: Text(status.displayName,
+          style: TextStyle(
+              fontFamily: 'Inter',
+              color: isSelected
+                  ? foreground
+                  : Theme.of(context).colorScheme.onSurface)),
+      avatar:
+          Icon(status.icon, size: 18, color: isSelected ? foreground : color),
       backgroundColor: isSelected ? color : color.withValues(alpha: 0.1),
       labelStyle: TextStyle(
-        color: isSelected ? Theme.of(context).colorScheme.onPrimary : color,
+        color: isSelected ? foreground : color,
         fontWeight: FontWeight.bold,
       ),
       side: BorderSide(

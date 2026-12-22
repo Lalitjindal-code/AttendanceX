@@ -1,6 +1,8 @@
+import 'package:local_auth/local_auth.dart';
 import 'package:attendify/features/settings/models/app_settings.dart';
 import 'package:attendify/services/notification_service.dart';
 import 'package:flutter/material.dart';
+import '../../../core/widgets/scene_card.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
@@ -22,6 +24,9 @@ import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:showcaseview/showcaseview.dart';
 import '../../tutorials/providers/tutorial_provider.dart';
+
+final supportLinkLauncherProvider = Provider<Future<bool> Function(Uri)>(
+    (ref) => (uri) => launchUrl(uri, mode: LaunchMode.externalApplication));
 
 class SettingsScreen extends ConsumerStatefulWidget {
   const SettingsScreen({super.key});
@@ -78,7 +83,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           _buildNotificationsSection(context, settings, notifier),
       'storage backup restore data cloud sync export import':
           _buildStorageBackupSection(context, ref, settings, notifier),
-      'about version feedback support community developer tour replay help update privacy terms':
+      'about version buy me a coffee support lalit jindal feedback community developer tour replay help update privacy terms':
           _buildAboutSection(context)
     };
     final matches = sections.entries
@@ -118,7 +123,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 Material(
                     clipBehavior: Clip.antiAlias,
                     borderRadius: BorderRadius.circular(24),
-                    child: Ink(
+                    child: SceneCard(
+                        scene: CardScene.orbit,
                         decoration: const BoxDecoration(
                             gradient: LinearGradient(
                                 begin: Alignment.topLeft,
@@ -386,7 +392,26 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     .onSurface
                     .withValues(alpha: 0.4),
                 trackOutlineColor: WidgetStateProperty.all(Colors.transparent),
-                onChanged: (val) => notifier.updateIsAppLockEnabled(val),
+                onChanged: (val) async {
+                  if (val) {
+                    try {
+                      final ok = await LocalAuthentication().authenticate(
+                          localizedReason:
+                              'Verify your screen lock before enabling App Lock',
+                          persistAcrossBackgrounding: true,
+                          biometricOnly: false);
+                      if (!ok || !context.mounted) return;
+                    } catch (_) {
+                      if (context.mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+                            content: Text(
+                                'Set up device authentication before enabling App Lock.')));
+                      }
+                      return;
+                    }
+                  }
+                  await notifier.updateIsAppLockEnabled(val);
+                },
               ),
             ),
           ],
@@ -773,9 +798,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               ),
               enabled: settings.notificationsEnabled,
               trailing: DropdownButton<int>(
-                value: [5, 10, 15, 30].contains(settings.lectureReminderMinutes)
-                    ? settings.lectureReminderMinutes
-                    : 10,
+                value: settings.lectureReminderMinutes,
                 dropdownColor:
                     Theme.of(context).colorScheme.surfaceContainerHigh,
                 style:
@@ -786,7 +809,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                         .colorScheme
                         .onSurface
                         .withValues(alpha: 0.5)),
-                items: [5, 10, 15, 30].map((mins) {
+                items: {5, 10, 15, 30, settings.lectureReminderMinutes}
+                    .map((mins) {
                   return DropdownMenuItem(
                       value: mins, child: Text('$mins mins'));
                 }).toList(),
@@ -1005,6 +1029,33 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         _buildSectionHeader(context, 'About'),
         _buildSettingCard(
           children: [
+            ListTile(
+                leading:
+                    _buildIcon(Icons.coffee_rounded, const Color(0xffd68c04)),
+                title: const Text('Buy Me a Coffee'),
+                subtitle: const Text('Support Lalit Jindal'),
+                trailing: const Icon(Icons.open_in_new_rounded),
+                onTap: () async {
+                  final url = Uri.parse('https://buymeacoffee.com/lalitjindal');
+                  try {
+                    if (await ref.read(supportLinkLauncherProvider)(url)) {
+                      return;
+                    }
+                  } catch (_) {/* Offer the URL if no browser is available. */}
+                  if (context.mounted) {
+                    showDialog<void>(
+                        context: context,
+                        builder: (c) => AlertDialog(
+                                title: const Text('Open in your browser'),
+                                content: SelectableText(url.toString()),
+                                actions: [
+                                  TextButton(
+                                      onPressed: () => Navigator.pop(c),
+                                      child: const Text('Close'))
+                                ]));
+                  }
+                }),
+            const Divider(height: 1),
             ListTile(
               leading: _buildIcon(
                   Icons.info_outline_rounded, const Color(0xFF42A5F5)),

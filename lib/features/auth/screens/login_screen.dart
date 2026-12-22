@@ -1,224 +1,284 @@
 import 'dart:io' show Platform;
 import 'package:flutter/foundation.dart' show kIsWeb, kDebugMode;
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:attendify/core/constants/app_spacing.dart';
-import 'package:attendify/core/constants/app_radius.dart';
-import 'package:attendify/features/auth/providers/auth_provider.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:attendify/core/ads/app_open_ad_manager.dart';
+import '../../../core/ads/app_open_ad_manager.dart';
+import '../../../core/widgets/account_widgets.dart';
+import '../../../navigation/app_routes.dart';
+import '../providers/auth_provider.dart';
+
+final localLoginDemoProvider =
+    Provider<bool>((ref) => !kIsWeb && Platform.isWindows);
+
+enum _Action { email, google, reset }
 
 class LoginScreen extends ConsumerStatefulWidget {
   const LoginScreen({super.key});
-
   @override
   ConsumerState<LoginScreen> createState() => _LoginScreenState();
 }
 
 class _LoginScreenState extends ConsumerState<LoginScreen> {
-  final _emailController = TextEditingController();
-  final _passwordController = TextEditingController();
-  bool _isLoading = false;
-  String? _errorMessage;
+  final email = TextEditingController();
+  final password = TextEditingController();
+  final emailKey = GlobalKey<FormFieldState<String>>();
+  final passwordKey = GlobalKey<FormFieldState<String>>();
+  _Action? busy;
+  String? error;
+  bool visible = false;
+  bool get demo => ref.read(localLoginDemoProvider);
 
   @override
   void dispose() {
-    _emailController.dispose();
-    _passwordController.dispose();
+    email.dispose();
+    password.dispose();
     super.dispose();
   }
 
-  Future<void> _login() async {
-    setState(() {
-      _isLoading = true;
-      _errorMessage = null;
-    });
-
-    AppOpenAdManager.instance.isPaused = true;
-    try {
-      await ref.read(authProvider).signInWithEmailPassword(
-            _emailController.text.trim(),
-            _passwordController.text.trim(),
-          );
-    } on FirebaseAuthException catch (e) {
-      if (!mounted) return;
-      setState(() {
-        _errorMessage = e.message ?? 'An error occurred during login.';
-      });
-    } catch (e) {
-      if (!mounted) return;
-      setState(() {
-        _errorMessage = 'An unexpected error occurred.';
-      });
-    } finally {
-      if (mounted) {
-        setState(() {
-          _isLoading = false;
-        });
-      }
-      AppOpenAdManager.instance.isPaused = false;
+  Future<void> run(_Action action) async {
+    if (busy != null) return;
+    if (action != _Action.google && !emailKey.currentState!.validate()) return;
+    if (action == _Action.email && !passwordKey.currentState!.validate()) {
+      return;
     }
-  }
-
-  Future<void> _signInWithGoogle() async {
+    FocusScope.of(context).unfocus();
+    final address = email.text.trim();
+    if (action == _Action.reset) {
+      final confirmed = await showDialog<bool>(
+          context: context,
+          builder: (c) => AlertDialog(
+                  title: const Text('Reset password?'),
+                  content: Text('Send a password reset link to $address?'),
+                  actions: [
+                    TextButton(
+                        onPressed: () => Navigator.pop(c),
+                        child: const Text('Cancel')),
+                    FilledButton(
+                        onPressed: () => Navigator.pop(c, true),
+                        child: const Text('Send link'))
+                  ]));
+      if (!mounted || confirmed != true || busy != null) return;
+    }
     setState(() {
-      _isLoading = true;
-      _errorMessage = null;
+      busy = action;
+      error = null;
+      visible = false;
     });
-
+    final wasPaused = AppOpenAdManager.instance.isPaused;
     AppOpenAdManager.instance.isPaused = true;
     try {
-      await ref.read(authProvider).signInWithGoogle();
-    } on FirebaseAuthException catch (e) {
-      if (!mounted) return;
-      setState(() {
-        _errorMessage = e.message ?? 'An error occurred during Google sign in.';
-      });
-    } catch (e) {
-      if (!mounted) return;
-      setState(() {
-        _errorMessage = 'An unexpected error occurred.';
-      });
-    } finally {
-      if (mounted) {
-        setState(() {
-          _isLoading = false;
-        });
+      if (action == _Action.reset) {
+        try {
+          await ref
+              .read(firebaseAuthProvider)
+              .sendPasswordResetEmail(email: address);
+        } on FirebaseAuthException catch (e) {
+          if (e.code != 'user-not-found') rethrow;
+        }
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+              content: Text(
+                  'If this email has an account, check your inbox for a reset link.')));
+        }
+      } else if (action == _Action.google) {
+        await ref.read(authProvider).signInWithGoogle();
+      } else {
+        await ref
+            .read(authProvider)
+            .signInWithEmailPassword(address, password.text);
+        if (mounted && !demo) {
+          TextInput.finishAutofillContext();
+        }
       }
-      AppOpenAdManager.instance.isPaused = false;
+    } on FirebaseAuthException catch (e) {
+      if (mounted) {
+        setState(() => error = switch (e.code) {
+              'network-request-failed' =>
+                'Check your connection and try again.',
+              'too-many-requests' =>
+                'Too many attempts. Please try again later.',
+              'invalid-credential' ||
+              'user-not-found' ||
+              'wrong-password' when action == _Action.email =>
+                'Check your email and password.',
+              _ => action == _Action.reset
+                  ? 'Could not send a reset email. Try again.'
+                  : 'Sign-in failed. Please try again.'
+            });
+      }
+    } catch (_) {
+      if (mounted) {
+        setState(() => error = 'Could not connect. Please try again.');
+      }
+    } finally {
+      AppOpenAdManager.instance.isPaused = wasPaused;
+      if (mounted) {
+        setState(() => busy = null);
+      }
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    if (!kIsWeb && Platform.isWindows && !kDebugMode) {
+    if (demo && !kDebugMode) {
       return const Scaffold(
           body:
               Center(child: Text('Sign-in is available on Android and iOS.')));
     }
-    final theme = Theme.of(context);
-
+    final t = Theme.of(context);
+    final ready = busy == null;
+    const spinner = SizedBox.square(
+        dimension: 20, child: CircularProgressIndicator(strokeWidth: 2));
     return Scaffold(
-      body: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(AppSpacing.xl),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                if (!kIsWeb && Platform.isWindows)
-                  const Text(
-                      'Local Windows demo. Enter sample credentials only.'),
-                Icon(
-                  Icons.school_rounded,
-                  size: 80,
-                  color: theme.colorScheme.primary,
-                ),
-                const SizedBox(height: AppSpacing.md),
-                Text(
-                  'Welcome to Attendify',
-                  style: theme.textTheme.headlineMedium?.copyWith(
-                    fontWeight: FontWeight.bold,
-                  ),
-                  textAlign: TextAlign.center,
-                ),
-                const SizedBox(height: AppSpacing.sm),
-                Text(
-                  'Sign in to continue and sync your data.',
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
-                  textAlign: TextAlign.center,
-                ),
-                const SizedBox(height: AppSpacing.xxl),
-                if (_errorMessage != null)
-                  Container(
-                    padding: const EdgeInsets.all(AppSpacing.md),
-                    margin: const EdgeInsets.only(bottom: AppSpacing.lg),
-                    decoration: BoxDecoration(
-                      color: theme.colorScheme.errorContainer,
-                      borderRadius: BorderRadius.circular(AppRadius.md),
-                    ),
-                    child: Text(
-                      _errorMessage!,
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        color: theme.colorScheme.onErrorContainer,
-                      ),
-                    ),
-                  ),
-                TextField(
-                  controller: _emailController,
-                  decoration: InputDecoration(
-                    labelText: 'Email',
-                    prefixIcon: const Icon(Icons.email_outlined),
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(AppRadius.md),
-                    ),
-                  ),
-                  keyboardType: TextInputType.emailAddress,
-                  textInputAction: TextInputAction.next,
-                ),
-                const SizedBox(height: AppSpacing.md),
-                TextField(
-                  controller: _passwordController,
-                  decoration: InputDecoration(
-                    labelText: 'Password',
-                    prefixIcon: const Icon(Icons.lock_outline),
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(AppRadius.md),
-                    ),
-                  ),
-                  obscureText: true,
-                  textInputAction: TextInputAction.done,
-                  onSubmitted: (_) => _login(),
-                ),
-                const SizedBox(height: AppSpacing.xl),
-                FilledButton(
-                  onPressed: _isLoading ? null : _login,
-                  style: FilledButton.styleFrom(
-                    padding:
-                        const EdgeInsets.symmetric(vertical: AppSpacing.lg),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(AppRadius.md),
-                    ),
-                  ),
-                  child: _isLoading
-                      ? const SizedBox(
-                          height: 20,
-                          width: 20,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      : const Text('Login'),
-                ),
-                const SizedBox(height: AppSpacing.md),
-                OutlinedButton.icon(
-                  onPressed: _isLoading ? null : _signInWithGoogle,
-                  icon: Image.asset(
-                    'assets/icons/google_logo.png',
-                    width: 20,
-                    height: 20,
-                  ),
-                  label: const Text('Continue with Google'),
-                  style: OutlinedButton.styleFrom(
-                    padding:
-                        const EdgeInsets.symmetric(vertical: AppSpacing.lg),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(AppRadius.md),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: AppSpacing.lg),
-                TextButton(
-                  onPressed: () => context.push('/signup'),
-                  child: const Text('Don\'t have an account? Sign up'),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
+        body: SafeArea(
+            child: Center(
+                child: SingleChildScrollView(
+                    padding: const EdgeInsets.all(20),
+                    child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 460),
+                        child: AutofillGroup(
+                            onDisposeAction: AutofillContextAction.cancel,
+                            child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  AccountBanner(
+                                      label: 'Attendify',
+                                      leading: ClipRRect(
+                                          borderRadius:
+                                              BorderRadius.circular(14),
+                                          child: Image.asset(
+                                              'assets/images/app_logo.png',
+                                              width: 48,
+                                              height: 48,
+                                              cacheWidth: 144)),
+                                      title: 'Welcome back',
+                                      detail: demo
+                                          ? 'Windows demo · Use sample credentials only.'
+                                          : 'Sign in to check your classes and attendance.'),
+                                  const SizedBox(height: 26),
+                                  TextFormField(
+                                      key: emailKey,
+                                      controller: email,
+                                      enabled: ready,
+                                      keyboardType: TextInputType.emailAddress,
+                                      autofillHints: demo
+                                          ? null
+                                          : const [
+                                              AutofillHints.username,
+                                              AutofillHints.email
+                                            ],
+                                      textInputAction: TextInputAction.next,
+                                      autocorrect: false,
+                                      decoration: const InputDecoration(
+                                          labelText: 'Email',
+                                          prefixIcon: Icon(
+                                              Icons.alternate_email_rounded)),
+                                      validator: (v) =>
+                                          RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$')
+                                                  .hasMatch(v?.trim() ?? '')
+                                              ? null
+                                              : 'Enter a valid email address.'),
+                                  const SizedBox(height: 16),
+                                  TextFormField(
+                                      key: passwordKey,
+                                      controller: password,
+                                      enabled: ready,
+                                      obscureText: !visible,
+                                      autocorrect: false,
+                                      enableSuggestions: false,
+                                      autofillHints: demo
+                                          ? null
+                                          : const [AutofillHints.password],
+                                      onFieldSubmitted: (_) =>
+                                          run(_Action.email),
+                                      decoration: InputDecoration(
+                                          labelText: 'Password',
+                                          prefixIcon:
+                                              const Icon(Icons.lock_outline),
+                                          suffixIcon: IconButton(
+                                              tooltip: visible
+                                                  ? 'Hide password'
+                                                  : 'Show password',
+                                              onPressed: ready
+                                                  ? () => setState(
+                                                      () => visible = !visible)
+                                                  : null,
+                                              icon: Icon(visible
+                                                  ? Icons
+                                                      .visibility_off_outlined
+                                                  : Icons
+                                                      .visibility_outlined))),
+                                      validator: (v) => v == null || v.isEmpty
+                                          ? 'Enter your password.'
+                                          : null),
+                                  if (!demo)
+                                    Align(
+                                        alignment: Alignment.centerRight,
+                                        child: TextButton(
+                                            onPressed: ready
+                                                ? () => run(_Action.reset)
+                                                : null,
+                                            child: Text(
+                                                busy == _Action.reset
+                                                    ? 'Sending…'
+                                                    : 'Forgot password?',
+                                                style: t.textTheme.labelLarge
+                                                    ?.copyWith(
+                                                        color: t.colorScheme
+                                                            .primary))))
+                                  else
+                                    const SizedBox(height: 18),
+                                  if (error != null)
+                                    Semantics(
+                                        liveRegion: true,
+                                        child: Padding(
+                                            padding: const EdgeInsets.only(
+                                                bottom: 12),
+                                            child: Text(error!,
+                                                style: TextStyle(
+                                                    color:
+                                                        t.colorScheme.error)))),
+                                  FilledButton(
+                                      onPressed: ready
+                                          ? () => run(_Action.email)
+                                          : null,
+                                      child: busy == _Action.email
+                                          ? spinner
+                                          : const Text('Sign in',
+                                              style: TextStyle(
+                                                  fontFamily: 'Inter'))),
+                                  const Padding(
+                                      padding:
+                                          EdgeInsets.symmetric(vertical: 20),
+                                      child: Row(children: [
+                                        Expanded(child: Divider()),
+                                        Text('   or   '),
+                                        Expanded(child: Divider())
+                                      ])),
+                                  OutlinedButton.icon(
+                                      onPressed: ready
+                                          ? () => run(_Action.google)
+                                          : null,
+                                      icon: busy == _Action.google
+                                          ? spinner
+                                          : Image.asset(
+                                              'assets/icons/google_logo.png',
+                                              width: 20,
+                                              height: 20),
+                                      label: const Text('Continue with Google',
+                                          style:
+                                              TextStyle(fontFamily: 'Inter'))),
+                                  const SizedBox(height: 12),
+                                  TextButton(
+                                      onPressed: ready
+                                          ? () => context.push(AppRoutes.signup)
+                                          : null,
+                                      child: const Text('Create an account',
+                                          style:
+                                              TextStyle(fontFamily: 'Inter')))
+                                ])))))));
   }
 }

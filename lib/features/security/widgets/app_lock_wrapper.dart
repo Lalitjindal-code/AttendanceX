@@ -20,15 +20,7 @@ class _AppLockWrapperState extends ConsumerState<AppLockWrapper>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    // Initial check: if lock is enabled, we lock the app at startup.
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      final isLockEnabled = ref.read(settingsProvider).isAppLockEnabled;
-      if (isLockEnabled) {
-        setState(() {
-          _isLocked = true;
-        });
-      }
-    });
+    _isLocked = ref.read(settingsProvider).isAppLockEnabled;
   }
 
   @override
@@ -62,7 +54,12 @@ class _AppLockWrapperState extends ConsumerState<AppLockWrapper>
   Widget build(BuildContext context) {
     return Stack(
       children: [
-        widget.child,
+        ExcludeFocus(
+            excluding: _isLocked,
+            child: ExcludeSemantics(
+                excluding: _isLocked,
+                child:
+                    IgnorePointer(ignoring: _isLocked, child: widget.child))),
         if (_isLocked)
           Positioned.fill(
             child: AppLockScreen(

@@ -1,3 +1,4 @@
+import '../../../core/widgets/account_widgets.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -23,7 +24,13 @@ class UserSupportScreen extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('My Requests & Support'),
+        title: const Text('Support'),
+        actions: [
+          IconButton(
+              tooltip: 'New feedback',
+              onPressed: () => context.push('/feedback'),
+              icon: const Icon(Icons.add_comment_outlined))
+        ],
       ),
       body: StreamBuilder<List<QuerySnapshot<Map<String, dynamic>>>>(
         stream: Rx.combineLatest2(
@@ -34,7 +41,8 @@ class UserSupportScreen extends ConsumerWidget {
           }
 
           if (snapshot.hasError) {
-            return Center(child: Text('Error: ${snapshot.error}'));
+            return const Center(
+                child: Text('Could not load requests. Check your connection.'));
           }
 
           final feedbacks = snapshot.data?[0].docs ?? [];
@@ -69,20 +77,37 @@ class UserSupportScreen extends ConsumerWidget {
 
           if (allTickets.isEmpty) {
             return Center(
-              child: Text(
-                'No requests or feedbacks found.',
-                style: theme.textTheme.titleMedium,
-              ),
-            );
+                child: SingleChildScrollView(
+                    padding: const EdgeInsets.all(20),
+                    child: Column(children: [
+                      const AccountBanner(
+                          scene: CardScene.flight,
+                          label: 'Support',
+                          title: 'No requests yet',
+                          detail:
+                              'Your feedback and timetable requests will appear here.'),
+                      const SizedBox(height: 16),
+                      FilledButton(
+                          onPressed: () => context.push('/feedback'),
+                          child: const Text('Send feedback'))
+                    ])));
           }
 
           return ListView.separated(
             padding: const EdgeInsets.all(AppSpacing.md),
-            itemCount: allTickets.length,
+            itemCount: allTickets.length + 1,
             separatorBuilder: (context, index) =>
                 const SizedBox(height: AppSpacing.sm),
             itemBuilder: (context, index) {
-              final ticket = allTickets[index];
+              if (index == 0) {
+                return AccountBanner(
+                    scene: CardScene.flight,
+                    label: 'Help desk',
+                    title:
+                        '${allTickets.length} ${allTickets.length == 1 ? "conversation" : "conversations"}',
+                    detail: 'Open a request to see replies or send a message.');
+              }
+              final ticket = allTickets[index - 1];
               final id = ticket['id'] as String;
               final type = ticket['type'] as String;
               final data = ticket['data'] as Map<String, dynamic>;
@@ -122,7 +147,9 @@ class UserSupportScreen extends ConsumerWidget {
               }
 
               return Card(
-                elevation: 2,
+                elevation: 0,
+                shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(22)),
                 child: ListTile(
                   leading: CircleAvatar(
                     backgroundColor: theme.colorScheme.primaryContainer,

@@ -1,3 +1,4 @@
+import '../../../core/widgets/account_widgets.dart';
 import 'dart:ui' as ui;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -114,12 +115,15 @@ class _TimetableQrScreenState extends ConsumerState<TimetableQrScreen> {
                     child: ListView(
                         padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
                         children: [
-                          Text('Import classes',
-                              style: theme.textTheme.titleLarge),
-                          const SizedBox(height: 6),
-                          Text(semester == null
-                              ? 'Select an active semester in Settings.'
-                              : 'Preview changes to ${semester.name} before saving. Existing classes stay in place.'),
+                          AccountBanner(
+                              scene: CardScene.orbit,
+                              label: 'Timetable QR',
+                              title: 'Import classes',
+                              leading: const Icon(Icons.qr_code_rounded,
+                                  color: Colors.white),
+                              detail: semester == null
+                                  ? 'Select an active semester in Settings.'
+                                  : 'Review additions to ${semester.name} before saving. Your existing classes stay in place.'),
                           const SizedBox(height: 14),
                           if (mobile)
                             Wrap(spacing: 10, runSpacing: 8, children: [

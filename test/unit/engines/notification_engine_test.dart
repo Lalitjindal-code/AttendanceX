@@ -1,3 +1,5 @@
+import 'package:attendify/features/notifications/models/reminder_payload.dart';
+import 'package:attendify/features/notifications/models/scheduled_notification.dart';
 import 'package:attendify/core/enums/attendance_status.dart';
 import 'package:attendify/database/collections/attendance_collection.dart';
 import 'package:attendify/database/collections/schedule_collection.dart';
@@ -43,6 +45,63 @@ void main() {
       ..endTime = '10:00'
       ..room = '102';
 
+    test('A changed lead time reschedules even when text is identical', () {
+      ScheduledNotification alert(int minutes) =>
+          NotificationEngine.generateNotifications(
+                  subjects: [dummySubject],
+                  schedules: [upcomingSchedule],
+                  attendances: [],
+                  settings: AppSettings(
+                      lectureReminderMinutes: minutes,
+                      dailyReminderEnabled: false),
+                  now: now,
+                  semester: dummySemester)
+              .first;
+      final first = alert(5), second = alert(30);
+      expect(first.id, second.id);
+      expect(
+          ReminderPayload.encode(first), isNot(ReminderPayload.encode(second)));
+      expect(ReminderPayload.read(ReminderPayload.encode(second)).when,
+          DateTime(2026, 1, 1, 13, 30));
+      expect(ReminderPayload.read('task_10').type, 'Planner');
+      expect(ReminderPayload.read('{broken').when, isNull);
+    });
+    test(
+        'Seven-day check counts today and prior days and skips archived subjects',
+        () {
+      final yesterday = Schedule()
+        ..id = 111
+        ..subjectId = 1
+        ..dayOfWeek = 3
+        ..startTime = '10:00'
+        ..endTime = '11:00';
+      final result = NotificationEngine.generateNotifications(
+          subjects: [
+            dummySubject,
+            Subject()
+              ..id = 2
+              ..name = 'Inactive'
+              ..isActive = false
+          ],
+          schedules: [
+            passedSchedule,
+            yesterday,
+            Schedule()
+              ..subjectId = 2
+              ..dayOfWeek = 4
+              ..startTime = '10:00'
+              ..endTime = '11:00'
+          ],
+          attendances: [],
+          settings: const AppSettings(dailyReminderTime: '20:00'),
+          now: now,
+          semester: dummySemester);
+      expect(
+          result
+              .firstWhere((e) => e.scheduledDate == DateTime(2026, 1, 1, 20))
+              .body,
+          contains('2 unmarked'));
+    });
     test('Returns empty when notifications are disabled', () {
       const settings = AppSettings(notificationsEnabled: false);
       final result = NotificationEngine.generateNotifications(

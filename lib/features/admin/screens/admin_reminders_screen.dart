@@ -1,3 +1,4 @@
+import '../../../core/widgets/account_widgets.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
@@ -36,6 +37,7 @@ class _AdminRemindersScreenState extends State<AdminRemindersScreen>
   }
 
   Future<void> _sendReminders() async {
+    if (_isSending) return;
     const apiUrl = 'https://attendify-backend-one.vercel.app/api/remind';
     final customMessage = _messageController.text.trim();
     final customTitle = _titleController.text.trim();
@@ -47,6 +49,23 @@ class _AdminRemindersScreenState extends State<AdminRemindersScreen>
       return;
     }
 
+    final target = _selectedTarget;
+    final approved = await showDialog<bool>(
+        context: context,
+        builder: (c) => AlertDialog(
+                scrollable: true,
+                title: const Text('Send notification?'),
+                content: Text(
+                    '${target == "all" ? "All users" : "Users with incomplete profiles"}\n\n$customTitle\n$customMessage'),
+                actions: [
+                  TextButton(
+                      onPressed: () => Navigator.pop(c),
+                      child: const Text('Cancel')),
+                  FilledButton(
+                      onPressed: () => Navigator.pop(c, true),
+                      child: const Text('Send'))
+                ]));
+    if (!mounted || approved != true) return;
     setState(() => _isSending = true);
     bool success = false;
     String responseMessage = '';
@@ -63,7 +82,7 @@ class _AdminRemindersScreenState extends State<AdminRemindersScreen>
         body: jsonEncode({
           'title': customTitle.isNotEmpty ? customTitle : 'Reminder',
           'message': customMessage,
-          'target': _selectedTarget,
+          'target': target,
         }),
       );
 
@@ -82,7 +101,7 @@ class _AdminRemindersScreenState extends State<AdminRemindersScreen>
         await FirebaseFirestore.instance.collection('sent_reminders').add({
           'title': customTitle.isNotEmpty ? customTitle : 'Reminder',
           'message': customMessage,
-          'target': _selectedTarget,
+          'target': target,
           'apiUrl': apiUrl,
           'sentAt': FieldValue.serverTimestamp(),
           'success': success,
@@ -116,8 +135,15 @@ class _AdminRemindersScreenState extends State<AdminRemindersScreen>
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          const AccountBanner(
+              scene: CardScene.coast,
+              label: 'Broadcast',
+              title: 'Compose notification',
+              detail:
+                  'Review the audience and preview the message before sending.'),
+          const SizedBox(height: 14),
           Card(
-            elevation: 2,
+            elevation: 0,
             shape:
                 RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
             child: Padding(
@@ -125,29 +151,8 @@ class _AdminRemindersScreenState extends State<AdminRemindersScreen>
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Row(
-                    children: [
-                      Icon(Icons.campaign_rounded,
-                          color: Theme.of(context).colorScheme.primary,
-                          size: 28),
-                      const SizedBox(width: 12),
-                      Text(
-                        'Compose Notification',
-                        style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                              fontWeight: FontWeight.bold,
-                            ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    'Send push notifications to users. You can customize the title and message.',
-                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                          color: Theme.of(context).colorScheme.onSurfaceVariant,
-                        ),
-                  ),
-                  const SizedBox(height: 24),
                   TextField(
+                    enabled: !_isSending,
                     controller: _titleController,
                     decoration: InputDecoration(
                       labelText: 'Notification Title (Optional)',
@@ -160,6 +165,7 @@ class _AdminRemindersScreenState extends State<AdminRemindersScreen>
                   ),
                   const SizedBox(height: 16),
                   TextField(
+                    enabled: !_isSending,
                     controller: _messageController,
                     maxLines: 3,
                     decoration: InputDecoration(
@@ -194,11 +200,13 @@ class _AdminRemindersScreenState extends State<AdminRemindersScreen>
                             overflow: TextOverflow.ellipsis),
                       ),
                     ],
-                    onChanged: (value) {
-                      if (value != null) {
-                        setState(() => _selectedTarget = value);
-                      }
-                    },
+                    onChanged: _isSending
+                        ? null
+                        : (value) {
+                            if (value != null) {
+                              setState(() => _selectedTarget = value);
+                            }
+                          },
                   ),
                   const SizedBox(height: 24),
                   const Divider(),
@@ -245,7 +253,8 @@ class _AdminRemindersScreenState extends State<AdminRemindersScreen>
           .snapshots(),
       builder: (context, snapshot) {
         if (snapshot.hasError) {
-          return Center(child: Text('Error: ${snapshot.error}'));
+          return const Center(
+              child: Text('Could not load notification history.'));
         }
         if (snapshot.connectionState == ConnectionState.waiting) {
           return const Center(child: CircularProgressIndicator());
@@ -292,8 +301,8 @@ class _AdminRemindersScreenState extends State<AdminRemindersScreen>
             return Card(
               margin: const EdgeInsets.only(bottom: 12),
               shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12)),
-              elevation: 1,
+                  borderRadius: BorderRadius.circular(22)),
+              elevation: 0,
               child: ExpansionTile(
                 leading: CircleAvatar(
                   backgroundColor: success

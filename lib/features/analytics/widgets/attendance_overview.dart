@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import '../../../core/widgets/scene_card.dart';
 import 'package:intl/intl.dart';
 import '../../../engines/attendance_engine.dart';
 import '../../dashboard/models/smart_suggestion.dart';
@@ -56,7 +57,9 @@ class AttendanceOverview extends StatelessWidget {
           Text(value,
               style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 17))
         ]));
-    return Container(
+    return SceneCard(
+        placement: SkyPlacement.belowGoal,
+        scene: before == null ? CardScene.orbit : CardScene.flight,
         padding: const EdgeInsets.all(20),
         decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(25),

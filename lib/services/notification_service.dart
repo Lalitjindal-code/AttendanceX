@@ -1,3 +1,4 @@
+import '../features/notifications/models/reminder_payload.dart';
 import 'package:attendify/features/notifications/models/scheduled_notification.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:timezone/data/latest_all.dart' as tz;
@@ -79,7 +80,9 @@ class NotificationService {
 
       final notificationsGranted =
           await androidImplementation?.requestNotificationsPermission();
-      await androidImplementation?.requestExactAlarmsPermission();
+      if (notificationsGranted == true) {
+        await androidImplementation?.requestExactAlarmsPermission();
+      }
 
       return notificationsGranted;
     }
@@ -105,32 +108,15 @@ class NotificationService {
       }
     }
 
-    // 2. Schedule new or modified notifications
-    // We consider it "modified" if the body or title has changed.
-    // However, flutter_local_notifications doesn't expose scheduled time easily in pending requests.
-    // So if the ID is already there, we might assume it's correctly scheduled.
-    // Wait, the user said "schedule only new or modified notifications".
-    // We can cancel and reschedule if we want to update it, but we can't easily check the scheduled time of a pending notification.
-    // But since our IDs are deterministic (derived from scheduleId and date), the time and content for a given ID are effectively constant!
-    // If the lecture time changes, the `ScheduledNotification` ID will still be the same?
-    // Yes, `_generateLectureId(schedule.id, targetDate)`. If `schedule.startTime` changes, the ID is unchanged, but we should reschedule it.
-    // Without being able to compare the pending time/content, the safest approach to update an existing ID is to just check if it's in pending. If we MUST update it (e.g. settings changed), maybe it's better to cancel and reschedule.
-    // Let's optimize: if an ID is in pending, we assume it's correct UNLESS we need to force an update.
-    // Actually, `pendingNotifications` gives us `title`, `body`, and `payload`.
-    // We can compare `title` and `body`.
-    for (final desired in desiredNotifications) {
+    // Pending requests expose no fire date. Persist it in the payload so
+    // changing only the alert time also replaces the scheduled request.
+    for (final desired in desiredMap.values) {
       final pending = pendingMap[desired.id];
-      bool needsScheduling = false;
-
-      if (pending == null) {
-        needsScheduling = true;
-      } else if (pending.title != desired.title ||
+      final payload = ReminderPayload.encode(desired);
+      if (pending == null ||
+          pending.title != desired.title ||
           pending.body != desired.body ||
-          pending.payload != desired.payload) {
-        needsScheduling = true;
-      }
-
-      if (needsScheduling) {
+          pending.payload != payload) {
         final tzDate = tz.TZDateTime.from(desired.scheduledDate, tz.local);
 
         try {
@@ -156,7 +142,7 @@ class NotificationService {
             androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
             uiLocalNotificationDateInterpretation:
                 UILocalNotificationDateInterpretation.absoluteTime,
-            payload: desired.payload,
+            payload: payload,
           );
         } catch (e) {
           // Fallback to inexact if exact alarm permission is denied
@@ -182,7 +168,7 @@ class NotificationService {
             androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
             uiLocalNotificationDateInterpretation:
                 UILocalNotificationDateInterpretation.absoluteTime,
-            payload: desired.payload,
+            payload: payload,
           );
         }
       }

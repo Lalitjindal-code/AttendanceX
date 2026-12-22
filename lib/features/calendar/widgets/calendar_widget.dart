@@ -1,6 +1,7 @@
 import 'package:intl/intl.dart';
 import '../../../engines/attendance_engine.dart';
 import 'package:flutter/material.dart';
+import '../../../core/widgets/scene_card.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:table_calendar/table_calendar.dart';
 
@@ -88,7 +89,8 @@ class _CalendarWidgetState extends ConsumerState<CalendarWidget> {
     return Padding(
         padding: const EdgeInsets.fromLTRB(14, 6, 14, 0),
         child: Column(children: [
-          Container(
+          SceneCard(
+              scene: CardScene.coast,
               padding: const EdgeInsets.fromLTRB(18, 16, 12, 16),
               decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(24),
@@ -329,6 +331,8 @@ void _showAddManualAttendanceDialog(
                     return DropdownMenuItem(
                       value: s,
                       child: Text(s.name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                           style: TextStyle(
                               color: Theme.of(context).colorScheme.onSurface)),
                     );
@@ -347,6 +351,8 @@ void _showAddManualAttendanceDialog(
                     return DropdownMenuItem(
                       value: status,
                       child: Text(status.name.toUpperCase(),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                           style: TextStyle(
                               color: Theme.of(context).colorScheme.onSurface)),
                     );

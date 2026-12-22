@@ -1,3 +1,4 @@
+import '../../../core/widgets/account_widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -25,7 +26,9 @@ class AdminRequestsScreen extends ConsumerWidget {
           }
 
           if (snapshot.hasError) {
-            return Center(child: Text('Error: ${snapshot.error}'));
+            return const Center(
+                child:
+                    Text('Could not load submissions. Check your connection.'));
           }
 
           final docs = snapshot.data?.docs ?? [];
@@ -41,13 +44,21 @@ class AdminRequestsScreen extends ConsumerWidget {
 
           return ListView.separated(
             padding: const EdgeInsets.all(AppSpacing.md),
-            itemCount: docs.length,
+            itemCount: docs.length + 1,
             separatorBuilder: (context, index) =>
                 const SizedBox(height: AppSpacing.sm),
             itemBuilder: (context, index) {
-              final doc = docs[index];
+              if (index == 0) {
+                return AccountBanner(
+                    scene: CardScene.flight,
+                    label: 'Timetables',
+                    title: '${docs.length} submissions',
+                    detail: 'Review requests and respond to students.');
+              }
+              final doc = docs[index - 1];
               final data = doc.data();
-              return _AdminRequestCard(doc: doc, data: data, theme: theme);
+              return _AdminRequestCard(
+                  key: ValueKey(doc.id), doc: doc, data: data, theme: theme);
             },
           );
         },
@@ -62,7 +73,7 @@ class _AdminRequestCard extends ConsumerStatefulWidget {
   final ThemeData theme;
 
   const _AdminRequestCard(
-      {required this.doc, required this.data, required this.theme});
+      {super.key, required this.doc, required this.data, required this.theme});
 
   @override
   ConsumerState<_AdminRequestCard> createState() => _AdminRequestCardState();
@@ -70,6 +81,29 @@ class _AdminRequestCard extends ConsumerStatefulWidget {
 
 class _AdminRequestCardState extends ConsumerState<_AdminRequestCard> {
   final TextEditingController _controller = TextEditingController();
+  bool _sending = false;
+  Future<void> _reply() async {
+    final text = _controller.text.trim();
+    if (text.isEmpty || _sending) return;
+    setState(() => _sending = true);
+    try {
+      await ref
+          .read(scheduleRequestServiceProvider)
+          .sendChatMessage(widget.doc.id, 'admin', text);
+      if (mounted) {
+        _controller.clear();
+      }
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+            content: Text('Reply failed. Your draft is saved here.')));
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _sending = false);
+      }
+    }
+  }
 
   @override
   void dispose() {
@@ -151,7 +185,9 @@ class _AdminRequestCardState extends ConsumerState<_AdminRequestCard> {
     });
 
     return Card(
-      elevation: 2,
+      elevation: 0,
+      clipBehavior: Clip.antiAlias,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
       child: ExpansionTile(
         title: Text('$branch - Semester $semester'),
         subtitle: Text(
@@ -248,25 +284,22 @@ class _AdminRequestCardState extends ConsumerState<_AdminRequestCard> {
                 children: [
                   TextField(
                     controller: _controller,
+                    readOnly: _sending,
+                    minLines: 1,
+                    maxLines: 4,
                     decoration: const InputDecoration(
                       labelText: 'Type reply...',
                       border: OutlineInputBorder(),
                     ),
                   ),
                   const SizedBox(height: AppSpacing.md),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    alignment: WrapAlignment.center,
                     children: [
                       FilledButton.icon(
-                        onPressed: () {
-                          final text = _controller.text.trim();
-                          if (text.isNotEmpty) {
-                            ref
-                                .read(scheduleRequestServiceProvider)
-                                .sendChatMessage(doc.id, 'admin', text);
-                            _controller.clear();
-                          }
-                        },
+                        onPressed: _sending ? null : _reply,
                         icon: const Icon(Icons.send),
                         label: const Text('Send'),
                       ),
@@ -282,8 +315,10 @@ class _AdminRequestCardState extends ConsumerState<_AdminRequestCard> {
                     ],
                   ),
                   const SizedBox(height: AppSpacing.md),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    alignment: WrapAlignment.center,
                     children: [
                       OutlinedButton.icon(
                         onPressed: () {

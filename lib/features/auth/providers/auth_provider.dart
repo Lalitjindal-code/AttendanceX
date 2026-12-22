@@ -21,6 +21,8 @@ class MockUser implements User {
   final String? photoURL;
   @override
   final String uid;
+  @override
+  bool get emailVerified => false;
 
   MockUser({
     this.displayName = 'Debug Student',

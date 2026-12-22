@@ -1,3 +1,4 @@
+import '../../../core/widgets/account_widgets.dart';
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -29,7 +30,7 @@ class _RequestTimetableScreenState
     final ImagePicker picker = ImagePicker();
     final XFile? image = await picker.pickImage(source: ImageSource.gallery);
 
-    if (image != null) {
+    if (image != null && mounted) {
       setState(() {
         _selectedImage = File(image.path);
       });
@@ -37,7 +38,7 @@ class _RequestTimetableScreenState
   }
 
   Future<void> _submitRequest() async {
-    if (_selectedImage == null) return;
+    if (_selectedImage == null || _isLoading) return;
 
     setState(() => _isLoading = true);
 
@@ -69,7 +70,9 @@ class _RequestTimetableScreenState
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Failed to submit request: $e')),
+          const SnackBar(
+              content:
+                  Text('Upload failed. Check your connection and try again.')),
         );
       }
     } finally {
@@ -87,30 +90,19 @@ class _RequestTimetableScreenState
         backgroundColor: Colors.transparent,
       ),
       body: SingleChildScrollView(
-        padding: const EdgeInsets.all(24.0),
+        padding: const EdgeInsets.all(16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(
-              'Help us out!',
-              style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                    fontWeight: FontWeight.bold,
-                  ),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              'Upload a clear image of the timetable for Semester ${widget.semester} - ${widget.branch}. Our team will verify and add it soon.',
-              style: TextStyle(
-                color: Theme.of(context)
-                    .colorScheme
-                    .onSurface
-                    .withValues(alpha: 0.7),
-                fontSize: 16,
-              ),
-            ),
-            const SizedBox(height: 32),
+            AccountBanner(
+                scene: CardScene.flight,
+                label: 'Semester ${widget.semester}',
+                title: widget.branch,
+                detail:
+                    'Upload a clear photo of the full timetable for review.'),
+            const SizedBox(height: 20),
             GestureDetector(
-              onTap: _pickImage,
+              onTap: _isLoading ? null : _pickImage,
               child: Container(
                 height: 250,
                 decoration: BoxDecoration(
@@ -127,7 +119,7 @@ class _RequestTimetableScreenState
                         borderRadius: BorderRadius.circular(18),
                         child: Image.file(
                           _selectedImage!,
-                          fit: BoxFit.cover,
+                          fit: BoxFit.contain,
                         ),
                       )
                     : Column(

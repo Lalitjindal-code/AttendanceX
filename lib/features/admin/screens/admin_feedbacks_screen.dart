@@ -1,3 +1,4 @@
+import '../../../core/widgets/account_widgets.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -15,7 +16,7 @@ class AdminFeedbacksScreen extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('User Feedbacks'),
+        title: const Text('User feedback'),
       ),
       body: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
         stream: ref.read(feedbackServiceProvider).watchAllFeedbacks(),
@@ -25,10 +26,12 @@ class AdminFeedbacksScreen extends ConsumerWidget {
           }
 
           if (snapshot.hasError) {
-            return Center(child: Text('Error: ${snapshot.error}'));
+            return const Center(
+                child:
+                    Text('Could not load submissions. Check your connection.'));
           }
 
-          final docs = snapshot.data?.docs ?? [];
+          final docs = snapshot.data?.docs.toList() ?? [];
 
           // Local sorting to avoid missing index errors
           docs.sort((a, b) {
@@ -42,7 +45,7 @@ class AdminFeedbacksScreen extends ConsumerWidget {
           if (docs.isEmpty) {
             return Center(
               child: Text(
-                'No feedbacks yet.',
+                'No feedback yet.',
                 style: theme.textTheme.titleMedium,
               ),
             );
@@ -50,13 +53,21 @@ class AdminFeedbacksScreen extends ConsumerWidget {
 
           return ListView.separated(
             padding: const EdgeInsets.all(AppSpacing.md),
-            itemCount: docs.length,
+            itemCount: docs.length + 1,
             separatorBuilder: (context, index) =>
                 const SizedBox(height: AppSpacing.sm),
             itemBuilder: (context, index) {
-              final doc = docs[index];
+              if (index == 0) {
+                return AccountBanner(
+                    scene: CardScene.flight,
+                    label: 'Feedback',
+                    title: '${docs.length} submissions',
+                    detail: 'Open feedback to review attachments and reply.');
+              }
+              final doc = docs[index - 1];
               final data = doc.data();
-              return _AdminFeedbackCard(doc: doc, data: data, theme: theme);
+              return _AdminFeedbackCard(
+                  key: ValueKey(doc.id), doc: doc, data: data, theme: theme);
             },
           );
         },
@@ -71,7 +82,7 @@ class _AdminFeedbackCard extends ConsumerStatefulWidget {
   final ThemeData theme;
 
   const _AdminFeedbackCard(
-      {required this.doc, required this.data, required this.theme});
+      {super.key, required this.doc, required this.data, required this.theme});
 
   @override
   ConsumerState<_AdminFeedbackCard> createState() => _AdminFeedbackCardState();
@@ -79,6 +90,29 @@ class _AdminFeedbackCard extends ConsumerStatefulWidget {
 
 class _AdminFeedbackCardState extends ConsumerState<_AdminFeedbackCard> {
   final TextEditingController _controller = TextEditingController();
+  bool _sending = false;
+  Future<void> _reply() async {
+    final text = _controller.text.trim();
+    if (text.isEmpty || _sending) return;
+    setState(() => _sending = true);
+    try {
+      await ref
+          .read(feedbackServiceProvider)
+          .sendChatMessage(widget.doc.id, 'admin', text);
+      if (mounted) {
+        _controller.clear();
+      }
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+            content: Text('Reply failed. Your draft is saved here.')));
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _sending = false);
+      }
+    }
+  }
 
   @override
   void dispose() {
@@ -144,7 +178,9 @@ class _AdminFeedbackCardState extends ConsumerState<_AdminFeedbackCard> {
     });
 
     return Card(
-      elevation: 2,
+      elevation: 0,
+      clipBehavior: Clip.antiAlias,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
       child: ExpansionTile(
         title: Text(name),
         subtitle: Text(
@@ -239,25 +275,22 @@ class _AdminFeedbackCardState extends ConsumerState<_AdminFeedbackCard> {
                 children: [
                   TextField(
                     controller: _controller,
+                    readOnly: _sending,
+                    minLines: 1,
+                    maxLines: 4,
                     decoration: const InputDecoration(
                       labelText: 'Type reply...',
                       border: OutlineInputBorder(),
                     ),
                   ),
                   const SizedBox(height: AppSpacing.md),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    alignment: WrapAlignment.center,
                     children: [
                       FilledButton.icon(
-                        onPressed: () {
-                          final text = _controller.text.trim();
-                          if (text.isNotEmpty) {
-                            ref
-                                .read(feedbackServiceProvider)
-                                .sendChatMessage(doc.id, 'admin', text);
-                            _controller.clear();
-                          }
-                        },
+                        onPressed: _sending ? null : _reply,
                         icon: const Icon(Icons.send),
                         label: const Text('Send'),
                       ),

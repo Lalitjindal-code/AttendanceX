@@ -64,7 +64,7 @@
         <!-- ── Attendify Home Screen Widget ─────────────────────────────── -->
         <receiver
             android:name=".widget.AttendifyWidgetReceiver"
-            android:exported="true"
+            android:exported="false"
             android:label="Attendify Widget">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
@@ -92,7 +92,7 @@
         <!-- HomeWidget Background receiver & service for widget interactivity -->
         <receiver
             android:name="es.antonborri.home_widget.HomeWidgetBackgroundReceiver"
-            android:exported="true">
+            android:exported="false">
             <intent-filter>
                 <action android:name="es.antonborri.home_widget.action.BACKGROUND" />
             </intent-filter>

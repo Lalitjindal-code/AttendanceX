@@ -128,8 +128,12 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                       icon: const Icon(Icons.arrow_back_rounded)),
                 const SizedBox(width: 8),
                 Expanded(
-                    child: Text('Step $number of $total',
-                        style: theme.textTheme.labelLarge)),
+                    child: Semantics(
+                        liveRegion: true,
+                        child: Text('Step $number of $total',
+                            style: theme.textTheme.labelLarge?.copyWith(
+                                color: theme.colorScheme.primary,
+                                fontWeight: FontWeight.w800)))),
                 if (_step < 4)
                   TextButton(
                       onPressed: _busy ? null : _finish,
@@ -142,12 +146,15 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                   Expanded(
                       child: AnimatedContainer(
                           duration: duration,
-                          height: 5,
+                          height: 7,
                           margin: const EdgeInsets.symmetric(horizontal: 2),
                           decoration: BoxDecoration(
-                              color: i < number
+                              color: i == number - 1
                                   ? theme.colorScheme.primary
-                                  : theme.colorScheme.surfaceContainerHighest,
+                                  : i < number
+                                      ? theme.colorScheme.tertiary
+                                      : theme
+                                          .colorScheme.surfaceContainerHighest,
                               borderRadius: BorderRadius.circular(8)))),
               ])),
           const SizedBox(height: 12),

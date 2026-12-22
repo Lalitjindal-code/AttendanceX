@@ -259,28 +259,26 @@ class _ScheduleFormSheetState extends ConsumerState<ScheduleFormSheet> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // Drag handle
           Center(
-            child: Container(
-              margin: const EdgeInsets.only(
-                  top: AppSpacing.sm, bottom: AppSpacing.md),
-              width: 32,
-              height: 4,
-              decoration: BoxDecoration(
-                color: Theme.of(context)
-                    .colorScheme
-                    .onSurfaceVariant
-                    .withValues(alpha: 0.4),
-                borderRadius: BorderRadius.circular(2),
-              ),
-            ),
-          ),
-
-          // Header
+              child: Container(
+                  width: 42,
+                  height: 5,
+                  margin: const EdgeInsets.symmetric(vertical: 12),
+                  decoration: BoxDecoration(
+                      color: Theme.of(context).colorScheme.outlineVariant,
+                      borderRadius: BorderRadius.circular(8)))),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
             child: Row(
               children: [
+                CircleAvatar(
+                    radius: 18,
+                    backgroundColor:
+                        Theme.of(context).colorScheme.primaryContainer,
+                    foregroundColor:
+                        Theme.of(context).colorScheme.onPrimaryContainer,
+                    child: const Icon(Icons.schedule, size: 20)),
+                const SizedBox(width: 12),
                 Expanded(
                   child: Text(
                     isEditing ? 'Edit Class' : 'Add Class',
@@ -303,7 +301,6 @@ class _ScheduleFormSheetState extends ConsumerState<ScheduleFormSheet> {
             ),
           ),
           const Divider(),
-
           if (_error != null)
             Padding(
                 padding:
@@ -321,6 +318,8 @@ class _ScheduleFormSheetState extends ConsumerState<ScheduleFormSheet> {
                     child: CircularProgressIndicator(),
                   ))
                 : SingleChildScrollView(
+                    keyboardDismissBehavior:
+                        ScrollViewKeyboardDismissBehavior.onDrag,
                     padding: EdgeInsets.only(
                       left: AppSpacing.lg,
                       right: AppSpacing.lg,

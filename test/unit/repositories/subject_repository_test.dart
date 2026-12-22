@@ -40,6 +40,25 @@ void main() {
   });
 
   group('SubjectRepository CRUD', () {
+    test('Muted class and planner choices survive reopening the database',
+        () async {
+      final subject = Subject()..name = 'Math';
+      await repository.create(subject);
+      subject.classNotificationsEnabled = false;
+      subject.plannerNotificationsEnabled = false;
+      await repository.update(subject);
+      await isar.close();
+      isar = await Isar.open([
+        SubjectSchema,
+        ScheduleSchema,
+        AttendanceSchema,
+        AttendanceHistorySchema,
+        AcademicTaskSchema
+      ], directory: tempDir.path);
+      final saved = await SubjectRepository(isar).getById(subject.id);
+      expect(saved!.classNotificationsEnabled, isFalse);
+      expect(saved.plannerNotificationsEnabled, isFalse);
+    });
     test('creates a subject successfully', () async {
       final subject = Subject()
         ..name = 'Math'

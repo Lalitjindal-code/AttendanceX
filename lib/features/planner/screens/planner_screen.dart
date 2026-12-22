@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import '../../../core/widgets/scene_card.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:showcaseview/showcaseview.dart';
@@ -234,7 +235,9 @@ class _AgendaState extends State<PlannerAgenda> {
               child: Padding(
                   padding: const EdgeInsets.fromLTRB(16, 6, 16, 4),
                   child: Column(children: [
-                    Container(
+                    SceneCard(
+                        placement: SkyPlacement.besideProgress,
+                        scene: CardScene.flight,
                         padding: const EdgeInsets.all(20),
                         decoration: BoxDecoration(
                             gradient: const LinearGradient(

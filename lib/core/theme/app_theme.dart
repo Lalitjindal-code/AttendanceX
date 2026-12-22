@@ -118,6 +118,7 @@ abstract final class AppTheme {
           borderRadius: BorderRadius.circular(AppRadius.button),
         ),
         textStyle: const TextStyle(
+          fontFamily: 'Inter',
           fontSize: 14,
           fontWeight: FontWeight.w600,
           letterSpacing: 0.1,
@@ -136,6 +137,7 @@ abstract final class AppTheme {
         ),
         side: BorderSide(color: scheme.outline, width: 1.5),
         textStyle: const TextStyle(
+          fontFamily: 'Inter',
           fontSize: 14,
           fontWeight: FontWeight.w600,
           letterSpacing: 0.1,
@@ -153,6 +155,7 @@ abstract final class AppTheme {
           borderRadius: BorderRadius.circular(AppRadius.button),
         ),
         textStyle: const TextStyle(
+          fontFamily: 'Inter',
           fontSize: 14,
           fontWeight: FontWeight.w600,
           letterSpacing: 0.1,
@@ -174,6 +177,7 @@ abstract final class AppTheme {
           borderRadius: BorderRadius.circular(AppRadius.button),
         ),
         textStyle: const TextStyle(
+          fontFamily: 'Inter',
           fontSize: 14,
           fontWeight: FontWeight.w600,
           letterSpacing: 0.1,
@@ -442,7 +446,8 @@ abstract final class AppTheme {
       textColor: scheme.onError,
       smallSize: 6,
       largeSize: 16,
-      textStyle: const TextStyle(fontSize: 10, fontWeight: FontWeight.w700),
+      textStyle: const TextStyle(
+          fontFamily: 'Inter', fontSize: 10, fontWeight: FontWeight.w700),
     );
   }
 

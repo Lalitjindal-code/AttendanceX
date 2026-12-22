@@ -200,6 +200,24 @@ void main() {
     expect(find.text('Semester 1'), findsWidgets);
     expect(find.byType(AlertDialog), findsNothing);
   });
+  testWidgets('Support link is searchable and has a copyable fallback',
+      (tester) async {
+    Uri? opened;
+    await tester.pumpWidget(createTestWidget(overrides: [
+      supportLinkLauncherProvider.overrideWithValue((url) async {
+        opened = url;
+        return false;
+      })
+    ]));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'coffee');
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Buy Me a Coffee'));
+    await tester.pumpAndSettle();
+    expect(opened.toString(), 'https://buymeacoffee.com/lalitjindal');
+    expect(tester.widget<SelectableText>(find.byType(SelectableText)).data,
+        'https://buymeacoffee.com/lalitjindal');
+  });
   group('Settings Widget Tests', () {
     testWidgets('Theme switching works', (WidgetTester tester) async {
       await tester.pumpWidget(createTestWidget());

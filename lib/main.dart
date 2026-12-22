@@ -1,10 +1,12 @@
+import 'dart:async';
+import 'core/widgets/startup_recovery.dart';
 import 'dart:convert';
 import 'package:crypto/crypto.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'firebase_options.dart';
 import 'dart:io' show Platform;
-import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/foundation.dart' show kIsWeb, kDebugMode;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -15,7 +17,6 @@ import 'package:flutter/services.dart' show rootBundle;
 import 'package:flutter/foundation.dart'
     show LicenseRegistry, LicenseEntryWithLineBreaks;
 import 'database/isar_service.dart';
-import 'database/repositories/subject_repository.dart';
 import 'features/settings/providers/settings_provider.dart';
 import 'features/notifications/providers/notification_provider.dart';
 import 'navigation/app_router.dart';
@@ -29,7 +30,7 @@ import 'package:home_widget/home_widget.dart';
 import 'core/providers/firebase_provider.dart';
 import 'services/fcm_service.dart';
 
-void main() async {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   LicenseRegistry.addLicense(() async* {
     for (final family in ['Inter', 'PlusJakartaSans']) {
@@ -38,7 +39,37 @@ void main() async {
     }
   });
 
-  await PreferencesService.instance.initialize();
+  await StartupRunner(_start, (error, stack, retry) {
+    if (kDebugMode) {
+      debugPrint('Startup failed: ${error.runtimeType}\n$stack');
+    }
+    runApp(MaterialApp(
+        debugShowCheckedModeBanner: false,
+        theme: AppTheme.light,
+        darkTheme: LaunchHost.amoled ? AppTheme.amoled : AppTheme.dark,
+        home: StartupRecovery(retry: () {
+          LaunchHost.ready.value = false;
+          _showLaunch();
+          retry();
+        })));
+  }).run();
+}
+
+Future<void> _optionalService(
+    String name, Future<void> Function() action) async {
+  try {
+    await action();
+  } catch (error, stack) {
+    if (kDebugMode) {
+      debugPrint('$name unavailable: ${error.runtimeType}\n$stack');
+    }
+  }
+}
+
+Future<void> _start() async {
+  await PreferencesService.instance
+      .initialize()
+      .timeout(const Duration(seconds: 15));
   final visualPrefs = PreferencesService.instance.prefs;
   final last = visualPrefs.getString('session_namespace') ?? '';
   LaunchHost.brightness =
@@ -51,14 +82,20 @@ void main() async {
       visualPrefs.getBool(last + PreferencesService.keyIsAmoled) ?? true;
   _showLaunch();
   if (!kIsWeb && !Platform.isWindows) {
-    await HomeWidget.registerInteractivityCallback(widgetInteractiveCallback);
+    unawaited(_optionalService('Home widget', () async {
+      await HomeWidget.registerInteractivityCallback(widgetInteractiveCallback);
+    }));
   }
 
   if (!kIsWeb && Platform.isWindows) {
     await _openSession(null);
     return;
   }
-  await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+  if (Firebase.apps.isEmpty) {
+    await Firebase.initializeApp(
+            options: DefaultFirebaseOptions.currentPlatform)
+        .timeout(const Duration(seconds: 30));
+  }
   final auth = FirebaseAuth.instance;
   final prefs = PreferencesService.instance.prefs;
   // Only the session already present at upgrade may keep the original database.
@@ -66,18 +103,9 @@ void main() async {
     await prefs.setString('legacy_owner', auth.currentUser?.uid ?? '');
   }
   await for (final user in auth.authStateChanges()) {
-    try {
-      await _openSession(user?.uid);
-    } catch (error, stack) {
-      FlutterError.reportError(
-          FlutterErrorDetails(exception: error, stack: stack));
-      runApp(const MaterialApp(
-          home: Scaffold(
-              body: Center(
-                  child: Text(
-                      'Unable to open local data. Please restart Attendify.')))));
-    }
+    await _openSession(user?.uid);
   }
+  throw StateError('Account stream closed');
 }
 
 void _showLaunch() {
@@ -117,13 +145,14 @@ Future<void> _openSession(String? uid) async {
   await IsarService.instance.initialize(name: name);
   await raw.setString('session_store', name);
   await raw.setString('session_namespace', store.namespace);
-  if (uid != null) await raw.setString('session_uid', uid);
+
   if (!kIsWeb &&
       !Platform.isWindows &&
       FirebaseAuth.instance.currentUser?.uid != uid) {
     return;
   }
 
+  if (uid != null) await raw.setString('session_uid', uid);
   // Set Dark and AMOLED theme configuration as default on first startup launch
   final prefs = PreferencesService.instance;
   if (!prefs.containsKey(PreferencesService.keyThemeMode)) {
@@ -162,23 +191,25 @@ Future<void> _openSession(String? uid) async {
   // Defer non-critical background services to run after the first frame has painted
   WidgetsBinding.instance.addPostFrameCallback((_) {
     if (uid == null) return;
-    final bool notificationsEnabled = PreferencesService.instance.getBool(
-      PreferencesService.keyNotificationsEnabled,
-      defaultValue: true,
-    );
-
-    if (notificationsEnabled) {
-      NotificationService.instance.init().then((_) {
-        NotificationService.instance.requestPermissions();
-      });
+    bool active() =>
+        FirebaseAuth.instance.currentUser?.uid == uid &&
+        raw.getString('session_uid') == uid;
+    bool notificationsEnabled() =>
+        store.getBool(PreferencesService.keyNotificationsEnabled,
+            defaultValue: true);
+    if (!active()) return;
+    if (notificationsEnabled()) {
+      unawaited(_optionalService('Notifications', () async {
+        await NotificationService.instance.init();
+        if (active() && notificationsEnabled()) {
+          await NotificationService.instance.requestPermissions();
+        }
+      }));
     }
-
-    // Run DB migrations asynchronously in background
-    SubjectRepository(IsarService.instance.isar).migrateNotificationDefaults();
-
-    WidgetService.instance.initialize().then((_) {
-      WidgetService.instance.updateWidget();
-    });
+    unawaited(_optionalService('Widget refresh', () async {
+      await WidgetService.instance.initialize();
+      if (active()) await WidgetService.instance.updateWidget();
+    }));
   });
 }
 

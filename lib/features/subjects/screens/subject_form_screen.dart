@@ -230,6 +230,8 @@ class _SubjectFormSheetState extends ConsumerState<SubjectFormSheet> {
   @override
   Widget build(BuildContext context) {
     final isEditing = widget.subjectId != null;
+    final stack = MediaQuery.sizeOf(context).width < 370 ||
+        MediaQuery.textScalerOf(context).scale(16) > 19;
     final bottomInset = MediaQuery.of(context).viewInsets.bottom;
 
     return Padding(
@@ -247,27 +249,26 @@ class _SubjectFormSheetState extends ConsumerState<SubjectFormSheet> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            // Drag handle
             Center(
-              child: Container(
-                margin: const EdgeInsets.only(
-                    top: AppSpacing.sm, bottom: AppSpacing.md),
-                width: 32,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: Theme.of(context)
-                      .colorScheme
-                      .onSurfaceVariant
-                      .withValues(alpha: 0.4),
-                  borderRadius: BorderRadius.circular(2),
-                ),
-              ),
-            ),
-            // Header
+                child: Container(
+                    width: 42,
+                    height: 5,
+                    margin: const EdgeInsets.symmetric(vertical: 12),
+                    decoration: BoxDecoration(
+                        color: Theme.of(context).colorScheme.outlineVariant,
+                        borderRadius: BorderRadius.circular(8)))),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
               child: Row(
                 children: [
+                  CircleAvatar(
+                      radius: 18,
+                      backgroundColor:
+                          Theme.of(context).colorScheme.primaryContainer,
+                      foregroundColor:
+                          Theme.of(context).colorScheme.onPrimaryContainer,
+                      child: const Icon(Icons.auto_stories, size: 20)),
+                  const SizedBox(width: 12),
                   Expanded(
                     child: Text(
                       isEditing ? 'Edit Subject' : 'Add Subject',
@@ -308,6 +309,8 @@ class _SubjectFormSheetState extends ConsumerState<SubjectFormSheet> {
                       child: CircularProgressIndicator(),
                     ))
                   : SingleChildScrollView(
+                      keyboardDismissBehavior:
+                          ScrollViewKeyboardDismissBehavior.onDrag,
                       padding: const EdgeInsets.only(
                         left: AppSpacing.lg,
                         right: AppSpacing.lg,
@@ -329,9 +332,14 @@ class _SubjectFormSheetState extends ConsumerState<SubjectFormSheet> {
                               validator: SubjectValidator.validateName,
                             ),
                             const SizedBox(height: AppSpacing.lg),
-                            Row(
+                            Flex(
+                              direction:
+                                  stack ? Axis.vertical : Axis.horizontal,
+                              mainAxisSize: MainAxisSize.min,
                               children: [
-                                Expanded(
+                                Flexible(
+                                  flex: stack ? 0 : 1,
+                                  fit: stack ? FlexFit.loose : FlexFit.tight,
                                   child: TextFormField(
                                     controller: _creditsController,
                                     decoration: const InputDecoration(
@@ -341,8 +349,12 @@ class _SubjectFormSheetState extends ConsumerState<SubjectFormSheet> {
                                     textInputAction: TextInputAction.next,
                                   ),
                                 ),
-                                const SizedBox(width: AppSpacing.lg),
-                                Expanded(
+                                SizedBox(
+                                    width: stack ? 0 : AppSpacing.lg,
+                                    height: stack ? AppSpacing.lg : 0),
+                                Flexible(
+                                  flex: stack ? 0 : 1,
+                                  fit: stack ? FlexFit.loose : FlexFit.tight,
                                   child: TextFormField(
                                     controller: _goalController,
                                     decoration: const InputDecoration(

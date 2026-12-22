@@ -1,3 +1,4 @@
+import '../widgets/attendance_history.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -75,6 +76,20 @@ class SubjectDetailScreen extends ConsumerWidget {
                             if (entry.value > 0)
                               Chip(label: Text('${entry.key}  ${entry.value}'))
                         ]),
+                        const SizedBox(height: 16),
+                        Card(
+                            child: ListTile(
+                                leading: const Icon(Icons.history_rounded),
+                                title: const Text('Attendance history'),
+                                subtitle: const Text(
+                                    'Review changes by date and status'),
+                                trailing: const Icon(Icons.chevron_right),
+                                onTap: () => Navigator.of(context).push(
+                                    MaterialPageRoute<void>(
+                                        builder: (_) => AttendanceHistoryView(
+                                            subjectId: subjectId,
+                                            semesterId: s.semesterId,
+                                            subjectName: s.name))))),
                         const SizedBox(height: 16),
                         Text('Weekly classes', style: t.textTheme.titleLarge),
                         if (schedule.hasError)

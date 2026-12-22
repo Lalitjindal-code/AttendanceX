@@ -79,8 +79,6 @@ class FakeSubjectRepository implements SubjectRepository {
       );
   @override
   Stream<List<Subject>> watchAllActive(int semesterId) => Stream.value([]);
-  @override
-  Future<void> migrateNotificationDefaults() async {}
 }
 
 class FakeScheduleRepository implements ScheduleRepository {

@@ -1,3 +1,4 @@
+import '../../../core/widgets/account_widgets.dart';
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -49,6 +50,7 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
         await file.writeAsBytes(backupBytes, flush: true);
       }
 
+      if (!mounted) return;
       await ref
           .read(settingsProvider.notifier)
           .updateLastBackupDate(DateTime.now());
@@ -97,6 +99,10 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
         final file = File(outputFile);
         await file.writeAsBytes(jsonBytes, flush: true);
       }
+      if (!mounted) return;
+      await ref
+          .read(settingsProvider.notifier)
+          .updateLastBackupDate(DateTime.now());
 
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -119,7 +125,7 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
         allowMultiple: false,
       );
 
-      if (result == null || result.files.isEmpty) return;
+      if (!mounted || result == null || result.files.isEmpty) return;
 
       final path = result.files.single.path;
       if (path == null) throw Exception('Unable to access file path.');
@@ -141,6 +147,7 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
         builder: (context) {
           final theme = Theme.of(context);
           return AlertDialog(
+            scrollable: true,
             icon:
                 Icon(Icons.restore, color: theme.colorScheme.onSurfaceVariant),
             title: const Text('Restore This Backup?'),
@@ -181,7 +188,7 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
         },
       );
 
-      if (confirm == true) {
+      if (confirm == true && mounted) {
         await controller.restoreBackup(path);
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
@@ -205,105 +212,54 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
     final theme = Theme.of(context);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Storage & Backup')),
-      body: backupProgress != null
-          ? _buildProgressState(backupProgress, theme)
-          : ListView(
-              children: [
-                _buildDataSafetyCard(settings.lastBackupDate, theme),
-                const SizedBox(height: 8),
-                ListTile(
-                  leading: const Icon(Icons.backup),
-                  title: const Text('Create Backup'),
-                  subtitle: const Text('Save to .atfy file'),
-                  onTap: _handleCreateBackup,
-                ),
-                ListTile(
-                  leading: const Icon(Icons.data_object_rounded),
-                  title: const Text('Export JSON'),
-                  subtitle: const Text('Save as readable .json file'),
-                  onTap: _handleCreateJsonBackup,
-                ),
-                ListTile(
-                  leading: const Icon(Icons.restore),
-                  title: const Text('Restore from file'),
-                  subtitle: const Text('Import .atfy or .json backup'),
-                  onTap: _handleRestoreBackup,
-                ),
-                ListTile(
-                  leading: const Icon(Icons.cloud_off),
-                  title: const Text('Cloud Backup'),
-                  trailing: Chip(
-                    label: const Text('Coming Soon'),
-                    labelStyle: TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w600,
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
-                    backgroundColor: theme.colorScheme.surfaceContainerHigh,
-                    side: BorderSide.none,
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 4, vertical: 0),
-                  ),
-                  enabled: false,
-                ),
-              ],
-            ),
-    );
-  }
-
-  Widget _buildDataSafetyCard(DateTime? lastBackupDate, ThemeData theme) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
-      child: Card(
-        color: theme.colorScheme.surfaceContainerLow,
-        child: Padding(
-          padding: const EdgeInsets.all(16.0),
-          child: Row(
-            children: [
-              Icon(Icons.shield_outlined,
-                  size: 40, color: theme.colorScheme.primary),
-              const SizedBox(width: 16),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
+        appBar: AppBar(title: const Text('Storage & Backup')),
+        body: backupProgress != null
+            ? _buildProgressState(backupProgress, theme)
+            : ListView(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 40),
+                children: [
+                    AccountBanner(
+                        scene: CardScene.coast,
+                        label: 'Local files',
+                        leading: const Icon(Icons.folder_copy_outlined,
+                            color: Colors.white),
+                        title: settings.lastBackupDate == null
+                            ? 'No backup recorded'
+                            : 'Last backup',
+                        detail: settings.lastBackupDate == null
+                            ? 'Save a copy before you change devices.'
+                            : _dateFormat
+                                .format(settings.lastBackupDate!.toLocal())),
+                    AccountSection('Save a copy', [
+                      ListTile(
+                          leading: const Icon(Icons.backup_outlined),
+                          title: const Text('Create backup'),
+                          subtitle:
+                              const Text('Save an Attendify file (.atfy)'),
+                          onTap: _handleCreateBackup,
+                          trailing: const Icon(Icons.chevron_right)),
+                      ListTile(
+                          leading: const Icon(Icons.data_object_rounded),
+                          title: const Text('Export JSON'),
+                          subtitle: const Text(
+                              'Readable file with personal data. Keep it private.'),
+                          onTap: _handleCreateJsonBackup,
+                          trailing: const Icon(Icons.chevron_right))
+                    ]),
+                    AccountSection('Restore', [
+                      ListTile(
+                          leading: const Icon(Icons.restore),
+                          title: const Text('Restore from file'),
+                          subtitle: const Text(
+                              'Preview an .atfy or .json file before replacing your data.'),
+                          onTap: _handleRestoreBackup,
+                          trailing: const Icon(Icons.chevron_right))
+                    ]),
+                    const SizedBox(height: 18),
                     Text(
-                      'Your data is safe.',
-                      style: theme.textTheme.titleMedium
-                          ?.copyWith(fontWeight: FontWeight.bold),
-                    ),
-                    const SizedBox(height: 4),
-                    Row(
-                      children: [
-                        Container(
-                          width: 8,
-                          height: 8,
-                          decoration: BoxDecoration(
-                            color: lastBackupDate != null
-                                ? Colors.green
-                                : Colors.grey,
-                            shape: BoxShape.circle,
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        Text(
-                          lastBackupDate != null
-                              ? 'Last backup: ${_dateFormat.format(lastBackupDate)}'
-                              : 'No recent backup',
-                          style: theme.textTheme.bodySmall?.copyWith(
-                              color: theme.colorScheme.onSurfaceVariant),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
+                        'Keep a copy outside the app. Check that the file is accessible before removing Attendify.',
+                        style: theme.textTheme.bodySmall)
+                  ]));
   }
 
   Widget _buildProgressState(double progress, ThemeData theme) {

@@ -201,7 +201,7 @@ class _Wordmark extends StatelessWidget {
 
   Widget _letter(String glyph, int index, TextStyle style) {
     final start = 1250 + 26 * index;
-    final total = AnimatedSplashScreen.timelineMs;
+    const total = AnimatedSplashScreen.timelineMs;
     final reveal = clock.drive(CurveTween(
         curve: Interval(start / total, (start + 230) / total,
             curve: Curves.easeOutCubic)));

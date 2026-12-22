@@ -18,7 +18,7 @@ class AdNetworkController {
       ));
 
       await _remoteConfig.setDefaults(const {
-        "active_ad_network": "unity", // Default to unity while AdMob is pending
+        'active_ad_network': 'unity', // Default to unity while AdMob is pending
       });
 
       await _remoteConfig.fetchAndActivate();

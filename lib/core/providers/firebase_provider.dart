@@ -1,6 +1,6 @@
 import 'dart:io' show Platform;
 import 'dart:ui';
-import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/foundation.dart' show kIsWeb, kReleaseMode;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:firebase_core/firebase_core.dart';
@@ -18,7 +18,7 @@ final firebaseInitProvider = FutureProvider<FirebaseApp?>((ref) async {
           options: DefaultFirebaseOptions.currentPlatform,
         );
 
-  if (!kIsWeb && !Platform.isWindows) {
+  if (kReleaseMode && !kIsWeb && (Platform.isAndroid || Platform.isIOS)) {
     FlutterError.onError = FirebaseCrashlytics.instance.recordFlutterFatalError;
     PlatformDispatcher.instance.onError = (error, stack) {
       FirebaseCrashlytics.instance.recordError(error, stack, fatal: true);

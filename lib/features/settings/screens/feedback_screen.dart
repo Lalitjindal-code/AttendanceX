@@ -1,3 +1,4 @@
+import '../../../core/widgets/account_widgets.dart';
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -29,9 +30,10 @@ class _FeedbackScreenState extends ConsumerState<FeedbackScreen> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
       final hasShown = ref.read(feedbackTutorialNotifierProvider);
       if (!hasShown) {
-        ShowCaseWidget.of(context).startShowCase([_communityKey]);
+        ShowcaseView.get().startShowCase([_communityKey]);
         ref.read(feedbackTutorialNotifierProvider.notifier).markShown();
       }
     });
@@ -48,7 +50,7 @@ class _FeedbackScreenState extends ConsumerState<FeedbackScreen> {
   Future<void> _pickImage() async {
     final ImagePicker picker = ImagePicker();
     final XFile? image = await picker.pickImage(source: ImageSource.gallery);
-    if (image != null) {
+    if (mounted && image != null) {
       setState(() {
         _selectedImage = image;
       });
@@ -62,7 +64,7 @@ class _FeedbackScreenState extends ConsumerState<FeedbackScreen> {
   }
 
   Future<void> _submitFeedback() async {
-    if (!_formKey.currentState!.validate()) return;
+    if (_isSubmitting || !_formKey.currentState!.validate()) return;
 
     setState(() {
       _isSubmitting = true;
@@ -88,7 +90,9 @@ class _FeedbackScreenState extends ConsumerState<FeedbackScreen> {
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Failed to send feedback: $e')),
+        const SnackBar(
+            content:
+                Text('Could not send feedback. Your message is still here.')),
       );
     } finally {
       if (mounted) {
@@ -114,31 +118,19 @@ class _FeedbackScreenState extends ConsumerState<FeedbackScreen> {
       ),
       body: SafeArea(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24.0),
+          padding: const EdgeInsets.all(16),
           child: Form(
             key: _formKey,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text(
-                  'We would love to hear from you!',
-                  style: TextStyle(
-                    color: Theme.of(context).colorScheme.onSurface,
-                    fontSize: 24,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  'Let us know if you found a bug or have a feature request.',
-                  style: TextStyle(
-                    color: Theme.of(context)
-                        .colorScheme
-                        .onSurface
-                        .withValues(alpha: 0.6),
-                    fontSize: 16,
-                  ),
-                ),
+                const AccountBanner(
+                    scene: CardScene.flight,
+                    label: 'Feedback',
+                    title: 'What could be better?',
+                    detail:
+                        'Report a bug or suggest a feature. Leave out passwords and private information.',
+                    leading: Icon(Icons.forum_outlined, color: Colors.white)),
                 const SizedBox(height: 16),
                 Showcase(
                   key: _communityKey,
@@ -252,7 +244,7 @@ class _FeedbackScreenState extends ConsumerState<FeedbackScreen> {
                 // Image Attachment Section
                 if (_selectedImage == null)
                   OutlinedButton.icon(
-                    onPressed: _pickImage,
+                    onPressed: _isSubmitting ? null : _pickImage,
                     icon: const Icon(Icons.image_outlined),
                     label: const Text('Attach Screenshot (Optional)'),
                     style: OutlinedButton.styleFrom(

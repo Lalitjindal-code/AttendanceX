@@ -1,3 +1,5 @@
+import '../../../engines/schedule_engine.dart';
+import '../../../core/widgets/account_widgets.dart';
 import '../../../core/errors/app_exception.dart';
 import 'dart:io';
 import 'package:flutter/material.dart';
@@ -28,7 +30,7 @@ class _OcrImportScreenState extends ConsumerState<OcrImportScreen> {
   File? _selectedImage;
   bool _isProcessing = false;
   bool _isSaving = false;
-  String? _rawText;
+  bool _scanned = false;
   // Editable list state
   late List<_EditableEntry> _editableEntries;
 
@@ -45,11 +47,12 @@ class _OcrImportScreenState extends ConsumerState<OcrImportScreen> {
       imageQuality: 90,
       maxWidth: 2000,
     );
-    if (picked == null) return;
+    if (!mounted || picked == null) return;
 
     setState(() {
       _selectedImage = File(picked.path);
-      _rawText = null;
+      _scanned = false;
+      _editableEntries.clear();
     });
 
     await _runOcr();
@@ -63,12 +66,10 @@ class _OcrImportScreenState extends ConsumerState<OcrImportScreen> {
       final parsed =
           await OcrTimetableService.parseImageAdvanced(_selectedImage!);
 
-      // We still want to extract raw text for the error display fallback
-      final text = await OcrTimetableService.extractText(_selectedImage!);
-
+      if (!mounted) return;
       final subjects = ref.read(subjectsProvider).valueOrNull ?? [];
       setState(() {
-        _rawText = text;
+        _scanned = true;
         _editableEntries = parsed.map((e) {
           final match = _matchExistingSubject(e, subjects);
           return _EditableEntry.fromParsed(e, matchedSubjectId: match?.id);
@@ -77,7 +78,8 @@ class _OcrImportScreenState extends ConsumerState<OcrImportScreen> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('OCR failed: $e')),
+          const SnackBar(
+              content: Text('Could not read the image. Try a clearer photo.')),
         );
       }
     } finally {
@@ -87,7 +89,8 @@ class _OcrImportScreenState extends ConsumerState<OcrImportScreen> {
 
   Subject? _matchExistingSubject(
       ParsedScheduleEntry entry, List<Subject> subjects) {
-    final target = SubjectValidator.normalizeName(entry.subjectName).toLowerCase();
+    final target =
+        SubjectValidator.normalizeName(entry.subjectName).toLowerCase();
     final code = entry.subjectCode?.toLowerCase();
     for (final s in subjects) {
       final sName = s.name.toLowerCase();
@@ -99,7 +102,11 @@ class _OcrImportScreenState extends ConsumerState<OcrImportScreen> {
 
   Future<void> _saveSchedules({bool shareQrAfter = false}) async {
     final semester = ref.read(semesterStateProvider);
-    if (semester == null) return;
+    if (semester == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Choose a semester before importing.')));
+      return;
+    }
 
     if (_isSaving) return;
     final selected = _editableEntries.where((e) => e.isSelected).toList();
@@ -109,10 +116,28 @@ class _OcrImportScreenState extends ConsumerState<OcrImportScreen> {
       );
       return;
     }
+    final available = ref.read(subjectsProvider).valueOrNull;
+    if (available == null) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          content: Text('Wait for subjects to load and try again.')));
+      return;
+    }
+    try {
+      for (final entry in selected) {
+        ScheduleEngine.validateTimeRange(entry.startTime, entry.endTime);
+        if (!available.any((s) => s.id == entry.matchedSubjectId)) {
+          final error = SubjectValidator.validateName(entry.subjectName);
+          if (error != null) throw ValidationException(error);
+        }
+      }
+    } on ValidationException catch (error) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(error.message)));
+      return;
+    }
     setState(() => _isSaving = true);
 
-    final subjects = List<Subject>.from(
-        ref.read(subjectsProvider).valueOrNull ?? const <Subject>[]);
+    final subjects = List<Subject>.from(available);
     final subjectRepo = ref.read(subjectRepositoryProvider);
     final scheduleRepo = ref.read(scheduleRepositoryProvider);
     final defaultGoal = ref.read(settingsProvider).defaultGoalPercentage;
@@ -126,28 +151,22 @@ class _OcrImportScreenState extends ConsumerState<OcrImportScreen> {
       for (final entry in selected) {
         var subjectId = entry.matchedSubjectId;
         if (subjectId == null || !subjects.any((s) => s.id == subjectId)) {
-          final cleanName =
-              SubjectValidator.normalizeName(entry.subjectName).isEmpty
-                  ? (entry.subjectCode ?? 'Subject')
-                  : SubjectValidator.normalizeName(entry.subjectName);
+          final cleanName = SubjectValidator.normalizeName(entry.subjectName);
           final key = cleanName.toLowerCase();
 
-          final existing = subjects
-              .where((s) => s.name.toLowerCase() == key)
-              .firstOrNull;
+          final existing =
+              subjects.where((s) => s.name.toLowerCase() == key).firstOrNull;
           if (existing != null) {
             subjectId = existing.id;
           } else if (createdByKey.containsKey(key)) {
             subjectId = createdByKey[key]!;
           } else {
-            final color = AppColorScheme
-                .subjectColors[colorIndex % AppColorScheme.subjectColors.length];
+            final color = AppColorScheme.subjectColors[
+                colorIndex % AppColorScheme.subjectColors.length];
             colorIndex++;
             final newSubject = Subject()
               ..semesterId = semester.id
-              ..name = cleanName.length > 60
-                  ? cleanName.substring(0, 60)
-                  : cleanName
+              ..name = cleanName
               ..facultyName = entry.faculty
               ..colorValue = color.toARGB32()
               ..goalPercentage = defaultGoal
@@ -202,13 +221,13 @@ class _OcrImportScreenState extends ConsumerState<OcrImportScreen> {
     setState(() {
       _editableEntries.add(_EditableEntry(
         isSelected: true,
-        subjectName: 'New Subject',
+        subjectName: '',
         dayOfWeek: 1,
         startTime: '09:00',
         endTime: '10:00',
       ));
       // if error was showing, clear it so we can see the list
-      _rawText ??= '';
+      _scanned = true;
     });
   }
 
@@ -219,16 +238,15 @@ class _OcrImportScreenState extends ConsumerState<OcrImportScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Import Timetable from Photo'),
+        title: const Text('Photo import'),
         backgroundColor: theme.colorScheme.surface,
         surfaceTintColor: Colors.transparent,
         actions: [
           if (_editableEntries.isNotEmpty) ...[
             IconButton(
               tooltip: 'Save & Share as QR',
-              onPressed: _isSaving
-                  ? null
-                  : () => _saveSchedules(shareQrAfter: true),
+              onPressed:
+                  _isSaving ? null : () => _saveSchedules(shareQrAfter: true),
               icon: const Icon(Icons.qr_code_2_rounded),
             ),
             TextButton.icon(
@@ -249,31 +267,47 @@ class _OcrImportScreenState extends ConsumerState<OcrImportScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            // Step 1 — Pick Image
+            if (_selectedImage == null && _editableEntries.isEmpty) ...[
+              const AccountBanner(
+                  scene: CardScene.flight,
+                  label: 'Import classes',
+                  title: 'Scan your timetable',
+                  detail:
+                      'Include day names, class times and subject names. Review every entry before saving.',
+                  leading: Icon(Icons.document_scanner_outlined,
+                      color: Colors.white)),
+              const SizedBox(height: 14)
+            ],
             _buildStepCard(
               step: '1',
               title: 'Choose Timetable Photo',
-              child: Row(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Expanded(
-                    child: OutlinedButton.icon(
-                      onPressed: () => _pickImage(ImageSource.camera),
-                      icon: const Icon(Icons.camera_alt_rounded),
-                      label: const Text('Camera'),
-                    ),
+                  OutlinedButton.icon(
+                    onPressed: _isProcessing || _isSaving
+                        ? null
+                        : () => _pickImage(ImageSource.camera),
+                    icon: const Icon(Icons.camera_alt_rounded),
+                    label: const Text('Camera'),
                   ),
-                  const SizedBox(width: AppSpacing.md),
-                  Expanded(
-                    child: OutlinedButton.icon(
-                      onPressed: () => _pickImage(ImageSource.gallery),
-                      icon: const Icon(Icons.photo_library_rounded),
-                      label: const Text('Gallery'),
-                    ),
+                  const SizedBox(height: AppSpacing.sm),
+                  OutlinedButton.icon(
+                    onPressed: _isProcessing || _isSaving
+                        ? null
+                        : () => _pickImage(ImageSource.gallery),
+                    icon: const Icon(Icons.photo_library_rounded),
+                    label: const Text('Gallery'),
                   ),
                 ],
               ),
             ),
 
+            if (!_scanned && !_isProcessing)
+              TextButton.icon(
+                  onPressed: _addManualEntry,
+                  icon: const Icon(Icons.add),
+                  label: const Text('Add manually')),
             // Preview selected image
             if (_selectedImage != null) ...[
               const SizedBox(height: AppSpacing.md),
@@ -311,23 +345,25 @@ class _OcrImportScreenState extends ConsumerState<OcrImportScreen> {
                   children: _editableEntries.asMap().entries.map((entry) {
                     final idx = entry.key;
                     final e = entry.value;
-                    return _ParsedEntryTile(
-                      entry: e,
-                      subjects: subjects,
-                      onChanged: (updated) {
-                        setState(() => _editableEntries[idx] = updated);
-                      },
-                    );
+                    return AbsorbPointer(
+                        absorbing: _isSaving,
+                        child: _ParsedEntryTile(
+                          entry: e,
+                          subjects: subjects,
+                          onChanged: (updated) {
+                            setState(() => _editableEntries[idx] = updated);
+                          },
+                        ));
                   }).toList(),
                 ),
               ),
               const SizedBox(height: AppSpacing.md),
               TextButton.icon(
-                onPressed: _addManualEntry,
+                onPressed: _isSaving ? null : _addManualEntry,
                 icon: const Icon(Icons.add_circle_outline_rounded),
                 label: const Text('Add Entry Manually'),
               ),
-            ] else if (!_isProcessing && _rawText != null) ...[
+            ] else if (!_isProcessing && _scanned) ...[
               Container(
                 padding: const EdgeInsets.all(AppSpacing.lg),
                 decoration: BoxDecoration(
@@ -354,7 +390,7 @@ class _OcrImportScreenState extends ConsumerState<OcrImportScreen> {
                     ),
                     const SizedBox(height: AppSpacing.md),
                     FilledButton.icon(
-                      onPressed: _addManualEntry,
+                      onPressed: _isSaving ? null : _addManualEntry,
                       icon: const Icon(Icons.add),
                       label: const Text('Add Manually Instead'),
                       style: FilledButton.styleFrom(
@@ -382,7 +418,7 @@ class _OcrImportScreenState extends ConsumerState<OcrImportScreen> {
     return Container(
       padding: const EdgeInsets.all(AppSpacing.lg),
       decoration: BoxDecoration(
-        color: theme.colorScheme.surfaceContainer,
+        color: theme.colorScheme.surface,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(color: theme.colorScheme.outlineVariant),
       ),
@@ -395,8 +431,8 @@ class _OcrImportScreenState extends ConsumerState<OcrImportScreen> {
                 radius: 13,
                 backgroundColor: theme.colorScheme.primary,
                 child: Text(step,
-                    style: const TextStyle(
-                        color: Colors.white,
+                    style: TextStyle(
+                        color: theme.colorScheme.onPrimary,
                         fontSize: 12,
                         fontWeight: FontWeight.bold)),
               ),
@@ -456,7 +492,8 @@ class _EditableEntry {
   }) {
     return _EditableEntry(
       isSelected: true,
-      subjectName: e.subjectName,
+      subjectName:
+          e.subjectName.trim().isEmpty ? (e.subjectCode ?? '') : e.subjectName,
       subjectCode: e.subjectCode,
       dayOfWeek: e.dayOfWeek,
       startTime: e.startTime,
@@ -491,8 +528,9 @@ class _EditableEntry {
       room: room ?? this.room,
       faculty: faculty ?? this.faculty,
       type: type ?? this.type,
-      matchedSubjectId:
-          clearMatchedSubject ? null : (matchedSubjectId ?? this.matchedSubjectId),
+      matchedSubjectId: clearMatchedSubject
+          ? null
+          : (matchedSubjectId ?? this.matchedSubjectId),
     );
   }
 }
@@ -538,11 +576,21 @@ class _ParsedEntryTile extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      entry.subjectName,
-                      style: theme.textTheme.titleSmall
-                          ?.copyWith(fontWeight: FontWeight.bold),
-                    ),
+                    if (subjects.any((s) => s.id == entry.matchedSubjectId))
+                      Text(
+                          subjects
+                              .firstWhere((s) => s.id == entry.matchedSubjectId)
+                              .name,
+                          style: theme.textTheme.titleSmall)
+                    else
+                      TextFormField(
+                          initialValue: entry.subjectName,
+                          decoration:
+                              const InputDecoration(labelText: 'Subject name'),
+                          validator: SubjectValidator.validateName,
+                          autovalidateMode: AutovalidateMode.onUserInteraction,
+                          onChanged: (name) => onChanged(entry.copyWith(
+                              subjectName: name, clearMatchedSubject: true))),
                     const SizedBox(height: 4),
                     Wrap(
                       crossAxisAlignment: WrapCrossAlignment.center,
@@ -551,12 +599,12 @@ class _ParsedEntryTile extends StatelessWidget {
                         // Day Dropdown
                         DropdownButton<int>(
                           value: entry.dayOfWeek,
-                          isDense: true,
+                          menuMaxHeight: 320,
                           underline: const SizedBox(),
                           style: theme.textTheme.bodySmall?.copyWith(
                               color: theme.colorScheme.primary,
                               fontWeight: FontWeight.bold),
-                          items: DayOfWeek.weekdays
+                          items: DayOfWeek.values
                               .map((d) => DropdownMenuItem(
                                     value: d.value,
                                     child: Text(d.shortLabel),
@@ -574,11 +622,15 @@ class _ParsedEntryTile extends StatelessWidget {
                           onTap: () async {
                             final parts = entry.startTime.split(':');
                             final time = TimeOfDay(
-                                hour: int.tryParse(parts[0]) ?? 9,
-                                minute: int.tryParse(parts[1]) ?? 0);
+                                hour:
+                                    (int.tryParse(parts[0]) ?? 9).clamp(0, 23),
+                                minute: parts.length < 2
+                                    ? 0
+                                    : (int.tryParse(parts[1]) ?? 0)
+                                        .clamp(0, 59));
                             final newTime = await showTimePicker(
                                 context: context, initialTime: time);
-                            if (newTime != null) {
+                            if (context.mounted && newTime != null) {
                               final hh =
                                   newTime.hour.toString().padLeft(2, '0');
                               final mm =
@@ -599,11 +651,15 @@ class _ParsedEntryTile extends StatelessWidget {
                           onTap: () async {
                             final parts = entry.endTime.split(':');
                             final time = TimeOfDay(
-                                hour: int.tryParse(parts[0]) ?? 10,
-                                minute: int.tryParse(parts[1]) ?? 0);
+                                hour:
+                                    (int.tryParse(parts[0]) ?? 10).clamp(0, 23),
+                                minute: parts.length < 2
+                                    ? 0
+                                    : (int.tryParse(parts[1]) ?? 0)
+                                        .clamp(0, 59));
                             final newTime = await showTimePicker(
                                 context: context, initialTime: time);
-                            if (newTime != null) {
+                            if (context.mounted && newTime != null) {
                               final hh =
                                   newTime.hour.toString().padLeft(2, '0');
                               final mm =
@@ -629,7 +685,7 @@ class _ParsedEntryTile extends StatelessWidget {
           // Subject matcher dropdown (null = auto-create new subject)
           DropdownButtonFormField<int?>(
             decoration: InputDecoration(
-              labelText: 'Subject (auto-creates if new)',
+              labelText: 'Match subject',
               labelStyle: TextStyle(
                   fontSize: 12, color: theme.colorScheme.onSurfaceVariant),
               border:
@@ -639,12 +695,14 @@ class _ParsedEntryTile extends StatelessWidget {
               isDense: true,
             ),
             isExpanded: true,
-            initialValue: entry.matchedSubjectId,
+            initialValue: subjects.any((s) => s.id == entry.matchedSubjectId)
+                ? entry.matchedSubjectId
+                : null,
             items: [
               DropdownMenuItem<int?>(
                 value: null,
                 child: Text(
-                  'Create new: ${entry.subjectName}',
+                  'Create new subject',
                   style: TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w600,

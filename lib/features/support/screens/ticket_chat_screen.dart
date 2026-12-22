@@ -23,6 +23,9 @@ class TicketChatScreen extends ConsumerStatefulWidget {
 class _TicketChatScreenState extends ConsumerState<TicketChatScreen> {
   final TextEditingController _controller = TextEditingController();
   final ScrollController _scrollController = ScrollController();
+  bool _sending = false;
+  late final _ticket = _getStream();
+  int _count = -1;
 
   @override
   void dispose() {
@@ -32,7 +35,11 @@ class _TicketChatScreenState extends ConsumerState<TicketChatScreen> {
   }
 
   void _scrollToBottom() {
-    if (_scrollController.hasClients) {
+    if (mounted && _scrollController.hasClients) {
+      if (MediaQuery.disableAnimationsOf(context)) {
+        _scrollController.jumpTo(_scrollController.position.maxScrollExtent);
+        return;
+      }
       _scrollController.animateTo(
         _scrollController.position.maxScrollExtent,
         duration: const Duration(milliseconds: 300),
@@ -50,22 +57,33 @@ class _TicketChatScreenState extends ConsumerState<TicketChatScreen> {
 
   Future<void> _sendMessage() async {
     final text = _controller.text.trim();
-    if (text.isEmpty) return;
+    if (text.isEmpty || _sending) return;
+    setState(() => _sending = true);
+    try {
+      if (widget.ticketType == 'feedback') {
+        await ref
+            .read(feedbackServiceProvider)
+            .sendChatMessage(widget.ticketId, 'user', text);
+      } else {
+        await ref
+            .read(scheduleRequestServiceProvider)
+            .sendChatMessage(widget.ticketId, 'user', text);
+      }
 
-    _controller.clear();
-
-    if (widget.ticketType == 'feedback') {
-      await ref
-          .read(feedbackServiceProvider)
-          .sendChatMessage(widget.ticketId, 'user', text);
-    } else {
-      await ref
-          .read(scheduleRequestServiceProvider)
-          .sendChatMessage(widget.ticketId, 'user', text);
+      if (mounted) {
+        _controller.clear();
+        WidgetsBinding.instance.addPostFrameCallback((_) => _scrollToBottom());
+      }
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Message not sent. Try again.')));
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _sending = false);
+      }
     }
-
-    // Auto-scroll after sending
-    Future.delayed(const Duration(milliseconds: 100), _scrollToBottom);
   }
 
   @override
@@ -78,14 +96,15 @@ class _TicketChatScreenState extends ConsumerState<TicketChatScreen> {
             widget.ticketType == 'feedback' ? 'Feedback Chat' : 'Request Chat'),
       ),
       body: StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
-        stream: _getStream(),
+        stream: _ticket,
         builder: (context, snapshot) {
           if (snapshot.connectionState == ConnectionState.waiting) {
             return const Center(child: CircularProgressIndicator());
           }
 
           if (snapshot.hasError) {
-            return Center(child: Text('Error: ${snapshot.error}'));
+            return const Center(
+                child: Text('Could not open this conversation.'));
           }
 
           final doc = snapshot.data;
@@ -133,13 +152,31 @@ class _TicketChatScreenState extends ConsumerState<TicketChatScreen> {
             return ta.compareTo(tb);
           });
 
-          // Scroll to bottom on new data
-          WidgetsBinding.instance
-              .addPostFrameCallback((_) => _scrollToBottom());
+          if (messages.length != _count) {
+            _count = messages.length;
+            if (!_scrollController.hasClients ||
+                _scrollController.position.extentAfter < 80) {
+              WidgetsBinding.instance
+                  .addPostFrameCallback((_) => _scrollToBottom());
+            }
+          }
 
           return Column(
             children: [
-              // Chat List
+              Material(
+                  color: theme.colorScheme.surfaceContainerLow,
+                  child: ListTile(
+                      dense: true,
+                      leading: Icon(isChatClosed
+                          ? Icons.lock_outline
+                          : Icons.forum_outlined),
+                      title: Text(
+                          isChatClosed
+                              ? 'Conversation closed'
+                              : 'Support conversation',
+                          style: theme.textTheme.titleSmall),
+                      subtitle: Text('${messages.length} messages',
+                          style: theme.textTheme.bodySmall))),
               Expanded(
                 child: ListView.builder(
                   controller: _scrollController,
@@ -176,7 +213,11 @@ class _TicketChatScreenState extends ConsumerState<TicketChatScreen> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Text(
+                            if (!isUser)
+                              Text('Attendify support',
+                                  style: theme.textTheme.labelMedium?.copyWith(
+                                      color: theme.colorScheme.primary)),
+                            SelectableText(
                               m['text']?.toString() ?? '',
                               style: TextStyle(
                                 color: isUser
@@ -192,7 +233,7 @@ class _TicketChatScreenState extends ConsumerState<TicketChatScreen> {
                                   fontSize: 10,
                                   color: isUser
                                       ? theme.colorScheme.onPrimary
-                                          .withOpacity(0.7)
+                                          .withValues(alpha: .8)
                                       : theme.colorScheme.onSurfaceVariant,
                                 ),
                               ),
@@ -210,11 +251,9 @@ class _TicketChatScreenState extends ConsumerState<TicketChatScreen> {
                 padding: const EdgeInsets.all(AppSpacing.md),
                 color: theme.colorScheme.surface,
                 child: isChatClosed
-                    ? Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
+                    ? Wrap(
+                        alignment: WrapAlignment.center,
                         children: [
-                          Icon(Icons.lock, color: theme.colorScheme.error),
-                          const SizedBox(width: 8),
                           Text('This ticket has been closed.',
                               style: TextStyle(
                                   color: theme.colorScheme.error,
@@ -226,6 +265,9 @@ class _TicketChatScreenState extends ConsumerState<TicketChatScreen> {
                           Expanded(
                             child: TextField(
                               controller: _controller,
+                              readOnly: _sending,
+                              maxLines: 4,
+                              minLines: 1,
                               decoration: InputDecoration(
                                 hintText: 'Type your message...',
                                 filled: true,
@@ -246,9 +288,16 @@ class _TicketChatScreenState extends ConsumerState<TicketChatScreen> {
                           CircleAvatar(
                             backgroundColor: theme.colorScheme.primary,
                             child: IconButton(
-                              icon: Icon(Icons.send,
-                                  color: theme.colorScheme.onPrimary, size: 18),
-                              onPressed: _sendMessage,
+                              tooltip: 'Send message',
+                              icon: _sending
+                                  ? const SizedBox.square(
+                                      dimension: 16,
+                                      child: CircularProgressIndicator(
+                                          strokeWidth: 2))
+                                  : Icon(Icons.send_rounded,
+                                      color: theme.colorScheme.onPrimary,
+                                      size: 18),
+                              onPressed: _sending ? null : _sendMessage,
                             ),
                           ),
                         ],

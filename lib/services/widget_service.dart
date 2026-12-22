@@ -149,8 +149,8 @@ class WidgetService {
       final allAttendances = activeSemester == null
           ? rawAttendances
           : rawAttendances
-              .where(
-                  (a) => AttendanceEngine.isWithinSemester(a.date, activeSemester))
+              .where((a) =>
+                  AttendanceEngine.isWithinSemester(a.date, activeSemester))
               .toList();
 
       final todayAttendances = allAttendances

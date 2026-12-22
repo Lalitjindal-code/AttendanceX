@@ -1,5 +1,5 @@
+import '../../../core/widgets/account_widgets.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:local_auth/local_auth.dart';
 
 class AppLockScreen extends StatefulWidget {
@@ -14,6 +14,7 @@ class AppLockScreen extends StatefulWidget {
 class _AppLockScreenState extends State<AppLockScreen> {
   final LocalAuthentication _auth = LocalAuthentication();
   bool _isAuthenticating = false;
+  String? _error;
 
   @override
   void initState() {
@@ -26,6 +27,7 @@ class _AppLockScreenState extends State<AppLockScreen> {
 
     setState(() {
       _isAuthenticating = true;
+      _error = null;
     });
 
     try {
@@ -33,9 +35,9 @@ class _AppLockScreenState extends State<AppLockScreen> {
       final bool canAuthenticate =
           canAuthenticateWithBiometrics || await _auth.isDeviceSupported();
 
+      if (!mounted) return;
       if (!canAuthenticate) {
-        // If device has no security, unlock automatically to avoid locking user out permanently.
-        widget.onUnlocked();
+        _error = 'Set up a screen lock in device settings, then try again.';
         return;
       }
 
@@ -45,11 +47,14 @@ class _AppLockScreenState extends State<AppLockScreen> {
         biometricOnly: false,
       );
 
-      if (didAuthenticate) {
+      if (mounted && didAuthenticate) {
         widget.onUnlocked();
+      } else {
+        _error = 'Authentication cancelled. Try again.';
       }
-    } on PlatformException catch (_) {
-      // Handle exception if needed
+    } catch (_) {
+      _error =
+          'Could not verify your identity. Check your device lock and try again.';
     } finally {
       if (mounted) {
         setState(() {
@@ -63,62 +68,44 @@ class _AppLockScreenState extends State<AppLockScreen> {
   Widget build(BuildContext context) {
     // PopScope prevents back button navigation to bypass the lock
     return PopScope(
-      canPop: false,
-      child: Scaffold(
-        body: Center(
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(
-                Icons.lock_rounded,
-                size: 80,
-                color: Theme.of(context).colorScheme.primary,
-              ),
-              const SizedBox(height: 24),
-              Text(
-                'App Locked',
-                style: TextStyle(
-                  color: Theme.of(context).colorScheme.onSurface,
-                  fontSize: 24,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                'Authenticate to access your data.',
-                style: TextStyle(
-                  color: Theme.of(context)
-                      .colorScheme
-                      .onSurface
-                      .withValues(alpha: 0.6),
-                  fontSize: 16,
-                ),
-              ),
-              const SizedBox(height: 48),
-              if (!_isAuthenticating)
-                ElevatedButton.icon(
-                  onPressed: _authenticate,
-                  icon: Icon(Icons.fingerprint_rounded,
-                      color: Theme.of(context).colorScheme.onPrimary),
-                  label: Text('Unlock',
-                      style: TextStyle(
-                          color: Theme.of(context).colorScheme.onPrimary,
-                          fontWeight: FontWeight.bold)),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: Theme.of(context).colorScheme.primary,
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: 32, vertical: 16),
-                    shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(16)),
-                  ),
-                )
-              else
-                CircularProgressIndicator(
-                    color: Theme.of(context).colorScheme.primary),
-            ],
-          ),
-        ),
-      ),
-    );
+        canPop: false,
+        child: Scaffold(
+            body: SafeArea(
+                child: Center(
+                    child: SingleChildScrollView(
+                        padding: const EdgeInsets.all(24),
+                        child: ConstrainedBox(
+                            constraints: const BoxConstraints(maxWidth: 440),
+                            child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  const AccountBanner(
+                                      scene: CardScene.orbit,
+                                      label: 'Attendify',
+                                      title: 'App locked',
+                                      detail:
+                                          'Verify your identity to view your attendance.',
+                                      leading: Icon(Icons.lock_outline_rounded,
+                                          color: Colors.white)),
+                                  const SizedBox(height: 24),
+                                  if (_error != null)
+                                    Semantics(
+                                        liveRegion: true,
+                                        child: Padding(
+                                            padding: const EdgeInsets.only(
+                                                bottom: 16),
+                                            child: Text(_error!))),
+                                  FilledButton.icon(
+                                      icon: const Icon(Icons.fingerprint),
+                                      onPressed: _isAuthenticating
+                                          ? null
+                                          : _authenticate,
+                                      label: Text(
+                                          _isAuthenticating
+                                              ? 'Verifying…'
+                                              : 'Unlock',
+                                          style: const TextStyle(
+                                              fontFamily: 'Inter')))
+                                ])))))));
   }
 }
