@@ -1,9 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../../../core/constants/app_spacing.dart';
+import 'package:intl/intl.dart';
 import '../../../core/enums/task_priority.dart';
 import '../../../core/enums/task_status.dart';
-import '../../../core/enums/task_type.dart';
 import '../../../database/collections/academic_task_collection.dart';
 import '../../../database/collections/subject_collection.dart';
 import '../../../engines/planner_engine.dart';
@@ -14,275 +13,182 @@ class TaskCard extends ConsumerWidget {
   final AcademicTask task;
   final Subject? subject;
   final VoidCallback? onEdit;
+  final DateTime? now;
+  const TaskCard(
+      {super.key, required this.task, this.subject, this.onEdit, this.now});
 
-  const TaskCard({
-    super.key,
-    required this.task,
-    this.subject,
-    this.onEdit,
-  });
+  Future<void> _act(BuildContext context, WidgetRef ref,
+      {bool delete = false}) async {
+    if (delete) {
+      final confirm = await showDialog<bool>(
+          context: context,
+          builder: (dialog) => AlertDialog(
+                  scrollable: true,
+                  title: const Text('Delete task?'),
+                  content: Text(
+                      '“${task.title}” and its reminders will be removed.'),
+                  actions: [
+                    TextButton(
+                        onPressed: () => Navigator.pop(dialog, false),
+                        child: const Text('Cancel')),
+                    FilledButton(
+                        onPressed: () => Navigator.pop(dialog, true),
+                        child: const Text('Delete'))
+                  ]));
+      if (!context.mounted || confirm != true) return;
+    }
+    final messenger = ScaffoldMessenger.of(context);
+    final notifier = ref.read(plannerNotifierProvider.notifier);
+    final ok = await (delete
+        ? notifier.deleteTask(task)
+        : notifier.toggleTaskCompletion(task));
+    if (ok) {
+      Haptics.selection();
+    } else if (messenger.mounted) {
+      messenger.showSnackBar(const SnackBar(
+          content: Text('Could not update this task. Refresh and try again.')));
+    }
+  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final isCompleted = task.status == TaskStatus.completed;
-    final isOverdue = PlannerEngine.isOverdue(task);
-
-    Color priorityColor;
-    switch (task.priority) {
-      case TaskPriority.critical:
-        priorityColor = Theme.of(context).colorScheme.error;
-        break;
-      case TaskPriority.high:
-        priorityColor = Colors.orange;
-        break;
-      case TaskPriority.medium:
-        priorityColor = Colors.blue;
-        break;
-      case TaskPriority.low:
-        priorityColor = Colors.green;
-        break;
-    }
-
-    if (isCompleted) {
-      priorityColor = Theme.of(context).colorScheme.outlineVariant;
-    }
-
-    // Use subject color if available, otherwise priority color
-    final stripeColor = subject != null && !isCompleted
-        ? Color(subject!.colorValue)
-        : priorityColor;
-
-    IconData typeIcon;
-    switch (task.type) {
-      case TaskType.assignment:
-        typeIcon = Icons.assignment_outlined;
-        break;
-      case TaskType.quiz:
-        typeIcon = Icons.quiz_outlined;
-        break;
-      case TaskType.labFile:
-        typeIcon = Icons.science_outlined;
-        break;
-      case TaskType.homework:
-        typeIcon = Icons.menu_book_outlined;
-        break;
-      default:
-        typeIcon = Icons.task_outlined;
-        break;
-    }
-
-    return AnimatedScale(
-      scale: isCompleted ? 0.98 : 1.0,
-      duration: const Duration(milliseconds: 200),
-      curve: Curves.easeOutCubic,
-      child: AnimatedOpacity(
-        opacity: isCompleted ? 0.6 : 1.0,
-        duration: const Duration(milliseconds: 200),
-        child: Semantics(
-          label:
-              'Task: ${task.title}. Priority: ${task.priority.name}. ${isCompleted ? "Completed." : (isOverdue ? "Overdue." : "Pending.")}',
-          button: true,
-          child: Container(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [
-                  Theme.of(context).colorScheme.surfaceContainerHigh,
-                  Theme.of(context).colorScheme.surfaceContainer,
-                ],
-              ),
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(
-                color: stripeColor.withValues(alpha: 0.15),
-              ),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.15),
-                  blurRadius: 10,
-                  offset: const Offset(0, 4),
-                ),
-              ],
-            ),
-            margin: const EdgeInsets.only(bottom: AppSpacing.md),
-            child: Material(
-              color: Colors.transparent,
-              child: InkWell(
-                onTap: isCompleted ? null : onEdit,
-                onLongPress: () => _showOptions(context, ref),
-                borderRadius: BorderRadius.circular(16),
-                child: Padding(
-                  padding: const EdgeInsets.all(AppSpacing.md),
-                  child: Row(
+    final busy = ref.watch(plannerNotifierProvider.select((v) => v.isLoading));
+    final t = Theme.of(context), c = t.colorScheme;
+    final done = task.status == TaskStatus.completed,
+        lateTask = PlannerEngine.isOverdue(task, now: now);
+    final date = DateFormat('d MMM').format(task.dueDate);
+    final due = [
+      PlannerEngine.generateDueLabel(task, now: now),
+      if (lateTask || done) date,
+      if (PlannerEngine.timed(task)) task.dueTime!
+    ].join(' · ');
+    final high = task.priority == TaskPriority.high ||
+        task.priority == TaskPriority.critical;
+    final type =
+        task.type.name.replaceAllMapped(RegExp('[A-Z]'), (m) => ' ${m[0]}');
+    final muted = t.textTheme.bodySmall?.copyWith(color: c.onSurfaceVariant);
+    return Material(
+        color: t.cardTheme.color,
+        shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(20),
+            side: BorderSide(color: c.outlineVariant.withValues(alpha: .55))),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+            onTap: onEdit,
+            onLongPress: busy ? null : () => _act(context, ref, delete: true),
+            child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 10),
+                child: Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      // Glowing Type Icon
-                      Container(
-                        width: 40,
-                        height: 40,
-                        decoration: BoxDecoration(
-                          color: stripeColor.withValues(alpha: 0.2),
-                          shape: BoxShape.circle,
-                        ),
-                        child: Icon(
-                          typeIcon,
-                          color: stripeColor,
-                          size: 20,
-                        ),
-                      ),
-                      const SizedBox(width: AppSpacing.md),
-
-                      // Content
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            AnimatedDefaultTextStyle(
-                              duration: const Duration(milliseconds: 300),
-                              style: Theme.of(context)
-                                  .textTheme
-                                  .titleMedium!
-                                  .copyWith(
-                                    decoration: isCompleted
-                                        ? TextDecoration.lineThrough
-                                        : TextDecoration.none,
-                                    color: isCompleted
-                                        ? Theme.of(context)
-                                            .colorScheme
-                                            .onSurface
-                                            .withValues(alpha: 0.3)
-                                        : Theme.of(context)
-                                            .colorScheme
-                                            .onSurface,
-                                    fontWeight: FontWeight.bold,
-                                  ),
-                              child: Text(task.title),
-                            ),
-                            const SizedBox(height: AppSpacing.xs),
-                            Row(
-                              children: [
-                                if (subject != null) ...[
-                                  Flexible(
-                                    child: Text(
-                                      subject!.name,
-                                      style: Theme.of(context)
-                                          .textTheme
-                                          .bodySmall
-                                          ?.copyWith(
-                                            color: Theme.of(context)
-                                                .colorScheme
-                                                .onSurface
-                                                .withValues(alpha: 0.6),
-                                          ),
-                                      overflow: TextOverflow.ellipsis,
-                                    ),
-                                  ),
-                                  const SizedBox(width: AppSpacing.sm),
-                                  Text(
-                                    '•',
-                                    style: Theme.of(context)
-                                        .textTheme
-                                        .bodySmall
-                                        ?.copyWith(
-                                          color: Theme.of(context)
-                                              .colorScheme
-                                              .onSurface
-                                              .withValues(alpha: 0.3),
-                                        ),
-                                  ),
-                                  const SizedBox(width: AppSpacing.sm),
-                                ],
-                                Flexible(
-                                  child: Text(
-                                    PlannerEngine.generateDueLabel(task),
-                                    style: Theme.of(context)
-                                        .textTheme
-                                        .bodySmall
-                                        ?.copyWith(
-                                          color: isOverdue && !isCompleted
-                                              ? Theme.of(context)
-                                                  .colorScheme
-                                                  .error
-                                              : Theme.of(context)
-                                                  .colorScheme
-                                                  .onSurface
-                                                  .withValues(alpha: 0.6),
-                                          fontWeight: isOverdue && !isCompleted
-                                              ? FontWeight.bold
-                                              : FontWeight.normal,
-                                        ),
-                                    overflow: TextOverflow.ellipsis,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ],
-                        ),
-                      ),
-                      // Checkbox
-                      const SizedBox(width: AppSpacing.sm),
                       IconButton(
-                        icon: AnimatedSwitcher(
-                          duration: const Duration(milliseconds: 300),
-                          transitionBuilder:
-                              (Widget child, Animation<double> animation) {
-                            return ScaleTransition(
-                                scale: animation, child: child);
+                          tooltip: done ? 'Reopen task' : 'Mark complete',
+                          onPressed: busy || task.status == TaskStatus.cancelled
+                              ? null
+                              : () => _act(context, ref),
+                          icon: AnimatedSwitcher(
+                              duration: MediaQuery.disableAnimationsOf(context)
+                                  ? Duration.zero
+                                  : const Duration(milliseconds: 180),
+                              child: Icon(
+                                  done
+                                      ? Icons.check_circle_rounded
+                                      : Icons.circle_outlined,
+                                  key: ValueKey(done),
+                                  color:
+                                      done ? c.primary : c.onSurfaceVariant))),
+                      Expanded(
+                          child: Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 5),
+                              child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Row(children: [
+                                      CircleAvatar(
+                                          radius: 4,
+                                          backgroundColor: Color(
+                                              subject?.colorValue ??
+                                                  0xff8279cf)),
+                                      const SizedBox(width: 7),
+                                      Expanded(
+                                          child: Text(
+                                              subject?.name ??
+                                                  'Subject unavailable',
+                                              style: muted,
+                                              maxLines: 2,
+                                              overflow: TextOverflow.ellipsis))
+                                    ]),
+                                    const SizedBox(height: 5),
+                                    Text(task.title,
+                                        style: t.textTheme.titleMedium
+                                            ?.copyWith(
+                                                fontWeight: FontWeight.w800,
+                                                decoration: done
+                                                    ? TextDecoration.lineThrough
+                                                    : null,
+                                                color: done
+                                                    ? c.onSurfaceVariant
+                                                    : c.onSurface)),
+                                    const SizedBox(height: 6),
+                                    Wrap(
+                                        crossAxisAlignment:
+                                            WrapCrossAlignment.center,
+                                        spacing: 7,
+                                        runSpacing: 4,
+                                        children: [
+                                          Text(due,
+                                              style: t.textTheme.labelMedium
+                                                  ?.copyWith(
+                                                      color: lateTask
+                                                          ? c.error
+                                                          : c.primary,
+                                                      fontWeight:
+                                                          FontWeight.w700)),
+                                          if (task.notificationOffsets
+                                                  .isNotEmpty &&
+                                              PlannerEngine.active(task))
+                                            Icon(
+                                                Icons
+                                                    .notifications_none_rounded,
+                                                size: 16,
+                                                semanticLabel:
+                                                    'Reminder selected',
+                                                color: c.onSurfaceVariant)
+                                        ]),
+                                    const SizedBox(height: 5),
+                                    Wrap(spacing: 10, runSpacing: 4, children: [
+                                      Text(
+                                          type[0].toUpperCase() +
+                                              type.substring(1),
+                                          style: muted),
+                                      Text(
+                                          '${task.priority.name[0].toUpperCase()}${task.priority.name.substring(1)} priority',
+                                          style: muted?.copyWith(
+                                              color: high && !done
+                                                  ? c.error
+                                                  : c.onSurfaceVariant)),
+                                      if (task.status == TaskStatus.inProgress)
+                                        Text('In progress', style: muted)
+                                    ])
+                                  ]))),
+                      PopupMenuButton<String>(
+                          enabled: !busy,
+                          tooltip: 'Task options',
+                          icon: const Icon(Icons.more_horiz_rounded),
+                          onSelected: (choice) {
+                            if (choice == 'edit') {
+                              onEdit?.call();
+                            } else {
+                              _act(context, ref, delete: true);
+                            }
                           },
-                          child: Icon(
-                            isCompleted
-                                ? Icons.check_circle
-                                : Icons.circle_outlined,
-                            key: ValueKey<bool>(isCompleted),
-                            color: isCompleted
-                                ? Theme.of(context).colorScheme.primary
-                                : Theme.of(context)
-                                    .colorScheme
-                                    .onSurface
-                                    .withValues(alpha: 0.3),
-                          ),
-                        ),
-                        tooltip: isCompleted
-                            ? 'Mark as incomplete'
-                            : 'Mark as complete',
-                        onPressed: () {
-                          ref
-                              .read(plannerNotifierProvider.notifier)
-                              .toggleTaskCompletion(task);
-                          Haptics.light();
-                        },
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  void _showOptions(BuildContext context, WidgetRef ref) {
-    showModalBottomSheet(
-      context: context,
-      builder: (ctx) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ListTile(
-              leading: const Icon(Icons.delete_outline, color: Colors.red),
-              title: const Text('Delete Task',
-                  style: TextStyle(color: Colors.red)),
-              onTap: () {
-                Navigator.pop(ctx);
-                ref.read(plannerNotifierProvider.notifier).deleteTask(task.id);
-                Haptics.heavy();
-              },
-            ),
-          ],
-        ),
-      ),
-    );
+                          itemBuilder: (_) => [
+                                if (onEdit != null)
+                                  const PopupMenuItem(
+                                      value: 'edit', child: Text('Edit task')),
+                                const PopupMenuItem(
+                                    value: 'delete', child: Text('Delete task'))
+                              ])
+                    ]))));
   }
 }

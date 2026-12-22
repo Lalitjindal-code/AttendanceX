@@ -1,3 +1,6 @@
+import '../../settings/providers/settings_provider.dart';
+import '../../settings/providers/semester_provider.dart';
+import '../../../engines/planner_engine.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
@@ -33,7 +36,9 @@ class _TaskFormSheetState extends ConsumerState<TaskFormSheet> {
   DateTime _dueDate = DateTime.now();
   TimeOfDay? _dueTime;
 
-  // Future ready reminder list
+  int? _semesterId;
+  bool _saving = false;
+  String? _error;
   List<int> _reminderOffsets = [60, 1440]; // 1 hour and 1 day before
 
   bool _isLoading = false;
@@ -42,6 +47,9 @@ class _TaskFormSheetState extends ConsumerState<TaskFormSheet> {
   @override
   void initState() {
     super.initState();
+    _semesterId = ref.read(semesterStateProvider)?.id;
+    _reminderOffsets =
+        List.of(ref.read(settingsProvider).defaultTaskReminderOffsets);
     _titleController = TextEditingController();
     _descController = TextEditingController();
     _notesController = TextEditingController();
@@ -54,28 +62,41 @@ class _TaskFormSheetState extends ConsumerState<TaskFormSheet> {
   Future<void> _loadTask() async {
     setState(() => _isLoading = true);
     final repo = ref.read(plannerRepositoryProvider);
-    _existingTask = await repo.getById(widget.taskId!);
-
-    if (_existingTask != null) {
-      _titleController.text = _existingTask!.title;
-      _descController.text = _existingTask!.description ?? '';
-      _notesController.text = _existingTask!.notes ?? '';
-      _selectedType = _existingTask!.type;
-      _selectedPriority = _existingTask!.priority;
-      _dueDate = _existingTask!.dueDate;
-      _reminderOffsets = List.from(_existingTask!.notificationOffsets);
-
-      if (_existingTask!.dueTime != null) {
-        final parts = _existingTask!.dueTime!.split(':');
-        if (parts.length == 2) {
-          _dueTime =
-              TimeOfDay(hour: int.parse(parts[0]), minute: int.parse(parts[1]));
-        }
+    try {
+      _existingTask = await repo.getById(widget.taskId!);
+      if (!mounted) return;
+      if (_existingTask == null || _existingTask!.semesterId != _semesterId) {
+        throw StateError('Task unavailable');
       }
 
-      // Load subjects to ensure it is available in UI
-      await ref.read(subjectsProvider.future);
-      _selectedSubjectId = _existingTask!.subjectId;
+      if (_existingTask != null) {
+        _titleController.text = _existingTask!.title;
+        _descController.text = _existingTask!.description ?? '';
+        _notesController.text = _existingTask!.notes ?? '';
+        _selectedType = _existingTask!.type;
+        _selectedPriority = _existingTask!.priority;
+        _dueDate = _existingTask!.dueDate;
+        _reminderOffsets = List.from(_existingTask!.notificationOffsets);
+
+        if (PlannerEngine.timed(_existingTask!)) {
+          final parts = _existingTask!.dueTime!.split(':');
+          if (parts.length == 2) {
+            _dueTime = TimeOfDay(
+                hour: int.parse(parts[0]), minute: int.parse(parts[1]));
+          }
+        }
+
+        // Load subjects to ensure it is available in UI
+        await ref.read(subjectsProvider.future);
+        _selectedSubjectId = _existingTask!.subjectId;
+      }
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Unable to open this task.')));
+        Navigator.pop(context);
+      }
+      return;
     }
     if (mounted) setState(() => _isLoading = false);
   }
@@ -92,10 +113,17 @@ class _TaskFormSheetState extends ConsumerState<TaskFormSheet> {
     final picked = await showDatePicker(
       context: context,
       initialDate: _dueDate,
-      firstDate: DateTime.now().subtract(const Duration(days: 365)),
-      lastDate: DateTime.now().add(const Duration(days: 1825)),
+      firstDate: DateTime(_dueDate.year < DateTime.now().year - 1
+          ? _dueDate.year
+          : DateTime.now().year - 1),
+      lastDate: DateTime(
+          _dueDate.year > DateTime.now().year + 5
+              ? _dueDate.year
+              : DateTime.now().year + 5,
+          12,
+          31),
     );
-    if (picked != null) {
+    if (picked != null && mounted) {
       setState(() => _dueDate = picked);
     }
   }
@@ -105,12 +133,13 @@ class _TaskFormSheetState extends ConsumerState<TaskFormSheet> {
       context: context,
       initialTime: _dueTime ?? TimeOfDay.now(),
     );
-    if (picked != null) {
+    if (picked != null && mounted) {
       setState(() => _dueTime = picked);
     }
   }
 
-  void _saveTask() {
+  Future<void> _saveTask() async {
+    if (_saving) return;
     if (!_formKey.currentState!.validate()) return;
     if (_selectedSubjectId == null) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -118,7 +147,20 @@ class _TaskFormSheetState extends ConsumerState<TaskFormSheet> {
       return;
     }
 
-    final task = _existingTask ?? AcademicTask();
+    if (_semesterId == null ||
+        _semesterId != ref.read(semesterStateProvider)?.id ||
+        ref
+                .read(subjectsProvider)
+                .valueOrNull
+                ?.any((s) => s.id == _selectedSubjectId) !=
+            true) {
+      setState(() => _error = 'Select a subject in the current semester.');
+      return;
+    }
+    final task = _existingTask == null
+        ? AcademicTask()
+        : AcademicTask.fromMap(_existingTask!.toMap());
+    task.semesterId = _semesterId!;
     task.title = _titleController.text.trim();
     task.description = _descController.text.trim().isEmpty
         ? null
@@ -140,11 +182,24 @@ class _TaskFormSheetState extends ConsumerState<TaskFormSheet> {
 
     task.notificationOffsets = _reminderOffsets;
 
-    ref.read(plannerNotifierProvider.notifier).saveTask(task);
+    setState(() {
+      _saving = true;
+      _error = null;
+    });
+    final ok = await ref.read(plannerNotifierProvider.notifier).saveTask(task);
+    if (!mounted) return;
+    if (!ok) {
+      setState(() {
+        _saving = false;
+        _error =
+            'Task not saved. Check your subject or reopen the task if it changed.';
+      });
+      return;
+    }
     InterstitialAdManager.instance.showAdIfAvailable(
       feature: 'task_save',
       onNavigation: () {
-        Navigator.of(context).pop();
+        if (mounted) Navigator.of(context).pop();
       },
     );
   }
@@ -152,6 +207,9 @@ class _TaskFormSheetState extends ConsumerState<TaskFormSheet> {
   @override
   Widget build(BuildContext context) {
     final isEditing = widget.taskId != null;
+    final settings = ref.watch(settingsProvider);
+    final stack = MediaQuery.sizeOf(context).width < 380 ||
+        MediaQuery.textScalerOf(context).scale(16) > 18;
     final bottomInset = MediaQuery.of(context).viewInsets.bottom;
     final subjectsAsync = ref.watch(subjectsProvider);
 
@@ -207,7 +265,14 @@ class _TaskFormSheetState extends ConsumerState<TaskFormSheet> {
             ),
             const Divider(),
 
-            // Form Content
+            if (_error != null)
+              Padding(
+                  padding: const EdgeInsets.all(12),
+                  child: Semantics(
+                      liveRegion: true,
+                      child: Text(_error!,
+                          style: TextStyle(
+                              color: Theme.of(context).colorScheme.error)))),
             Flexible(
               child: _isLoading
                   ? const Center(
@@ -229,21 +294,26 @@ class _TaskFormSheetState extends ConsumerState<TaskFormSheet> {
                           children: [
                             TextFormField(
                               controller: _titleController,
+                              maxLength: 100,
                               decoration: const InputDecoration(
                                   labelText: 'Task Title *',
                                   hintText: 'e.g. Chapter 4 Reading'),
                               textCapitalization: TextCapitalization.sentences,
                               textInputAction: TextInputAction.next,
-                              validator: (val) => val == null || val.isEmpty
-                                  ? 'Required'
-                                  : null,
+                              validator: (val) =>
+                                  val == null || val.trim().isEmpty
+                                      ? 'Required'
+                                      : null,
                             ),
                             const SizedBox(height: AppSpacing.lg),
                             subjectsAsync.when(
                               data: (subjects) => DropdownButtonFormField<int>(
                                 decoration: const InputDecoration(
                                     labelText: 'Subject *'),
-                                initialValue: _selectedSubjectId,
+                                initialValue: subjects
+                                        .any((s) => s.id == _selectedSubjectId)
+                                    ? _selectedSubjectId
+                                    : null,
                                 isExpanded: true,
                                 items: subjects
                                     .map((s) => DropdownMenuItem<int>(
@@ -256,13 +326,18 @@ class _TaskFormSheetState extends ConsumerState<TaskFormSheet> {
                                     setState(() => _selectedSubjectId = val),
                               ),
                               loading: () => const LinearProgressIndicator(),
-                              error: (e, _) =>
-                                  Text('Error loading subjects: $e'),
+                              error: (e, _) => const Text(
+                                  'Unable to load subjects. Reopen this form to retry.'),
                             ),
                             const SizedBox(height: AppSpacing.lg),
-                            Row(
+                            Flex(
+                              direction:
+                                  stack ? Axis.vertical : Axis.horizontal,
+                              mainAxisSize: MainAxisSize.min,
                               children: [
-                                Expanded(
+                                Flexible(
+                                  flex: stack ? 0 : 1,
+                                  fit: stack ? FlexFit.loose : FlexFit.tight,
                                   child: DropdownButtonFormField<TaskType>(
                                     decoration: const InputDecoration(
                                         labelText: 'Task Type'),
@@ -280,8 +355,12 @@ class _TaskFormSheetState extends ConsumerState<TaskFormSheet> {
                                         setState(() => _selectedType = val!),
                                   ),
                                 ),
-                                const SizedBox(width: AppSpacing.lg),
-                                Expanded(
+                                SizedBox(
+                                    width: stack ? 0 : 12,
+                                    height: stack ? 16 : 0),
+                                Flexible(
+                                  flex: stack ? 0 : 1,
+                                  fit: stack ? FlexFit.loose : FlexFit.tight,
                                   child: DropdownButtonFormField<TaskPriority>(
                                     decoration: const InputDecoration(
                                         labelText: 'Priority'),
@@ -302,9 +381,14 @@ class _TaskFormSheetState extends ConsumerState<TaskFormSheet> {
                               ],
                             ),
                             const SizedBox(height: AppSpacing.lg),
-                            Row(
+                            Flex(
+                              direction:
+                                  stack ? Axis.vertical : Axis.horizontal,
+                              mainAxisSize: MainAxisSize.min,
                               children: [
-                                Expanded(
+                                Flexible(
+                                  flex: stack ? 0 : 1,
+                                  fit: stack ? FlexFit.loose : FlexFit.tight,
                                   child: InkWell(
                                     onTap: _selectDate,
                                     borderRadius: BorderRadius.circular(8),
@@ -319,8 +403,12 @@ class _TaskFormSheetState extends ConsumerState<TaskFormSheet> {
                                     ),
                                   ),
                                 ),
-                                const SizedBox(width: AppSpacing.lg),
-                                Expanded(
+                                SizedBox(
+                                    width: stack ? 0 : 12,
+                                    height: stack ? 16 : 0),
+                                Flexible(
+                                  flex: stack ? 0 : 1,
+                                  fit: stack ? FlexFit.loose : FlexFit.tight,
                                   child: InkWell(
                                     onTap: _selectTime,
                                     borderRadius: BorderRadius.circular(8),
@@ -338,6 +426,55 @@ class _TaskFormSheetState extends ConsumerState<TaskFormSheet> {
                               ],
                             ),
                             const SizedBox(height: AppSpacing.lg),
+                            if (_dueTime != null)
+                              Align(
+                                  alignment: Alignment.centerRight,
+                                  child: TextButton(
+                                      onPressed: () =>
+                                          setState(() => _dueTime = null),
+                                      child: const Text('Clear time'))),
+                            Text('Remind me',
+                                style: Theme.of(context).textTheme.titleMedium),
+                            Wrap(spacing: 8, children: [
+                              for (final minutes in {
+                                15,
+                                60,
+                                1440,
+                                ..._reminderOffsets
+                              })
+                                FilterChip(
+                                    label: Text(minutes == 1440
+                                        ? '1 day'
+                                        : minutes == 60
+                                            ? '1 hour'
+                                            : minutes == 0
+                                                ? 'At deadline'
+                                                : '$minutes min'),
+                                    selected:
+                                        _reminderOffsets.contains(minutes),
+                                    onSelected: (v) => setState(() {
+                                          if (v) {
+                                            _reminderOffsets.add(minutes);
+                                          } else {
+                                            _reminderOffsets.removeWhere(
+                                                (e) => e == minutes);
+                                          }
+                                        }))
+                            ]),
+                            Text(
+                                !settings.notificationsEnabled ||
+                                        !settings.enabledTaskTypes
+                                            .contains(_selectedType.name) ||
+                                        subjectsAsync.valueOrNull?.any((s) =>
+                                                s.id == _selectedSubjectId &&
+                                                !s.plannerNotificationsEnabled) ==
+                                            true
+                                    ? 'Reminders disabled in settings.'
+                                    : _dueTime == null
+                                        ? 'Without a time, reminders count back from 11:59 PM.'
+                                        : 'Only future reminders will be scheduled.',
+                                style: Theme.of(context).textTheme.bodySmall),
+                            const SizedBox(height: 18),
                             TextFormField(
                               controller: _descController,
                               decoration: const InputDecoration(
@@ -353,7 +490,7 @@ class _TaskFormSheetState extends ConsumerState<TaskFormSheet> {
                             ),
                             const SizedBox(height: AppSpacing.xxl),
                             FilledButton(
-                              onPressed: _saveTask,
+                              onPressed: _saving ? null : _saveTask,
                               child: Text(
                                   isEditing ? 'Save Changes' : 'Create Task'),
                             ),

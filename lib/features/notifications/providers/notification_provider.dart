@@ -40,10 +40,10 @@ class NotificationOrchestrator extends _$NotificationOrchestrator {
       plannerRepo.watchAllTasks(semester.id),
       (List<Subject> subjects, List<Schedule> schedules,
           List<Attendance> attendances, List<AcademicTask> tasks) {
-        return _syncNotifications(
+        return () => _syncNotifications(
             subjects, schedules, attendances, tasks, settings, semester);
       },
-    ).asyncMap((_) async {}); // Convert to Stream<void>
+    ).asyncMap((sync) => sync());
   }
 
   Future<void> _syncNotifications(
@@ -69,7 +69,9 @@ class NotificationOrchestrator extends _$NotificationOrchestrator {
       tasks,
       subjects,
       now,
-      enabledTaskTypes: settings.enabledTaskTypes,
+      enabledTaskTypes: settings.notificationsEnabled
+          ? settings.enabledTaskTypes
+          : const <String>[],
     );
 
     final allNotifications = [...desiredNotifications, ...taskNotifications];

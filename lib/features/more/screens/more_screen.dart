@@ -3,7 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/constants/app_icons.dart';
 import '../../../navigation/app_routes.dart';
-import 'package:firebase_auth/firebase_auth.dart';
+import '../../profile/providers/active_profile_provider.dart';
+import '../../settings/providers/settings_provider.dart';
+import 'package:intl/intl.dart';
 import '../../auth/providers/auth_provider.dart';
 import '../../../core/widgets/banner_ad_widget.dart';
 import '../../../core/ads/interstitial_ad_manager.dart';
@@ -32,9 +34,10 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
     InterstitialAdManager.instance.loadAd();
     RewardedAdManager.instance.loadAd();
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
       final hasShown = ref.read(moreTutorialNotifierProvider);
       if (!hasShown) {
-        ShowCaseWidget.of(context).startShowCase([_simulatorKey, _settingsKey]);
+        ShowcaseView.get().startShowCase([_simulatorKey, _settingsKey]);
         ref.read(moreTutorialNotifierProvider.notifier).markShown();
       }
     });
@@ -64,6 +67,7 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
     RewardedAdManager.instance.showAdIfAvailable(
       onRewardEarned: () {
         AdEligibilityService.grantReward();
+        if (!mounted) return;
         ref.read(adFreeProvider.notifier).refresh();
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
@@ -79,377 +83,310 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
     );
   }
 
+  bool loggingOut = false;
+  Future<void> logout() async {
+    if (loggingOut) return;
+    final ok = await showDialog<bool>(
+        context: context,
+        builder: (d) => AlertDialog(
+                title: const Text('Log out of Attendify?'),
+                content: const Text(
+                    'An automatic backup will be attempted before sign-out.'),
+                actions: [
+                  TextButton(
+                      onPressed: () => Navigator.pop(d, false),
+                      child: const Text('Cancel')),
+                  FilledButton(
+                      onPressed: () => Navigator.pop(d, true),
+                      child: const Text('Log out'))
+                ]));
+    if (!mounted || ok != true) return;
+    setState(() => loggingOut = true);
+    final ads = AppOpenAdManager.instance;
+    final paused = ads.isPaused;
+    ads.isPaused = true;
+    try {
+      await ref.read(backupControllerProvider.notifier).createAutoBackup();
+      if (!mounted) return;
+      await ref.read(authProvider).signOut();
+      if (mounted) context.go(AppRoutes.login);
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+            content: Text('Could not finish signing out. Try again.')));
+      }
+    } finally {
+      ads.isPaused = paused;
+      if (mounted) setState(() => loggingOut = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final user = ref.watch(authStateProvider).valueOrNull;
-    final isAdFree = ref.watch(adFreeProvider);
-    final isAdmin = ref.watch(adminAccessProvider).valueOrNull == true;
-
+    final profile = ref.watch(activeProfileStreamProvider).valueOrNull;
+    final local = profile?.name.trim() ?? '';
+    final name = local.isNotEmpty && local != 'Default Profile'
+        ? local
+        : user?.displayName ?? 'Student';
     return Scaffold(
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        title: Text('More',
-            style: TextStyle(
-                color: Theme.of(context).colorScheme.onSurface,
-                fontWeight: FontWeight.bold)),
-      ),
-      body: ListView(
-        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
-        children: [
-          if (user != null) _buildProfileCard(context, user),
-          const SizedBox(height: 32),
-          _buildMenuCard(
-            context: context,
-            icon: AppIcons.calendar,
-            iconColor: const Color(0xFF42A5F5),
-            title: 'Calendar',
-            onTap: () => context.push(AppRoutes.calendar),
-          ),
-          const SizedBox(height: 12),
-          _buildMenuCard(
-            context: context,
-            icon: AppIcons.analytics,
-            iconColor: const Color(0xFFAB47BC),
-            title: 'Analytics',
-            onTap: () =>
-                _navigateWithInterstitial(AppRoutes.analytics, 'analytics'),
-          ),
-          const SizedBox(height: 12),
-          Showcase(
-            key: _simulatorKey,
-            description: 'Try the Bunk Simulator to plan your attendance!',
-            child: _buildMenuCard(
-              context: context,
-              icon: Icons.psychology_outlined,
-              iconColor: Colors.orangeAccent,
-              title: 'Bunk Simulator & Predictor',
-              onTap: () => _navigateWithInterstitial(
-                  AppRoutes.bunkSimulator, 'bunk_simulator'),
-            ),
-          ),
-          const SizedBox(height: 12),
-          Showcase(
-            key: _settingsKey,
-            description:
-                'Go to Settings here to find the WhatsApp Community link!',
-            child: _buildMenuCard(
-              context: context,
-              icon: AppIcons.settings,
-              iconColor: const Color(0xFF7E73FF),
-              title: 'Settings',
-              onTap: () => context.push(AppRoutes.settings),
-            ),
-          ),
-          if (isAdmin) ...[
-            const SizedBox(height: 24),
-            Text(
-              'ADMIN DASHBOARD',
-              style: TextStyle(
-                color: Theme.of(context).colorScheme.primary,
-                fontWeight: FontWeight.bold,
-                letterSpacing: 1.2,
-                fontSize: 12,
-              ),
-            ),
-            const SizedBox(height: 12),
-            _buildMenuCard(
-              context: context,
-              icon: Icons.people_alt_rounded,
-              iconColor: const Color(0xFF3949AB),
-              title: 'Registered Users',
-              onTap: () => context.push(AppRoutes.adminUsers),
-            ),
-            const SizedBox(height: 24),
-            Text(
-              'ADMIN COMMUNICATION',
-              style: TextStyle(
-                color: Theme.of(context).colorScheme.primary,
-                fontWeight: FontWeight.bold,
-                letterSpacing: 1.2,
-                fontSize: 12,
-              ),
-            ),
-            const SizedBox(height: 12),
-            _buildMenuCard(
-              context: context,
-              icon: Icons.chat_rounded,
-              iconColor: const Color(0xFFE53935),
-              title: 'Support Chats & Requests',
-              onTap: () => context.push(AppRoutes.adminRequests),
-            ),
-            const SizedBox(height: 12),
-            _buildMenuCard(
-              context: context,
-              icon: Icons.feedback_rounded,
-              iconColor: const Color(0xFFFFA726),
-              title: 'User Feedbacks',
-              onTap: () => context.push(AppRoutes.adminFeedbacks),
-            ),
-            const SizedBox(height: 12),
-            _buildMenuCard(
-              context: context,
-              icon: Icons.campaign_rounded,
-              iconColor: const Color(0xFF43A047),
-              title: 'Notification Center',
-              onTap: () => context.push(AppRoutes.adminReminders),
-            ),
-          ],
-          if (!isAdFree) ...[
-            const SizedBox(height: 24),
-            _buildRemoveAdsCard(context),
-          ],
-          const SizedBox(height: 48),
-          if (user != null) _buildLogOutButton(context, ref),
-          const SizedBox(height: 24),
-          const BannerAdWidget(),
-        ],
-      ),
-    );
+        appBar: AppBar(title: const Text('More'), actions: [
+          IconButton(
+              tooltip: 'Notifications',
+              onPressed: () => context.push(AppRoutes.notifications),
+              icon: const Icon(Icons.notifications_none_rounded)),
+          const SizedBox(width: 8)
+        ]),
+        body: MoreMenu(
+            name: name,
+            photo: user?.photoURL,
+            info: [profile?.branch, profile?.currentSemester]
+                .whereType<String>()
+                .where((s) => s.trim().isNotEmpty)
+                .join('  ·  '),
+            simulatorKey: _simulatorKey,
+            settingsKey: _settingsKey,
+            backup: ref.watch(settingsProvider.select((s) => s.lastBackupDate)),
+            admin: ref.watch(adminAccessProvider).valueOrNull == true,
+            onReward: ref.watch(adFreeProvider) ? null : _showRewardedAd,
+            onLogout: user == null ? null : logout,
+            loggingOut: loggingOut,
+            open: (route) {
+              if (route == AppRoutes.analytics) {
+                _navigateWithInterstitial(route, 'analytics');
+              } else if (route == AppRoutes.bunkSimulator) {
+                _navigateWithInterstitial(route, 'bunk_simulator');
+              } else {
+                context.push(route);
+              }
+            }));
   }
+}
 
-  Widget _buildProfileCard(BuildContext context, User user) {
-    return Container(
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(24),
-        gradient: const LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            Color(0xFF3F2B96),
-            Color(0xFF1B1B3A),
-          ],
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: const Color(0xFF3F2B96).withValues(alpha: 0.3),
-            blurRadius: 20,
-            offset: const Offset(0, 8),
-          ),
-        ],
-      ),
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          borderRadius: BorderRadius.circular(24),
-          onTap: () => context.push(AppRoutes.profile),
-          child: Padding(
-            padding: const EdgeInsets.all(20.0),
-            child: Row(
-              children: [
-                CircleAvatar(
-                  radius: 32,
-                  backgroundColor: const Color(0xFF1D1743),
-                  backgroundImage: user.photoURL != null
-                      ? NetworkImage(user.photoURL!)
-                      : null,
-                  child: user.photoURL == null
-                      ? const Icon(Icons.person, color: Colors.white, size: 32)
-                      : null,
-                ),
-                const SizedBox(width: 16),
+class MoreMenu extends StatelessWidget {
+  const MoreMenu(
+      {super.key,
+      required this.name,
+      required this.info,
+      required this.open,
+      this.photo,
+      this.backup,
+      this.simulatorKey,
+      this.settingsKey,
+      this.admin = false,
+      this.onLogout,
+      this.onReward,
+      this.loggingOut = false,
+      this.banner = true});
+  final String name, info;
+  final String? photo;
+  final DateTime? backup;
+  final ValueChanged<String> open;
+  final GlobalKey? simulatorKey, settingsKey;
+  final bool admin, loggingOut, banner;
+  final VoidCallback? onLogout, onReward;
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context), c = t.colorScheme;
+    final clean = name.trim().isEmpty ? 'Student' : name.trim();
+    final url = photo?.trim() ?? '';
+    Widget hint(GlobalKey? key, String text, Widget child) => key == null
+        ? child
+        : Showcase(key: key, description: text, child: child);
+    Widget tile(IconData icon, String label, String path,
+            {String? subtitle, VoidCallback? action}) =>
+        ListTile(
+            contentPadding:
+                const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
+            leading: Icon(icon, color: c.primary),
+            title: Text(label,
+                style: t.textTheme.titleSmall
+                    ?.copyWith(fontWeight: FontWeight.w700)),
+            subtitle: subtitle == null
+                ? null
+                : Text(subtitle,
+                    style: t.textTheme.bodySmall
+                        ?.copyWith(color: c.onSurfaceVariant)),
+            trailing: Icon(Icons.chevron_right_rounded,
+                color: c.onSurfaceVariant, size: 21),
+            onTap: action ?? () => open(path));
+    Widget group(String title, List<Widget> children) => Padding(
+        padding: const EdgeInsets.only(top: 21),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(title,
+              style: t.textTheme.titleMedium
+                  ?.copyWith(fontWeight: FontWeight.w800)),
+          const SizedBox(height: 10),
+          Material(
+              borderRadius: BorderRadius.circular(20),
+              clipBehavior: Clip.antiAlias,
+              color: t.cardTheme.color,
+              child: Column(children: [
+                for (int i = 0; i < children.length; i++) ...[
+                  if (i > 0)
+                    Divider(
+                        indent: 54,
+                        endIndent: 14,
+                        height: 1,
+                        color: c.outlineVariant.withValues(alpha: .55)),
+                  children[i]
+                ]
+              ]))
+        ]));
+    Widget shortcut(IconData icon, String title, String path, Color accent) =>
+        Material(
+            borderRadius: BorderRadius.circular(20),
+            color: Color.alphaBlend(
+                accent.withValues(alpha: .11), t.cardTheme.color ?? c.surface),
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+                onTap: () => open(path),
+                child: Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Icon(icon, size: 27, color: accent),
+                                Icon(Icons.north_east_rounded,
+                                    size: 16, color: c.onSurfaceVariant)
+                              ]),
+                          const SizedBox(height: 14),
+                          Text(title,
+                              style: t.textTheme.titleMedium
+                                  ?.copyWith(fontWeight: FontWeight.w800))
+                        ]))));
+    final dark = t.brightness == Brightness.dark;
+    return SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(16, 6, 16, 32),
+        child:
+            Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Material(
+              clipBehavior: Clip.antiAlias,
+              borderRadius: BorderRadius.circular(24),
+              child: Ink(
+                  decoration: const BoxDecoration(
+                      gradient: LinearGradient(
+                          colors: [Color(0xff142954), Color(0xff454593)])),
+                  child: InkWell(
+                      onTap: () => open(AppRoutes.profile),
+                      child: Padding(
+                          padding: const EdgeInsets.all(20),
+                          child: Row(children: [
+                            CircleAvatar(
+                                radius: 27,
+                                foregroundImage:
+                                    url.isEmpty ? null : NetworkImage(url),
+                                onForegroundImageError:
+                                    url.isEmpty ? null : (_, __) {},
+                                backgroundColor: const Color(0xffc6fff0),
+                                child: Text(
+                                    clean.characters.first.toUpperCase(),
+                                    style: const TextStyle(
+                                        fontSize: 23,
+                                        fontWeight: FontWeight.w800,
+                                        color: Color(0xff143856)))),
+                            const SizedBox(width: 14),
+                            Expanded(
+                                child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                  Text(clean,
+                                      maxLines: 2,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: t.textTheme.titleLarge?.copyWith(
+                                          color: Colors.white,
+                                          fontWeight: FontWeight.w800)),
+                                  if (info.isNotEmpty)
+                                    Text(info,
+                                        style: t.textTheme.bodySmall?.copyWith(
+                                            color: const Color(0xffdae5ff))),
+                                  const SizedBox(height: 6),
+                                  Text('View profile',
+                                      style: t.textTheme.labelLarge?.copyWith(
+                                          color: const Color(0xff92f7df)))
+                                ])),
+                            const Icon(Icons.chevron_right_rounded,
+                                color: Colors.white)
+                          ]))))),
+          const SizedBox(height: 14),
+          TweenAnimationBuilder<double>(
+              duration: MediaQuery.disableAnimationsOf(context)
+                  ? Duration.zero
+                  : const Duration(milliseconds: 340),
+              tween: Tween(begin: 0, end: 1),
+              curve: Curves.easeOutCubic,
+              builder: (_, v, child) => Transform.translate(
+                  offset: Offset(0, 10 * (1 - v)), child: child),
+              child: Row(children: [
                 Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        user.displayName ?? 'Student Profile',
-                        style: const TextStyle(
-                          fontSize: 20,
-                          fontWeight: FontWeight.bold,
-                          color: Colors.white,
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        'View Account Details',
-                        style: TextStyle(
-                          fontSize: 13,
-                          color: Colors.white.withValues(alpha: 0.7),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                Icon(Icons.chevron_right_rounded,
-                    color: Colors.white.withValues(alpha: 0.5)),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildRemoveAdsCard(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [Color(0xFFFF9A9E), Color(0xFFFECFEF)],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: [
-          BoxShadow(
-            color: const Color(0xFFFF9A9E).withValues(alpha: 0.3),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          borderRadius: BorderRadius.circular(16),
-          onTap: _showRewardedAd,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-            child: Row(
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(10),
-                  decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.3),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: const Icon(Icons.workspace_premium_rounded,
-                      color: Colors.white, size: 28),
-                ),
-                const SizedBox(width: 16),
-                const Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Remove Ads for 24h',
-                        style: TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.bold,
-                          color: Colors.black87,
-                        ),
-                      ),
-                      SizedBox(height: 4),
-                      Text(
-                        'Watch a short video ad to remove all ads for 24 hours.',
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: Colors.black54,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const Icon(Icons.play_circle_fill_rounded,
-                    color: Colors.white, size: 32),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildMenuCard({
-    required BuildContext context,
-    required IconData icon,
-    required Color iconColor,
-    required String title,
-    required VoidCallback onTap,
-  }) {
-    return Container(
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            Theme.of(context).colorScheme.surfaceContainerHigh,
-            Theme.of(context).colorScheme.surfaceContainer,
-          ],
-        ),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: iconColor.withValues(alpha: 0.15)),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.15),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          borderRadius: BorderRadius.circular(16),
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-            child: Row(
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(10),
-                  decoration: BoxDecoration(
-                    color: iconColor.withValues(alpha: 0.12),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Icon(icon, color: iconColor, size: 22),
-                ),
-                const SizedBox(width: 16),
+                    child: shortcut(
+                        AppIcons.calendar,
+                        'Calendar',
+                        AppRoutes.calendar,
+                        dark
+                            ? const Color(0xff61dfc7)
+                            : const Color(0xff047765))),
+                const SizedBox(width: 12),
                 Expanded(
-                  child: Text(
-                    title,
-                    style: TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w600,
-                      color: Theme.of(context).colorScheme.onSurface,
-                    ),
-                  ),
-                ),
-                Icon(Icons.chevron_right_rounded,
-                    color: Theme.of(context).colorScheme.onSurfaceVariant),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildLogOutButton(BuildContext context, WidgetRef ref) {
-    return SizedBox(
-      width: double.infinity,
-      child: TextButton.icon(
-        onPressed: () async {
-          AppOpenAdManager.instance.isPaused = true;
-          try {
-            await ref
-                .read(backupControllerProvider.notifier)
-                .createAutoBackup();
-            await ref.read(authProvider).signOut();
-          } finally {
-            AppOpenAdManager.instance.isPaused = false;
-          }
-          if (context.mounted) context.go(AppRoutes.login);
-        },
-        icon: const Icon(Icons.logout_rounded, color: Color(0xFFFF5F5F)),
-        label: const Text(
-          'Log Out',
-          style: TextStyle(
-            color: Color(0xFFFF5F5F),
-            fontSize: 16,
-            fontWeight: FontWeight.bold,
-          ),
-        ),
-        style: TextButton.styleFrom(
-          padding: const EdgeInsets.symmetric(vertical: 16),
-          backgroundColor: const Color(0xFFFF5F5F).withValues(alpha: 0.08),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
-            side: BorderSide(
-                color: const Color(0xFFFF5F5F).withValues(alpha: 0.15)),
-          ),
-        ),
-      ),
-    );
+                    child: shortcut(AppIcons.analytics, 'Analytics',
+                        AppRoutes.analytics, c.primary))
+              ])),
+          group('Attendance tools', [
+            hint(
+                simulatorKey,
+                'Check how planned absences affect your attendance.',
+                tile(Icons.insights_rounded, 'Bunk simulator',
+                    AppRoutes.bunkSimulator,
+                    subtitle: 'Predict attendance and plan leave')),
+            tile(Icons.document_scanner_outlined, 'College Zone',
+                AppRoutes.collegeZone,
+                subtitle: 'Browse or request a timetable')
+          ]),
+          group('Preferences', [
+            hint(
+                settingsKey,
+                'Manage your account, appearance and backups.',
+                tile(AppIcons.settings, 'Settings', AppRoutes.settings,
+                    subtitle: backup == null
+                        ? 'Appearance, backup and more'
+                        : 'Last backup · ${DateFormat('d MMM yyyy').format(backup!.toLocal())}')),
+            tile(Icons.notifications_active_outlined, 'Notification settings',
+                AppRoutes.notificationManager)
+          ]),
+          group('Help & feedback', [
+            tile(Icons.forum_outlined, 'Support', AppRoutes.userSupport),
+            tile(
+                Icons.rate_review_outlined, 'Send feedback', AppRoutes.feedback)
+          ]),
+          if (admin)
+            group('Administration', [
+              tile(Icons.people_outline, 'Registered users',
+                  AppRoutes.adminUsers),
+              tile(Icons.chat_outlined, 'Support chats & requests',
+                  AppRoutes.adminRequests),
+              tile(Icons.feedback_outlined, 'User feedback',
+                  AppRoutes.adminFeedbacks),
+              tile(Icons.campaign_outlined, 'Notification center',
+                  AppRoutes.adminReminders)
+            ]),
+          if (onReward != null)
+            group('Ad-free access', [
+              tile(Icons.play_circle_outline, 'Remove ads for 24 hours', '',
+                  subtitle: 'Watch a short video ad', action: onReward)
+            ]),
+          if (onLogout != null)
+            Padding(
+                padding: const EdgeInsets.only(top: 20),
+                child: TextButton.icon(
+                    style: TextButton.styleFrom(foregroundColor: c.error),
+                    onPressed: loggingOut ? null : onLogout,
+                    icon: const Icon(Icons.logout_rounded),
+                    label: Text(loggingOut ? 'Signing out…' : 'Log out'))),
+          if (banner) const BannerAdWidget()
+        ]));
   }
 }

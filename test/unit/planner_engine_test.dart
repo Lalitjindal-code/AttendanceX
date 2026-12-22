@@ -7,6 +7,52 @@ import 'package:attendify/database/collections/subject_collection.dart';
 import 'package:attendify/engines/planner_engine.dart';
 
 void main() {
+  test('same-day time determines order, overdue status and dashboard position',
+      () {
+    final now = DateTime(2026, 12, 7, 12);
+    final timed = AcademicTask()
+      ..dueDate = now
+      ..dueTime = '09:00';
+    final later = AcademicTask()
+      ..dueDate = now
+      ..dueTime = '16:00';
+    final untimed = AcademicTask()..dueDate = now;
+    expect(PlannerEngine.isOverdue(timed, now: now), isTrue);
+    expect(PlannerEngine.isOverdue(later, now: now), isFalse);
+    expect(
+        PlannerEngine.isOverdue(untimed,
+            now: DateTime(2026, 12, 7, 23, 59, 59)),
+        isFalse);
+    expect(PlannerEngine.getDashboardUpcomingDeadlines([untimed, later, timed]),
+        [timed, later, untimed]);
+  });
+  test(
+      'editing a deadline changes the pending reminder and duplicate offsets collapse',
+      () {
+    final now = DateTime(2026, 12, 7, 8);
+    final task = AcademicTask()
+      ..id = 2
+      ..type = TaskType.quiz
+      ..title = 'Quiz'
+      ..subjectId = 3
+      ..dueDate = now
+      ..dueTime = '11:00'
+      ..notificationOffsets = [60, 60];
+    final subject = Subject()
+      ..id = 3
+      ..name = 'Math';
+    final a =
+        PlannerEngine.generateTaskNotifications([task], [subject], now).single;
+    task.dueTime = '13:00';
+    final b =
+        PlannerEngine.generateTaskNotifications([task], [subject], now).single;
+    expect(a.id, b.id);
+    expect(a.body, isNot(b.body));
+    expect(b.scheduledDate, DateTime(2026, 12, 7, 12));
+    task.status = TaskStatus.cancelled;
+    expect(PlannerEngine.generateTaskNotifications([task], [subject], now),
+        isEmpty);
+  });
   group('PlannerEngine Tests', () {
     test('isOverdue correctly identifies overdue tasks', () {
       final now = DateTime.now();

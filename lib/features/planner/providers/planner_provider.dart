@@ -2,7 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../database/database_providers.dart';
 import '../../../database/repositories/planner_repository.dart';
 import '../../../database/collections/academic_task_collection.dart';
-import '../../../engines/planner_engine.dart';
+
 import '../../../core/enums/task_status.dart';
 
 import '../models/planner_filter.dart';
@@ -20,34 +20,9 @@ final plannerTasksProvider = StreamProvider<List<AcademicTask>>((ref) {
   return repo.watchAllTasks(semester.id);
 });
 
-final plannerFilterProvider =
-    StateProvider<PlannerFilter>((ref) => const PlannerFilter());
-
-/// A computed provider that yields filtered tasks sorted by PlannerEngine.
-final sortedPlannerTasksProvider =
-    Provider<AsyncValue<List<AcademicTask>>>((ref) {
-  final tasksAsync = ref.watch(plannerTasksProvider);
-  final filter = ref.watch(plannerFilterProvider);
-
-  return tasksAsync.whenData((tasks) {
-    final filtered = tasks.where((t) {
-      if (filter.subjectId != null && t.subjectId != filter.subjectId) {
-        return false;
-      }
-      if (filter.priority != null && t.priority != filter.priority) {
-        return false;
-      }
-      if (filter.status != null && t.status != filter.status) return false;
-      if (filter.hideCompleted &&
-          t.status == TaskStatus.completed &&
-          filter.status != TaskStatus.completed) {
-        return false;
-      }
-      return true;
-    }).toList();
-
-    return PlannerEngine.sortTasks(filtered);
-  });
+final plannerFilterProvider = StateProvider<PlannerFilter>((ref) {
+  ref.watch(semesterStateProvider);
+  return const PlannerFilter();
 });
 
 class PlannerNotifier extends StateNotifier<AsyncValue<void>> {
@@ -57,63 +32,33 @@ class PlannerNotifier extends StateNotifier<AsyncValue<void>> {
   PlannerNotifier(this._repository, this.ref)
       : super(const AsyncValue.data(null));
 
-  Future<void> saveTask(AcademicTask task) async {
+  Future<bool> _write(int semesterId, Future<void> Function() operation) async {
+    if (state.isLoading || ref.read(semesterStateProvider)?.id != semesterId) {
+      return false;
+    }
     state = const AsyncValue.loading();
     try {
-      if (task.semesterId == 0) {
-        final semester = ref.read(semesterStateProvider);
-        if (semester != null) {
-          task.semesterId = semester.id;
-        }
-      }
-      await _repository.upsertTask(task);
-      state = const AsyncValue.data(null);
+      await operation();
+      if (mounted) state = const AsyncValue.data(null);
+      return true;
     } catch (e, st) {
-      state = AsyncValue.error(e, st);
+      if (mounted) state = AsyncValue.error(e, st);
+      return false;
     }
   }
 
-  Future<void> deleteTask(int id) async {
-    state = const AsyncValue.loading();
-    try {
-      await _repository.deleteTask(id);
-      state = const AsyncValue.data(null);
-    } catch (e, st) {
-      state = AsyncValue.error(e, st);
-    }
-  }
-
-  Future<void> toggleTaskCompletion(AcademicTask task) async {
-    final updated = AcademicTask()
-      ..id = task.id
-      ..title = task.title
-      ..description = task.description
-      ..subjectId = task.subjectId
-      ..facultyId = task.facultyId
-      ..type = task.type
-      ..priority = task.priority
-      ..dueDate = task.dueDate
-      ..dueTime = task.dueTime
-      ..estimatedDuration = task.estimatedDuration
-      ..repeatRule = task.repeatRule
-      ..notes = task.notes
-      ..createdAt = task.createdAt
-      ..attachments = task.attachments
-      ..submissionUrls = task.submissionUrls
-      ..notificationOffsets = task.notificationOffsets;
-
-    if (task.status == TaskStatus.completed) {
-      updated.status = TaskStatus.pending;
-    } else {
-      updated.status = TaskStatus.completed;
-    }
-
-    final semester = ref.read(semesterStateProvider);
-    if (semester != null) {
-      updated.semesterId = semester.id;
-    }
-
-    await saveTask(updated);
+  Future<bool> saveTask(AcademicTask task) =>
+      _write(task.semesterId, () => _repository.upsertTask(task));
+  Future<bool> deleteTask(AcademicTask task) => _write(
+      task.semesterId,
+      () => _repository.deleteTask(task.id,
+          semesterId: task.semesterId, expected: task.updatedAt));
+  Future<bool> toggleTaskCompletion(AcademicTask task) {
+    final updated = AcademicTask.fromMap(task.toMap())
+      ..status = task.status == TaskStatus.completed
+          ? TaskStatus.pending
+          : TaskStatus.completed;
+    return saveTask(updated);
   }
 }
 

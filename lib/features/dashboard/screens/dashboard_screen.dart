@@ -379,11 +379,10 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                               child: Text('Upcoming deadlines',
                                   style:
                                       Theme.of(context).textTheme.titleMedium)),
-                          if (state.upcomingTasks.length > 5)
-                            TextButton(
-                              onPressed: () => context.go(AppRoutes.planner),
-                              child: const Text('View all'),
-                            ),
+                          TextButton(
+                            onPressed: () => context.go(AppRoutes.planner),
+                            child: const Text('View all'),
+                          ),
                         ],
                       ),
                     ),

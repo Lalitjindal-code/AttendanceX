@@ -1,3 +1,5 @@
+import 'dart:async';
+import 'package:collection/collection.dart';
 import 'package:attendify/database/collections/attendance_collection.dart';
 import 'package:attendify/database/collections/subject_collection.dart';
 import 'package:attendify/engines/attendance_engine.dart';
@@ -38,14 +40,20 @@ class AnalyticsNotifier extends _$AnalyticsNotifier {
       return Stream.value(const AnalyticsState(isLoading: false));
     }
 
-    return Rx.combineLatest4(
+final clock=DateTime.now();
+final midnight=Timer(DateTime(clock.year,clock.month,clock.day+1).difference(clock),ref.invalidateSelf);
+ref.onDispose(midnight.cancel);
+Timer? deadline;
+ref.onDispose(()=>deadline?.cancel());
+return Rx.combineLatest4(
       subjectRepo.watchAll(semester.id),
       attendanceRepo.watchAll(semester.id),
       plannerRepo.watchAllTasks(semester.id),
       scheduleRepo.watchAll(semester.id),
       (List<Subject> subjects, List<Attendance> allAttendances,
           List<AcademicTask> allTasks, List<Schedule> allSchedules) {
-        if (subjects.isEmpty) {
+        final active=subjects.where((s)=>s.isActive).toList();
+if (active.isEmpty) {
           return const AnalyticsState(isLoading: false);
         }
 
@@ -97,24 +105,27 @@ class AnalyticsNotifier extends _$AnalyticsNotifier {
         final prevMonth = currentMonth == 1 ? 12 : currentMonth - 1;
         final prevYear = currentMonth == 1 ? currentYear - 1 : currentYear;
 
-        for (final subject in subjects) {
-          final subjectAttendances =
-              allAttendances.where((a) => a.subjectId == subject.id).toList();
-
-          final summary = AttendanceEngine.calculateSubjectSummary(
+        final ids=active.map((s)=>s.id).toSet();
+final scoped=allAttendances.where((a)=>ids.contains(a.subjectId)&&AttendanceEngine.isWithinSemester(a.date,semester)).toList();
+final recordsById=groupBy(scoped,(a)=>a.subjectId);
+final slotsById=groupBy(allSchedules,(s)=>s.subjectId);
+for(final subject in active){
+final subjectAttendances=recordsById[subject.id]??const <Attendance>[];
+final slots=slotsById[subject.id]??const <Schedule>[];
+final summary = AttendanceEngine.calculateSubjectSummary(
               subject.id, subjectAttendances, settings, semester);
           final lectureSummary = AttendanceEngine.calculateSubjectSummaryByType(
               subject.id,
               LectureType.lecture,
               subjectAttendances,
-              allSchedules,
+              slots,
               settings,
               semester);
           final labSummary = AttendanceEngine.calculateSubjectSummaryByType(
               subject.id,
               LectureType.lab,
               subjectAttendances,
-              allSchedules,
+              slots,
               settings,
               semester);
 
@@ -151,13 +162,13 @@ class AnalyticsNotifier extends _$AnalyticsNotifier {
         // 4. Planner Metrics
         final completedTasks =
             allTasks.where((t) => t.status == TaskStatus.completed).length;
-        final overdueTasks = allTasks.where(PlannerEngine.isOverdue).length;
-        final upcomingTasks =
-            PlannerEngine.getDashboardUpcomingDeadlines(allTasks).length;
-
-        final plannerMetrics = PlannerMetrics(
-          totalTasks: allTasks.length,
-          completedTasks: completedTasks,
+        final open=allTasks.where(PlannerEngine.active).toList();
+final overdueTasks=open.where((task)=>PlannerEngine.isOverdue(task,now:now)).length;
+deadline?.cancel();
+final next=open.where(PlannerEngine.timed).map(PlannerEngine.deadline).where((time)=>!time.isBefore(now)).minOrNull;
+if(next!=null){deadline=Timer(next.difference(now)+const Duration(seconds:1),ref.invalidateSelf);}
+final upcomingTasks=open.length-overdueTasks;
+final plannerMetrics=PlannerMetrics(totalTasks:completedTasks+open.length,completedTasks:completedTasks,
           overdueTasks: overdueTasks,
           upcomingTasks: upcomingTasks,
         );
@@ -171,7 +182,7 @@ class AnalyticsNotifier extends _$AnalyticsNotifier {
           overallForecast: overallForecast,
           overallSummary: overallSummary,
           plannerMetrics: plannerMetrics,
-          allAttendances: allAttendances,
+          allAttendances: scoped,
         );
       },
     );
