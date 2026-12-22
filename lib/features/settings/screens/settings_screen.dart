@@ -32,7 +32,7 @@ class SettingsScreen extends ConsumerStatefulWidget {
 
 class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   String _appVersion = '...';
-  final GlobalKey _communityKey = GlobalKey();
+  final GlobalKey _searchKey = GlobalKey();
   double? _goalDraft;
 
   @override
@@ -40,104 +40,13 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     super.initState();
     _loadVersion();
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
       final hasShown = ref.read(settingsTutorialNotifierProvider);
       if (!hasShown) {
-        ShowcaseView.get().startShowCase([_communityKey]);
+        ShowcaseView.get().startShowCase([_searchKey]);
         ref.read(settingsTutorialNotifierProvider.notifier).markShown();
       }
-      _checkEndedSemesterRollover();
     });
-  }
-
-  Future<void> _checkEndedSemesterRollover() async {
-    if (!mounted) return;
-    final current = ref.read(semesterStateProvider);
-    if (!SemesterState.isSemesterEnded(current)) return;
-
-    final prefs = PreferencesService.instance;
-    final rolloverKey = 'sem_rollover_done_${current!.id}';
-    if (prefs.getBool(rolloverKey, defaultValue: false)) return;
-    await prefs.setBool(rolloverKey, true);
-
-    if (!mounted) return;
-    await _autoCreateNextSemesterAndAskEndDate(current);
-  }
-
-  Future<void> _autoCreateNextSemesterAndAskEndDate(Semester ended) async {
-    final activeProfileId =
-        PreferencesService.instance.getInt('active_profile_id', defaultValue: 1);
-    final existing = await ref
-        .read(semesterRepositoryProvider)
-        .getSemestersByProfile(activeProfileId);
-    final nextName = SemesterState.suggestNextSemesterName(
-      existing,
-      currentName: ended.name,
-    );
-    final nextStart = (ended.endDate ?? DateTime.now()).add(const Duration(days: 1));
-    final created = await ref.read(semesterStateProvider.notifier).createNextSemester(
-          name: nextName,
-          startDate: nextStart,
-        );
-    if (!mounted || created == null) return;
-
-    final pickedEnd = await showDialog<DateTime?>(
-      context: context,
-      barrierDismissible: false,
-      builder: (c) {
-        DateTime? selectedEnd;
-        return StatefulBuilder(
-          builder: (c, setDialogState) => AlertDialog(
-            title: Text('Started ${created.name}'),
-            content: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  '${ended.name} has ended, so ${created.name} was automatically created.',
-                ),
-                const SizedBox(height: 16),
-                OutlinedButton.icon(
-                  icon: const Icon(Icons.event_available_rounded),
-                  label: Text(
-                    selectedEnd == null
-                        ? 'Select End Date (Optional)'
-                        : 'End Date: ${DateFormat.yMMMd().format(selectedEnd!)}',
-                  ),
-                  onPressed: () async {
-                    final date = await showDatePicker(
-                      context: c,
-                      initialDate:
-                          created.startDate.add(const Duration(days: 120)),
-                      firstDate: created.startDate,
-                      lastDate: DateTime(2035),
-                    );
-                    if (date != null) {
-                      setDialogState(() => selectedEnd = date);
-                    }
-                  },
-                ),
-              ],
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(c, null),
-                child: const Text('Set Later'),
-              ),
-              FilledButton(
-                onPressed: () => Navigator.pop(c, selectedEnd),
-                child: const Text('Save'),
-              ),
-            ],
-          ),
-        );
-      },
-    );
-
-    if (pickedEnd != null && mounted) {
-      await ref
-          .read(semesterStateProvider.notifier)
-          .updateSemesterDates(created.startDate, pickedEnd);
-    }
   }
 
   Future<void> _loadVersion() async {
@@ -156,40 +65,203 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     final semesterNotifier = ref.read(semesterStateProvider.notifier);
     final isCollegeUser = ref.watch(isCollegeUserProvider);
 
-    return Scaffold(
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        title: Text(AppStrings.settingsTitle,
-            style: TextStyle(
-                color: Theme.of(context).colorScheme.onSurface,
-                fontWeight: FontWeight.bold)),
-        iconTheme:
-            IconThemeData(color: Theme.of(context).colorScheme.onSurface),
-      ),
-      body: ListView(
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
-        children: [
+    final sections = <String, Widget>{
+      'appearance theme light dark system amoled display app lock pin biometric privacy security':
           _buildAppearanceSection(context, settings, notifier),
-          const SizedBox(height: 24),
-          if (isCollegeUser) ...[
-            _buildCollegeSection(context),
-            const SizedBox(height: 24),
-          ],
+      if (isCollegeUser) 'college zone': _buildCollegeSection(context),
+      'academic profile semester name start end date manage switch add':
           _buildAcademicProfileSection(
               context, ref, semester, semesterNotifier),
-          const SizedBox(height: 24),
+      'attendance rules default goal percentage target medical ml gt duty leave subject inclusion overall':
           _buildAttendanceRulesSection(context, ref, settings, notifier),
-          const SizedBox(height: 24),
+      'notifications alerts lecture class daily missed reminders time':
           _buildNotificationsSection(context, settings, notifier),
-          const SizedBox(height: 24),
+      'storage backup restore data cloud sync export import':
           _buildStorageBackupSection(context, ref, settings, notifier),
-          const SizedBox(height: 24),
-          _buildAboutSection(context),
-          const SizedBox(height: 48),
-        ],
-      ),
-    );
+      'about version feedback support community developer tour replay help update privacy terms':
+          _buildAboutSection(context)
+    };
+    final matches = sections.entries
+        .where((e) => _query.split(RegExp(r'\s+')).every(e.key.contains))
+        .toList();
+    final t = Theme.of(context);
+    final ended = SemesterState.isSemesterEnded(semester);
+    return Scaffold(
+        appBar: AppBar(title: const Text(AppStrings.settingsTitle)),
+        body: ListView(
+            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+            padding: const EdgeInsets.fromLTRB(16, 6, 16, 48),
+            children: [
+              Showcase(
+                  key: _searchKey,
+                  description:
+                      'Search for a setting or tap your semester to manage semesters.',
+                  child: TextField(
+                      controller: _search,
+                      onChanged: (text) =>
+                          setState(() => _query = text.trim().toLowerCase()),
+                      decoration: InputDecoration(
+                          hintText: 'Search settings',
+                          prefixIcon: const Icon(Icons.search_rounded),
+                          suffixIcon: _search.text.isEmpty
+                              ? null
+                              : IconButton(
+                                  tooltip: 'Clear search',
+                                  icon: const Icon(Icons.close),
+                                  onPressed: () {
+                                    _search.clear();
+                                    setState(() => _query = '');
+                                    FocusScope.of(context).unfocus();
+                                  })))),
+              const SizedBox(height: 16),
+              if (_query.isEmpty) ...[
+                Material(
+                    clipBehavior: Clip.antiAlias,
+                    borderRadius: BorderRadius.circular(24),
+                    child: Ink(
+                        decoration: const BoxDecoration(
+                            gradient: LinearGradient(
+                                begin: Alignment.topLeft,
+                                end: Alignment.bottomRight,
+                                colors: [
+                              Color(0xff182957),
+                              Color(0xff494698)
+                            ])),
+                        child: InkWell(
+                            onTap: () =>
+                                _showSemesterManagementDialog(context, ref),
+                            child: Padding(
+                                padding: const EdgeInsets.all(18),
+                                child: Row(children: [
+                                  Expanded(
+                                      child: Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          children: [
+                                        Text(
+                                            ended
+                                                ? 'SEMESTER ENDED'
+                                                : 'ACADEMIC PROFILE',
+                                            style: const TextStyle(
+                                                color: Color(0xff82f2d9),
+                                                fontSize: 11,
+                                                letterSpacing: 1.4,
+                                                fontWeight: FontWeight.w800)),
+                                        const SizedBox(height: 5),
+                                        Text(
+                                            semester?.name ?? 'Set up semester',
+                                            style: t.textTheme.headlineSmall
+                                                ?.copyWith(
+                                                    color: Colors.white,
+                                                    fontWeight:
+                                                        FontWeight.w800)),
+                                        const SizedBox(height: 10),
+                                        Text(
+                                            'Goal ${NumberFormat("0.##").format(settings.defaultGoalPercentage)}%   ·   Alerts ${settings.notificationsEnabled ? "on" : "off"}',
+                                            style: const TextStyle(
+                                                color: Color(0xffe0e7ff),
+                                                fontWeight: FontWeight.w600)),
+                                        if (ended)
+                                          const Text(
+                                              'Tap to switch or add a semester',
+                                              style: TextStyle(
+                                                  color: Colors.white))
+                                      ])),
+                                  const Icon(Icons.swap_horiz_rounded,
+                                      color: Colors.white, size: 30)
+                                ]))))),
+                const SizedBox(height: 22)
+              ],
+              if (matches.isEmpty)
+                const Padding(
+                    padding: EdgeInsets.all(20),
+                    child: Text(
+                        'No matching settings. Try “theme”, “goal” or “backup”.')),
+              for (final section in matches) ...[
+                KeyedSubtree(key: ValueKey(section.key), child: section.value),
+                const SizedBox(height: 22)
+              ]
+            ]));
+  }
+
+  final _search = TextEditingController();
+  String _query = '';
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
+
+  Widget _themeTile(
+      BuildContext context, ThemeMode mode, bool active, VoidCallback select) {
+    final c = Theme.of(context).colorScheme;
+    final label = switch (mode) {
+      ThemeMode.light => 'Light',
+      ThemeMode.system => 'System',
+      ThemeMode.dark => 'Dark'
+    };
+    return Semantics(
+        selected: active,
+        button: true,
+        child: InkWell(
+            onTap: select,
+            borderRadius: BorderRadius.circular(18),
+            child: AnimatedContainer(
+                duration: MediaQuery.disableAnimationsOf(context)
+                    ? Duration.zero
+                    : const Duration(milliseconds: 190),
+                padding: const EdgeInsets.all(7),
+                decoration: BoxDecoration(
+                    color:
+                        active ? c.primary.withValues(alpha: .10) : c.surface,
+                    borderRadius: BorderRadius.circular(18),
+                    border: Border.all(
+                        color: active ? c.primary : c.outlineVariant,
+                        width: 1.5)),
+                child: Column(children: [
+                  Container(
+                      height: 58,
+                      clipBehavior: Clip.antiAlias,
+                      decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(11)),
+                      child: Row(children: [
+                        for (final dark in mode == ThemeMode.system
+                            ? [false, true]
+                            : [mode == ThemeMode.dark])
+                          Expanded(
+                              child: ColoredBox(
+                                  color: dark
+                                      ? const Color(0xff171b32)
+                                      : const Color(0xffe6e9fb),
+                                  child: Column(
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.center,
+                                      children: [
+                                        Icon(
+                                            dark
+                                                ? Icons.dark_mode_rounded
+                                                : Icons.wb_sunny_rounded,
+                                            size: 20,
+                                            color: dark
+                                                ? const Color(0xffb8afff)
+                                                : const Color(0xff5144cc)),
+                                        const SizedBox(height: 7),
+                                        Container(
+                                            height: 4,
+                                            width: 26,
+                                            color: dark
+                                                ? Colors.white38
+                                                : Colors.black26)
+                                      ])))
+                      ])),
+                  const SizedBox(height: 7),
+                  Text(label,
+                      textAlign: TextAlign.center,
+                      style: Theme.of(context)
+                          .textTheme
+                          .labelLarge
+                          ?.copyWith(color: active ? c.primary : c.onSurface))
+                ]))));
   }
 
   Widget _buildSectionHeader(BuildContext context, String title) {
@@ -208,26 +280,26 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   }
 
   Widget _buildSettingCard({required List<Widget> children}) {
-    return Builder(
-      builder: (context) => Container(
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [
-              Theme.of(context).colorScheme.surfaceContainerHigh,
-              Theme.of(context).colorScheme.surfaceContainer,
-            ],
-          ),
-          borderRadius: BorderRadius.circular(20),
-          border:
-              Border.all(color: Theme.of(context).colorScheme.outlineVariant),
-        ),
-        child: Column(
-          children: children,
-        ),
-      ),
-    );
+    return Material(
+        color: Theme.of(context).colorScheme.surfaceContainerLow,
+        borderRadius: BorderRadius.circular(24),
+        clipBehavior: Clip.antiAlias,
+        child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 5),
+            child: ListTileTheme(
+                data: ListTileTheme.of(context).copyWith(
+                    titleTextStyle: Theme.of(context)
+                        .textTheme
+                        .titleSmall
+                        ?.copyWith(fontWeight: FontWeight.w700),
+                    subtitleTextStyle: Theme.of(context)
+                        .textTheme
+                        .bodySmall
+                        ?.copyWith(
+                            color: Theme.of(context)
+                                .colorScheme
+                                .onSurfaceVariant)),
+                child: Column(children: children))));
   }
 
   Widget _buildIcon(IconData icon, Color color) {
@@ -249,49 +321,23 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         _buildSectionHeader(context, 'Appearance'),
         _buildSettingCard(
           children: [
-            ListTile(
-              leading:
-                  _buildIcon(Icons.palette_rounded, const Color(0xFFAB47BC)),
-              title: const Text('Theme'),
-              subtitle: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text('Select application theme',
-                      style: TextStyle(
-                          color: Theme.of(context)
-                              .colorScheme
-                              .onSurface
-                              .withValues(alpha: 0.6))),
-                  const SizedBox(height: 8),
-                  SizedBox(
-                    width: double.infinity,
-                    child: SegmentedButton<ThemeMode>(
-                      showSelectedIcon: false,
-                      segments: const [
-                        ButtonSegment(
-                            value: ThemeMode.light, label: Text('Light')),
-                        ButtonSegment(
-                            value: ThemeMode.system, label: Text('Sys')),
-                        ButtonSegment(
-                            value: ThemeMode.dark, label: Text('Dark')),
-                      ],
-                      selected: {settings.themeMode},
-                      onSelectionChanged: (set) =>
-                          notifier.updateThemeMode(set.first),
-                      style: SegmentedButton.styleFrom(
-                        backgroundColor: Colors.transparent,
-                        selectedBackgroundColor: Theme.of(context)
-                            .colorScheme
-                            .primary
-                            .withValues(alpha: 0.3),
-                        selectedForegroundColor:
-                            Theme.of(context).colorScheme.primary,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
+            Padding(
+                padding: const EdgeInsets.fromLTRB(12, 16, 12, 14),
+                child: Row(children: [
+                  for (final mode in [
+                    ThemeMode.light,
+                    ThemeMode.system,
+                    ThemeMode.dark
+                  ])
+                    Expanded(
+                        child: Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 3),
+                            child: _themeTile(
+                                context,
+                                mode,
+                                settings.themeMode == mode,
+                                () => notifier.updateThemeMode(mode))))
+                ])),
             Divider(
                 color: Theme.of(context).colorScheme.outlineVariant, height: 1),
             ListTile(
@@ -324,8 +370,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             Divider(
                 color: Theme.of(context).colorScheme.outlineVariant, height: 1),
             ListTile(
-              leading:
-                  _buildIcon(Icons.lock_rounded, const Color(0xFF7E73FF)),
+              leading: _buildIcon(Icons.lock_rounded, const Color(0xFF7E73FF)),
               title: const Text('App Lock'),
               subtitle: const Text('Require biometric or device PIN on launch'),
               trailing: Switch(
@@ -391,151 +436,148 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         _buildSectionHeader(context, 'Academic Profile'),
         _buildSettingCard(
           children: [
-            ListTile(
-              leading:
-                  _buildIcon(Icons.edit_note_rounded, const Color(0xFF7E73FF)),
-              title: const Text(
-                'Semester Name',
+            if (semester != null) ...[
+              ListTile(
+                leading: _buildIcon(
+                    Icons.edit_note_rounded, const Color(0xFF7E73FF)),
+                title: const Text(
+                  'Semester Name',
+                ),
+                subtitle: Text(
+                  semester.name,
+                ),
+                trailing: Icon(Icons.edit_rounded,
+                    color: Theme.of(context)
+                        .colorScheme
+                        .onSurface
+                        .withValues(alpha: 0.3),
+                    size: 20),
+                onTap: () {
+                  _showEditSemesterNameDialog(
+                      context, semester.name, semesterNotifier);
+                },
               ),
-              subtitle: Text(
-                semester?.name ?? 'Not set',
-              ),
-              trailing: Icon(Icons.edit_rounded,
-                  color: Theme.of(context)
-                      .colorScheme
-                      .onSurface
-                      .withValues(alpha: 0.3),
-                  size: 20),
-              onTap: () {
-                _showEditSemesterNameDialog(
-                    context, semester?.name ?? '', semesterNotifier);
-              },
-            ),
-            Divider(
-                color: Theme.of(context).colorScheme.outlineVariant, height: 1),
-            ListTile(
-              leading:
-                  _buildIcon(Icons.date_range_rounded, const Color(0xFF26A69A)),
-              title: const Text(
-                'Semester Start Date',
-              ),
-              subtitle: Text(
-                (semester != null && semester.startDate != null)
-                    ? dateFormat.format(semester.startDate!)
-                    : 'Not set',
-              ),
-              trailing: Icon(Icons.chevron_right_rounded,
-                  color: Theme.of(context)
-                      .colorScheme
-                      .onSurface
-                      .withValues(alpha: 0.3)),
-              onTap: () async {
-                final date = await showDatePicker(
-                  context: context,
-                  initialDate: semester?.startDate ?? DateTime.now(),
-                  firstDate: DateTime(2000),
-                  lastDate: DateTime(2030),
-                  builder: (context, child) => Theme(
-                    data: Theme.of(context).copyWith(
-                      colorScheme: Theme.of(context).colorScheme.copyWith(
-                            primary: Theme.of(context).colorScheme.primary,
-                            surface: Theme.of(context)
-                                .colorScheme
-                                .surfaceContainerHigh,
-                          ),
+              Divider(
+                  color: Theme.of(context).colorScheme.outlineVariant,
+                  height: 1),
+              ListTile(
+                leading: _buildIcon(
+                    Icons.date_range_rounded, const Color(0xFF26A69A)),
+                title: const Text(
+                  'Semester Start Date',
+                ),
+                subtitle: Text(
+                  dateFormat.format(semester.startDate),
+                ),
+                trailing: Icon(Icons.chevron_right_rounded,
+                    color: Theme.of(context)
+                        .colorScheme
+                        .onSurface
+                        .withValues(alpha: 0.3)),
+                onTap: () async {
+                  final date = await showDatePicker(
+                    context: context,
+                    initialDate: semester.startDate,
+                    firstDate: DateTime(1900),
+                    lastDate: DateTime(2200, 12, 31),
+                    builder: (context, child) => Theme(
+                      data: Theme.of(context).copyWith(
+                        colorScheme: Theme.of(context).colorScheme.copyWith(
+                              primary: Theme.of(context).colorScheme.primary,
+                              surface: Theme.of(context)
+                                  .colorScheme
+                                  .surfaceContainerHigh,
+                            ),
+                      ),
+                      child: child!,
                     ),
-                    child: child!,
-                  ),
-                );
-                if (date != null) {
-                  if (semester?.endDate != null &&
-                      date.isAfter(semester!.endDate!)) {
-                    if (context.mounted) {
-                      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-                          content:
-                              Text('Start date must be before end date.')));
+                  );
+                  if (date != null) {
+                    if (semester.endDate != null &&
+                        date.isAfter(semester.endDate!)) {
+                      if (context.mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                                content: Text(
+                                    'Start date must be before end date.')));
+                      }
+                      return;
                     }
-                    return;
+                    semesterNotifier.updateSemesterDates(
+                        date, semester.endDate);
                   }
-                  semesterNotifier.updateSemesterDates(date, semester?.endDate);
-                }
-              },
-            ),
-            Divider(
-                color: Theme.of(context).colorScheme.outlineVariant, height: 1),
-            ListTile(
-              leading: _buildIcon(
-                  Icons.event_available_rounded, const Color(0xFFEF5350)),
-              title: const Text(
-                'Semester End Date',
+                },
               ),
-              subtitle: Text(
-                (semester != null && semester.endDate != null)
-                    ? dateFormat.format(semester.endDate!)
-                    : 'Not set',
-              ),
-              trailing: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  if (semester?.endDate != null)
-                    IconButton(
-                      icon: const Icon(Icons.close_rounded, size: 18),
-                      tooltip: 'Clear end date',
-                      onPressed: () {
-                        semesterNotifier.updateSemesterDates(
-                            semester!.startDate, null);
-                      },
+              Divider(
+                  color: Theme.of(context).colorScheme.outlineVariant,
+                  height: 1),
+              ListTile(
+                leading: _buildIcon(
+                    Icons.event_available_rounded, const Color(0xFFEF5350)),
+                title: const Text(
+                  'Semester End Date',
+                ),
+                subtitle: Text(
+                  (semester.endDate != null)
+                      ? dateFormat.format(semester.endDate!)
+                      : 'Not set',
+                ),
+                trailing: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (semester.endDate != null)
+                      IconButton(
+                        icon: const Icon(Icons.close_rounded, size: 18),
+                        tooltip: 'Clear end date',
+                        onPressed: () {
+                          semesterNotifier.updateSemesterDates(
+                              semester.startDate, null);
+                        },
+                      ),
+                    Icon(Icons.chevron_right_rounded,
+                        color: Theme.of(context)
+                            .colorScheme
+                            .onSurface
+                            .withValues(alpha: 0.3)),
+                  ],
+                ),
+                onTap: () async {
+                  final date = await showDatePicker(
+                    context: context,
+                    initialDate: semester.endDate ?? semester.startDate,
+                    firstDate: DateTime(1900),
+                    lastDate: DateTime(2200, 12, 31),
+                    builder: (context, child) => Theme(
+                      data: Theme.of(context).copyWith(
+                        colorScheme: Theme.of(context).colorScheme.copyWith(
+                              primary: Theme.of(context).colorScheme.primary,
+                              surface: Theme.of(context)
+                                  .colorScheme
+                                  .surfaceContainerHigh,
+                            ),
+                      ),
+                      child: child!,
                     ),
-                  Icon(Icons.chevron_right_rounded,
-                      color: Theme.of(context)
-                          .colorScheme
-                          .onSurface
-                          .withValues(alpha: 0.3)),
-                ],
-              ),
-              onTap: () async {
-                final date = await showDatePicker(
-                  context: context,
-                  initialDate: semester?.endDate ??
-                      semester?.startDate ??
-                      DateTime.now(),
-                  firstDate: DateTime(2000),
-                  lastDate: DateTime(2030),
-                  builder: (context, child) => Theme(
-                    data: Theme.of(context).copyWith(
-                      colorScheme: Theme.of(context).colorScheme.copyWith(
-                            primary: Theme.of(context).colorScheme.primary,
-                            surface: Theme.of(context)
-                                .colorScheme
-                                .surfaceContainerHigh,
-                          ),
-                    ),
-                    child: child!,
-                  ),
-                );
-                if (date != null) {
-                  if (semester?.startDate != null &&
-                      date.isBefore(semester!.startDate)) {
-                    if (context.mounted) {
-                      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-                          content: Text('End date must be after start date.')));
+                  );
+                  if (date != null) {
+                    if (date.isBefore(semester.startDate)) {
+                      if (context.mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                                content: Text(
+                                    'End date must be after start date.')));
+                      }
+                      return;
                     }
-                    return;
+                    await semesterNotifier.updateSemesterDates(
+                        semester.startDate, date);
                   }
-                  await semesterNotifier.updateSemesterDates(
-                      semester?.startDate ?? DateTime.now(), date);
-                  final updated = ref.read(semesterStateProvider);
-                  if (SemesterState.isSemesterEnded(updated) &&
-                      context.mounted) {
-                    await PreferencesService.instance
-                        .setBool('sem_rollover_done_${updated!.id}', true);
-                    await _autoCreateNextSemesterAndAskEndDate(updated);
-                  }
-                }
-              },
-            ),
-            Divider(
-                color: Theme.of(context).colorScheme.outlineVariant, height: 1),
+                },
+              ),
+              Divider(
+                  color: Theme.of(context).colorScheme.outlineVariant,
+                  height: 1),
+            ],
             ListTile(
               leading:
                   _buildIcon(Icons.layers_rounded, const Color(0xFFAB47BC)),
@@ -599,10 +641,12 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     '${(_goalDraft ?? settings.defaultGoalPercentage).toInt()}%',
                   ),
                   Slider(
-                    value: _goalDraft ?? settings.defaultGoalPercentage,
+                    value: (_goalDraft ?? settings.defaultGoalPercentage)
+                        .clamp(10.0, 100.0)
+                        .toDouble(),
                     min: 10.0,
                     max: 100.0,
-                    divisions: 18,
+                    divisions: 90,
                     thumbColor: Theme.of(context).colorScheme.onPrimary,
                     activeColor: Theme.of(context).colorScheme.primary,
                     inactiveColor: Theme.of(context)
@@ -702,15 +746,17 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   if (val) {
                     final granted =
                         await NotificationService.instance.requestPermissions();
-                    if (granted != true && context.mounted) {
+                    if (!context.mounted) return;
+                    if (granted != true) {
                       ScaffoldMessenger.of(context).showSnackBar(
                         const SnackBar(
                             content: Text(
                                 'Notification permissions denied. Please enable them in OS settings.')),
                       );
+                      return;
                     }
                   }
-                  notifier.updateNotificationsEnabled(val);
+                  await notifier.updateNotificationsEnabled(val);
                 },
               ),
             ),
@@ -972,7 +1018,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             Divider(
                 color: Theme.of(context).colorScheme.outlineVariant, height: 1),
             Showcase(
-              key: _communityKey,
+              key: _searchKey,
               description:
                   'Join our WhatsApp Community to get updates, report bugs, and give feedback!',
               child: ListTile(
@@ -1236,6 +1282,7 @@ class _SemesterManagementDialogState extends State<_SemesterManagementDialog> {
     final activeProfileId = PreferencesService.instance
         .getInt('active_profile_id', defaultValue: 1);
     final sems = await repo.getSemestersByProfile(activeProfileId);
+    if (!mounted) return;
     setState(() {
       _semesters = sems;
       _isLoading = false;
@@ -1272,128 +1319,131 @@ class _SemesterManagementDialogState extends State<_SemesterManagementDialog> {
             shrinkWrap: true,
             itemCount: _semesters.length + 1,
             itemBuilder: (context, index) {
-            if (index == _semesters.length) {
-              return ListTile(
-                leading: const Icon(Icons.add),
-                title: const Text('Add New Semester'),
-                onTap: () async {
-                  final currentSem = widget.ref.read(semesterStateProvider);
-                  final suggestedName = SemesterState.suggestNextSemesterName(
-                    _semesters,
-                    currentName: currentSem?.name,
-                  );
-                  final nameController =
-                      TextEditingController(text: suggestedName);
-                  final chosenName = await showDialog<String>(
-                    context: context,
-                    builder: (c) => AlertDialog(
-                      title: const Text('New Semester'),
-                      content: TextField(
-                        controller: nameController,
-                        autofocus: true,
-                        textCapitalization: TextCapitalization.words,
-                        decoration: const InputDecoration(
-                          labelText: 'Semester Name',
-                          hintText: 'e.g., 4th Semester',
+              if (index == _semesters.length) {
+                return ListTile(
+                  leading: const Icon(Icons.add),
+                  title: const Text('Add New Semester'),
+                  onTap: () async {
+                    final currentSem = widget.ref.read(semesterStateProvider);
+                    final suggestedName = SemesterState.suggestNextSemesterName(
+                      _semesters,
+                      currentName: currentSem?.name,
+                    );
+                    final nameController =
+                        TextEditingController(text: suggestedName);
+                    final chosenName = await showDialog<String>(
+                      context: context,
+                      builder: (c) => AlertDialog(
+                        title: const Text('New Semester'),
+                        content: TextField(
+                          controller: nameController,
+                          autofocus: true,
+                          textCapitalization: TextCapitalization.words,
+                          decoration: const InputDecoration(
+                            labelText: 'Semester Name',
+                            hintText: 'e.g., 4th Semester',
+                          ),
                         ),
+                        actions: [
+                          TextButton(
+                            onPressed: () => Navigator.pop(c),
+                            child: const Text('Cancel'),
+                          ),
+                          FilledButton(
+                            onPressed: () {
+                              final trimmed = nameController.text.trim();
+                              Navigator.pop(
+                                  c, trimmed.isEmpty ? suggestedName : trimmed);
+                            },
+                            child: const Text('Create'),
+                          ),
+                        ],
                       ),
-                      actions: [
-                        TextButton(
-                          onPressed: () => Navigator.pop(c),
-                          child: const Text('Cancel'),
-                        ),
-                        FilledButton(
-                          onPressed: () {
-                            final trimmed = nameController.text.trim();
-                            Navigator.pop(
-                                c, trimmed.isEmpty ? suggestedName : trimmed);
-                          },
-                          child: const Text('Create'),
-                        ),
-                      ],
-                    ),
-                  );
-                  nameController.dispose();
-                  if (chosenName == null || !context.mounted) return;
+                    );
+                    nameController.dispose();
+                    if (chosenName == null || !context.mounted) return;
 
-                  final repo = widget.ref.read(semesterRepositoryProvider);
-                  final activeProfileId = PreferencesService.instance
-                      .getInt('active_profile_id', defaultValue: 1);
-                  final now = DateTime.now();
-                  final newSemId = await repo.upsertSemester(Semester()
-                    ..profileId = activeProfileId
-                    ..name = chosenName
-                    ..startDate = DateTime(now.year, now.month, now.day));
+                    final repo = widget.ref.read(semesterRepositoryProvider);
+                    final activeProfileId = PreferencesService.instance
+                        .getInt('active_profile_id', defaultValue: 1);
+                    final now = DateTime.now();
+                    final newSemId = await repo.upsertSemester(Semester()
+                      ..profileId = activeProfileId
+                      ..name = chosenName
+                      ..startDate = DateTime(now.year, now.month, now.day));
 
-                  // Set active via notifier to update global app state, profile & widget
-                  await widget.ref
-                      .read(semesterStateProvider.notifier)
-                      .setActiveSemester(newSemId);
-                  if (!context.mounted) return;
-                  Navigator.pop(context);
-                },
-              );
-            }
-            final sem = _semesters[index];
-            final isCurrent = sem.id == _activeSemesterId;
-            return RadioListTile<int>(
-              title: Text(sem.name),
-              value: sem.id,
-              activeColor: Theme.of(context).colorScheme.primary,
-              secondary: _semesters.length <= 1
-                  ? null
-                  : IconButton(
-                      icon: const Icon(Icons.delete_outline_rounded,
-                          color: Colors.red),
-                      onPressed: () async {
-                        final confirm = await showDialog<bool>(
-                            context: context,
-                            builder: (c) => AlertDialog(
-                                  title: const Text('Delete Semester?'),
-                                  content: const Text(
-                                      'This will delete all subjects, schedules, and attendance records associated with this semester. This cannot be undone.'),
-                                  actions: [
-                                    TextButton(
-                                        onPressed: () =>
-                                            Navigator.pop(c, false),
-                                        child: const Text('Cancel')),
-                                    FilledButton(
-                                        style: FilledButton.styleFrom(
-                                            backgroundColor: Colors.red),
-                                        onPressed: () => Navigator.pop(c, true),
-                                        child: const Text('Delete')),
-                                  ],
-                                ));
+                    // Set active via notifier to update global app state, profile & widget
+                    await widget.ref
+                        .read(semesterStateProvider.notifier)
+                        .setActiveSemester(newSemId);
+                    if (!context.mounted) return;
+                    Navigator.pop(context);
+                  },
+                );
+              }
+              final sem = _semesters[index];
+              final isCurrent = sem.id == _activeSemesterId;
+              return RadioListTile<int>(
+                title: Text(sem.name),
+                value: sem.id,
+                activeColor: Theme.of(context).colorScheme.primary,
+                secondary: _semesters.length <= 1
+                    ? null
+                    : IconButton(
+                        icon: const Icon(Icons.delete_outline_rounded,
+                            color: Colors.red),
+                        onPressed: () async {
+                          final confirm = await showDialog<bool>(
+                              context: context,
+                              builder: (c) => AlertDialog(
+                                    title: Text('Delete ${sem.name}?'),
+                                    content: const Text(
+                                        'This will delete all subjects, schedules, tasks, and attendance records associated with this semester. This cannot be undone.'),
+                                    actions: [
+                                      TextButton(
+                                          onPressed: () =>
+                                              Navigator.pop(c, false),
+                                          child: const Text('Cancel')),
+                                      FilledButton(
+                                          style: FilledButton.styleFrom(
+                                              backgroundColor: Colors.red),
+                                          onPressed: () =>
+                                              Navigator.pop(c, true),
+                                          child: const Text('Delete')),
+                                    ],
+                                  ));
 
-                        if (confirm == true) {
-                          final repo =
-                              widget.ref.read(semesterRepositoryProvider);
-                          await repo.deleteSemester(sem.id);
-                          if (isCurrent) {
-                            final activeProfileId = PreferencesService.instance
-                                .getInt('active_profile_id', defaultValue: 1);
-                            final rem = await repo
-                                .getSemestersByProfile(activeProfileId);
-                            if (rem.isNotEmpty) {
+                          if (confirm == true) {
+                            final repo =
+                                widget.ref.read(semesterRepositoryProvider);
+                            await repo.deleteSemester(sem.id);
+                            if (isCurrent) {
+                              final activeProfileId = PreferencesService
+                                  .instance
+                                  .getInt('active_profile_id', defaultValue: 1);
+                              final rem = await repo
+                                  .getSemestersByProfile(activeProfileId);
+                              if (rem.isNotEmpty) {
+                                await widget.ref
+                                    .read(semesterStateProvider.notifier)
+                                    .setActiveSemester(rem.first.id);
+                              }
+                            } else {
+                              final currentId = PreferencesService.instance
+                                  .getInt('active_semester_id',
+                                      defaultValue: 1);
                               await widget.ref
                                   .read(semesterStateProvider.notifier)
-                                  .setActiveSemester(rem.first.id);
+                                  .setActiveSemester(currentId);
                             }
-                          } else {
-                            final currentId = PreferencesService.instance
-                                .getInt('active_semester_id', defaultValue: 1);
-                            await widget.ref
-                                .read(semesterStateProvider.notifier)
-                                .setActiveSemester(currentId);
+                            if (!context.mounted) return;
+                            Navigator.pop(context);
                           }
-                          if (!context.mounted) return;
-                          Navigator.pop(context);
-                        }
-                      },
-                    ),
-            );
-          },
-        ),
+                        },
+                      ),
+              );
+            },
+          ),
         ),
       ),
       actions: [
@@ -1426,7 +1476,10 @@ class _IncludedSubjectsDialogState
 
   Future<void> _loadSubjects() async {
     final semester = widget.ref.read(semesterStateProvider);
-    if (semester == null) return;
+    if (semester == null) {
+      setState(() => _isLoading = false);
+      return;
+    }
 
     final repo = widget.ref.read(subjectRepositoryProvider);
     final subjects = await repo.watchAll(semester.id).first;

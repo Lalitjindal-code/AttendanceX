@@ -41,17 +41,22 @@ class SemesterState extends _$SemesterState {
     final current = state;
     if (current == null) return;
 
-    current.startDate =
-        DateTime(startDate.year, startDate.month, startDate.day);
+    final start = DateTime(startDate.year, startDate.month, startDate.day);
+    if (endDate != null &&
+        DateTime(endDate.year, endDate.month, endDate.day).isBefore(start)) {
+      throw ArgumentError('End date precedes semester start');
+    }
+    final updated = Semester.fromMap(current.toMap())..startDate = start;
     if (endDate != null) {
-      current.endDate = DateTime(endDate.year, endDate.month, endDate.day);
+      updated.endDate = DateTime(endDate.year, endDate.month, endDate.day);
     } else {
-      current.endDate = null;
+      updated.endDate = null;
     }
 
-    await ref.read(semesterRepositoryProvider).upsertSemester(current);
-    // Refresh state manually since we are not listening to a stream directly
-    state = await ref.read(semesterRepositoryProvider).getSemester(current.id);
+    await ref.read(semesterRepositoryProvider).upsertSemester(updated);
+    if (state?.id == updated.id) {
+      state = updated;
+    }
   }
 
   Future<void> _syncProfileAndWidget(String semesterName) async {
@@ -67,8 +72,8 @@ class SemesterState extends _$SemesterState {
     List<Semester> existing, {
     String? currentName,
   }) {
-    final numPattern = RegExp(r'\b(\d+)\b|(\d+)(?:st|nd|rd|th)\b',
-        caseSensitive: false);
+    final numPattern =
+        RegExp(r'\b(\d+)\b|(\d+)(?:st|nd|rd|th)\b', caseSensitive: false);
     var maxNum = 0;
 
     void scan(String? raw) {
@@ -187,7 +192,8 @@ class SemesterState extends _$SemesterState {
           ? DateTime(endDate.year, endDate.month, endDate.day)
           : null;
 
-    final newId = await ref.read(semesterRepositoryProvider).upsertSemester(sem);
+    final newId =
+        await ref.read(semesterRepositoryProvider).upsertSemester(sem);
     sem.id = newId;
     await setActiveSemester(newId);
     return sem;

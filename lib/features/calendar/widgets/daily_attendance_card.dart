@@ -29,7 +29,9 @@ class DailyAttendanceCard extends ConsumerWidget {
     Color statusColor;
     switch (item.status) {
       case AttendanceStatus.present:
-        statusColor = Colors.green;
+        statusColor = theme.brightness == Brightness.light
+            ? const Color(0xff006752)
+            : const Color(0xff60e5bf);
         break;
       case AttendanceStatus.absent:
         statusColor = Colors.red;
@@ -109,7 +111,8 @@ class DailyAttendanceCard extends ConsumerWidget {
                               ),
                               const SizedBox(height: AppSpacing.xs),
                               if (item.schedule != null)
-                                Row(
+                                Wrap(
+                                  crossAxisAlignment: WrapCrossAlignment.center,
                                   children: [
                                     Icon(Icons.access_time,
                                         size: 14,
@@ -127,7 +130,8 @@ class DailyAttendanceCard extends ConsumerWidget {
                                   ],
                                 )
                               else
-                                Row(
+                                Wrap(
+                                  crossAxisAlignment: WrapCrossAlignment.center,
                                   children: [
                                     Icon(Icons.info_outline,
                                         size: 14,
@@ -221,10 +225,11 @@ class DailyAttendanceCard extends ConsumerWidget {
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text(
+                    Expanded(
+                        child: Text(
                       'Update Attendance',
                       style: Theme.of(context).textTheme.titleLarge,
-                    ),
+                    )),
                     IconButton(
                       icon: const Icon(Icons.close),
                       tooltip: 'Close',

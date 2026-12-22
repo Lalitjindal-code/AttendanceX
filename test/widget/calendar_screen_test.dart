@@ -1,3 +1,4 @@
+import '../helpers/calendar_settings_preview.dart';
 import 'package:showcaseview/showcaseview.dart';
 import 'dart:collection';
 import 'package:attendify/core/enums/attendance_status.dart';
@@ -44,6 +45,11 @@ class FakeCalendarNotifier extends CalendarNotifier {
 
 class FakeAttendanceRepository implements AttendanceRepository {
   bool wasUpsertCalled = false;
+  DateTime? cleared;
+  @override
+  Future<void> deleteAttendancesByDate(DateTime date, int semesterId) async {
+    cleared = date;
+  }
 
   @override
   Future<void> upsertAttendance(Attendance attendance) async {
@@ -56,6 +62,7 @@ class FakeAttendanceRepository implements AttendanceRepository {
 
 void main() {
   setUpAll(() async {
+    ShowcaseView.register();
     SharedPreferences.setMockInitialValues({});
     await PreferencesService.instance.initialize();
     await PreferencesService.instance
@@ -72,7 +79,13 @@ void main() {
     selectedDate: testDate,
     focusedDate: testDate,
     attendanceMarkers: UnmodifiableMapView({
-      testDate: [AttendanceStatus.present],
+      for (final n in [2, 5, 6, 8, 9, 12, 13, 15])
+        DateTime(2026, 1, n): [AttendanceStatus.present],
+      DateTime(2026, 1, 7): [AttendanceStatus.absent],
+      DateTime(2026, 1, 14): [
+        AttendanceStatus.present,
+        AttendanceStatus.medical
+      ],
     }),
     taskMarkers: UnmodifiableMapView({}),
     selectedDayDetails: DailyAttendanceDetails(
@@ -94,6 +107,38 @@ void main() {
     isLoading: false,
   );
 
+  testWidgets('Calendar compact and standard screens', (tester) async {
+    await checkView(
+        tester,
+        'Calendar',
+        ProviderScope(overrides: [
+          calendarNotifierProvider
+              .overrideWith(() => FakeCalendarNotifier(loadedState)),
+          semesterStateProvider.overrideWith(() => FakeSemesterState()),
+        ], child: const CalendarScreen()));
+  });
+  testWidgets('Clear day asks for confirmation and clears only selected day',
+      (tester) async {
+    final repo = FakeAttendanceRepository();
+    await tester.pumpWidget(ProviderScope(overrides: [
+      calendarNotifierProvider
+          .overrideWith(() => FakeCalendarNotifier(loadedState)),
+      attendanceRepositoryProvider.overrideWithValue(repo),
+      semesterStateProvider.overrideWith(() => FakeSemesterState())
+    ], child: const MaterialApp(home: CalendarScreen())));
+    await tester.pumpAndSettle();
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, -380));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Mark Day'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('CLEAR ALL'));
+    await tester.pumpAndSettle();
+    expect(repo.cleared, isNull);
+    expect(find.textContaining('Jan 15, 2026'), findsOneWidget);
+    await tester.tap(find.text('Clear'));
+    await tester.pumpAndSettle();
+    expect(repo.cleared, testDate);
+  });
   group('Calendar Widget Tests', () {
     testWidgets('Calendar renders empty selected day details',
         (WidgetTester tester) async {
@@ -113,11 +158,12 @@ void main() {
           calendarNotifierProvider
               .overrideWith(() => FakeCalendarNotifier(state)),
         ],
-        child: MaterialApp(
-            home: ShowCaseWidget(builder: (_) => const CalendarScreen())),
+        child: const MaterialApp(home: CalendarScreen()),
       ));
       await tester.pumpAndSettle();
 
+      await tester.drag(find.byType(CustomScrollView), const Offset(0, -400));
+      await tester.pumpAndSettle();
       expect(find.text('No classes or tasks scheduled for'), findsOneWidget);
     });
 
@@ -132,8 +178,7 @@ void main() {
           attendanceRepositoryProvider.overrideWithValue(fakeAttendanceRepo),
           semesterStateProvider.overrideWith(() => FakeSemesterState()),
         ],
-        child: MaterialApp(
-            home: ShowCaseWidget(builder: (_) => const CalendarScreen())),
+        child: const MaterialApp(home: CalendarScreen()),
       ));
       await tester.pumpAndSettle();
 
@@ -183,7 +228,7 @@ void main() {
                 child: child!,
               );
             },
-            home: ShowCaseWidget(builder: (_) => const CalendarScreen()),
+            home: const CalendarScreen(),
           ),
         ));
         await tester.pumpAndSettle();
@@ -206,7 +251,7 @@ void main() {
             overrides: [
               calendarNotifierProvider.overrideWith(() => fakeNotifier),
             ],
-            child: ShowCaseWidget(builder: (_) => const CalendarScreen()),
+            child: const CalendarScreen(),
           ),
           name: 'loaded_state',
         );

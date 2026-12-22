@@ -142,7 +142,7 @@ class _CalendarWidgetState extends ConsumerState<CalendarWidget> {
               ])),
           const SizedBox(height: 12),
           Material(
-              color: c.surfaceContainerLow,
+              color: c.surface,
               borderRadius: BorderRadius.circular(24),
               clipBehavior: Clip.antiAlias,
               child: Column(children: [
@@ -152,7 +152,8 @@ class _CalendarWidgetState extends ConsumerState<CalendarWidget> {
                       Expanded(
                           child: TextButton(
                               onPressed: () => _select(DateTime.now()),
-                              child: const Text('Today'))),
+                              child: const Text('Today',
+                                  style: TextStyle(fontFamily: 'Inter')))),
                       Flexible(
                           flex: 2,
                           child: DropdownButtonHideUnderline(
@@ -294,7 +295,8 @@ void _showAddManualAttendanceDialog(
   final originalSemester = ref.read(semesterStateProvider)?.id;
   bool saving = false;
   String? error;
-  Subject? selectedSubject;
+  Subject? selectedSubject =
+      state.allSubjects.length == 1 ? state.allSubjects.single : null;
   AttendanceStatus? selectedStatus;
 
   showDialog(

@@ -80,7 +80,8 @@ class DayDetailPanel extends ConsumerWidget {
                 onPressed: () => _showMarkFullDayBottomSheet(
                     context, ref, state.selectedDate),
                 icon: const Icon(Icons.edit_calendar_rounded, size: 18),
-                label: const Text('Mark Day'),
+                label: const Text('Mark Day',
+                    style: TextStyle(fontFamily: 'Inter')),
                 style: TextButton.styleFrom(
                   foregroundColor: Theme.of(context).colorScheme.primary,
                   padding:
@@ -148,7 +149,8 @@ class DayDetailPanel extends ConsumerWidget {
             borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
           ),
           padding: const EdgeInsets.fromLTRB(24, 12, 24, 32),
-          child: Column(
+          child: SingleChildScrollView(
+              child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               Container(
@@ -300,7 +302,7 @@ class DayDetailPanel extends ConsumerWidget {
                     Icons.clear_all_rounded,
                     Colors.redAccent,
                     () async {
-                      if (context.mounted) Navigator.pop(context);
+                      final semesterId = ref.read(semesterStateProvider)?.id;
                       final confirm = await showDialog<bool>(
                         context: context,
                         builder: (context) => AlertDialog(
@@ -338,13 +340,14 @@ class DayDetailPanel extends ConsumerWidget {
                           ],
                         ),
                       );
-                      if (confirm == true) {
+                      if (confirm == true && context.mounted) {
                         final semester = ref.read(semesterStateProvider);
-                        if (semester != null) {
+                        if (semester != null && semester.id == semesterId) {
                           await ref
                               .read(attendanceRepositoryProvider)
                               .deleteAttendancesByDate(date, semester.id);
                           if (context.mounted) {
+                            Navigator.pop(context);
                             ScaffoldMessenger.of(context).hideCurrentSnackBar();
                             ScaffoldMessenger.of(context).showSnackBar(
                               const SnackBar(
@@ -361,7 +364,7 @@ class DayDetailPanel extends ConsumerWidget {
                 ],
               ),
             ],
-          ),
+          )),
         );
       },
     );

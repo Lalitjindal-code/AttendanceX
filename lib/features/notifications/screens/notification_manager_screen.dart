@@ -143,11 +143,16 @@ class NotificationManagerScreen extends ConsumerWidget {
                 if (val) {
                   final granted =
                       await NotificationService.instance.requestPermissions();
+                  if (!context.mounted) return;
                   if (granted != true) {
-                    // Fail silently or fallback
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(content: Text(
+                          'Notifications are off. Allow notifications in device settings.')),
+                    );
+                    return;
                   }
                 }
-                notifier.updateNotificationsEnabled(val);
+                await notifier.updateNotificationsEnabled(val);
               },
             ),
           ),
@@ -254,9 +259,9 @@ class NotificationManagerScreen extends ConsumerWidget {
                 activeTrackColor: Theme.of(context).colorScheme.primary,
                 activeThumbColor: Theme.of(context).colorScheme.onSurface,
                 inactiveTrackColor:
-                    Theme.of(context).colorScheme.onSurface.withOpacity(0.1),
+                    Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.1),
                 inactiveThumbColor:
-                    Theme.of(context).colorScheme.onSurface.withOpacity(0.4),
+                    Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.4),
                 trackOutlineColor: WidgetStateProperty.all(Colors.transparent),
                 onChanged: notificationsEnabled
                     ? (val) async {

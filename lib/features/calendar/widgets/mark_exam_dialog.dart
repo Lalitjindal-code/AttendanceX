@@ -46,6 +46,7 @@ class _MarkExamDialogState extends State<MarkExamDialog> {
     final colorScheme = theme.colorScheme;
 
     return AlertDialog(
+      scrollable: true,
       backgroundColor: colorScheme.surfaceContainerHigh,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
       title: Row(
@@ -63,84 +64,84 @@ class _MarkExamDialogState extends State<MarkExamDialog> {
             ),
           ),
           const SizedBox(width: AppSpacing.sm),
-          const Text('Mark Exam Day'),
+          const Flexible(child: Text('Mark Exam Day')),
         ],
       ),
-      content: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            'Select the type of exam. Attendance on exam days will be excluded from calculation.',
-            style: theme.textTheme.bodyMedium?.copyWith(
-              color: colorScheme.onSurfaceVariant,
-            ),
-          ),
-          const SizedBox(height: AppSpacing.md),
-          ...ExamType.values.map((type) {
-            final isSelected = _selectedType == type;
-            return Padding(
-              padding: const EdgeInsets.only(bottom: AppSpacing.xs),
-              child: Material(
-                color: Colors.transparent,
-                child: InkWell(
-                  onTap: () {
-                    setState(() {
-                      _selectedType = type;
-                    });
-                  },
-                  borderRadius: BorderRadius.circular(12),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: AppSpacing.md,
-                      vertical: AppSpacing.sm,
-                    ),
-                    decoration: BoxDecoration(
-                      color: isSelected
-                          ? colorScheme.primaryContainer
-                          : colorScheme.surfaceContainerLow,
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(
-                        color: isSelected
-                            ? colorScheme.primary
-                            : Colors.transparent,
-                        width: 1.5,
-                      ),
-                    ),
-                    child: Row(
-                      children: [
-                        Radio<ExamType>(
-                          value: type,
-                          groupValue: _selectedType,
-                          onChanged: (val) {
-                            if (val != null) {
-                              setState(() {
-                                _selectedType = val;
-                              });
-                            }
-                          },
-                        ),
-                        const SizedBox(width: AppSpacing.xs),
-                        Text(
-                          type.displayName,
-                          style: theme.textTheme.titleSmall?.copyWith(
-                            fontWeight: isSelected
-                                ? FontWeight.bold
-                                : FontWeight.normal,
-                            color: isSelected
-                                ? colorScheme.onPrimaryContainer
-                                : colorScheme.onSurface,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
+      content: RadioGroup<ExamType>(
+          groupValue: _selectedType,
+          onChanged: (value) {
+            if (value != null) {
+              setState(() => _selectedType = value);
+            }
+          },
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Select the type of exam. Attendance on exam days will be excluded from calculation.',
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: colorScheme.onSurfaceVariant,
                 ),
               ),
-            );
-          }),
-        ],
-      ),
+              const SizedBox(height: AppSpacing.md),
+              ...ExamType.values.map((type) {
+                final isSelected = _selectedType == type;
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: AppSpacing.xs),
+                  child: Material(
+                    color: Colors.transparent,
+                    child: InkWell(
+                      onTap: () {
+                        setState(() {
+                          _selectedType = type;
+                        });
+                      },
+                      borderRadius: BorderRadius.circular(12),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: AppSpacing.md,
+                          vertical: AppSpacing.sm,
+                        ),
+                        decoration: BoxDecoration(
+                          color: isSelected
+                              ? colorScheme.primaryContainer
+                              : colorScheme.surfaceContainerLow,
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(
+                            color: isSelected
+                                ? colorScheme.primary
+                                : Colors.transparent,
+                            width: 1.5,
+                          ),
+                        ),
+                        child: Row(
+                          children: [
+                            Radio<ExamType>(
+                              value: type,
+                            ),
+                            const SizedBox(width: AppSpacing.xs),
+                            Flexible(
+                                child: Text(
+                              type.displayName,
+                              style: theme.textTheme.titleSmall?.copyWith(
+                                fontWeight: isSelected
+                                    ? FontWeight.bold
+                                    : FontWeight.normal,
+                                color: isSelected
+                                    ? colorScheme.onPrimaryContainer
+                                    : colorScheme.onSurface,
+                              ),
+                            )),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                );
+              }),
+            ],
+          )),
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context),

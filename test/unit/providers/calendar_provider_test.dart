@@ -1,3 +1,7 @@
+import 'package:attendify/features/settings/providers/semester_provider.dart';
+import 'dart:async';
+import 'package:attendify/core/enums/task_status.dart';
+import 'package:attendify/core/enums/task_type.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:attendify/database/database_providers.dart';
@@ -75,6 +79,66 @@ void main() {
     expect(state.selectedDayDetails.items, isEmpty);
   });
 
+  test('Standalone tasks survive empty subjects and date changes', () async {
+    final day = DateTime(2026, 1, 15);
+    await isar.writeTxn(() async {
+      await isar.academicTasks.putAll([
+        for (final status in [TaskStatus.pending, TaskStatus.cancelled])
+          AcademicTask()
+            ..semesterId = 1
+            ..title = 'Practice'
+            ..type = TaskType.values.first
+            ..dueDate = day
+            ..status = status
+      ]);
+    });
+    final ready = Completer<void>();
+    final sub = container.listen(calendarNotifierProvider, (_, v) {
+      final s = v.valueOrNull;
+      if (s?.selectedDate == day &&
+          s?.focusedDate == day &&
+          !ready.isCompleted) {
+        ready.complete();
+      }
+    });
+    await container.read(calendarNotifierProvider.future);
+    container.read(calendarSelectedDateProvider.notifier).setDate(day);
+    container.read(calendarFocusedDateProvider.notifier).setDate(day);
+    await ready.future;
+    final state = await container.read(calendarNotifierProvider.future);
+    expect(state.selectedDayTasks.single.status, TaskStatus.pending);
+    expect(state.taskMarkers[day]!.length, 1);
+    sub.close();
+  });
+  test('Semester edits validate bounds and refresh visible records', () async {
+    final notifier = container.read(semesterStateProvider.notifier);
+    await expectLater(
+        notifier.updateSemesterDates(DateTime(2026), DateTime(2025)),
+        throwsArgumentError);
+    expect(container.read(semesterStateProvider)!.startDate.year, 2023);
+    final sub = Subject()
+      ..semesterId = 1
+      ..name = 'Math';
+    await container.read(subjectRepositoryProvider).create(sub);
+    await container
+        .read(attendanceRepositoryProvider)
+        .upsertAttendance(Attendance()
+          ..semesterId = 1
+          ..subjectId = sub.id
+          ..date = DateTime(2026, 1, 15)
+          ..status = AttendanceStatus.present);
+    final subscription = container.listen(calendarNotifierProvider, (_, __) {});
+    expect(
+        (await container.read(calendarNotifierProvider.future))
+            .attendanceMarkers,
+        isNotEmpty);
+    await notifier.updateSemesterDates(DateTime(2026, 1, 16), null);
+    expect(
+        (await container.read(calendarNotifierProvider.future))
+            .attendanceMarkers,
+        isEmpty);
+    subscription.close();
+  });
   test('CalendarNotifier updates selected date and focused date', () async {
     final sub1 = container.listen(calendarSelectedDateProvider, (_, __) {});
     final sub2 = container.listen(calendarFocusedDateProvider, (_, __) {});

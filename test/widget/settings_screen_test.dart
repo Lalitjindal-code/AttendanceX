@@ -1,3 +1,5 @@
+import 'package:package_info_plus/package_info_plus.dart';
+import '../helpers/calendar_settings_preview.dart';
 import 'package:showcaseview/showcaseview.dart';
 import 'package:attendify/core/enums/gt_mode.dart';
 import 'package:attendify/features/settings/screens/settings_screen.dart';
@@ -41,6 +43,13 @@ class FakeSemesterState extends SemesterState {
     ..name = 'Semester 1'
     ..profileId = 1
     ..startDate = DateTime.now();
+}
+
+class EndedSemester extends FakeSemesterState {
+  @override
+  Semester build() => super.build()!
+    ..startDate = DateTime(2023)
+    ..endDate = DateTime(2024);
 }
 
 class FakeEnabledSettings extends Settings {
@@ -116,6 +125,13 @@ class FakeEnabledSettings extends Settings {
 
 void main() {
   setUpAll(() async {
+    ShowcaseView.register();
+    PackageInfo.setMockInitialValues(
+        appName: 'Attendify',
+        packageName: 'attendify',
+        version: '1.0',
+        buildNumber: '1',
+        buildSignature: '');
     SharedPreferences.setMockInitialValues({});
     await PreferencesService.instance.initialize();
     await PreferencesService.instance
@@ -146,12 +162,44 @@ void main() {
         settingsProvider.overrideWith(() => FakeEnabledSettings()),
         ...overrides
       ],
-      child: MaterialApp(
-        home: ShowCaseWidget(builder: (_) => const SettingsScreen()),
+      child: const MaterialApp(
+        home: SettingsScreen(),
       ),
     );
   }
 
+  testWidgets('Settings compact and standard screens', (tester) async {
+    await checkView(
+        tester,
+        'Settings',
+        ProviderScope(overrides: [
+          semesterRepositoryProvider
+              .overrideWithValue(FakeSemesterRepository()),
+          semesterStateProvider.overrideWith(() => FakeSemesterState()),
+          settingsProvider.overrideWith(() => FakeEnabledSettings()),
+        ], child: const SettingsScreen()));
+  });
+  testWidgets('Search finds a section and clears', (tester) async {
+    await tester.pumpWidget(createTestWidget());
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'goal');
+    await tester.pumpAndSettle();
+    expect(find.byType(Slider), findsOneWidget);
+    expect(find.text('Light'), findsNothing);
+    await tester.tap(find.byTooltip('Clear search'));
+    await tester.pumpAndSettle();
+    expect(find.text('Light'), findsOneWidget);
+  });
+  testWidgets('Opening settings leaves an ended semester selected',
+      (tester) async {
+    await tester.pumpWidget(createTestWidget(overrides: [
+      semesterStateProvider.overrideWith(() => EndedSemester())
+    ]));
+    await tester.pumpAndSettle();
+    expect(find.text('SEMESTER ENDED'), findsOneWidget);
+    expect(find.text('Semester 1'), findsWidgets);
+    expect(find.byType(AlertDialog), findsNothing);
+  });
   group('Settings Widget Tests', () {
     testWidgets('Theme switching works', (WidgetTester tester) async {
       await tester.pumpWidget(createTestWidget());
@@ -193,6 +241,12 @@ void main() {
       await tester.pumpAndSettle();
 
       final prefs = await SharedPreferences.getInstance();
+      expect(prefs.getBool(PreferencesService.keyNotificationsEnabled), false);
+      // The desktop test host has no notification permission implementation.
+      await tester.tap(switchFinder);
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Notification permissions denied'),
+          findsOneWidget);
       expect(prefs.getBool(PreferencesService.keyNotificationsEnabled), false);
     });
 
@@ -288,15 +342,11 @@ void main() {
                 child: child!,
               );
             },
-            home: ShowCaseWidget(builder: (_) => const SettingsScreen()),
+            home: const SettingsScreen(),
           ),
         ));
         await tester.pumpAndSettle();
-        final err = tester.takeException();
-        if (err != null) {
-          print('Exception before drag: $err');
-          if (err is Error) print(err.stackTrace);
-        }
+        expect(tester.takeException(), isNull);
         // Scroll around
         await tester.drag(find.byType(ListView), const Offset(0, -500));
         await tester.pumpAndSettle();
@@ -320,7 +370,7 @@ void main() {
               semesterStateProvider.overrideWith(() => FakeSemesterState()),
               settingsProvider.overrideWith(() => FakeEnabledSettings()),
             ],
-            child: ShowCaseWidget(builder: (_) => const SettingsScreen()),
+            child: const SettingsScreen(),
           ),
           name: 'default_settings',
         );
