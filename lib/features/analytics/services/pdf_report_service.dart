@@ -12,21 +12,23 @@ class PdfReportService {
   static const _warning = PdfColor.fromInt(0xFFFF6D00);
   static const _danger = PdfColor.fromInt(0xFFD50000);
 
-  static PdfColor _statusColor(double pct,double goal) {
+  static PdfColor _statusColor(double pct, double goal) {
     if (pct >= goal) return _success;
-    if (pct >= goal-10) return _warning;
+    if (pct >= goal - 10) return _warning;
     return _danger;
   }
 
   /// Generates and returns an attendance report as PDF bytes.
   static Future<Uint8List> generateReport({
     required AnalyticsState state,
-    required String semesterName, required double goal,
+    required String semesterName,
+    required double goal,
     bool isDetailed = false,
   }) async {
     final pdf = pw.Document();
     final font = pw.Font.ttf(await rootBundle.load('assets/fonts/Inter.ttf'));
-    final boldFont = pw.Font.ttf(await rootBundle.load('assets/fonts/PlusJakartaSans.ttf'));
+    final boldFont =
+        pw.Font.ttf(await rootBundle.load('assets/fonts/PlusJakartaSans.ttf'));
     final dateStr = DateFormat('MMMM d, yyyy').format(DateTime.now());
 
     final summary = state.overallSummary;
@@ -96,8 +98,12 @@ class PdfReportService {
             children: [
               _buildSummaryCard(
                 label: 'Overall · Goal ${NumberFormat('0.##').format(goal)}%',
-                value: (summary?.effectiveTotal??0)==0?'--':'${overallPct.toStringAsFixed(1)}%',
-                color: (summary?.effectiveTotal??0)==0?PdfColors.grey600:_statusColor(overallPct,goal),
+                value: (summary?.effectiveTotal ?? 0) == 0
+                    ? '--'
+                    : '${overallPct.toStringAsFixed(1)}%',
+                color: (summary?.effectiveTotal ?? 0) == 0
+                    ? PdfColors.grey600
+                    : _statusColor(overallPct, goal),
                 font: boldFont,
               ),
               pw.SizedBox(width: 10),
@@ -167,13 +173,19 @@ class PdfReportService {
                 return pw.TableRow(
                   decoration: pw.BoxDecoration(color: rowColor),
                   children: [
-                    _tableCell('${stats.subject.name} (${NumberFormat('0.##').format(stats.subject.goalPercentage)}%)${stats.subject.isIncludedInOverall?'':' - excluded'}', font: font),
+                    _tableCell(
+                        '${stats.subject.name} (${NumberFormat('0.##').format(stats.subject.goalPercentage)}%)${stats.subject.isIncludedInOverall ? '' : ' - excluded'}',
+                        font: font),
                     _tableCell('${stats.summary.effectivePresent}', font: font),
                     _tableCell('${stats.summary.effectiveTotal}', font: font),
                     _tableCell(
-                      stats.summary.effectiveTotal==0?'--':'${pct.toStringAsFixed(1)}%',
+                      stats.summary.effectiveTotal == 0
+                          ? '--'
+                          : '${pct.toStringAsFixed(1)}%',
                       font: boldFont,
-                      textColor: stats.summary.effectiveTotal==0?PdfColors.grey600:_statusColor(pct,stats.subject.goalPercentage),
+                      textColor: stats.summary.effectiveTotal == 0
+                          ? PdfColors.grey600
+                          : _statusColor(pct, stats.subject.goalPercentage),
                     ),
                     _tableCell('${stats.forecast.safeBunksRemaining}',
                         font: font),

@@ -1,16 +1,15 @@
+import 'package:go_router/go_router.dart';
+import '../../../navigation/app_routes.dart';
+import '../../settings/providers/settings_provider.dart';
+import '../widgets/attendance_patterns.dart';
+import '../widgets/attendance_overview.dart';
+import '../models/analytics_trend.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:printing/printing.dart';
-import '../../../core/constants/app_spacing.dart';
 import '../models/analytics_state.dart';
 import '../providers/analytics_provider.dart';
 import '../services/pdf_report_service.dart';
-import '../widgets/atd_line_chart.dart';
-import '../widgets/atd_donut_chart.dart';
-import '../widgets/analytics_summary_cards.dart';
-import '../widgets/subject_analytics_card.dart';
-import '../widgets/day_of_week_chart.dart';
-import '../widgets/top_bottom_subjects_cards.dart';
 import '../widgets/bunk_heatmap_chart.dart';
 import '../../../core/widgets/banner_ad_widget.dart';
 import '../../settings/providers/semester_provider.dart';
@@ -32,9 +31,10 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
       final hasShown = ref.read(analyticsTutorialNotifierProvider);
       if (!hasShown) {
-        ShowCaseWidget.of(context).startShowCase([_exportPdfKey]);
+        ShowcaseView.get().startShowCase([_exportPdfKey]);
         ref.read(analyticsTutorialNotifierProvider.notifier).markShown();
       }
     });
@@ -48,10 +48,14 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
       final semesterName = semester?.name ?? 'Current Semester';
       final pdfBytes = await PdfReportService.generateReport(
         state: state,
+        goal: ref.read(settingsProvider).defaultGoalPercentage,
         semesterName: semesterName,
         isDetailed: isDetailed,
       );
       final suffix = isDetailed ? 'detailed' : 'brief';
+      if (!mounted || ref.read(semesterStateProvider)?.id != semester?.id) {
+        return;
+      }
       await Printing.sharePdf(
         bytes: pdfBytes,
         filename: 'attendify_report_${semesterName}_$suffix.pdf',
@@ -59,7 +63,7 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Failed to export PDF: $e')),
+          const SnackBar(content: Text('PDF export failed. Please try again.')),
         );
       }
     } finally {
@@ -75,7 +79,7 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
       ),
       builder: (context) {
         return SafeArea(
-          child: Padding(
+          child: SingleChildScrollView(
             padding: const EdgeInsets.symmetric(vertical: 16),
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -121,271 +125,177 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final stateAsync = ref.watch(analyticsNotifierProvider);
-    final theme = Theme.of(context);
-
+    final state = ref.watch(analyticsNotifierProvider);
+    final goal =
+        ref.watch(settingsProvider.select((s) => s.defaultGoalPercentage));
+    final semester = ref.watch(semesterStateProvider);
+    final data = state.valueOrNull;
     return Scaffold(
-      body: stateAsync.when(
-        data: (state) {
-          if (state.isLoading) {
-            return const Center(child: CircularProgressIndicator());
-          }
-
-          if (state.subjectStats.isEmpty) {
-            return _buildEmptyState(context);
-          }
-
-          final summary = state.overallSummary;
-          if (summary == null) return const SizedBox();
-          final forecast = state.overallForecast;
-
-          return CustomScrollView(
-            slivers: [
-              SliverAppBar.large(
-                title: Text('Analytics',
-                    style: TextStyle(
-                        color: Theme.of(context).colorScheme.onSurface,
-                        fontWeight: FontWeight.bold)),
-                floating: true,
-                pinned: true,
-                backgroundColor: Theme.of(context).colorScheme.surface,
-                surfaceTintColor: Colors.transparent,
-                iconTheme: IconThemeData(
-                    color: Theme.of(context).colorScheme.onSurface),
-                actions: [
-                  if (_isExporting)
-                    const Padding(
-                      padding: EdgeInsets.all(14.0),
-                      child: SizedBox(
-                        width: 20,
-                        height: 20,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      ),
-                    )
-                  else
-                    Showcase(
-                      key: _exportPdfKey,
-                      description:
-                          'Tap here to export your analytics as a PDF report',
-                      child: IconButton(
-                        icon: const Icon(Icons.picture_as_pdf_outlined),
-                        tooltip: 'Export PDF Report',
-                        onPressed: () => _showReportTypeSheet(state),
-                      ),
-                    ),
-                ],
-              ),
-
-              // 1. Overview Donut Chart & Cards
-              SliverToBoxAdapter(
-                child: Padding(
-                  padding: const EdgeInsets.all(AppSpacing.md),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Overview',
-                        style: theme.textTheme.titleLarge?.copyWith(
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                      const SizedBox(height: AppSpacing.md),
-                      AtdDonutChart(summary: summary),
-                      const SizedBox(height: AppSpacing.md),
-                      AnalyticsSummaryCards(
-                        title1: 'Total Classes',
-                        value1: '${summary.effectiveTotal}',
-                        icon1: Icons.class_outlined,
-                        color1: const Color(0xFF7E73FF),
-                        title2: 'Attended',
-                        value2: '${summary.effectivePresent}',
-                        icon2: Icons.check_circle_outline,
-                        color2: const Color(0xFF00E676),
-                      ),
-                      const SizedBox(height: AppSpacing.md),
-                      AnalyticsSummaryCards(
-                        title1: 'Bunks Available',
-                        value1: '${forecast?.safeBunksRemaining ?? 0}',
-                        icon1: Icons.event_available_outlined,
-                        color1: Colors.blueAccent,
-                        title2: 'Classes Needed',
-                        value2: '${forecast?.classesNeededToReachGoal ?? 0}',
-                        icon2: Icons.event_busy_outlined,
-                        color2: Colors.orangeAccent,
-                      ),
-                      const SizedBox(height: AppSpacing.md),
-                      TopBottomSubjectsCards(subjectStats: state.subjectStats),
-                    ],
-                  ),
-                ),
-              ),
-
-              SliverToBoxAdapter(
-                child: Padding(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: AppSpacing.md),
-                  child: Divider(
-                      color: Theme.of(context).colorScheme.outlineVariant),
-                ),
-              ),
-
-              // 2. Weekly Trend Line Chart
-              if (state.monthlyTrends.isNotEmpty)
-                SliverToBoxAdapter(
-                  child: Padding(
-                    padding: const EdgeInsets.all(AppSpacing.md),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Attendance Trend',
-                          style: theme.textTheme.titleLarge?.copyWith(
-                            fontWeight: FontWeight.bold,
-                            color: theme.colorScheme.onSurface,
-                          ),
-                        ),
-                        const SizedBox(height: AppSpacing.sm),
-                        AtdLineChart(trends: state.monthlyTrends),
-                      ],
-                    ),
-                  ),
-                ),
-
-              SliverToBoxAdapter(
-                child: Padding(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: AppSpacing.md),
-                  child: Divider(
-                      color: Theme.of(context).colorScheme.outlineVariant),
-                ),
-              ),
-
-              // 2.5 Bunk Heatmap
-              if (state.bunkHeatmap.isNotEmpty)
-                SliverToBoxAdapter(
-                  child: BunkHeatmapChart(heatmapData: state.bunkHeatmap),
-                ),
-
-              // 2.6 Day of Week Trend Chart
-              if (state.dayOfWeekTrends.isNotEmpty)
-                SliverToBoxAdapter(
-                  child: Padding(
-                    padding: const EdgeInsets.only(
-                      left: AppSpacing.md,
-                      right: AppSpacing.md,
-                      bottom: AppSpacing.md,
-                      top: AppSpacing.sm,
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Day of Week Analysis',
-                          style: theme.textTheme.titleLarge?.copyWith(
-                            fontWeight: FontWeight.bold,
-                            color: theme.colorScheme.onSurface,
-                          ),
-                        ),
-                        const SizedBox(height: AppSpacing.sm),
-                        DayOfWeekChart(trends: state.dayOfWeekTrends),
-                      ],
-                    ),
-                  ),
-                ),
-
-              SliverToBoxAdapter(
-                child: Padding(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: AppSpacing.md),
-                  child: Divider(
-                      color: Theme.of(context).colorScheme.outlineVariant),
-                ),
-              ),
-
-              // 3. Subject-wise Breakdowns
-              if (state.subjectStats.isNotEmpty) ...[
-                SliverToBoxAdapter(
-                  child: Padding(
-                    padding: const EdgeInsets.only(
-                      left: AppSpacing.md,
-                      right: AppSpacing.md,
-                      top: AppSpacing.md,
-                      bottom: AppSpacing.sm,
-                    ),
-                    child: Text(
-                      'Subject Breakdown',
-                      style: theme.textTheme.titleLarge?.copyWith(
-                        fontWeight: FontWeight.bold,
-                        color: theme.colorScheme.onSurface,
-                      ),
-                    ),
-                  ),
-                ),
-                SliverPadding(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: AppSpacing.md),
-                  sliver: SliverList(
-                    delegate: SliverChildBuilderDelegate(
-                      (context, index) {
-                        return SubjectAnalyticsCard(
-                          stats: state.subjectStats[index],
-                        );
-                      },
-                      childCount: state.subjectStats.length,
-                    ),
-                  ),
-                ),
-              ],
-
-              const SliverToBoxAdapter(
-                child: BannerAdWidget(),
-              ),
-              const SliverToBoxAdapter(
-                child: SizedBox(height: 80),
-              ),
-            ],
-          );
-        },
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (err, stack) => Center(child: Text('Error: $err')),
-      ),
-    );
+        appBar: AppBar(title: const Text('Analytics'), actions: [
+          Showcase(
+              key: _exportPdfKey,
+              description: 'Save or share your attendance report.',
+              child: IconButton(
+                  tooltip: 'Export PDF report',
+                  icon: _isExporting
+                      ? const SizedBox.square(
+                          dimension: 20, child: CircularProgressIndicator())
+                      : const Icon(Icons.picture_as_pdf_outlined),
+                  onPressed: _isExporting ||
+                          data == null ||
+                          data.subjectStats.isEmpty ||
+                          state.isLoading ||
+                          state.hasError
+                      ? null
+                      : () => _showReportTypeSheet(data))),
+          const SizedBox(width: 8)
+        ]),
+        body: state.when(
+            skipLoadingOnReload: false,
+            loading: () => const Center(child: CircularProgressIndicator()),
+            error: (_, __) => Center(
+                child: TextButton(
+                    onPressed: () => ref.invalidate(analyticsNotifierProvider),
+                    child: const Text('Retry loading analytics'))),
+            data: (value) {
+              if (value.subjectStats.isEmpty || value.overallSummary == null) {
+                return Center(
+                    child: FilledButton(
+                        onPressed: () {
+                          if (semester == null) {
+                            context.push(AppRoutes.settings);
+                          } else {
+                            context.go(AppRoutes.subjects);
+                          }
+                        },
+                        child: Text(semester == null
+                            ? 'Set up semester'
+                            : 'Add a subject')));
+              }
+              return AnalyticsReport(
+                  key: ValueKey(semester?.id),
+                  data: value,
+                  goal: goal,
+                  onSimulate: () => context.push(AppRoutes.bunkSimulator));
+            }));
   }
+}
 
-  Widget _buildEmptyState(BuildContext context) {
-    return Center(
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
+class AnalyticsReport extends StatelessWidget {
+  const AnalyticsReport(
+      {super.key,
+      required this.data,
+      required this.goal,
+      required this.onSimulate,
+      this.banner = true});
+  final AnalyticsState data;
+  final double goal;
+  final VoidCallback onSimulate;
+  final bool banner;
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context), c = t.colorScheme;
+    final counts = data.overallSummary!;
+    final planner = data.plannerMetrics;
+    final ranked = data.subjectStats
+        .where((s) => s.summary.effectiveTotal > 0)
+        .toList()
+      ..sort((a, b) => b.summary.attendancePercentage
+          .compareTo(a.summary.attendancePercentage));
+    Widget heading(String label) => Padding(
+        padding: const EdgeInsets.fromLTRB(2, 20, 2, 12),
+        child: Text(label,
+            style: t.textTheme.titleLarge
+                ?.copyWith(fontSize: 19, fontWeight: FontWeight.w800)));
+    return ListView(
+        padding: const EdgeInsets.fromLTRB(16, 6, 16, 36),
         children: [
-          Icon(
-            Icons.analytics_outlined,
-            size: 64,
-            color:
-                Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.2),
-          ),
-          const SizedBox(height: AppSpacing.md),
-          Text(
-            'Nothing to analyse yet.',
-            style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                  color: Theme.of(context)
-                      .colorScheme
-                      .onSurface
-                      .withValues(alpha: 0.6),
-                  fontWeight: FontWeight.bold,
-                ),
-          ),
-          const SizedBox(height: AppSpacing.xs),
-          Text(
-            'Start marking attendance to see insights.',
-            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                  color: Theme.of(context)
-                      .colorScheme
-                      .onSurface
-                      .withValues(alpha: 0.4),
-                ),
-          ),
-        ],
-      ),
-    );
+          AttendanceOverview(
+              present: counts.effectivePresent,
+              total: counts.effectiveTotal,
+              goal: goal),
+          const SizedBox(height: 10),
+          OutlinedButton.icon(
+              onPressed: onSimulate,
+              icon: const Icon(Icons.tune_rounded),
+              label: const Text('Try a bunk scenario',
+                  style: TextStyle(
+                      fontFamily: 'PlusJakartaSans',
+                      fontWeight: FontWeight.w700))),
+          heading('Attendance trends'),
+          AttendancePatterns(data: data, goal: goal),
+          heading('Subjects'),
+          if (ranked.length > 1 &&
+              ranked.first.summary.attendancePercentage !=
+                  ranked.last.summary.attendancePercentage)
+            Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: Text(
+                    'Highest · ${ranked.first.subject.name}\nLowest · ${ranked.last.subject.name}',
+                    style: t.textTheme.bodySmall)),
+          for (final s in data.subjectStats)
+            Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: Material(
+                    color: t.cardTheme.color,
+                    borderRadius: BorderRadius.circular(18),
+                    clipBehavior: Clip.antiAlias,
+                    child: ExpansionTile(
+                        key: PageStorageKey(s.subject.id),
+                        shape: const Border(),
+                        collapsedShape: const Border(),
+                        childrenPadding:
+                            const EdgeInsets.fromLTRB(16, 0, 16, 18),
+                        expandedCrossAxisAlignment: CrossAxisAlignment.stretch,
+                        title: Row(children: [
+                          CircleAvatar(
+                              radius: 5,
+                              backgroundColor: Color(s.subject.colorValue)),
+                          const SizedBox(width: 9),
+                          Expanded(
+                              child: Text(s.subject.name,
+                                  style: t.textTheme.titleSmall
+                                      ?.copyWith(fontWeight: FontWeight.w800)))
+                        ]),
+                        subtitle: Text(
+                            '${s.summary.effectiveTotal == 0 ? 'No records' : '${s.summary.attendancePercentage.toStringAsFixed(1)}%'}  ·  Goal ${goalLabel(s.subject.goalPercentage)}${s.subject.isIncludedInOverall ? '' : '  ·  Excluded from overall'}',
+                            style: t.textTheme.bodySmall),
+                        children: [
+                          LinearProgressIndicator(
+                              value: s.forecast.currentPercentage,
+                              color: s.forecast.classesNeededToReachGoal != 0
+                                  ? c.error
+                                  : c.primary,
+                              minHeight: 6,
+                              borderRadius: BorderRadius.circular(6)),
+                          const SizedBox(height: 12),
+                          Text(
+                              '${s.summary.effectivePresent}/${s.summary.effectiveTotal} attended  ·  ${s.summary.totalAbsentRecords} missed'),
+                          Text(
+                              'Lecture ${s.lectureSummary.effectivePresent}/${s.lectureSummary.effectiveTotal}  ·  Lab ${s.labSummary.effectivePresent}/${s.labSummary.effectiveTotal}'),
+                          if (s.trend != AnalyticsTrend.insufficientData)
+                            Text('Compared with last month · ${s.trend.name}'),
+                          const SizedBox(height: 8),
+                          Text(
+                              projectionAdvice(
+                                  s.summary.effectivePresent,
+                                  s.summary.effectiveTotal,
+                                  s.subject.goalPercentage),
+                              style: t.textTheme.labelLarge)
+                        ]))),
+          heading('Absence calendar'),
+          BunkHeatmapChart(heatmapData: data.bunkHeatmap),
+          if (planner != null && planner.totalTasks > 0) ...[
+            heading('Planner progress'),
+            Text(
+                '${planner.completedTasks}/${planner.totalTasks} done  ·  ${planner.overdueTasks} overdue  ·  ${planner.upcomingTasks} upcoming'),
+            const SizedBox(height: 10),
+            LinearProgressIndicator(
+                value: planner.completionRate,
+                minHeight: 7,
+                borderRadius: BorderRadius.circular(6))
+          ],
+          if (banner) const BannerAdWidget()
+        ]);
   }
 }

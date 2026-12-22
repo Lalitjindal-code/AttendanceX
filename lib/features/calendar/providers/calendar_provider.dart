@@ -1,3 +1,5 @@
+import '../../../engines/attendance_engine.dart';
+import '../../../core/enums/task_status.dart';
 import 'package:attendify/database/collections/attendance_collection.dart'
     show Attendance;
 import 'package:attendify/database/collections/schedule_collection.dart';
@@ -66,48 +68,62 @@ class CalendarNotifier extends _$CalendarNotifier {
     final attendanceRepo = ref.watch(attendanceRepositoryProvider);
     final plannerRepo = ref.watch(plannerRepositoryProvider);
 
-    // We listen to the dates. Because this is a StreamProvider, watching these
-    // will cause build() to re-run and return a new Stream when they change.
-    final selectedDate = ref.watch(calendarSelectedDateProvider);
-    final focusedDate = ref.watch(calendarFocusedDateProvider);
-
+    // Keep one set of repository subscriptions as the user browses dates.
+    final selectedDate = ref.read(calendarSelectedDateProvider);
+    final focusedDate = ref.read(calendarFocusedDateProvider);
+    final dates = BehaviorSubject.seeded((selectedDate, focusedDate));
+    ref.listen(
+        calendarSelectedDateProvider, (_, d) => dates.add((d, dates.value.$2)));
+    ref.listen(
+        calendarFocusedDateProvider, (_, d) => dates.add((dates.value.$1, d)));
+    ref.onDispose(dates.close);
     final semester = ref.watch(semesterStateProvider);
     if (semester == null) {
-      return Stream.value(CalendarState(
-        selectedDate: selectedDate,
-        focusedDate: focusedDate,
-        attendanceMarkers:
-            UnmodifiableMapView<DateTime, List<AttendanceStatus>>({}),
-        taskMarkers: UnmodifiableMapView<DateTime, List<AcademicTask>>({}),
-        selectedDayDetails: DailyAttendanceDetails(date: selectedDate),
-        selectedDayTasks: [],
-        allSubjects: [],
-        isLoading: false,
-      ));
-    }
-
-    return Rx.combineLatest4(
-      subjectRepo.watchAll(semester.id),
-      scheduleRepo.watchAll(semester.id),
-      attendanceRepo.watchAll(semester.id),
-      plannerRepo.watchAllTasks(semester.id),
-      (List<Subject> subjects, List<Schedule> schedules,
-          List<Attendance> attendances, List<AcademicTask> tasks) {
-        if (subjects.isEmpty) {
-          return CalendarState(
-            selectedDate: selectedDate,
-            focusedDate: focusedDate,
-            attendanceMarkers: CalendarEngine.generateMarkers([]),
-            taskMarkers: CalendarEngine.generateTaskMarkers([]),
-            selectedDayDetails: DailyAttendanceDetails(date: selectedDate),
+      return dates.map((pair) => CalendarState(
+            selectedDate: pair.$1,
+            focusedDate: pair.$2,
+            attendanceMarkers:
+                UnmodifiableMapView<DateTime, List<AttendanceStatus>>({}),
+            taskMarkers: UnmodifiableMapView<DateTime, List<AcademicTask>>({}),
+            selectedDayDetails: DailyAttendanceDetails(date: pair.$1),
             selectedDayTasks: [],
             allSubjects: [],
             isLoading: false,
-          );
-        }
+          ));
+    }
 
-        final markers = CalendarEngine.generateMarkers(attendances);
-        final taskMarkersMap = CalendarEngine.generateTaskMarkers(tasks);
+    final data = Rx.combineLatest4(
+        subjectRepo.watchAll(semester.id),
+        scheduleRepo.watchAll(semester.id),
+        attendanceRepo.watchAll(semester.id),
+        plannerRepo.watchAllTasks(semester.id), (List<Subject> subjects,
+            List<Schedule> schedules,
+            List<Attendance> attendances,
+            List<AcademicTask> tasks) {
+      final active = subjects.where((s) => s.isActive).toList();
+      final ids = active.map((s) => s.id).toSet();
+      final records = attendances
+          .where((a) =>
+              ids.contains(a.subjectId) &&
+              AttendanceEngine.isWithinSemester(a.date, semester))
+          .toList();
+      final visibleTasks =
+          tasks.where((task) => task.status != TaskStatus.cancelled).toList();
+      return (
+        active,
+        schedules,
+        records,
+        CalendarEngine.generateMarkers(records),
+        CalendarEngine.generateTaskMarkers(visibleTasks)
+      );
+    });
+    return Rx.combineLatest2(
+      data,
+      dates,
+      (snapshot, pair) {
+        final (subjects, schedules, attendances, markers, taskMarkersMap) =
+            snapshot;
+        final (selectedDate, focusedDate) = pair;
         final details = CalendarEngine.buildDailyDetails(
           selectedDate,
           subjects,
@@ -116,7 +132,8 @@ class CalendarNotifier extends _$CalendarNotifier {
           semesterStartDate: semester.startDate,
           semesterEndDate: semester.endDate,
         );
-        final tasksForDay = CalendarEngine.getTasksForDate(selectedDate, tasks);
+        final tasksForDay =
+            taskMarkersMap[selectedDate] ?? const <AcademicTask>[];
 
         return CalendarState(
           selectedDate: selectedDate,

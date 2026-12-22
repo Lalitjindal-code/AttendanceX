@@ -22,9 +22,10 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
       final hasShown = ref.read(calendarTutorialNotifierProvider);
       if (!hasShown) {
-        ShowCaseWidget.of(context).startShowCase([_calendarKey]);
+        ShowcaseView.get().startShowCase([_calendarKey]);
         ref.read(calendarTutorialNotifierProvider.notifier).markShown();
       }
     });
@@ -36,7 +37,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
 
     return Scaffold(
       body: calendarStateAsync.when(
-        skipLoadingOnReload: true,
+        skipLoadingOnReload: false,
         data: (state) {
           return CustomScrollView(
             slivers: [
@@ -87,8 +88,10 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
         loading: () => const Center(
             child: CircularProgressIndicator(color: Color(0xFF7E73FF))),
         error: (err, stack) => Center(
-            child: Text('Error: $err',
-                style: TextStyle(color: Theme.of(context).colorScheme.error))),
+            child: FilledButton.icon(
+                onPressed: () => ref.invalidate(calendarNotifierProvider),
+                icon: const Icon(Icons.refresh),
+                label: const Text('Retry calendar'))),
       ),
     );
   }

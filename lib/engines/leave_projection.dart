@@ -128,3 +128,25 @@ LeaveProjection projectLeave({
   return LeaveProjection(projectedPresent, projectedTotal,
       Map.unmodifiable(missed), requiredClasses, recovery, horizon, available);
 }
+
+/// Medical is counted as present. GT is intentionally excluded.
+({int present, int total}) projectClasses(
+    {required int present,
+    required int total,
+    required int attend,
+    required int miss,
+    required int medical,
+    required int gt}) {
+  if (present < 0 ||
+      total < present ||
+      attend < 0 ||
+      miss < 0 ||
+      medical < 0 ||
+      gt < 0) {
+    throw ArgumentError('Invalid attendance counts');
+  }
+  return (
+    present: present + attend + medical,
+    total: total + attend + medical + miss
+  );
+}

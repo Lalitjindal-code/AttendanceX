@@ -1,7 +1,9 @@
+import 'package:intl/intl.dart';
+import '../../../engines/attendance_engine.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:table_calendar/table_calendar.dart';
-import '../../../core/constants/app_spacing.dart';
+
 import '../../../core/enums/attendance_status.dart';
 import '../../../database/collections/attendance_collection.dart';
 import '../../../database/collections/subject_collection.dart';
@@ -38,181 +40,245 @@ class _CalendarWidgetState extends ConsumerState<CalendarWidget> {
     }
   }
 
-  Color _getStatusColor(AttendanceStatus status, BuildContext context) {
-    switch (status) {
-      case AttendanceStatus.present:
-        return Theme.of(context).extension<CustomColors>()?.success ??
-            Colors.green;
-      case AttendanceStatus.absent:
-        return Theme.of(context).colorScheme.error;
-      case AttendanceStatus.medical:
-        return Colors.orange;
-      case AttendanceStatus.holiday:
-        return Theme.of(context).colorScheme.primary;
-      case AttendanceStatus.gt:
-        return Colors.purple;
-      case AttendanceStatus.exam:
-        return Colors.amber.shade700;
-      case AttendanceStatus.pending:
-        return Theme.of(context).colorScheme.outlineVariant;
+  void _select(DateTime day) {
+    setState(() => _focusedDay = day);
+    ref.read(calendarSelectedDateProvider.notifier).setDate(day);
+    ref.read(calendarFocusedDateProvider.notifier).setDate(day);
+    ref.read(calendarVisibleMonthProvider.notifier).setMonth(day);
+  }
+
+  void _add(DateTime day) {
+    final date = DateUtils.dateOnly(day);
+    if (date.isAfter(DateUtils.dateOnly(DateTime.now()))) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          content: Text('Cannot mark attendance for future dates')));
+      return;
     }
+    final semester = ref.read(semesterStateProvider);
+    if (semester == null ||
+        !AttendanceEngine.isWithinSemester(date, semester)) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          content: Text('Select a date within the active semester.')));
+      return;
+    }
+    _select(date);
+    _showAddManualAttendanceDialog(context, ref, widget.state, date);
   }
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      margin: const EdgeInsets.all(AppSpacing.md),
-      decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surfaceContainerHigh,
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(
-          color: Theme.of(context).colorScheme.outlineVariant,
-        ),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: TableCalendar<Object>(
-        availableGestures: AvailableGestures.horizontalSwipe,
-        firstDay: DateTime(2000, 1, 1),
-        lastDay: DateTime(2030, 12, 31),
-        focusedDay: _focusedDay,
-        calendarFormat: _calendarFormat,
-        availableCalendarFormats: const {
-          CalendarFormat.month: 'Month',
-          CalendarFormat.twoWeeks: '2 Weeks',
-          CalendarFormat.week: 'Week',
-        },
-        selectedDayPredicate: (day) =>
-            isSameDay(widget.state.selectedDate, day),
-        onDaySelected: (selectedDay, focusedDay) {
-          setState(() {
-            _focusedDay = focusedDay;
-          });
-          ref.read(calendarSelectedDateProvider.notifier).setDate(selectedDay);
-          ref.read(calendarFocusedDateProvider.notifier).setDate(focusedDay);
-        },
-        onFormatChanged: (format) {
-          if (_calendarFormat != format) {
-            setState(() {
-              _calendarFormat = format;
-            });
-          }
-        },
-        onPageChanged: (focusedDay) {
-          setState(() {
-            _focusedDay = focusedDay;
-          });
-          ref.read(calendarVisibleMonthProvider.notifier).setMonth(focusedDay);
-        },
-        onDayLongPressed: (selectedDay, focusedDay) {
-          final isFuture = selectedDay.isAfter(DateTime.now());
-          if (isFuture) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(
-                  content: Text('Cannot mark attendance for future dates')),
-            );
-            return;
-          }
-          ref.read(calendarSelectedDateProvider.notifier).setDate(selectedDay);
-          ref.read(calendarFocusedDateProvider.notifier).setDate(focusedDay);
-          _showAddManualAttendanceDialog(
-              context, ref, widget.state, selectedDay);
-        },
-        eventLoader: (day) {
-          final normalizedDate = DateTime(day.year, day.month, day.day);
-          return [
-            ...?widget.state.attendanceMarkers[normalizedDate],
-            ...?widget.state.taskMarkers[normalizedDate],
-          ];
-        },
-        calendarStyle: CalendarStyle(
-          outsideDaysVisible: true,
-          outsideTextStyle: TextStyle(
-              color: Theme.of(context)
-                  .colorScheme
-                  .onSurface
-                  .withValues(alpha: 0.3)),
-          defaultTextStyle:
-              TextStyle(color: Theme.of(context).colorScheme.onSurface),
-          weekendTextStyle: TextStyle(
-              color: Theme.of(context)
-                  .colorScheme
-                  .onSurface
-                  .withValues(alpha: 0.6)),
-          selectedDecoration: BoxDecoration(
-            color: Theme.of(context).colorScheme.primary,
-            shape: BoxShape.circle,
-          ),
-          todayDecoration: BoxDecoration(
-            color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.3),
-            shape: BoxShape.circle,
-          ),
-          todayTextStyle: TextStyle(
-            color: Theme.of(context).colorScheme.onSurface,
-            fontWeight: FontWeight.bold,
-          ),
-          markersMaxCount: 4,
-          canMarkersOverflow: false,
-        ),
-        headerStyle: HeaderStyle(
-          formatButtonVisible: true,
-          titleCentered: false,
-          formatButtonShowsNext: false,
-          formatButtonDecoration: BoxDecoration(
-            color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.2),
-            borderRadius: BorderRadius.circular(16),
-          ),
-          formatButtonTextStyle: TextStyle(
-            color: Theme.of(context).colorScheme.primary,
-            fontWeight: FontWeight.bold,
-            fontSize: 13,
-          ),
-          titleTextStyle: Theme.of(context).textTheme.titleMedium!.copyWith(
-                color: Theme.of(context).colorScheme.onSurface,
-                fontWeight: FontWeight.bold,
-              ),
-          leftChevronIcon: Icon(Icons.chevron_left,
-              color: Theme.of(context).colorScheme.onSurface),
-          rightChevronIcon: Icon(Icons.chevron_right,
-              color: Theme.of(context).colorScheme.onSurface),
-        ),
-        calendarBuilders: CalendarBuilders(
-          markerBuilder: (context, date, events) {
-            if (events.isEmpty) return const SizedBox();
-
-            // The main fix: We wrap the dots and control max size so they don't overflow
-            return Positioned(
-              bottom: 4,
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 40),
-                child: Wrap(
-                  alignment: WrapAlignment.center,
-                  spacing: 2,
-                  runSpacing: 2,
-                  children: events.take(4).map((event) {
-                    Color markerColor;
-                    if (event is AttendanceStatus) {
-                      markerColor = _getStatusColor(event, context);
-                    } else {
-                      markerColor =
-                          Theme.of(context).colorScheme.primary; // Task marker
+    final t = Theme.of(context);
+    final c = t.colorScheme;
+    final state = widget.state;
+    final date = state.selectedDate;
+    final classes = state.selectedDayDetails.items.length;
+    final tasks = state.selectedDayTasks.length;
+    final reduced = MediaQuery.disableAnimationsOf(context);
+    final present = t.brightness == Brightness.dark
+        ? const Color(0xff52dfbe)
+        : const Color(0xff00856f);
+    final colors = {
+      'Present': present,
+      'Absent': c.error,
+      'Other': Colors.orange.shade700,
+      'Task': c.primary
+    };
+    final duration =
+        reduced ? Duration.zero : const Duration(milliseconds: 240);
+    return Padding(
+        padding: const EdgeInsets.fromLTRB(14, 6, 14, 0),
+        child: Column(children: [
+          Container(
+              padding: const EdgeInsets.fromLTRB(18, 16, 12, 16),
+              decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(24),
+                  gradient: const LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [Color(0xff182957), Color(0xff494698)])),
+              child: Row(children: [
+                Expanded(
+                    child: AnimatedSwitcher(
+                        duration: duration,
+                        transitionBuilder: (child, a) => FadeTransition(
+                            opacity: a,
+                            child: SlideTransition(
+                                position: Tween(
+                                        begin: const Offset(0, .08),
+                                        end: Offset.zero)
+                                    .animate(a),
+                                child: child)),
+                        child: Column(
+                            key: ValueKey(date),
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              Text(
+                                  DateFormat('EEEE').format(date).toUpperCase(),
+                                  style: const TextStyle(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w700,
+                                      letterSpacing: 1.6,
+                                      color: Color(0xff7bf3d4))),
+                              Text(DateFormat('d MMMM yyyy').format(date),
+                                  style: t.textTheme.headlineSmall?.copyWith(
+                                      color: Colors.white,
+                                      fontWeight: FontWeight.w800)),
+                              const SizedBox(height: 6),
+                              Text(
+                                  '$classes ${classes == 1 ? 'class' : 'classes'}   ·   $tasks ${tasks == 1 ? 'task' : 'tasks'}',
+                                  style: const TextStyle(
+                                      color: Color(0xffe0e7ff),
+                                      fontWeight: FontWeight.w600))
+                            ]))),
+                if (!date.isAfter(DateUtils.dateOnly(DateTime.now())))
+                  IconButton.filled(
+                      style: IconButton.styleFrom(
+                          backgroundColor: const Color(0xff79f2d6),
+                          foregroundColor: const Color(0xff142650),
+                          minimumSize: const Size.square(48)),
+                      tooltip: 'Add manual attendance',
+                      onPressed: () => _add(date),
+                      icon: const Icon(Icons.add_rounded))
+              ])),
+          const SizedBox(height: 12),
+          Material(
+              color: c.surfaceContainerLow,
+              borderRadius: BorderRadius.circular(24),
+              clipBehavior: Clip.antiAlias,
+              child: Column(children: [
+                Padding(
+                    padding: const EdgeInsets.fromLTRB(8, 8, 8, 0),
+                    child: Row(children: [
+                      Expanded(
+                          child: TextButton(
+                              onPressed: () => _select(DateTime.now()),
+                              child: const Text('Today'))),
+                      Flexible(
+                          flex: 2,
+                          child: DropdownButtonHideUnderline(
+                              child: DropdownButton<CalendarFormat>(
+                                  isExpanded: true,
+                                  alignment: Alignment.centerRight,
+                                  value: _calendarFormat,
+                                  items: [
+                                    for (final e in const {
+                                      CalendarFormat.month: 'Month',
+                                      CalendarFormat.twoWeeks: '2 Weeks',
+                                      CalendarFormat.week: 'Week'
+                                    }.entries)
+                                      DropdownMenuItem(
+                                          value: e.key,
+                                          alignment: Alignment.centerRight,
+                                          child: Text(e.value,
+                                              overflow: TextOverflow.ellipsis,
+                                              style: t.textTheme.labelLarge))
+                                  ],
+                                  onChanged: (v) {
+                                    if (v != null) {
+                                      setState(() => _calendarFormat = v);
+                                    }
+                                  })))
+                    ])),
+                TableCalendar<Object>(
+                  firstDay: DateTime.utc(1900),
+                  lastDay: DateTime.utc(2200, 12, 31),
+                  focusedDay: _focusedDay,
+                  startingDayOfWeek: StartingDayOfWeek.monday,
+                  availableGestures: AvailableGestures.horizontalSwipe,
+                  calendarFormat: _calendarFormat,
+                  rowHeight: 48,
+                  daysOfWeekHeight: 28,
+                  pageAnimationEnabled: !reduced,
+                  formatAnimationDuration: duration,
+                  headerStyle: HeaderStyle(
+                      headerPadding: EdgeInsets.zero,
+                      formatButtonVisible: false,
+                      titleCentered: true,
+                      titleTextStyle: t.textTheme.titleMedium!
+                          .copyWith(fontWeight: FontWeight.w800),
+                      leftChevronIcon:
+                          Icon(Icons.chevron_left_rounded, color: c.onSurface),
+                      rightChevronIcon: Icon(Icons.chevron_right_rounded,
+                          color: c.onSurface)),
+                  onHeaderTapped: (day) async {
+                    final picked = await showDatePicker(
+                        context: context,
+                        initialDate: day,
+                        firstDate: DateTime(1900),
+                        lastDate: DateTime(2200, 12, 31));
+                    if (mounted && picked != null) {
+                      _select(picked);
                     }
-                    return Container(
-                      width: 6,
-                      height: 6,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: markerColor,
-                      ),
-                    );
-                  }).toList(),
+                  },
+                  selectedDayPredicate: (d) => isSameDay(date, d),
+                  onDaySelected: (d, _) => _select(d),
+                  onDayLongPressed: (d, _) => _add(d),
+                  onPageChanged: (d) {
+                    if (!isSameDay(d, _focusedDay)) {
+                      _select(d);
+                    }
+                  },
+                  calendarStyle: CalendarStyle(
+                      cellMargin: const EdgeInsets.fromLTRB(2, 1, 2, 9),
+                      selectedDecoration: BoxDecoration(
+                          color: c.primary,
+                          borderRadius: BorderRadius.circular(13)),
+                      selectedTextStyle: TextStyle(
+                          color: c.onPrimary, fontWeight: FontWeight.bold),
+                      todayDecoration: BoxDecoration(
+                          border: Border.all(color: c.primary),
+                          borderRadius: BorderRadius.circular(13)),
+                      todayTextStyle: TextStyle(
+                          color: c.primary, fontWeight: FontWeight.bold),
+                      weekendTextStyle: TextStyle(color: c.onSurfaceVariant),
+                      outsideTextStyle: TextStyle(color: c.outline)),
+                  eventLoader: (d) {
+                    final key = DateUtils.dateOnly(d);
+                    return <String>{
+                      for (final status in state.attendanceMarkers[key] ??
+                          const <AttendanceStatus>[])
+                        switch (status) {
+                          AttendanceStatus.present => 'Present',
+                          AttendanceStatus.absent => 'Absent',
+                          _ => 'Other'
+                        },
+                      if (state.taskMarkers[key]?.isNotEmpty == true) 'Task'
+                    }.toList();
+                  },
+                  calendarBuilders: CalendarBuilders<Object>(
+                      markerBuilder: (context, d, events) => events.isEmpty
+                          ? const SizedBox.shrink()
+                          : Positioned(
+                              bottom: 2,
+                              child: Semantics(
+                                  label: events.join(', '),
+                                  child: Row(children: [
+                                    for (final e in events) _dot(colors[e]!)
+                                  ])))),
                 ),
-              ),
-            );
-          },
-        ),
-      ),
-    );
+                Padding(
+                    padding: const EdgeInsets.fromLTRB(8, 12, 8, 16),
+                    child: Wrap(
+                        spacing: 10,
+                        runSpacing: 5,
+                        alignment: WrapAlignment.center,
+                        children: [
+                          for (final e in colors.entries)
+                            Row(mainAxisSize: MainAxisSize.min, children: [
+                              _dot(e.value),
+                              const SizedBox(width: 3),
+                              Text(e.key, style: t.textTheme.labelSmall)
+                            ])
+                        ]))
+              ]))
+        ]));
   }
+
+  Widget _dot(Color color) => Container(
+      width: 5,
+      height: 5,
+      margin: const EdgeInsets.symmetric(horizontal: 1),
+      decoration: BoxDecoration(shape: BoxShape.circle, color: color));
 }
 
 void _showAddManualAttendanceDialog(
@@ -225,6 +291,9 @@ void _showAddManualAttendanceDialog(
     return;
   }
 
+  final originalSemester = ref.read(semesterStateProvider)?.id;
+  bool saving = false;
+  String? error;
   Subject? selectedSubject;
   AttendanceStatus? selectedStatus;
 
@@ -234,6 +303,7 @@ void _showAddManualAttendanceDialog(
       return StatefulBuilder(
         builder: (context, setState) {
           return AlertDialog(
+            scrollable: true,
             backgroundColor: Theme.of(context).colorScheme.surfaceContainerHigh,
             title: Text('Add Manual Attendance',
                 style: TextStyle(
@@ -242,7 +312,12 @@ void _showAddManualAttendanceDialog(
             content: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
+                if (error != null)
+                  Text(error!,
+                      style: TextStyle(
+                          color: Theme.of(context).colorScheme.error)),
                 DropdownButtonFormField<Subject>(
+                  isExpanded: true,
                   key: const Key('subject_dropdown'),
                   decoration: const InputDecoration(labelText: 'Subject'),
                   dropdownColor:
@@ -260,6 +335,7 @@ void _showAddManualAttendanceDialog(
                 ),
                 const SizedBox(height: 16),
                 DropdownButtonFormField<AttendanceStatus>(
+                  isExpanded: true,
                   key: const Key('status_dropdown'),
                   decoration: const InputDecoration(labelText: 'Status'),
                   dropdownColor:
@@ -292,10 +368,18 @@ void _showAddManualAttendanceDialog(
                   backgroundColor: Theme.of(context).colorScheme.primary,
                   foregroundColor: Theme.of(context).colorScheme.onPrimary,
                 ),
-                onPressed: selectedSubject != null && selectedStatus != null
-                    ? () {
+                onPressed: !saving &&
+                        selectedSubject != null &&
+                        selectedStatus != null
+                    ? () async {
                         final semester = ref.read(semesterStateProvider);
-                        if (semester == null) return;
+                        if (semester == null ||
+                            semester.id != originalSemester ||
+                            !AttendanceEngine.isWithinSemester(
+                                date, semester)) {
+                          Navigator.pop(context);
+                          return;
+                        }
 
                         final att = Attendance()
                           ..semesterId = semester.id
@@ -305,8 +389,20 @@ void _showAddManualAttendanceDialog(
                           ..status = selectedStatus!;
 
                         final repo = ref.read(attendanceRepositoryProvider);
-                        repo.upsertAttendance(att);
-                        Navigator.pop(context);
+                        setState(() => saving = true);
+                        try {
+                          await repo.upsertAttendance(att);
+                          if (context.mounted) {
+                            Navigator.pop(context);
+                          }
+                        } catch (_) {
+                          if (context.mounted) {
+                            setState(() {
+                              saving = false;
+                              error = 'Could not save attendance. Try again.';
+                            });
+                          }
+                        }
                       }
                     : null,
                 child: const Text('Save'),
@@ -317,27 +413,4 @@ void _showAddManualAttendanceDialog(
       );
     },
   );
-}
-
-// Removed the extra bracket that closed the class prematurely
-class CustomColors extends ThemeExtension<CustomColors> {
-  final Color? success;
-
-  const CustomColors({this.success});
-
-  @override
-  ThemeExtension<CustomColors> copyWith({Color? success}) {
-    return CustomColors(success: success ?? this.success);
-  }
-
-  @override
-  ThemeExtension<CustomColors> lerp(
-      ThemeExtension<CustomColors>? other, double t) {
-    if (other is! CustomColors) {
-      return this;
-    }
-    return CustomColors(
-      success: Color.lerp(success, other.success, t),
-    );
-  }
 }

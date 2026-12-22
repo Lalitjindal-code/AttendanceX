@@ -1,3 +1,5 @@
+import 'package:attendify/core/enums/task_status.dart';
+import 'package:attendify/core/enums/task_type.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:attendify/database/database_providers.dart';
@@ -66,6 +68,35 @@ void main() {
     });
     await isar.close(deleteFromDisk: true);
     container.dispose();
+  });
+
+  test('counts all upcoming tasks once and ignores cancelled tasks', () async {
+    await container.read(subjectRepositoryProvider).create(Subject()
+      ..semesterId = 1
+      ..name = 'Physics'
+      ..goalPercentage = 75);
+    final now = DateTime.now();
+    await isar.writeTxn(() async {
+      await isar.academicTasks.putAll([
+        for (int i = 0; i < 9; i++)
+          AcademicTask()
+            ..semesterId = 1
+            ..title = 'Task $i'
+            ..type = TaskType.values.first
+            ..dueDate = now.add(Duration(days: i == 0 ? -2 : i))
+            ..status = i == 8
+                ? TaskStatus.cancelled
+                : i == 7
+                    ? TaskStatus.completed
+                    : TaskStatus.pending,
+      ]);
+    });
+    final metrics = (await container.read(analyticsNotifierProvider.future))
+        .plannerMetrics!;
+    expect(metrics.totalTasks, 8);
+    expect(metrics.upcomingTasks, 6);
+    expect(metrics.overdueTasks, 1);
+    expect(metrics.completedTasks, 1);
   });
 
   test('AnalyticsNotifier handles empty subjects gracefully', () async {

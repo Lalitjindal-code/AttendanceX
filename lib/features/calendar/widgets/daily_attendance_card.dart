@@ -62,8 +62,8 @@ class DailyAttendanceCard extends ConsumerWidget {
         ),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.2),
-            blurRadius: 10,
+            color: Colors.black.withValues(alpha: 0.045),
+            blurRadius: 8,
             offset: const Offset(0, 4),
           ),
         ],
@@ -328,16 +328,16 @@ class DailyAttendanceCard extends ConsumerWidget {
     final semester = ref.read(semesterStateProvider);
     if (semester == null) return;
 
-    final att = item.attendance ?? Attendance()
+    final att = (item.attendance == null
+        ? Attendance()
+        : Attendance.fromMap(item.attendance!.toMap()))
       ..semesterId = semester.id
       ..subjectId = item.subject.id
       ..scheduleId = item.schedule?.id
       ..date = DateTime(date.year, date.month, date.day);
 
     att.status = newStatus;
-    if (newStatus == AttendanceStatus.exam) {
-      att.examType = examType;
-    }
+    att.examType = newStatus == AttendanceStatus.exam ? examType : null;
 
     // Perform background update
     repo.upsertAttendance(att);

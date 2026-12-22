@@ -19,8 +19,7 @@ class DayDetailPanel extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     if (state.selectedDayDetails.items.isEmpty &&
         state.selectedDayTasks.isEmpty) {
-      return SliverFillRemaining(
-        hasScrollBody: false,
+      return SliverToBoxAdapter(
         child: Center(
           child: Padding(
             padding: const EdgeInsets.all(AppSpacing.xxl),
@@ -59,100 +58,80 @@ class DayDetailPanel extends ConsumerWidget {
       );
     }
 
-    return SliverPadding(
-      padding: const EdgeInsets.symmetric(
-          horizontal: AppSpacing.md, vertical: AppSpacing.sm),
-      sliver: SliverList(
-        delegate: SliverChildBuilderDelegate(
-          (context, index) {
-            // Logic to interleave titles and lists if necessary
-            // For simplicity, we just rebuild a linear list of widgets
-            final children = <Widget>[];
+    final children = <Widget>[];
 
-            if (state.selectedDayDetails.items.isNotEmpty) {
-              children.add(
-                Padding(
-                  padding: const EdgeInsets.only(
-                      bottom: AppSpacing.sm, left: AppSpacing.xs),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text(
-                        'Classes',
-                        style:
-                            Theme.of(context).textTheme.titleMedium?.copyWith(
-                                  fontWeight: FontWeight.bold,
-                                  color: Theme.of(context).colorScheme.primary,
-                                ),
-                      ),
-                      TextButton.icon(
-                        onPressed: () => _showMarkFullDayBottomSheet(
-                            context, ref, state.selectedDate),
-                        icon: const Icon(Icons.edit_calendar_rounded, size: 18),
-                        label: const Text('Mark Day'),
-                        style: TextButton.styleFrom(
-                          foregroundColor:
-                              Theme.of(context).colorScheme.primary,
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 12, vertical: 4),
-                          minimumSize: Size.zero,
-                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                        ),
-                      ),
-                    ],
-                  ),
+    if (state.selectedDayDetails.items.isNotEmpty) {
+      children.add(
+        Padding(
+          padding:
+              const EdgeInsets.only(bottom: AppSpacing.sm, left: AppSpacing.xs),
+          child: Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              Text(
+                'Classes',
+                style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.bold,
+                      color: Theme.of(context).colorScheme.primary,
+                    ),
+              ),
+              TextButton.icon(
+                onPressed: () => _showMarkFullDayBottomSheet(
+                    context, ref, state.selectedDate),
+                icon: const Icon(Icons.edit_calendar_rounded, size: 18),
+                label: const Text('Mark Day'),
+                style: TextButton.styleFrom(
+                  foregroundColor: Theme.of(context).colorScheme.primary,
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                  minimumSize: Size.zero,
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                 ),
-              );
-              children.addAll(
-                state.selectedDayDetails.items.map(
-                  (item) =>
-                      DailyAttendanceCard(item: item, date: state.selectedDate),
-                ),
-              );
-              children.add(const SizedBox(height: AppSpacing.lg));
-            }
-
-            if (state.selectedDayTasks.isNotEmpty) {
-              children.add(
-                Padding(
-                  padding: const EdgeInsets.only(
-                      bottom: AppSpacing.sm, left: AppSpacing.xs),
-                  child: Text(
-                    'Tasks & Deadlines',
-                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                          fontWeight: FontWeight.bold,
-                          color: Theme.of(context).colorScheme.primary,
-                        ),
-                  ),
-                ),
-              );
-              children.addAll(
-                state.selectedDayTasks.map((task) {
-                  final subject = state.allSubjects
-                      .where((s) => s.id == task.subjectId)
-                      .firstOrNull;
-                  return Padding(
-                    padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-                    child: TaskCard(task: task, subject: subject),
-                  );
-                }),
-              );
-            }
-
-            if (index < children.length) {
-              return children[index];
-            }
-            return null;
-          },
-          childCount: (state.selectedDayDetails.items.isNotEmpty
-                  ? state.selectedDayDetails.items.length + 2
-                  : 0) +
-              (state.selectedDayTasks.isNotEmpty
-                  ? state.selectedDayTasks.length + 1
-                  : 0),
+              ),
+            ],
+          ),
         ),
-      ),
-    );
+      );
+      children.addAll(
+        state.selectedDayDetails.items.map(
+          (item) => DailyAttendanceCard(item: item, date: state.selectedDate),
+        ),
+      );
+      children.add(const SizedBox(height: AppSpacing.lg));
+    }
+
+    if (state.selectedDayTasks.isNotEmpty) {
+      children.add(
+        Padding(
+          padding:
+              const EdgeInsets.only(bottom: AppSpacing.sm, left: AppSpacing.xs),
+          child: Text(
+            'Tasks & Deadlines',
+            style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.bold,
+                  color: Theme.of(context).colorScheme.primary,
+                ),
+          ),
+        ),
+      );
+      children.addAll(
+        state.selectedDayTasks.map((task) {
+          final subject = state.allSubjects
+              .where((s) => s.id == task.subjectId)
+              .firstOrNull;
+          return Padding(
+            padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+            child: TaskCard(task: task, subject: subject),
+          );
+        }),
+      );
+    }
+
+    return SliverPadding(
+        padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.md, vertical: AppSpacing.sm),
+        sliver: SliverList.list(children: children));
   }
 
   void _showMarkFullDayBottomSheet(
@@ -328,7 +307,8 @@ class DayDetailPanel extends ConsumerWidget {
                           backgroundColor: Theme.of(context)
                               .colorScheme
                               .surfaceContainerHigh,
-                          title: Text('Clear Today\'s Attendance?',
+                          title: Text(
+                              'Clear attendance for ${DateFormat.yMMMd().format(date)}?',
                               style: TextStyle(
                                   color:
                                       Theme.of(context).colorScheme.onSurface)),
@@ -368,7 +348,8 @@ class DayDetailPanel extends ConsumerWidget {
                             ScaffoldMessenger.of(context).hideCurrentSnackBar();
                             ScaffoldMessenger.of(context).showSnackBar(
                               const SnackBar(
-                                content: Text('Cleared today\'s attendance'),
+                                content: Text(
+                                    'Attendance cleared for selected date'),
                                 behavior: SnackBarBehavior.floating,
                               ),
                             );
