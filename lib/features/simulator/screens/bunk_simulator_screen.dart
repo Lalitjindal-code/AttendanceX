@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/ads/interstitial_ad_manager.dart';
+import '../../../core/constants/app_colors.dart';
 import '../../../core/widgets/banner_ad_widget.dart';
 import '../../../core/widgets/motion.dart';
 import '../../../database/collections/attendance_collection.dart';
@@ -272,10 +273,10 @@ class _ClassScenarioState extends State<ClassScenario> {
     final statusColor = result.total == 0
         ? c.onSurfaceVariant
         : isSafe
-            ? (isDark ? const Color(0xff62e2c4) : const Color(0xff00765d))
+            ? (isDark ? AppColors.presentDark : AppColors.present)
             : isCritical
-                ? c.error
-                : (isDark ? Colors.amber.shade300 : Colors.orange.shade800);
+                ? (isDark ? AppColors.absentDark : AppColors.absent)
+                : (isDark ? AppColors.medicalDark : AppColors.medical);
     final statusLabel = result.total == 0
         ? 'No data'
         : isSafe

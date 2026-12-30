@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../constants/app_radius.dart';
 
 class WhatsNewDialog extends StatelessWidget {
   final String releaseNotes;
@@ -12,49 +13,90 @@ class WhatsNewDialog extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final t = Theme.of(context);
+    final c = t.colorScheme;
+    final notes = releaseNotes.trim().isNotEmpty
+        ? releaseNotes.trim()
+        : 'Bug fixes, visual polish, and performance improvements.';
+
     return AlertDialog(
-      title: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisSize: MainAxisSize.min,
+      scrollable: true,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(24),
+      ),
+      titlePadding: const EdgeInsets.fromLTRB(22, 22, 22, 10),
+      contentPadding: const EdgeInsets.fromLTRB(22, 4, 22, 16),
+      actionsPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+      title: Row(
         children: [
-          Row(
-            children: [
-              Icon(Icons.new_releases_rounded,
-                  color: Theme.of(context).colorScheme.primary),
-              const SizedBox(width: 8),
-              const Text('What\'s New!'),
-            ],
+          Container(
+            width: 44,
+            height: 44,
+            decoration: BoxDecoration(
+              color: c.primaryContainer,
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: Icon(
+              Icons.new_releases_rounded,
+              color: c.onPrimaryContainer,
+              size: 24,
+            ),
           ),
-          const SizedBox(height: 4),
-          Text(
-            'Version $version',
-            style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: Theme.of(context)
-                      .colorScheme
-                      .onSurface
-                      .withValues(alpha: 0.6),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  "What's new",
+                  style: t.textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w800,
+                  ),
                 ),
+                const SizedBox(height: 4),
+                Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                  decoration: BoxDecoration(
+                    color: c.primaryContainer.withValues(alpha: .7),
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: Text(
+                    'v$version',
+                    style: t.textTheme.labelSmall?.copyWith(
+                      color: c.onPrimaryContainer,
+                      fontWeight: FontWeight.w700,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
         ],
       ),
-      content: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              releaseNotes.isNotEmpty
-                  ? releaseNotes
-                  : 'Bug fixes and performance improvements.',
-              style: Theme.of(context).textTheme.bodyMedium,
-            ),
-          ],
+      content: Container(
+        width: double.maxFinite,
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: c.surfaceContainerLow,
+          borderRadius: BorderRadius.circular(AppRadius.button),
+          border: Border.all(
+            color: c.outlineVariant.withValues(alpha: .55),
+          ),
+        ),
+        child: Text(
+          notes,
+          style: t.textTheme.bodyMedium?.copyWith(
+            color: c.onSurface,
+            height: 1.5,
+          ),
         ),
       ),
       actions: [
-        ElevatedButton(
+        FilledButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Awesome!'),
+          child: const Text('Got it'),
         ),
       ],
     );

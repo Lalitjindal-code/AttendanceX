@@ -184,8 +184,7 @@ class _CenterState extends State<NotificationsScreen>
                                         await refresh();
                                       }
                                     },
-                                    child: const Text('Reminder settings',
-                                        style: TextStyle(fontFamily: 'Inter'))))
+                                    child: const Text('Reminder settings')))
                           else ...[
                             const SizedBox(height: 14),
                             Wrap(spacing: 7, children: [

@@ -44,16 +44,19 @@ class OnboardingPage extends StatelessWidget {
                           strokeCap: StrokeCap.round,
                           strokeWidth: 10,
                           backgroundColor: Colors.white24,
-                          color: const Color(0xff76efd2))),
+                          color: const Color(0xff5ad2dc))),
                   if (editing)
                     Padding(
                         padding: const EdgeInsets.all(18),
                         child: FittedBox(
                             child: Text(label,
                                 style: const TextStyle(
-                                    fontFamily: 'Inter',
+                                    fontFamily: 'PlusJakartaSans',
                                     fontSize: 40,
-                                    fontWeight: FontWeight.w700,
+                                    fontWeight: FontWeight.w800,
+                                    fontFeatures: [
+                                      FontFeature.tabularFigures()
+                                    ],
                                     color: Colors.white))))
                   else
                     Transform.scale(

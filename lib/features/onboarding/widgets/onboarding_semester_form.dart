@@ -253,10 +253,10 @@ class _OnboardingSemesterFormState
                   ),
                 ),
                 const SizedBox(height: AppSpacing.xxl),
-                ElevatedButton(
+                FilledButton(
                   onPressed: _isLoading ? null : _submit,
-                  style: ElevatedButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(vertical: 16),
+                  style: FilledButton.styleFrom(
+                    minimumSize: const Size.fromHeight(50),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(12),
                     ),

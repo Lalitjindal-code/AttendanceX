@@ -1,3 +1,4 @@
+import '../widgets/dashboard_prompts.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -121,9 +122,10 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
   Future<void> _checkAppUpdate() async {
     try {
       final firebaseApp = await ref.read(firebaseInitProvider.future);
-      if (firebaseApp == null) return;
+      if (!mounted || firebaseApp == null) return;
 
       final packageInfo = await PackageInfo.fromPlatform();
+      if (!mounted) return;
       final currentVersion = packageInfo.version;
 
       final prefs = PreferencesService.instance;
@@ -133,33 +135,44 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
       final remoteConfig = FirebaseRemoteConfig.instance;
       final updateService = UpdateService(remoteConfig);
       await updateService.initialize();
-
-      if (lastSeenVersion != null && lastSeenVersion != currentVersion) {
-        if (mounted) {
-          final releaseNotes = remoteConfig.getString('update_release_notes');
-          await showDialog(
-            context: context,
-            builder: (context) => WhatsNewDialog(
-              releaseNotes: releaseNotes,
-              version: currentVersion,
-            ),
-          );
-        }
-      }
-      await prefs.setString(
-          PreferencesService.keyLastSeenAppVersion, currentVersion);
-
+      if (!mounted) return;
       final updateInfo = await updateService.checkForUpdate();
 
-      if (updateInfo.isUpdateAvailable && mounted) {
-        showDialog(
-          context: context,
-          barrierDismissible: !updateInfo.isMandatory,
-          builder: (context) => UpdateDialog(
-            updateInfo: updateInfo,
-            updateService: updateService,
-          ),
-        );
+      if (!mounted) return;
+      if (lastSeenVersion != null && lastSeenVersion != currentVersion) {
+        final releaseNotes = remoteConfig.getString('update_release_notes');
+        DashboardPrompts.enqueue(context, DashboardPrompt.whatsNew, () async {
+          if (!mounted) return;
+          await showDialog<void>(
+            context: context,
+            builder: (_) => WhatsNewDialog(
+                releaseNotes: releaseNotes, version: currentVersion),
+          );
+          if (mounted) {
+            await prefs.setString(
+                PreferencesService.keyLastSeenAppVersion, currentVersion);
+          }
+        });
+      } else if (lastSeenVersion == null) {
+        await prefs.setString(
+            PreferencesService.keyLastSeenAppVersion, currentVersion);
+      }
+      if (!mounted) return;
+
+      if (updateInfo.isUpdateAvailable) {
+        DashboardPrompts.enqueue(
+            context,
+            updateInfo.isMandatory
+                ? DashboardPrompt.mandatoryUpdate
+                : DashboardPrompt.update, () async {
+          if (!mounted) return;
+          await showDialog<void>(
+            context: context,
+            barrierDismissible: !updateInfo.isMandatory,
+            builder: (_) => UpdateDialog(
+                updateInfo: updateInfo, updateService: updateService),
+          );
+        });
       }
     } catch (e) {
       debugPrint('Error checking for updates: $e');
@@ -168,34 +181,77 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
 
   void _showCompleteProfileDialog() {
     if (_hasShownProfilePopup) return;
-    _hasShownProfilePopup = true;
-
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      showDialog(
+    DashboardPrompts.enqueue(context, DashboardPrompt.profile, () async {
+      if (!mounted || _hasShownProfilePopup) return;
+      final current = ref.read(activeProfileStreamProvider).valueOrNull;
+      if (current == null ||
+          !ref.read(settingsProvider).isOnboardingComplete ||
+          ((current.branch?.trim().isNotEmpty ?? false) &&
+              (current.currentSemester?.trim().isNotEmpty ?? false))) {
+        return;
+      }
+      _hasShownProfilePopup = true;
+      final edit = await showDialog<bool>(
         context: context,
         barrierDismissible: false,
-        builder: (context) => AlertDialog(
-          title: const Text('Complete Your Profile'),
-          content: const Text(
-              'Please update your Branch and Semester in your profile to get the best experience.'),
-          actions: [
-            TextButton(
-              onPressed: () {
-                Navigator.pop(context);
-              },
-              child: const Text('Later'),
+        builder: (context) {
+          final t = Theme.of(context);
+          final c = t.colorScheme;
+          return AlertDialog(
+            scrollable: true,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(24),
             ),
-            FilledButton(
-              onPressed: () {
-                Navigator.pop(context);
-                context.push(AppRoutes.profile);
-              },
-              child: const Text('Go to Profile'),
+            titlePadding: const EdgeInsets.fromLTRB(22, 22, 22, 10),
+            contentPadding: const EdgeInsets.fromLTRB(22, 4, 22, 16),
+            actionsPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+            title: Row(
+              children: [
+                Container(
+                  width: 44,
+                  height: 44,
+                  decoration: BoxDecoration(
+                    color: c.primaryContainer,
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  child: Icon(
+                    Icons.person_outline_rounded,
+                    color: c.onPrimaryContainer,
+                    size: 24,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    'Complete your profile',
+                    style: t.textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ),
+              ],
             ),
-          ],
-        ),
+            content: Text(
+              'Add your branch and active semester so Attendify can keep your timetable and stats accurate.',
+              style: t.textTheme.bodyMedium?.copyWith(
+                color: c.onSurfaceVariant,
+                height: 1.45,
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(context),
+                child: const Text('Later'),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.pop(context, true),
+                child: const Text('Go to profile'),
+              ),
+            ],
+          );
+        },
       );
+      if (edit == true && mounted) await context.push(AppRoutes.profile);
     });
   }
 
@@ -388,32 +444,21 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                     ),
                   ),
                   SliverToBoxAdapter(
-                    child: Consumer(
-                      builder: (context, ref, child) {
-                        final subjectsAsync = ref.watch(subjectsProvider);
-                        final subjects = subjectsAsync.valueOrNull ?? [];
-
-                        final displayTasks =
-                            state.upcomingTasks.take(5).toList();
-
-                        return Column(
-                          children: displayTasks.map((task) {
-                            final subject = subjects.firstWhereOrNull(
-                                (s) => s.id == task.subjectId);
-                            return Padding(
-                              padding: const EdgeInsets.symmetric(
-                                  horizontal: 16.0, vertical: 4.0),
-                              child: TaskCard(
-                                task: task,
-                                subject: subject,
-                                onEdit: () {
-                                  showTaskFormSheet(context, taskId: task.id);
-                                },
-                              ),
-                            );
-                          }).toList(),
+                    child: Column(
+                      children: state.upcomingTasks.map((task) {
+                        final subject = state.subjectsById[task.subjectId];
+                        return Padding(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 16.0, vertical: 4.0),
+                          child: TaskCard(
+                            task: task,
+                            subject: subject,
+                            onEdit: () {
+                              showTaskFormSheet(context, taskId: task.id);
+                            },
+                          ),
                         );
-                      },
+                      }).toList(),
                     ),
                   ),
                 ],

@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_spacing.dart';
+import '../../../core/enums/attendance_status.dart';
 import '../../../core/enums/exam_type.dart';
 
 /// Modal dialog for choosing an [ExamType] when marking an entire day or slot as an Exam.
@@ -47,24 +49,37 @@ class _MarkExamDialogState extends State<MarkExamDialog> {
 
     return AlertDialog(
       scrollable: true,
-      backgroundColor: colorScheme.surfaceContainerHigh,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
       title: Row(
         children: [
           Container(
-            padding: const EdgeInsets.all(AppSpacing.xs),
+            width: 44,
+            height: 44,
             decoration: BoxDecoration(
-              color: Colors.amber.shade100,
-              borderRadius: BorderRadius.circular(8),
+              color: AppColors.statusContainer(
+                AttendanceStatus.exam,
+                theme.brightness,
+              ),
+              borderRadius: BorderRadius.circular(14),
             ),
             child: Icon(
               Icons.assignment_rounded,
-              color: Colors.amber.shade900,
+              color: AppColors.statusInk(
+                AttendanceStatus.exam,
+                theme.brightness,
+              ),
               size: 24,
             ),
           ),
-          const SizedBox(width: AppSpacing.sm),
-          const Flexible(child: Text('Mark Exam Day')),
+          const SizedBox(width: AppSpacing.md),
+          Flexible(
+            child: Text(
+              'Mark exam day',
+              style: theme.textTheme.titleMedium?.copyWith(
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+          ),
         ],
       ),
       content: RadioGroup<ExamType>(
@@ -147,16 +162,9 @@ class _MarkExamDialogState extends State<MarkExamDialog> {
           onPressed: () => Navigator.pop(context),
           child: const Text('Cancel'),
         ),
-        ElevatedButton(
-          style: ElevatedButton.styleFrom(
-            backgroundColor: Colors.amber.shade700,
-            foregroundColor: Colors.white,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(12),
-            ),
-          ),
+        FilledButton(
           onPressed: () => Navigator.pop(context, _selectedType),
-          child: const Text('Confirm Exam'),
+          child: const Text('Confirm exam'),
         ),
       ],
     );

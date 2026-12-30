@@ -100,10 +100,13 @@ class AttendanceOverview extends StatelessWidget {
                                               ? '—'
                                               : '${(v * 100).toStringAsFixed(1)}%',
                                           style: const TextStyle(
-                                              fontFamily: 'Inter',
-                                              fontWeight: FontWeight.w700,
+                                              fontFamily: 'PlusJakartaSans',
+                                              fontWeight: FontWeight.w800,
                                               fontSize: 38,
-                                              letterSpacing: -1.6))),
+                                              letterSpacing: -1.4,
+                                              fontFeatures: [
+                                                FontFeature.tabularFigures()
+                                              ]))),
                                   Text('$present of $total attended',
                                       style: const TextStyle(fontSize: 13))
                                 ])),

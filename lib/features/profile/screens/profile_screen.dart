@@ -305,62 +305,98 @@ class _EditProfileState extends ConsumerState<_EditProfile> {
   }
 
   @override
-  Widget build(BuildContext context) => AlertDialog(
-          scrollable: true,
-          title: const Text('Edit profile'),
-          content: Column(mainAxisSize: MainAxisSize.min, children: [
-            TextField(
-                enabled: !busy,
-                controller: name,
-                textCapitalization: TextCapitalization.words,
-                decoration:
-                    InputDecoration(labelText: 'Full name', errorText: error)),
-            const SizedBox(height: 16),
-            InkWell(
-              borderRadius: BorderRadius.circular(12),
-              onTap: busy
-                  ? null
-                  : () async {
-                      final picked = await showModalBottomSheet<String>(
-                        context: context,
-                        isScrollControlled: true,
-                        showDragHandle: true,
-                        useSafeArea: true,
-                        builder: (_) =>
-                            _BranchPickerSheet(selectedBranch: branch),
-                      );
-                      if (picked != null && mounted) {
-                        setState(() => branch = picked);
-                      }
-                    },
-              child: InputDecorator(
-                decoration: const InputDecoration(
-                  labelText: 'Branch',
-                  prefixIcon: Icon(Icons.school_outlined),
-                  suffixIcon: Icon(Icons.search_rounded),
-                ),
-                child: Text(
-                  branch?.isNotEmpty == true ? branch! : 'Select branch',
-                  overflow: TextOverflow.ellipsis,
-                  style: branch?.isNotEmpty == true
-                      ? null
-                      : TextStyle(
-                          color: Theme.of(context).colorScheme.onSurfaceVariant,
-                        ),
+  Widget build(BuildContext context) {
+    final t = Theme.of(context);
+    final c = t.colorScheme;
+    return AlertDialog(
+        scrollable: true,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(24),
+        ),
+        titlePadding: const EdgeInsets.fromLTRB(22, 22, 22, 10),
+        contentPadding: const EdgeInsets.fromLTRB(22, 4, 22, 16),
+        actionsPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+        title: Row(
+          children: [
+            Container(
+              width: 44,
+              height: 44,
+              decoration: BoxDecoration(
+                color: c.primaryContainer,
+                borderRadius: BorderRadius.circular(14),
+              ),
+              child: Icon(
+                Icons.edit_outlined,
+                color: c.onPrimaryContainer,
+                size: 22,
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(
+                'Edit profile',
+                style: t.textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.w800,
                 ),
               ),
             ),
-            const SizedBox(height: 12),
-            const Text('Manage your active semester in Settings.')
-          ]),
-          actions: [
-            TextButton(
-                onPressed: busy ? null : () => Navigator.pop(context),
-                child: const Text('Cancel')),
-            FilledButton(
-                onPressed: busy ? null : save,
-                child: Text(busy ? 'Saving…' : 'Save'))
-          ]);
+          ],
+        ),
+        content: Column(mainAxisSize: MainAxisSize.min, children: [
+          TextField(
+              enabled: !busy,
+              controller: name,
+              textCapitalization: TextCapitalization.words,
+              decoration:
+                  InputDecoration(labelText: 'Full name', errorText: error)),
+          const SizedBox(height: 16),
+          InkWell(
+            borderRadius: BorderRadius.circular(12),
+            onTap: busy
+                ? null
+                : () async {
+                    final picked = await showModalBottomSheet<String>(
+                      context: context,
+                      isScrollControlled: true,
+                      showDragHandle: true,
+                      useSafeArea: true,
+                      builder: (_) =>
+                          _BranchPickerSheet(selectedBranch: branch),
+                    );
+                    if (picked != null && mounted) {
+                      setState(() => branch = picked);
+                    }
+                  },
+            child: InputDecorator(
+              decoration: const InputDecoration(
+                labelText: 'Branch',
+                prefixIcon: Icon(Icons.school_outlined),
+                suffixIcon: Icon(Icons.search_rounded),
+              ),
+              child: Text(
+                branch?.isNotEmpty == true ? branch! : 'Select branch',
+                overflow: TextOverflow.ellipsis,
+                style: branch?.isNotEmpty == true
+                    ? null
+                    : TextStyle(color: c.onSurfaceVariant),
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
+          Text(
+            'Manage your active semester in Settings.',
+            style: t.textTheme.bodySmall?.copyWith(color: c.onSurfaceVariant),
+          )
+        ]),
+        actions: [
+          TextButton(
+              onPressed: busy ? null : () => Navigator.pop(context),
+              child: const Text('Cancel')),
+          FilledButton(
+              onPressed: busy ? null : save,
+              child: Text(busy ? 'Saving…' : 'Save'))
+        ]);
+  }
 }
 
 class _BranchPickerSheet extends StatefulWidget {

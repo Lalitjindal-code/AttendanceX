@@ -408,7 +408,7 @@ class _UpdateAttendanceSheetState extends State<_UpdateAttendanceSheet> {
       case AttendanceStatus.holiday:
         return isDark ? AppColors.holidayDark : AppColors.holiday;
       case AttendanceStatus.exam:
-        return isDark ? const Color(0xFFFBBF24) : Colors.amber.shade800;
+        return isDark ? AppColors.examDark : AppColors.exam;
       case AttendanceStatus.pending:
         return isDark ? AppColors.pendingDark : AppColors.pending;
     }

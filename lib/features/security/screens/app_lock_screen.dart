@@ -100,12 +100,9 @@ class _AppLockScreenState extends State<AppLockScreen> {
                                       onPressed: _isAuthenticating
                                           ? null
                                           : _authenticate,
-                                      label: Text(
-                                          _isAuthenticating
-                                              ? 'Verifying…'
-                                              : 'Unlock',
-                                          style: const TextStyle(
-                                              fontFamily: 'Inter')))
+                                      label: Text(_isAuthenticating
+                                          ? 'Verifying…'
+                                          : 'Unlock'))
                                 ])))))));
   }
 }

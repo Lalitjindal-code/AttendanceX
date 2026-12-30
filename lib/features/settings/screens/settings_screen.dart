@@ -23,8 +23,12 @@ import '../../../services/widget_service.dart';
 import '../../subjects/providers/subject_providers.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
+import 'package:firebase_remote_config/firebase_remote_config.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:showcaseview/showcaseview.dart';
+import '../../../core/providers/firebase_provider.dart';
+import '../../../core/widgets/update_dialog.dart';
+import '../../../services/update_service.dart';
 import '../../tutorials/providers/tutorial_provider.dart';
 
 final supportLinkLauncherProvider = Provider<Future<bool> Function(Uri)>(
@@ -43,6 +47,62 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   double? _goalDraft;
   bool _isSyncing = false;
   bool _isRestoring = false;
+  bool _isCheckingUpdate = false;
+
+  Future<void> _checkForUpdates() async {
+    if (_isCheckingUpdate) return;
+    setState(() => _isCheckingUpdate = true);
+    try {
+      final firebaseApp = await ref
+          .read(firebaseInitProvider.future)
+          .timeout(const Duration(seconds: 10));
+      if (!mounted) return;
+      if (firebaseApp == null) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            behavior: SnackBarBehavior.floating,
+            content: Text('Updates are unavailable in offline mode.'),
+          ),
+        );
+        return;
+      }
+      final updateService = UpdateService(FirebaseRemoteConfig.instance);
+      await updateService.initialize().timeout(const Duration(seconds: 10));
+      final info = await updateService
+          .checkForUpdate()
+          .timeout(const Duration(seconds: 10));
+      if (!mounted) return;
+      if (info.isUpdateAvailable) {
+        await showDialog<void>(
+          context: context,
+          barrierDismissible: !info.isMandatory,
+          builder: (_) => UpdateDialog(
+            updateInfo: info,
+            updateService: updateService,
+          ),
+        );
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            behavior: SnackBarBehavior.floating,
+            content: Text("You're on the latest version ($_appVersion)."),
+          ),
+        );
+      }
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            behavior: SnackBarBehavior.floating,
+            content:
+                Text('Could not check for updates. Check your connection.'),
+          ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _isCheckingUpdate = false);
+    }
+  }
 
   @override
   void initState() {
@@ -1191,6 +1251,30 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               subtitle: Text(
                 _appVersion,
               ),
+            ),
+            Divider(
+                color: Theme.of(context).colorScheme.outlineVariant, height: 1),
+            ListTile(
+              enabled: !_isCheckingUpdate,
+              leading: _buildIcon(
+                  Icons.system_update_rounded, const Color(0xFF2FB97B)),
+              title: const Text('Check for updates'),
+              subtitle: Text(
+                _isCheckingUpdate
+                    ? 'Checking latest release…'
+                    : 'See if a newer version is available',
+              ),
+              trailing: _isCheckingUpdate
+                  ? const SizedBox.square(
+                      dimension: 20,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : Icon(Icons.chevron_right_rounded,
+                      color: Theme.of(context)
+                          .colorScheme
+                          .onSurface
+                          .withValues(alpha: 0.3)),
+              onTap: _isCheckingUpdate ? null : _checkForUpdates,
             ),
             Divider(
                 color: Theme.of(context).colorScheme.outlineVariant, height: 1),
