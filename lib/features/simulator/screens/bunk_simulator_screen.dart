@@ -257,6 +257,8 @@ class _SimulatorPanelState extends State<SimulatorPanel> {
               goal: goal,
               range: range,
               onPick: (r) => setState(() => range = r),
+              medicalCountsAsPresent: widget.settings.medicalCountsAsPresent,
+              gtMode: widget.settings.gtMode,
             ),
         ],
         if (widget.banner) const BannerAdWidget(),
