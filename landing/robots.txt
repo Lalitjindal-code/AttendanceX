@@ -1,4 +1,21 @@
 User-agent: *
 Allow: /
 
+# Answer Engine / AI Search Crawlers
+User-agent: GPTBot
+Allow: /
+
+User-agent: OAI-SearchBot
+Allow: /
+
+User-agent: ClaudeBot
+Allow: /
+
+User-agent: PerplexityBot
+Allow: /
+
+User-agent: Google-Extended
+Allow: /
+
 Sitemap: https://attendify-official.vercel.app/sitemap.xml
+# LLM summary: https://attendify-official.vercel.app/llms.txt

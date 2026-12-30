@@ -1,0 +1,39 @@
+# Attendify
+
+> Free, offline-first Android attendance tracker, timetable manager, and academic planner for college students. Built with Flutter, Riverpod, Isar Community NoSQL, Jetpack Glance, and Firebase.
+
+- Website: https://attendify-official.vercel.app/
+- GitHub Repository: https://github.com/Lalitjindal-code/Attendify
+- Releases: https://github.com/Lalitjindal-code/Attendify/releases
+- Privacy Policy: https://attendify-official.vercel.app/privacy
+- Terms of Use: https://attendify-official.vercel.app/terms
+- License: MIT
+- Platform: Android (`com.lalitjindal.attendify`)
+- Current Version: 1.2.0+6
+- Developer: Lalit Jindal (lalitjindal519@gmail.com)
+
+## Core Features
+
+- **Smart Dashboard**: Real-time overview of today's classes, swipe-to-mark attendance with undo, overall attendance ring, live/upcoming class focus, and period stats (`Today`, `This week`, `This month`).
+- **Attendance Engine & Bunk Simulator**: Scaled integer math for exact attendance goal boundaries (`75%`, `80%`, `100%`, etc.), safe bunk calculation, recovery class count, **Medical** (counted as Present), **GT / Duty Leave**, **Holiday**, and **Exam** day tracking.
+- **Subjects & Timetable**: Per-subject attendance goals, credits, exclusion toggles, conflict-checked weekly timetable, **OCR photo import**, **QR code share/scan**, and **College Zone** presets.
+- **Calendar & Academic Planner**: Month/week/2-week calendar with attendance markers, bulk **Mark Day** controls, and task/deadline planner with filters and reminders.
+- **Analytics & PDF Reports**: Trend overview, activity heatmap, subject comparisons, and brief or detailed PDF attendance exports.
+- **Android Home Screen Widget (Jetpack Glance)**: Live/upcoming class preview, attendance percentage pill, and quick **Present / Absent** marking directly from the home screen (Light, Dark, and AMOLED themes).
+- **Offline-First & Cloud Sync**: Per-account isolated Isar databases (`account_<sha256>`), optional Firebase Auth (Email/Password & Google Sign-In), chunked SHA-256 verified Firestore backups with server-enforced quotas (`0..63` chunks x `512 KiB`), and local `.atfy` / `.json` export/import.
+- **Notifications & Security**: Local class, missed-attendance, and deadline reminders with deep-link tap routing, optional biometric/PIN app lock, and hardened Firestore security rules.
+
+## Privacy & Monetization
+
+- Core attendance tracking works completely offline on-device.
+- Gallery imports use the **Android System Photo Picker** (no `READ_MEDIA_IMAGES` / `READ_EXTERNAL_STORAGE` requested).
+- Optional cloud sync, authentication, push notifications (FCM), and crash diagnostics use Firebase.
+- Free tier is supported by Google Mobile Ads (AdMob) and Unity Ads (with an optional rewarded ad-free window).
+
+## Frequently Asked Questions
+
+- **Is Attendify free?** Yes. Attendify is free for Android students and supported by optional ads.
+- **Does Attendify work offline?** Yes. All subjects, timetables, attendance records, and tasks are stored locally in Isar first; cloud backup is optional.
+- **How are Medical leave and GT/Duty Leave counted?** Medical counts as Present; GT/Duty Leave and Exam days are excluded from regular attendance calculations as configured.
+- **Does Attendify access all my photos?** No. It uses the Android System Photo Picker and only accesses the single image you choose.
+- **Where is the source code?** https://github.com/Lalitjindal-code/Attendify
