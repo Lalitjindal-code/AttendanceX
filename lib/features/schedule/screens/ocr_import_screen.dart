@@ -154,6 +154,7 @@ class _OcrImportScreenState extends ConsumerState<OcrImportScreen> {
     final createdByKey = <String, int>{};
     var colorIndex = subjects.length;
     var createdSubjectsCount = 0;
+    final createdSubjectIds = <int>[];
 
     final batch = <Schedule>[];
 
@@ -188,6 +189,7 @@ class _OcrImportScreenState extends ConsumerState<OcrImportScreen> {
             createdByKey[key] = subjectId;
             subjects.add(newSubject);
             createdSubjectsCount++;
+            createdSubjectIds.add(subjectId);
           }
         }
 
@@ -218,16 +220,28 @@ class _OcrImportScreenState extends ConsumerState<OcrImportScreen> {
         Navigator.of(context).pop();
       }
     } catch (e) {
+      // Roll back subjects created by this import so a failed import
+      // leaves no orphan empty subjects behind.
+      var rolledBack = true;
+      for (final id in createdSubjectIds) {
+        try {
+          await subjectRepo.deletePermanently(id);
+        } catch (_) {
+          rolledBack = false;
+        }
+      }
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              e is AppException
-                  ? e.message
-                  : 'Import failed. No classes added.',
-            ),
-          ),
-        );
+        final base = e is AppException
+            ? e.message
+            : 'Import failed. No classes added.';
+        final suffix = createdSubjectIds.isEmpty
+            ? ''
+            : rolledBack
+            ? ' Created subjects were removed.'
+            : ' Some created subjects could not be removed.';
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('$base$suffix')));
       }
     } finally {
       if (mounted) setState(() => _isSaving = false);

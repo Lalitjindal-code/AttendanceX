@@ -10,6 +10,7 @@ import 'package:intl/intl.dart';
 import '../../../core/constants/app_durations.dart';
 import '../../../core/constants/app_radius.dart';
 import '../../../core/constants/app_strings.dart';
+import '../../../core/enums/gt_mode.dart';
 import '../../../navigation/app_routes.dart';
 import '../providers/settings_provider.dart';
 import '../../sync/services/firebase_sync_service.dart';
@@ -850,7 +851,15 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 const Color(0xFFEC407A),
               ),
               title: const Text('Medical Leave (ML)'),
-              subtitle: const Text('Counts as Present'),
+              subtitle: Text(
+                settings.medicalCountsAsPresent
+                    ? 'Counts as Present'
+                    : 'Excluded from calculation',
+              ),
+              trailing: Switch(
+                value: settings.medicalCountsAsPresent,
+                onChanged: (value) => notifier.updateMedicalPolicy(value),
+              ),
             ),
             Divider(
               color: Theme.of(context).colorScheme.outlineVariant,
@@ -862,7 +871,25 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 const Color(0xFF5C6BC0),
               ),
               title: const Text('Duty Leave (GT)'),
-              subtitle: const Text('Excluded from calculation'),
+              subtitle: Text(settings.gtMode.description),
+              trailing: DropdownButton<GtMode>(
+                value: settings.gtMode,
+                underline: const SizedBox.shrink(),
+                items: [
+                  for (final mode in GtMode.values)
+                    DropdownMenuItem(
+                      value: mode,
+                      child: Text(switch (mode) {
+                        GtMode.exclude => 'Exclude',
+                        GtMode.countAsPresent => 'Present',
+                        GtMode.countAsAbsent => 'Absent',
+                      }),
+                    ),
+                ],
+                onChanged: (mode) {
+                  if (mode != null) notifier.updateGtMode(mode);
+                },
+              ),
             ),
             Divider(
               color: Theme.of(context).colorScheme.outlineVariant,

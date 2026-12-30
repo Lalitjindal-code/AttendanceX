@@ -8,6 +8,7 @@ import '../../../database/collections/semester_collection.dart';
 import '../../../database/collections/subject_collection.dart';
 import '../../../engines/leave_projection.dart';
 import '../../schedule/providers/schedule_providers.dart';
+import '../../settings/providers/settings_provider.dart';
 
 class LeavePlanner extends ConsumerWidget {
   final Semester semester;
@@ -61,6 +62,7 @@ class LeavePlanner extends ConsumerWidget {
       error: (_, __) => const Text('Could not load your timetable.'),
       data: (slots) {
         final names = {for (final s in subjects) s.id: s.name};
+        final settings = ref.watch(settingsProvider);
         final result = projectLeave(
           today: today,
           semester: semester,
@@ -72,6 +74,8 @@ class LeavePlanner extends ConsumerWidget {
           goal: goal,
           leaveStart: selected?.start,
           leaveEnd: selected?.end,
+          medicalCountsAsPresent: settings.medicalCountsAsPresent,
+          gtMode: settings.gtMode,
         );
         final needed = result.classesNeeded;
         final safe = needed == 0 && result.total > 0;

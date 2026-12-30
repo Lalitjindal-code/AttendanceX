@@ -38,7 +38,7 @@ class MigrationService {
           )
           ..medicalCountsAsPresent = prefs.getBool(
             PreferencesService.keyMedicalCountsAsPresent,
-            defaultValue: false,
+            defaultValue: true,
           );
         await isar.profiles.put(defaultProfile);
       }

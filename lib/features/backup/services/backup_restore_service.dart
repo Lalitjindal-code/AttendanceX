@@ -48,6 +48,23 @@ class BackupRestoreService {
     });
     onProgress?.call(0.3);
 
+    // Snapshot prefs that restore mutates, so rollback can put them back
+    // before settings are re-applied onto the (correct) active profile.
+    final prefsSnapshot = PreferencesService.instance;
+    final prevProfileId = prefsSnapshot.containsKey('active_profile_id')
+        ? prefsSnapshot.getInt('active_profile_id', defaultValue: 1)
+        : null;
+    final prevSemesterId = prefsSnapshot.containsKey('active_semester_id')
+        ? prefsSnapshot.getInt('active_semester_id', defaultValue: 1)
+        : null;
+    final prevSettings = settingsNotifier.currentSettings;
+    // Validate settings before mutating anything: an out-of-range goal in
+    // the backup must fail here, not after the DB has been replaced.
+    final goal = backupModel.settings.defaultGoalPercentage;
+    if (!goal.isFinite || goal < 1 || goal > 100) {
+      throw Exception('Backup has an invalid attendance goal: $goal');
+    }
+
     // 2. Create Temporary Backup
     final tempPath = await _createTemporaryBackup();
 
@@ -101,21 +118,26 @@ class BackupRestoreService {
       await _restoreSettings(backupModel.settings);
       await WidgetService.instance.updateWidget();
 
-      onProgress?.call(0.9);
-
-      // 5. Cleanup Temporary Backup
-      final tempFile = File(tempPath);
-      if (await tempFile.exists()) {
-        await tempFile.delete();
-      }
-
       onProgress?.call(1.0);
     } catch (e) {
-      // ROLLBACK
-      await _rollback(tempPath);
+      // ROLLBACK: DB first, then active-ID prefs, then settings (which
+      // write onto the active profile), then widget refresh.
+      try {
+        await _rollback(tempPath, prevProfileId, prevSemesterId, prevSettings);
+      } catch (rollbackError) {
+        throw Exception(
+          'Restore failed: $e. Rollback also failed: $rollbackError',
+        );
+      }
       throw Exception(
         'Restore failed. Successfully rolled back to previous state. Error: $e',
       );
+    } finally {
+      // Cleanup must never trigger a rollback of a successful restore.
+      try {
+        final tempFile = File(tempPath);
+        if (await tempFile.exists()) await tempFile.delete();
+      } catch (_) {}
     }
   }
 
@@ -153,7 +175,12 @@ class BackupRestoreService {
     return tempPath;
   }
 
-  Future<void> _rollback(String tempPath) async {
+  Future<void> _rollback(
+    String tempPath,
+    int? prevProfileId,
+    int? prevSemesterId,
+    AppSettings prevSettings,
+  ) async {
     final tempFile = File(tempPath);
     if (!await tempFile.exists()) return;
 
@@ -171,7 +198,19 @@ class BackupRestoreService {
       await isar.academicTasks.putAll(backupModel.tasks);
     });
 
-    await _restoreSettings(backupModel.settings);
+    final prefs = PreferencesService.instance;
+    if (prevProfileId == null) {
+      await prefs.remove('active_profile_id');
+    } else {
+      await prefs.setInt('active_profile_id', prevProfileId);
+    }
+    if (prevSemesterId == null) {
+      await prefs.remove('active_semester_id');
+    } else {
+      await prefs.setInt('active_semester_id', prevSemesterId);
+    }
+    await _restoreSettings(prevSettings);
+    await WidgetService.instance.updateWidget();
   }
 
   Future<void> _restoreSettings(AppSettings settings) async {

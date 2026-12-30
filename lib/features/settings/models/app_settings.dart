@@ -9,7 +9,7 @@ class AppSettings {
     this.themeMode = ThemeMode.dark,
     this.isAmoled = true,
     this.defaultGoalPercentage = AppConfig.defaultGoalPercentage,
-    this.medicalCountsAsPresent = false,
+    this.medicalCountsAsPresent = true,
     this.isOnboardingComplete = false,
     this.gtMode = GtMode.exclude,
     this.semesterStartDate,
@@ -132,7 +132,7 @@ class AppSettings {
       isAmoled: map['isAmoled'] ?? true,
       defaultGoalPercentage:
           map['defaultGoalPercentage'] ?? AppConfig.defaultGoalPercentage,
-      medicalCountsAsPresent: map['medicalCountsAsPresent'] ?? false,
+      medicalCountsAsPresent: map['medicalCountsAsPresent'] ?? true,
       isOnboardingComplete: map['isOnboardingComplete'] ?? false,
       gtMode: GtMode.fromKey(map['gtMode'] ?? GtMode.exclude.key),
       semesterStartDate: map['semesterStartDate'] != null

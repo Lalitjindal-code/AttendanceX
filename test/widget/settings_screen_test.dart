@@ -23,7 +23,7 @@ class FakeSemesterRepository implements SemesterRepository {
       ..id = 1
       ..name = 'Semester 1'
       ..profileId = 1
-      ..startDate = DateTime.now(),
+      ..startDate = DateTime(2026, 1, 1),
   ];
   @override
   Future<int> upsertSemester(Semester semester) async => 1;
@@ -42,7 +42,7 @@ class FakeSemesterState extends SemesterState {
     ..id = 1
     ..name = 'Semester 1'
     ..profileId = 1
-    ..startDate = DateTime.now();
+    ..startDate = DateTime(2026, 1, 1);
 }
 
 class EndedSemester extends FakeSemesterState {
@@ -63,7 +63,7 @@ class FakeEnabledSettings extends Settings {
     semesterStartDate: null,
     semesterEndDate: null,
     gtMode: GtMode.exclude,
-    medicalCountsAsPresent: false,
+    medicalCountsAsPresent: true,
   );
 
   @override
@@ -297,7 +297,7 @@ void main() {
       expect(prefs.getBool(PreferencesService.keyNotificationsEnabled), false);
     });
 
-    testWidgets('GT and Medical setting tiles display static info', (
+    testWidgets('GT and Medical setting tiles expose working controls', (
       WidgetTester tester,
     ) async {
       await tester.pumpWidget(createTestWidget());
@@ -312,16 +312,19 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Counts as Present'), findsOneWidget);
-      expect(find.text('Excluded from calculation'), findsOneWidget);
 
       final medicalListTile = find.ancestor(
         of: medicalFinder,
         matching: find.byType(ListTile),
       );
-      expect(
-        find.descendant(of: medicalListTile, matching: find.byType(Switch)),
-        findsNothing,
+      final medicalSwitch = find.descendant(
+        of: medicalListTile,
+        matching: find.byType(Switch),
       );
+      expect(medicalSwitch, findsOneWidget);
+      await tester.tap(medicalSwitch);
+      await tester.pumpAndSettle();
+      expect(find.text('Excluded from calculation'), findsOneWidget);
 
       final gtFinder = find.text('Duty Leave (GT)');
       final gtListTile = find.ancestor(
@@ -333,7 +336,7 @@ void main() {
           of: gtListTile,
           matching: find.byType(DropdownButton<GtMode>),
         ),
-        findsNothing,
+        findsOneWidget,
       );
     });
 
@@ -357,7 +360,7 @@ void main() {
       await tester.pumpAndSettle();
 
       final prefs = await SharedPreferences.getInstance();
-      expect(prefs.getDouble(PreferencesService.keyDefaultGoal) != 0.75, true);
+      expect(prefs.getDouble(PreferencesService.keyDefaultGoal), isNot(75.0));
     });
 
     testWidgets('Daily Missed Reminders toggle works', (

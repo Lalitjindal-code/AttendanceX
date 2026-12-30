@@ -1,4 +1,5 @@
 import '../core/enums/attendance_status.dart';
+import '../core/enums/gt_mode.dart';
 import '../database/collections/attendance_collection.dart';
 import '../database/collections/schedule_collection.dart';
 import '../database/collections/semester_collection.dart';
@@ -43,6 +44,8 @@ LeaveProjection projectLeave({
   required double goal,
   DateTime? leaveStart,
   DateTime? leaveEnd,
+  bool medicalCountsAsPresent = true,
+  GtMode gtMode = GtMode.exclude,
 }) {
   final now = calendarDay(today);
   final start = calendarDay(semester.startDate);
@@ -92,10 +95,14 @@ LeaveProjection projectLeave({
         manualBySubject.update(row.subjectId, (v) => v + 1, ifAbsent: () => 1);
       }
       if (row.status == AttendanceStatus.present ||
-          row.status == AttendanceStatus.medical) {
+          (row.status == AttendanceStatus.medical && medicalCountsAsPresent) ||
+          (row.status == AttendanceStatus.gt &&
+              gtMode == GtMode.countAsPresent)) {
         p++;
         t++;
-      } else if (row.status == AttendanceStatus.absent) {
+      } else if (row.status == AttendanceStatus.absent ||
+          (row.status == AttendanceStatus.gt &&
+              gtMode == GtMode.countAsAbsent)) {
         t++;
       }
     }
@@ -158,7 +165,7 @@ LeaveProjection projectLeave({
   );
 }
 
-/// Medical is counted as present. GT is intentionally excluded.
+/// Medical/GT follow the caller's attendance policy settings.
 ({int present, int total}) projectClasses({
   required int present,
   required int total,
@@ -166,6 +173,8 @@ LeaveProjection projectLeave({
   required int miss,
   required int medical,
   required int gt,
+  bool medicalCountsAsPresent = true,
+  GtMode gtMode = GtMode.exclude,
 }) {
   if (present < 0 ||
       total < present ||
@@ -175,8 +184,12 @@ LeaveProjection projectLeave({
       gt < 0) {
     throw ArgumentError('Invalid attendance counts');
   }
+  final medicalPresent = medicalCountsAsPresent ? medical : 0;
+  final medicalTotal = medicalCountsAsPresent ? medical : 0;
+  final gtPresent = gtMode == GtMode.countAsPresent ? gt : 0;
+  final gtTotal = gtMode == GtMode.exclude ? 0 : gt;
   return (
-    present: present + attend + medical,
-    total: total + attend + medical + miss,
+    present: present + attend + medicalPresent + gtPresent,
+    total: total + attend + medicalTotal + gtTotal + miss,
   );
 }

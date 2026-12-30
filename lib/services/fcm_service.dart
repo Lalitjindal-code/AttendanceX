@@ -50,11 +50,13 @@ class FCMService {
   void dispose() {
     _closed = true;
     _refresh?.cancel();
+    _refresh = null;
   }
 
   Future<void> unlink() async {
     dispose();
-    final id = PreferencesService.instance.getStringNullable('push_device');
+    final prefs = PreferencesService.instance;
+    final id = prefs.getStringNullable('push_device');
     if (id != null) {
       try {
         await _firestore
@@ -62,7 +64,12 @@ class FCMService {
             .doc(id)
             .delete()
             .timeout(const Duration(seconds: 4));
+        await prefs.remove('push_device');
+        await prefs.prefs.remove('push_unlink_pending_global');
       } catch (_) {
+        // Retry on a later sign-in; stored un-namespaced so it survives
+        // the per-account prefs namespace switch.
+        await prefs.prefs.setString('push_unlink_pending_global', id);
         debugPrint('Device unlink pending');
       }
     }
@@ -74,6 +81,26 @@ class FCMService {
   }
 
   Future<void> _setupFCM(String uid) async {
+    // Retry a previously failed unlink before registering this device.
+    final pending = PreferencesService.instance.prefs.getString(
+      'push_unlink_pending_global',
+    );
+    if (pending != null) {
+      try {
+        await _firestore
+            .collection('fcm_devices')
+            .doc(pending)
+            .delete()
+            .timeout(const Duration(seconds: 4));
+        await PreferencesService.instance.prefs.remove(
+          'push_unlink_pending_global',
+        );
+      } catch (_) {
+        // Different account or still offline: rules may block deletion.
+        // The stale doc's token was deleted at sign-out, so it cannot
+        // receive pushes; leave the flag for the owner's next sign-in.
+      }
+    }
     try {
       // Request permission (Required for iOS)
       final NotificationSettings settings = await _messaging.requestPermission(

@@ -284,15 +284,9 @@ class _CollegeZoneScreenState extends ConsumerState<CollegeZoneScreen> {
                     3 => '3rd',
                     _ => '${_selectedSemester}th',
                   };
-                  await ref
-                      .read(semesterStateProvider.notifier)
-                      .updateSemester(
-                        'B.Tech $branch $semOrdinal Sem',
-                        _selectedSemester == 3
-                            ? DateTime(2026, 7, 13)
-                            : DateTime(2026, 8, 17),
-                      );
-
+                  // Run the timetable script first: if it fails, the
+                  // semester keeps its old name/start date instead of
+                  // being renamed over the old schedule.
                   if (_selectedSemester == 1 && branch == 'AIADS') {
                     await ImportAids1stSem.run();
                   } else if (_selectedSemester == 3 && branch == 'AIADS') {
@@ -301,6 +295,15 @@ class _CollegeZoneScreenState extends ConsumerState<CollegeZoneScreen> {
                       branch == 'BCT (Blockchain Technology)') {
                     await ImportTimetableCseBlockchain1stSem.run();
                   }
+
+                  await ref
+                      .read(semesterStateProvider.notifier)
+                      .updateSemester(
+                        'B.Tech $branch $semOrdinal Sem',
+                        _selectedSemester == 3
+                            ? DateTime(2026, 7, 13)
+                            : DateTime(2026, 8, 17),
+                      );
 
                   if (context.mounted) {
                     Navigator.of(context, rootNavigator: true).pop();

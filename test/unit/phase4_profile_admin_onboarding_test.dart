@@ -198,5 +198,44 @@ void main() {
         expect(saved.defaultGoalPercentage, 90.0);
       },
     );
+
+    test(
+      'medical/GT/daily-reminder mutators persist on the profile row',
+      () async {
+        final container = ProviderContainer(
+          overrides: [isarProvider.overrideWithValue(isar)],
+        );
+        addTearDown(container.dispose);
+        final notifier = container.read(settingsProvider.notifier);
+
+        // Defaults preserve the long-standing behaviour.
+        expect(container.read(settingsProvider).medicalCountsAsPresent, isTrue);
+        expect(container.read(settingsProvider).gtMode, GtMode.exclude);
+
+        await notifier.updateMedicalPolicy(false);
+        await notifier.updateGtMode(GtMode.countAsAbsent);
+        await notifier.updateDailyReminderEnabled(false);
+
+        final saved = await isar.profiles.get(
+          PreferencesService.instance.getInt(
+            'active_profile_id',
+            defaultValue: 1,
+          ),
+        );
+        expect(saved, isNotNull);
+        expect(saved!.medicalCountsAsPresent, isFalse);
+        expect(saved.gtMode, GtMode.countAsAbsent);
+        expect(saved.dailyReminderEnabled, isFalse);
+
+        final restarted = ProviderContainer(
+          overrides: [isarProvider.overrideWithValue(isar)],
+        );
+        addTearDown(restarted.dispose);
+        final settings = restarted.read(settingsProvider);
+        expect(settings.medicalCountsAsPresent, isFalse);
+        expect(settings.gtMode, GtMode.countAsAbsent);
+        expect(settings.dailyReminderEnabled, isFalse);
+      },
+    );
   });
 }

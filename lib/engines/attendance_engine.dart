@@ -1,4 +1,5 @@
 import '../core/enums/attendance_status.dart';
+import '../core/enums/gt_mode.dart';
 import '../core/enums/lecture_type.dart';
 import '../database/collections/attendance_collection.dart';
 import '../database/collections/schedule_collection.dart';
@@ -88,13 +89,24 @@ class AttendanceEngine {
           break;
         case AttendanceStatus.medical:
           totalMedicalRecords++;
-          // Medical always counts as Present
-          effectivePresent++;
-          effectiveTotal++;
+          if (settings.medicalCountsAsPresent) {
+            effectivePresent++;
+            effectiveTotal++;
+          }
           break;
         case AttendanceStatus.gt:
           totalGTRecords++;
-          // GT is always excluded from calculations (ignored like Holiday)
+          switch (settings.gtMode) {
+            case GtMode.exclude:
+              break;
+            case GtMode.countAsPresent:
+              effectivePresent++;
+              effectiveTotal++;
+              break;
+            case GtMode.countAsAbsent:
+              effectiveTotal++;
+              break;
+          }
           break;
       }
     }
@@ -186,13 +198,24 @@ class AttendanceEngine {
           break;
         case AttendanceStatus.medical:
           totalMedicalRecords++;
-          // Medical always counts as Present
-          effectivePresent++;
-          effectiveTotal++;
+          if (settings.medicalCountsAsPresent) {
+            effectivePresent++;
+            effectiveTotal++;
+          }
           break;
         case AttendanceStatus.gt:
           totalGTRecords++;
-          // GT is always excluded from calculations (ignored like Holiday)
+          switch (settings.gtMode) {
+            case GtMode.exclude:
+              break;
+            case GtMode.countAsPresent:
+              effectivePresent++;
+              effectiveTotal++;
+              break;
+            case GtMode.countAsAbsent:
+              effectiveTotal++;
+              break;
+          }
           break;
       }
     }

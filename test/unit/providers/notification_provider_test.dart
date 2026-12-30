@@ -100,7 +100,9 @@ class FakeScheduleRepository implements ScheduleRepository {
     Schedule()
       ..id = 101
       ..subjectId = 1
-      ..dayOfWeek = DayOfWeek.fromInt(DateTime.now().weekday).value
+      ..dayOfWeek = DayOfWeek.fromInt(
+        DateTime.now().add(const Duration(days: 1)).weekday,
+      ).value
       ..startTime = '12:00'
       ..endTime = '13:00'
       ..room = '101',
@@ -250,7 +252,11 @@ void main() {
   });
   test('NotificationOrchestrator syncs generated notifications', () async {
     final mockService = MockNotificationService();
+    final originalService = NotificationService.instance;
     NotificationService.setInstanceForTesting(mockService);
+    addTearDown(
+      () => NotificationService.setInstanceForTesting(originalService),
+    );
 
     final container = ProviderContainer(
       overrides: [
@@ -273,7 +279,19 @@ void main() {
     // Wait for the async map to emit
     await container.read(notificationOrchestratorProvider.future);
 
-    expect(mockService.lastSyncedNotifications, isNotNull);
+    final synced = mockService.lastSyncedNotifications;
+    expect(synced, isNotNull);
+    // Tomorrow's 12:00 lecture with a 10-minute lead: exactly one alert
+    // in the 7-day window, regardless of the time this test runs.
+    expect(synced, hasLength(1));
+    final tomorrow = DateTime.now().add(const Duration(days: 1));
+    expect(synced!.single.title, 'Upcoming Class: Mock Subject');
+    expect(synced.single.body, 'Starts at 12:00 in 101');
+    expect(
+      synced.single.scheduledDate,
+      DateTime(tomorrow.year, tomorrow.month, tomorrow.day, 11, 50),
+    );
+    expect(synced.single.payload, contains('"scheduleId":101'));
 
     container.dispose();
   });

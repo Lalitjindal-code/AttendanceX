@@ -122,7 +122,7 @@ void main() {
     });
 
     group('Medical Rules', () {
-      test('Medical Leave always counts as Present regardless of settings', () {
+      test('Medical Leave follows medicalCountsAsPresent setting', () {
         final settingsWithMedicalAsPresent = baseSettings.copyWith(
           medicalCountsAsPresent: true,
         );
@@ -150,16 +150,16 @@ void main() {
           settingsWithMedicalExcluded,
           dummySemester,
         );
-        expect(summary2.effectiveTotal, 1);
-        expect(summary2.effectivePresent, 1);
-        expect(summary2.attendancePercentage, 100.0);
+        expect(summary2.effectiveTotal, 0);
+        expect(summary2.effectivePresent, 0);
+        expect(summary2.attendancePercentage, 0.0);
         expect(summary2.totalMedicalRecords, 1);
       });
     });
 
     group('GT Rules', () {
       test(
-        'GT Leave is always excluded from calculations regardless of settings',
+        'GT Leave follows gtMode setting',
         () {
           final records = [createAttendance(AttendanceStatus.gt)];
 
@@ -171,15 +171,16 @@ void main() {
               settings,
               dummySemester,
             );
-            expect(summary.effectiveTotal, 0, reason: 'Failed for mode: $mode');
+            final expectedTotal = mode == GtMode.exclude ? 0 : 1;
+            final expectedPresent = mode == GtMode.countAsPresent ? 1 : 0;
             expect(
-              summary.effectivePresent,
-              0,
+              summary.effectiveTotal,
+              expectedTotal,
               reason: 'Failed for mode: $mode',
             );
             expect(
-              summary.attendancePercentage,
-              0.0,
+              summary.effectivePresent,
+              expectedPresent,
               reason: 'Failed for mode: $mode',
             );
             expect(summary.totalGTRecords, 1, reason: 'Failed for mode: $mode');

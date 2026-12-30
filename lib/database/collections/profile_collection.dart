@@ -17,7 +17,7 @@ class Profile {
   double defaultGoalPercentage = 75.0;
 
   /// Whether medical absences count as present.
-  bool medicalCountsAsPresent = false;
+  bool medicalCountsAsPresent = true;
 
   /// How to handle GT (Guest Teacher/Duty) classes.
   @Enumerated(EnumType.name)
@@ -72,7 +72,7 @@ class Profile {
       ..name = map['name'] ?? 'Unknown'
       ..isDefault = map['isDefault'] ?? false
       ..defaultGoalPercentage = map['defaultGoalPercentage'] ?? 75.0
-      ..medicalCountsAsPresent = map['medicalCountsAsPresent'] ?? false
+      ..medicalCountsAsPresent = map['medicalCountsAsPresent'] ?? true
       ..gtMode = GtMode.fromKey(map['gtMode'] ?? GtMode.exclude.key)
       ..notificationsEnabled = map['notificationsEnabled'] ?? true
       ..dailyReminderEnabled = map['dailyReminderEnabled'] ?? true

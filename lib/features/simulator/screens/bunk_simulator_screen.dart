@@ -6,6 +6,7 @@ import '../../../core/ads/interstitial_ad_manager.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/widgets/banner_ad_widget.dart';
 import '../../../core/widgets/motion.dart';
+import '../../../core/enums/gt_mode.dart';
 import '../../../database/collections/attendance_collection.dart';
 import '../../../database/collections/semester_collection.dart';
 import '../../../database/collections/subject_collection.dart';
@@ -241,6 +242,8 @@ class _SimulatorPanelState extends State<SimulatorPanel> {
                 present: summary.effectivePresent,
                 total: summary.effectiveTotal,
                 goal: goal,
+                medicalCountsAsPresent: widget.settings.medicalCountsAsPresent,
+                gtMode: widget.settings.gtMode,
               ),
             ),
           ),
@@ -268,9 +271,13 @@ class ClassScenario extends StatefulWidget {
     required this.present,
     required this.total,
     required this.goal,
+    this.medicalCountsAsPresent = true,
+    this.gtMode = GtMode.exclude,
   });
   final int present, total;
   final double goal;
+  final bool medicalCountsAsPresent;
+  final GtMode gtMode;
   @override
   State<ClassScenario> createState() => _ClassScenarioState();
 }
@@ -294,6 +301,8 @@ class _ClassScenarioState extends State<ClassScenario> {
       miss: values[1],
       medical: values[2],
       gt: values[3],
+      medicalCountsAsPresent: widget.medicalCountsAsPresent,
+      gtMode: widget.gtMode,
     );
 
     final beforePct = _pct(widget.present, widget.total);
@@ -557,20 +566,18 @@ class _ClassScenarioState extends State<ClassScenario> {
     // Isolated impact preview for this category alone
     String? impactText;
     if (hasValue && widget.total > 0) {
-      if (index == 3) {
-        impactText = '0.0% impact';
-      } else {
-        final isolated = projectClasses(
-          present: widget.present,
-          total: widget.total,
-          attend: index == 0 ? count : 0,
-          miss: index == 1 ? count : 0,
-          medical: index == 2 ? count : 0,
-          gt: index == 3 ? count : 0,
-        );
-        final diff = _pct(isolated.present, isolated.total) - beforePct;
-        impactText = '${diff >= 0 ? '+' : ''}${diff.toStringAsFixed(1)}%';
-      }
+      final isolated = projectClasses(
+        present: widget.present,
+        total: widget.total,
+        attend: index == 0 ? count : 0,
+        miss: index == 1 ? count : 0,
+        medical: index == 2 ? count : 0,
+        gt: index == 3 ? count : 0,
+        medicalCountsAsPresent: widget.medicalCountsAsPresent,
+        gtMode: widget.gtMode,
+      );
+      final diff = _pct(isolated.present, isolated.total) - beforePct;
+      impactText = '${diff >= 0 ? '+' : ''}${diff.toStringAsFixed(1)}%';
     }
 
     return Container(
