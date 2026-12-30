@@ -27,7 +27,7 @@
 
 - Core attendance tracking works completely offline on-device.
 - Gallery imports use the **Android System Photo Picker** (no `READ_MEDIA_IMAGES` / `READ_EXTERNAL_STORAGE` requested).
-- Optional cloud sync, authentication, push notifications (FCM), and crash diagnostics use Firebase.
+- Sign-in is required on first launch; after sign-in, core tracking works offline. Cloud sync, push notifications (FCM), and crash diagnostics use Firebase.
 - Free tier is supported by Google Mobile Ads (AdMob) and Unity Ads (with an optional rewarded ad-free window). The website displays no third-party display ads.
 
 ## Frequently Asked Questions

@@ -46,6 +46,13 @@ void main() {
     expect(dec11.other, 1);
   });
 
+  test('trendDisplayPercent converts stored fractions to 0-100 scale', () {
+    expect(PdfReportService.trendDisplayPercent(0.8), 80.0);
+    expect(PdfReportService.trendDisplayPercent(0), 0.0);
+    expect(PdfReportService.trendDisplayPercent(1), 100.0);
+    expect(PdfReportService.trendDisplayPercent(1.5), 100.0);
+  });
+
   test('PdfReportService.generateReport builds brief and detailed PDFs',
       () async {
     final subject = Subject()

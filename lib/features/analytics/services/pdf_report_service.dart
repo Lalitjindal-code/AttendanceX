@@ -310,7 +310,7 @@ class PdfReportService {
                         ...state.monthlyTrends.map((m) => _trendBarRow(
                               label: DateFormat('MMM yyyy')
                                   .format(DateTime(m.year, m.month)),
-                              pct: m.percentage,
+                              pct: trendDisplayPercent(m.percentage),
                               countText: '${m.presentCount}/${m.totalCount}',
                               goal: goal,
                               font: font,
@@ -339,7 +339,7 @@ class PdfReportService {
                                 'Sat',
                                 'Sun'
                               ][(d.weekday - 1).clamp(0, 6)],
-                              pct: d.percentage,
+                              pct: trendDisplayPercent(d.percentage),
                               countText: '${d.presentCount}/${d.totalCount}',
                               goal: goal,
                               font: font,
@@ -528,6 +528,11 @@ class PdfReportService {
       ],
     );
   }
+
+  /// Analytics trends store percentages as fractions (0.8 = 80%).
+  /// Convert to the 0-100 scale the trend rows print and draw.
+  static double trendDisplayPercent(double fraction) =>
+      (fraction * 100).clamp(0, 100).toDouble();
 
   static pw.Widget _trendBarRow({
     required String label,

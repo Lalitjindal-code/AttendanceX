@@ -64,6 +64,10 @@ class SubjectRepository {
 
   /// Creates a new subject if the name is not a duplicate.
   Future<void> create(Subject subject) async {
+    if (subject.id != Isar.autoIncrement) {
+      throw const ValidationException(
+          'A new subject cannot reuse an existing subject ID.');
+    }
     final normalizedName = SubjectValidator.normalizeName(subject.name);
 
     await _isar.writeTxn(() async {

@@ -71,6 +71,25 @@ void main() {
       expect(fetched!.name, 'Math');
     });
 
+    test('create rejects a preset ID instead of overwriting that subject',
+        () async {
+      final existing = Subject()
+        ..name = 'Math'
+        ..semesterId = 1;
+      await repository.create(existing);
+
+      final impostor = Subject()
+        ..id = existing.id
+        ..name = 'Physics'
+        ..semesterId = 2;
+      await expectLater(
+          repository.create(impostor), throwsA(isA<ValidationException>()));
+
+      final fetched = await repository.getById(existing.id);
+      expect(fetched!.name, 'Math');
+      expect(fetched.semesterId, 1);
+    });
+
     test('throws DuplicateException on duplicate name', () async {
       final sub1 = Subject()..name = 'Math';
       final sub2 = Subject()..name = 'Math';
