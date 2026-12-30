@@ -5,6 +5,7 @@ on:
     branches: [ main, master ]
   pull_request:
     branches: [ main, master ]
+  workflow_dispatch:
 
 jobs:
   test:
@@ -96,7 +97,7 @@ jobs:
           set -eu
           test -n "$GOOGLE_SERVICES" && test -n "$KEYSTORE" && test -n "$KEY_PROPERTIES" || exit 1
           printf '%s' "$GOOGLE_SERVICES" | base64 --decode > android/app/google-services.json
-          printf '%s' "$KEYSTORE" | base64 --decode > android/app/release.jks
+          printf '%s' "$KEYSTORE" | base64 --decode > android/app/upload-keystore.jks
           printf '%s' "$KEY_PROPERTIES" | base64 --decode > android/key.properties
       - name: Verify Android Firebase registration
         run: dart tool/check_firebase.dart
@@ -132,6 +133,7 @@ jobs:
           if-no-files-found: error
 
   build_ios:
+    if: github.event_name == 'workflow_dispatch'
     name: Build iOS (No Codesign)
     needs: test
     runs-on: macos-latest
