@@ -86,8 +86,6 @@ dependencies:
 dev_dependencies:
   flutter_test:
     sdk: flutter
-  integration_test:
-    sdk: flutter
   golden_toolkit: ^0.15.0
   mocktail: ^1.0.3
 
