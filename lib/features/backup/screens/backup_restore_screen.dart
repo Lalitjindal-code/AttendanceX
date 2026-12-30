@@ -219,7 +219,7 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
                 padding: const EdgeInsets.fromLTRB(16, 8, 16, 40),
                 children: [
                     AccountBanner(
-                        scene: CardScene.coast,
+                        scene: CardScene.cloudSync,
                         label: 'Local files',
                         leading: const Icon(Icons.folder_copy_outlined,
                             color: Colors.white),
@@ -230,14 +230,29 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
                             ? 'Save a copy before you change devices.'
                             : _dateFormat
                                 .format(settings.lastBackupDate!.toLocal())),
-                    AccountSection('Save a copy', [
-                      ListTile(
-                          leading: const Icon(Icons.backup_outlined),
-                          title: const Text('Create backup'),
-                          subtitle:
-                              const Text('Save an Attendify file (.atfy)'),
-                          onTap: _handleCreateBackup,
-                          trailing: const Icon(Icons.chevron_right)),
+                    const SizedBox(height: 16),
+                    Row(children: [
+                      Expanded(
+                          child: FilledButton.tonalIcon(
+                              onPressed: _handleCreateBackup,
+                              style: FilledButton.styleFrom(
+                                  minimumSize: const Size(0, 48)),
+                              icon: const Icon(Icons.backup_outlined, size: 18),
+                              label: const Text('Create backup',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis))),
+                      const SizedBox(width: 12),
+                      Expanded(
+                          child: OutlinedButton.icon(
+                              onPressed: _handleRestoreBackup,
+                              style: OutlinedButton.styleFrom(
+                                  minimumSize: const Size(0, 48)),
+                              icon: const Icon(Icons.restore_rounded, size: 18),
+                              label: const Text('Restore',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis)))
+                    ]),
+                    AccountSection('More options', [
                       ListTile(
                           leading: const Icon(Icons.data_object_rounded),
                           title: const Text('Export JSON'),
@@ -246,18 +261,9 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
                           onTap: _handleCreateJsonBackup,
                           trailing: const Icon(Icons.chevron_right))
                     ]),
-                    AccountSection('Restore', [
-                      ListTile(
-                          leading: const Icon(Icons.restore),
-                          title: const Text('Restore from file'),
-                          subtitle: const Text(
-                              'Preview an .atfy or .json file before replacing your data.'),
-                          onTap: _handleRestoreBackup,
-                          trailing: const Icon(Icons.chevron_right))
-                    ]),
                     const SizedBox(height: 18),
                     Text(
-                        'Keep a copy outside the app. Check that the file is accessible before removing Attendify.',
+                        'Save an Attendify backup (.atfy) or preview a file before replacing your data. Keep a copy outside the app before uninstalling.',
                         style: theme.textTheme.bodySmall)
                   ]));
   }

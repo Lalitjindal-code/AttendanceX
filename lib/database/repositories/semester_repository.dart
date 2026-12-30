@@ -1,5 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:isar/isar.dart';
+import 'package:isar_community/isar.dart';
 import '../database_providers.dart';
 import '../collections/semester_collection.dart';
 import '../collections/subject_collection.dart';
@@ -7,6 +7,7 @@ import '../collections/schedule_collection.dart';
 import '../collections/attendance_collection.dart';
 import '../collections/attendance_history_collection.dart';
 import '../collections/academic_task_collection.dart';
+import '../../services/widget_service.dart';
 
 final semesterRepositoryProvider = Provider((ref) {
   return SemesterRepository(ref.watch(isarProvider));
@@ -43,6 +44,7 @@ class SemesterRepository {
           .deleteAll();
       await _isar.semesters.delete(semesterId);
     });
+    WidgetService.instance.updateWidget();
   }
 
   Future<Semester?> getSemester(int id) async {

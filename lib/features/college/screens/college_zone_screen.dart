@@ -140,23 +140,60 @@ class _CollegeZoneScreenState extends ConsumerState<CollegeZoneScreen> {
         }
         final branch = CollegeData.branches[index - 1];
         final available = _isAvailable(_selectedSemester, branch);
+        final t = Theme.of(context);
+        final c = t.colorScheme;
 
         return Card(
-          color: Theme.of(context).colorScheme.surfaceContainerHigh,
+          elevation: 0,
+          color: t.brightness == Brightness.light
+              ? c.surface
+              : c.surfaceContainerLow,
           margin: const EdgeInsets.only(bottom: AppSpacing.sm),
-          shape:
-              RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(16),
+              side: BorderSide(color: c.outlineVariant.withValues(alpha: .55))),
+          clipBehavior: Clip.antiAlias,
           child: ListTile(
             contentPadding: const EdgeInsets.symmetric(
                 horizontal: AppSpacing.lg, vertical: AppSpacing.xs),
-            title: Text(branch),
-            subtitle:
-                Text(available ? 'Timetable available' : 'Request a timetable'),
-            trailing: Icon(
-                available
-                    ? Icons.download_rounded
-                    : Icons.add_photo_alternate_outlined,
-                color: Theme.of(context).colorScheme.primary),
+            title: Text(branch,
+                style: t.textTheme.titleSmall
+                    ?.copyWith(fontWeight: FontWeight.w700)),
+            subtitle: Text(
+                available ? 'Timetable ready to import' : 'Request a timetable',
+                style:
+                    t.textTheme.bodySmall?.copyWith(color: c.onSurfaceVariant)),
+            trailing: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+              decoration: BoxDecoration(
+                color: available
+                    ? c.primaryContainer
+                    : c.surfaceContainerHighest.withValues(alpha: .65),
+                borderRadius: BorderRadius.circular(999),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    available
+                        ? Icons.download_rounded
+                        : Icons.add_photo_alternate_outlined,
+                    size: 15,
+                    color:
+                        available ? c.onPrimaryContainer : c.onSurfaceVariant,
+                  ),
+                  const SizedBox(width: 4),
+                  Text(
+                    available ? 'Ready' : 'Request',
+                    style: t.textTheme.labelSmall?.copyWith(
+                      fontWeight: FontWeight.w700,
+                      color:
+                          available ? c.onPrimaryContainer : c.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ),
+            ),
             onTap: () async {
               if (available) {
                 final active = ref.read(semesterStateProvider);
@@ -234,35 +271,22 @@ class _CollegeZoneScreenState extends ConsumerState<CollegeZoneScreen> {
   }
 
   void _showComingSoonDialog(String branch) {
+    final t = Theme.of(context);
+    final c = t.colorScheme;
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
-        backgroundColor: Theme.of(context).colorScheme.surfaceContainerHigh,
+        scrollable: true,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-        title: Text('Request timetable',
-            style: TextStyle(
-                color: Theme.of(context).colorScheme.onSurface,
-                fontWeight: FontWeight.bold)),
+        title: const Text('Request timetable'),
         content: Text(
-          'Timetable for Semester $_selectedSemester - $branch is not uploaded yet. Check back later!',
-          style: TextStyle(
-              color: Theme.of(context)
-                  .colorScheme
-                  .onSurface
-                  .withValues(alpha: 0.7),
-              fontSize: 16),
+          'Timetable for Semester $_selectedSemester · $branch is not uploaded yet. Check back later!',
+          style: t.textTheme.bodyMedium?.copyWith(color: c.onSurfaceVariant),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: Text('Cancel',
-                style: TextStyle(
-                    color: Theme.of(context)
-                        .colorScheme
-                        .onSurface
-                        .withValues(alpha: 0.6),
-                    fontWeight: FontWeight.bold,
-                    fontSize: 16)),
+            child: const Text('Cancel'),
           ),
           FilledButton(
             onPressed: () {
@@ -272,8 +296,7 @@ class _CollegeZoneScreenState extends ConsumerState<CollegeZoneScreen> {
                 'semester': _selectedSemester.toString(),
               });
             },
-            child: const Text('Upload Timetable',
-                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+            child: const Text('Upload Timetable'),
           ),
         ],
       ),

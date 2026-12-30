@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
+import '../../../core/constants/app_colors.dart';
+import '../../../core/constants/app_radius.dart';
 import '../../../database/collections/attendance_collection.dart';
 import '../../../database/collections/semester_collection.dart';
 import '../../../database/collections/subject_collection.dart';
@@ -69,7 +71,10 @@ class LeavePlanner extends ConsumerWidget {
               leaveEnd: selected?.end);
           final needed = result.classesNeeded;
           final safe = needed == 0 && result.total > 0;
-          final accent = safe ? colors.primary : colors.error;
+          final isDark = theme.brightness == Brightness.dark;
+          final accent = safe
+              ? (isDark ? AppColors.presentDark : AppColors.present)
+              : (isDark ? AppColors.absentDark : AppColors.absent);
           final date = result.recovery;
           final percent = result.total == 0
               ? '—'
@@ -114,8 +119,11 @@ class LeavePlanner extends ConsumerWidget {
                 Container(
                     padding: const EdgeInsets.all(20),
                     decoration: BoxDecoration(
-                        color: colors.surfaceContainer,
-                        borderRadius: BorderRadius.circular(20)),
+                        color: theme.cardTheme.color ?? colors.surface,
+                        borderRadius: BorderRadius.circular(AppRadius.card),
+                        border: Border.all(
+                            color:
+                                colors.outlineVariant.withValues(alpha: .55))),
                     child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [

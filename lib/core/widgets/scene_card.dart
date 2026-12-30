@@ -1,7 +1,16 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
-enum CardScene { alpine, coast, flight, campus, orbit }
+enum CardScene {
+  alpine,
+  coast,
+  flight,
+  campus,
+  orbit,
+  beacon,
+  cloudSync,
+  summit,
+}
 
 enum SkyPlacement { standard, besideProgress, belowGoal, week }
 
@@ -171,53 +180,165 @@ class _SkyPainter extends CustomPainter {
         canvas.restore();
       }
       if (flight) {
+        final flightT = Curves.easeOutCubic.transform(clock.value);
+        final span = (beside
+                ? 58
+                : lower
+                    ? 48
+                    : 88) *
+            u;
+        // Smooth, natural upward glide with a gentle dip (no steep nose-dive).
         final path = Path()
-          ..moveTo(
-              center.dx -
-                  (beside
-                          ? 57
-                          : lower
-                              ? 45
-                              : 87) *
-                      u,
-              center.dy + 24 * u)
-          ..cubicTo(center.dx - 40 * u, center.dy - 8 * u, center.dx - 18 * u,
-              center.dy + 43 * u, center.dx, center.dy);
+          ..moveTo(anchor.dx - span, anchor.dy + 22 * u)
+          ..cubicTo(
+            anchor.dx - span * 0.65,
+            anchor.dy + 2 * u,
+            anchor.dx - span * 0.28,
+            anchor.dy + 16 * u,
+            anchor.dx,
+            anchor.dy,
+          );
         final metric = path.computeMetrics().first;
-        final distance = metric.length * (.12 + .88 * t);
-        for (double d = 0; d < distance; d += 9 * u) {
+        final totalLen = metric.length;
+        final distance = totalLen * flightT;
+
+        // Progressive dashed trail that fades out toward the tail.
+        final dashPaint = Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeCap = StrokeCap.round
+          ..strokeWidth = 1.4 * u;
+        final step = 8.5 * u;
+        final dashLen = 4.2 * u;
+        final trailStart = math.max(0.0, distance - totalLen * 0.82);
+        for (double d = trailStart; d < distance - 6 * u; d += step) {
+          final segProgress =
+              ((d - trailStart) / math.max(1.0, distance - trailStart))
+                  .clamp(0.0, 1.0);
+          dashPaint.color = const Color(0xffbdfaf5)
+              .withValues(alpha: 0.14 + 0.56 * segProgress);
           canvas.drawPath(
-              metric.extractPath(d, math.min(distance, d + 4 * u)),
-              Paint()
-                ..style = PaintingStyle.stroke
-                ..color = const Color(0x99bdfaf5));
+            metric.extractPath(d, math.min(distance - 5 * u, d + dashLen)),
+            dashPaint,
+          );
         }
-        final tip = metric.getTangentForOffset(distance)!;
-        canvas.save();
-        canvas.translate(tip.position.dx, tip.position.dy);
-        canvas.rotate(tip.angle);
-        canvas.scale(u * scale);
-        shape(
+
+        final tip = metric.getTangentForOffset(distance);
+        if (tip != null) {
+          // Subtle soft entrance scale while settling into full size.
+          final planeScale = u * scale * (0.86 + 0.14 * flightT);
+          canvas.save();
+          canvas.translate(tip.position.dx, tip.position.dy);
+          canvas.rotate(tip.angle);
+          canvas.scale(planeScale);
+
+          // Lower shadowed wing
+          shape(
             Path()
-              ..moveTo(12, 0)
-              ..lineTo(-15, -11)
-              ..lineTo(-9, 0)
-              ..lineTo(-15, 11)
+              ..moveTo(13, 0)
+              ..lineTo(-14, 10)
+              ..lineTo(-8, 1.5)
               ..close(),
-            0xff99ebe4);
-        shape(
+            0xff7edbd3,
+          );
+          // Center fold shadow
+          shape(
             Path()
-              ..moveTo(12, 0)
-              ..lineTo(-15, -11)
-              ..lineTo(-9, 0)
+              ..moveTo(13, 0)
+              ..lineTo(-8, 1.5)
+              ..lineTo(-10, 0)
               ..close(),
-            0xffecffff);
-        canvas.restore();
+            0xff5ebcb5,
+          );
+          // Upper lit wing
+          shape(
+            Path()
+              ..moveTo(13, 0)
+              ..lineTo(-14, -10)
+              ..lineTo(-10, 0)
+              ..close(),
+            0xffecffff,
+          );
+          canvas.restore();
+        }
       } else {
-        dot(center, (orbit ? 9 : 12) * u * scale, 0xffc0f5ee);
-        if (!orbit) {
-          dot(center + const Offset(4, -4) * u * scale, 11 * u * scale,
-              0xff435a98);
+        final moonRadius = (orbit ? 9 : 12) * u * scale;
+        if (orbit) {
+          // Subtle 3D-shaded planet sphere inside the tilted orbit rings.
+          final planetRect =
+              Rect.fromCircle(center: center, radius: moonRadius);
+          canvas.drawCircle(
+            center,
+            moonRadius,
+            Paint()
+              ..shader = const RadialGradient(
+                center: Alignment(-0.35, -0.35),
+                radius: 0.95,
+                colors: [
+                  Color(0xffe6fffb),
+                  Color(0xff9deee3),
+                  Color(0xff3e7fa6),
+                ],
+                stops: [0.0, 0.55, 1.0],
+              ).createShader(planetRect),
+          );
+        } else if (scene == CardScene.cloudSync) {
+          // Soft layered clouds + upward floating sync dots.
+          void puff(Offset o, double s, int color) {
+            canvas.save();
+            canvas.translate(o.dx, o.dy);
+            canvas.scale(s * u * scale);
+            shape(
+              Path()
+                ..moveTo(-22, 6)
+                ..quadraticBezierTo(-22, -6, -10, -7)
+                ..cubicTo(-8, -19, 8, -20, 12, -8)
+                ..quadraticBezierTo(23, -8, 22, 6)
+                ..close(),
+              color,
+            );
+            canvas.restore();
+          }
+
+          puff(center + Offset(-12 * u, 6 * u), 0.78, 0x30bfe9ff);
+          puff(center + Offset(8 * u, 4 * u), 1.05, 0x60d8f8ff);
+          for (var i = 0; i < 4; i++) {
+            final lift = ((t * 1.4 + i * 0.25) % 1.0);
+            final px = center.dx + (i - 1.5) * 9 * u;
+            final py = center.dy + 10 * u - lift * 28 * u;
+            final alpha = math.sin(lift * math.pi).clamp(0.0, 1.0);
+            canvas.drawCircle(
+              Offset(px, py),
+              (1.3 + (i.isEven ? 0.5 : 0.0)) * u,
+              Paint()
+                ..color =
+                    const Color(0xffb8fff3).withValues(alpha: alpha * 0.75),
+            );
+          }
+        } else if (scene == CardScene.beacon || scene == CardScene.summit) {
+          // Real crescent cutout shared for clean nocturnal balance.
+          final outer = Path()
+            ..addOval(
+                Rect.fromCircle(center: center, radius: moonRadius * 0.9));
+          final cutout = Path()
+            ..addOval(Rect.fromCircle(
+              center: center + const Offset(4, -3) * u * scale,
+              radius: moonRadius * 0.78,
+            ));
+          shape(outer, 0x16d9f5ff);
+          shape(Path.combine(PathOperation.difference, outer, cutout),
+              0xffd8faf6);
+        } else {
+          // Real crescent cutout so it blends cleanly over any card background color.
+          final outer = Path()
+            ..addOval(Rect.fromCircle(center: center, radius: moonRadius));
+          final cutout = Path()
+            ..addOval(Rect.fromCircle(
+              center: center + const Offset(4.5, -3.5) * u * scale,
+              radius: moonRadius * 0.88,
+            ));
+          shape(outer, 0x18d9f5ff);
+          shape(Path.combine(PathOperation.difference, outer, cutout),
+              0xffd8faf6);
         }
       }
     }
@@ -248,19 +369,115 @@ class _SkyPainter extends CustomPainter {
         canvas.drawRect(Rect.fromLTRB(x, y, x + 15 * u, h),
             ink..color = const Color(0xaa142657));
         for (var j = 0; j < 3; j++) {
-          dot(Offset(x + (3 + j * 4) * u, y + 5 * u), u,
-              week ? 0x44ffe5a1 : 0x99ffe5a1);
+          final twinkle = 0.45 +
+              0.55 *
+                  (0.5 +
+                      0.5 *
+                          math.sin(
+                              clock.value * math.pi * 6 + i * 1.7 + j * 2.3));
+          final baseAlpha = week ? 0.35 : 0.72;
+          canvas.drawCircle(
+            Offset(x + (3 + j * 4) * u, y + 5 * u),
+            u,
+            Paint()
+              ..color = const Color(0xffffe5a1)
+                  .withValues(alpha: baseAlpha * twinkle),
+          );
         }
       }
     } else if (coast) {
       canvas.drawRect(Rect.fromLTWH(0, h - 14 * u, w, 14 * u),
           ink..color = const Color(0x333cbae4));
-      for (var i = 0; i < 4; i++) {
-        final x = center.dx + math.sin(t * 6 + i) * 4 * u;
+      // Shimmering moonlight reflection aligned directly under the moon anchor.
+      for (var i = 0; i < 5; i++) {
+        final drift = math.sin(t * 7 + i * 1.4) * 2.5 * u;
+        final halfW = (13 - i * 1.9) * u;
+        final ry = h - (12 - i * 2.4) * u;
+        final alpha = 0.72 - i * 0.11;
         canvas.drawLine(
-            Offset(x - (12 - i * 2) * u, h - (12 - i * 3) * u),
-            Offset(x + (12 - i * 2) * u, h - (12 - i * 3) * u),
-            ink..color = const Color(0x8866eee9));
+          Offset(anchor.dx + drift - halfW, ry),
+          Offset(anchor.dx + drift + halfW, ry),
+          Paint()
+            ..strokeWidth = 1.2 * u
+            ..strokeCap = StrokeCap.round
+            ..color = const Color(0xff9cf5ee).withValues(alpha: alpha),
+        );
+      }
+    } else if (scene == CardScene.beacon) {
+      // Gentle coastal lighthouse with sweeping moonlight beam.
+      final bx = w - 26 * u;
+      final base = h - 6 * u;
+      final topY = h - 42 * u;
+      final sweep = math.sin(clock.value * math.pi * 2) * 0.14;
+      canvas.save();
+      canvas.translate(bx, topY + 3 * u);
+      canvas.rotate(-0.18 + sweep);
+      canvas.drawPath(
+        Path()
+          ..moveTo(0, 0)
+          ..lineTo(-82 * u, -14 * u)
+          ..lineTo(-82 * u, 14 * u)
+          ..close(),
+        Paint()
+          ..shader = const LinearGradient(
+            begin: Alignment.centerRight,
+            end: Alignment.centerLeft,
+            colors: [
+              Color(0x55fff3b8),
+              Color(0x1afff3b8),
+              Color(0x00fff3b8),
+            ],
+          ).createShader(Rect.fromLTWH(-82 * u, -14 * u, 82 * u, 28 * u)),
+      );
+      canvas.restore();
+      shape(
+        Path()
+          ..moveTo(bx - 6 * u, base)
+          ..lineTo(bx - 3.5 * u, topY + 4 * u)
+          ..lineTo(bx + 3.5 * u, topY + 4 * u)
+          ..lineTo(bx + 6 * u, base)
+          ..close(),
+        0xcc10224d,
+      );
+      shape(
+        Path()
+          ..moveTo(bx - 4.5 * u, topY + 4 * u)
+          ..lineTo(bx, topY - 2 * u)
+          ..lineTo(bx + 4.5 * u, topY + 4 * u)
+          ..close(),
+        0xdd183068,
+      );
+      dot(Offset(bx, topY + 3 * u), 2.3 * u, 0xfffff4bd);
+      canvas.drawRect(Rect.fromLTWH(0, h - 7 * u, w, 7 * u),
+          ink..color = const Color(0x443cbae4));
+    } else if (scene == CardScene.summit) {
+      // Crisp stepped peaks with a subtle dotted trail climbing toward the top.
+      for (var i = 0; i < 4; i++) {
+        final px = w - (18 + i * 26) * u;
+        final top = h - (22 + (i % 2 == 0 ? 18 : 6)) * u;
+        shape(
+          Path()
+            ..moveTo(px - 22 * u, h)
+            ..lineTo(px, top)
+            ..lineTo(px + 22 * u, h)
+            ..close(),
+          i.isEven ? 0xbb142856 : 0x88243d78,
+        );
+      }
+      final trail = Path()
+        ..moveTo(w - 92 * u, h - 6 * u)
+        ..quadraticBezierTo(w - 60 * u, h - 18 * u, w - 18 * u, h - 38 * u);
+      final tm = trail.computeMetrics().first;
+      final tDist = tm.length * Curves.easeOutCubic.transform(clock.value);
+      for (double d = 0; d < tDist; d += 7 * u) {
+        canvas.drawPath(
+          tm.extractPath(d, math.min(tDist, d + 3 * u)),
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 1.2 * u
+            ..strokeCap = StrokeCap.round
+            ..color = const Color(0x999ef5ea),
+        );
       }
     } else if (scene == CardScene.alpine) {
       for (var i = 0; i < 8; i++) {

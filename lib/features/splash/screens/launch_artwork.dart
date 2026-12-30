@@ -11,6 +11,7 @@ class LaunchHost extends StatelessWidget {
   // Read the last session's visual preferences once, before the first frame.
   static Brightness? brightness;
   static bool amoled = true;
+  static double playbackRate = AnimatedSplashScreen.defaultPlaybackRate;
 
   @override
   Widget build(BuildContext context) => Directionality(
@@ -21,6 +22,7 @@ class LaunchHost extends StatelessWidget {
           builder: (context, canExit, child) => AnimatedSplashScreen(
             brightness: brightness,
             amoled: amoled,
+            playbackRate: playbackRate,
             ready: canExit,
             onAnimationComplete: () {
               complete = true;

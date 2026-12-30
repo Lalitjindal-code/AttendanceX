@@ -35,8 +35,8 @@ class ScheduleTimelineCard extends StatelessWidget {
             ? subject.facultyName!.trim()
             : null);
     final type = schedule.type.name;
+    final typeLabel = type[0].toUpperCase() + type.substring(1);
     final meta = [
-      type[0].toUpperCase() + type.substring(1),
       if (schedule.room?.trim().isNotEmpty == true) schedule.room!.trim(),
       if (faculty != null) faculty,
     ].join('  ·  ');
@@ -88,18 +88,32 @@ class ScheduleTimelineCard extends StatelessWidget {
                     Container(
                       padding: const EdgeInsets.symmetric(
                         horizontal: 8,
-                        vertical: 2,
+                        vertical: 3,
                       ),
                       decoration: BoxDecoration(
                         color: c.primaryContainer,
                         borderRadius: BorderRadius.circular(AppRadius.circular),
                       ),
-                      child: Text(
-                        'Live',
-                        style: t.textTheme.labelSmall?.copyWith(
-                          color: c.onPrimaryContainer,
-                          fontWeight: FontWeight.w700,
-                        ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Container(
+                            width: 6,
+                            height: 6,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              color: c.onPrimaryContainer,
+                            ),
+                          ),
+                          const SizedBox(width: 5),
+                          Text(
+                            'Live',
+                            style: t.textTheme.labelSmall?.copyWith(
+                              color: c.onPrimaryContainer,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                   const SizedBox(width: 8),
@@ -116,12 +130,37 @@ class ScheduleTimelineCard extends StatelessWidget {
                 style: t.textTheme.titleMedium
                     ?.copyWith(fontWeight: FontWeight.w700),
               ),
-              const SizedBox(height: 4),
-              Text(
-                meta,
-                style: t.textTheme.bodySmall?.copyWith(
-                  color: c.onSurfaceVariant,
-                ),
+              const SizedBox(height: 6),
+              Wrap(
+                spacing: 8,
+                runSpacing: 4,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 2,
+                    ),
+                    decoration: BoxDecoration(
+                      color: c.surfaceContainerHighest.withValues(alpha: .7),
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                    child: Text(
+                      typeLabel,
+                      style: t.textTheme.labelSmall?.copyWith(
+                        color: c.onSurfaceVariant,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                  if (meta.isNotEmpty)
+                    Text(
+                      meta,
+                      style: t.textTheme.bodySmall?.copyWith(
+                        color: c.onSurfaceVariant,
+                      ),
+                    ),
+                ],
               ),
               if (marked) ...[
                 const SizedBox(height: 10),

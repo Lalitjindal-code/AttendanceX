@@ -11,17 +11,17 @@ abstract final class AppColors {
 
   // ── Attendance Status — Base / Solid ────────────────────────────────────────
 
-  /// Present — Forest Leaf Green.
-  static const Color present = Color(0xFF166534);
-  static const Color presentDark = Color(0xFF6EE7A0);
-  static const Color presentContainer = Color(0xFFE6F4EA);
-  static const Color presentContainerDark = Color(0xFF16291D);
+  /// Present — Deep Forest Green (AMOLED-tuned in dark).
+  static const Color present = Color(0xFF14532D);
+  static const Color presentDark = Color(0xFF2FB97B);
+  static const Color presentContainer = Color(0xFFE3F1E7);
+  static const Color presentContainerDark = Color(0xFF0D1F15);
 
-  /// Absent — Brick Red.
-  static const Color absent = Color(0xFFB42318);
-  static const Color absentDark = Color(0xFFF98B83);
-  static const Color absentContainer = Color(0xFFFDECEC);
-  static const Color absentContainerDark = Color(0xFF2D1918);
+  /// Absent — Deep Crimson Red (AMOLED-tuned in dark).
+  static const Color absent = Color(0xFF991B1B);
+  static const Color absentDark = Color(0xFFE05252);
+  static const Color absentContainer = Color(0xFFFCE8E8);
+  static const Color absentContainerDark = Color(0xFF220F10);
 
   /// Medical — Warm Ochre.
   static const Color medical = Color(0xFF9A5100);

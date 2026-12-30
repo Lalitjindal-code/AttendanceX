@@ -42,6 +42,7 @@ class FCMService {
   bool _closed = false;
   FCMService(this._auth, this._firestore, this._messaging);
   void startListening() {
+    if (_closed || _refresh != null) return;
     final user = _auth.currentUser;
     if (user != null) _setupFCM(user.uid);
   }
@@ -91,6 +92,7 @@ class FCMService {
 
         // Listen for token refreshes
         if (_closed) return;
+        await _refresh?.cancel();
         _refresh = _messaging.onTokenRefresh.listen((newToken) {
           _saveTokenToFirestore(uid, newToken);
         });

@@ -124,9 +124,25 @@ class SubjectCard extends StatelessWidget {
                     ),
                   ),
                   if (has)
-                    Text(
-                      safe ? 'On target' : 'Below goal',
-                      style: t.textTheme.labelMedium?.copyWith(color: ink),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 9, vertical: 3),
+                      decoration: BoxDecoration(
+                        color: AppColors.statusContainer(
+                          safe
+                              ? AttendanceStatus.present
+                              : AttendanceStatus.absent,
+                          t.brightness,
+                        ),
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                      child: Text(
+                        safe ? 'On target' : 'Below goal',
+                        style: t.textTheme.labelSmall?.copyWith(
+                          color: ink,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
                     ),
                 ],
               ),
@@ -144,7 +160,7 @@ class SubjectCard extends StatelessWidget {
                       tween: Tween(begin: 0, end: percent / 100),
                       builder: (_, v, child) => LinearProgressIndicator(
                         value: v,
-                        color: ink,
+                        color: c.primary,
                         minHeight: 7,
                         backgroundColor: c.surfaceContainerHighest,
                         borderRadius: BorderRadius.circular(AppRadius.sm),

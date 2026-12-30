@@ -1,10 +1,10 @@
 import 'dart:convert';
 import 'dart:io' show Platform;
 import 'dart:ui' show PlatformDispatcher, Brightness;
-import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/foundation.dart' show debugPrint, kDebugMode, kIsWeb;
 
 import 'package:home_widget/home_widget.dart';
-import 'package:isar/isar.dart';
+import 'package:isar_community/isar.dart';
 import 'preferences_service.dart';
 
 import '../core/enums/attendance_status.dart';
@@ -69,6 +69,8 @@ Future<void> widgetInteractiveCallback(Uri? uri) async {
       ..status = status;
 
     await AttendanceRepository(isar).upsertAttendance(attendance);
+    await WidgetService.instance.updateWidget();
+    await WidgetService.instance.updateWidget();
   }
 }
 
@@ -93,7 +95,7 @@ class WidgetService {
   Future<void> clear() async {
     if (kIsWeb || Platform.isWindows) return;
     await HomeWidget.saveWidgetData<String>(_kWidgetDataKey, null);
-    await HomeWidget.updateWidget(androidName: _kAndroidWidgetName);
+    await HomeWidget.updateWidget(qualifiedAndroidName: _kAndroidWidgetName);
   }
 
   bool _initialized = false;
@@ -227,9 +229,9 @@ class WidgetService {
 
       final prefs = PreferencesService.instance;
       final isAmoled =
-          prefs.getBool(PreferencesService.keyIsAmoled, defaultValue: false);
+          prefs.getBool(PreferencesService.keyIsAmoled, defaultValue: true);
       final themeStr = prefs.getString(PreferencesService.keyThemeMode,
-          defaultValue: 'system');
+          defaultValue: 'dark');
 
       bool isDarkMode = true;
       if (themeStr == 'light') {
@@ -257,9 +259,12 @@ class WidgetService {
         return;
       }
       await HomeWidget.saveWidgetData<String>(_kWidgetDataKey, payload);
-      await HomeWidget.updateWidget(androidName: _kAndroidWidgetName);
+      await HomeWidget.updateWidget(qualifiedAndroidName: _kAndroidWidgetName);
     } catch (e) {
       // Widget update failing should never crash the app
+      if (kDebugMode) {
+        debugPrint('Widget update failed: $e');
+      }
     }
   }
 }

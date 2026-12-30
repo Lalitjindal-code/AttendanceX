@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
+import '../../../core/constants/app_colors.dart';
 import '../../../core/widgets/account_widgets.dart';
 import '../../../navigation/app_routes.dart';
 import '../../auth/providers/auth_provider.dart';
@@ -68,6 +69,35 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     }
   }
 
+  Future<void> _selectBranch(String? currentBranch) async {
+    if (busy) return;
+    final selected = await showModalBottomSheet<String>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      useSafeArea: true,
+      builder: (_) => _BranchPickerSheet(selectedBranch: currentBranch),
+    );
+    if (selected == null || !mounted || selected == currentBranch) return;
+    setState(() => busy = true);
+    try {
+      await ref.read(settingsProvider.notifier).updateProfile(branch: selected);
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Branch updated to $selected')),
+        );
+      }
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Could not update branch. Try again.')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final auth = ref.watch(authStateProvider);
@@ -111,7 +141,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                                   ? '?'
                                   : name.characters.first.toUpperCase(),
                               style: const TextStyle(
-                                  color: Color(0xff162858),
+                                  color: Color(0xff142954),
                                   fontSize: 26,
                                   fontWeight: FontWeight.bold)));
                       return ListView(
@@ -124,7 +154,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                                 detail: user.email ?? 'Signed in',
                                 leading: CircleAvatar(
                                     radius: 29,
-                                    backgroundColor: const Color(0xff85f4dc),
+                                    backgroundColor: const Color(0xffd8e4ff),
                                     child: photo == null
                                         ? fallback
                                         : ClipOval(
@@ -153,7 +183,11 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                                   subtitle: Text(
                                       profile.branch?.isNotEmpty == true
                                           ? profile.branch!
-                                          : 'Not set')),
+                                          : 'Not set'),
+                                  trailing: const Icon(Icons.chevron_right),
+                                  onTap: busy
+                                      ? null
+                                      : () => _selectBranch(profile.branch)),
                               ListTile(
                                   leading:
                                       const Icon(Icons.calendar_month_outlined),
@@ -173,15 +207,30 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                             ]),
                             AccountSection('Account', [
                               ListTile(
-                                  leading: Icon(user.emailVerified
-                                      ? Icons.verified_outlined
-                                      : Icons.mail_outline),
+                                  leading: Icon(
+                                      user.emailVerified
+                                          ? Icons.verified_outlined
+                                          : Icons.mail_outline,
+                                      color: user.emailVerified
+                                          ? (Theme.of(context).brightness ==
+                                                  Brightness.dark
+                                              ? AppColors.presentDark
+                                              : AppColors.present)
+                                          : null),
                                   title: const Text('Email status'),
                                   subtitle: Text(user.email == null
                                       ? 'No email linked'
                                       : user.emailVerified
                                           ? 'Verified'
-                                          : 'Not verified')),
+                                          : 'Not verified'),
+                                  trailing: user.emailVerified
+                                      ? Icon(Icons.check_circle_rounded,
+                                          size: 18,
+                                          color: Theme.of(context).brightness ==
+                                                  Brightness.dark
+                                              ? AppColors.presentDark
+                                              : AppColors.present)
+                                      : null),
                               ListTile(
                                   leading: const Icon(
                                       Icons.notifications_none_rounded),
@@ -189,25 +238,22 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                                   onTap: () => context
                                       .push(AppRoutes.notificationManager),
                                   trailing: const Icon(Icons.chevron_right)),
-                              ExpansionTile(
-                                  leading: const Icon(Icons.fingerprint),
-                                  title: Text('Account ID',
-                                      style: Theme.of(context)
-                                          .textTheme
-                                          .titleSmall),
-                                  children: [
-                                    Padding(
-                                        padding: const EdgeInsets.all(16),
-                                        child: SelectableText(user.uid))
-                                  ])
                             ]),
                             const SizedBox(height: 22),
                             OutlinedButton.icon(
+                                style: OutlinedButton.styleFrom(
+                                    foregroundColor:
+                                        Theme.of(context).colorScheme.error,
+                                    minimumSize: const Size.fromHeight(48),
+                                    side: BorderSide(
+                                        color: Theme.of(context)
+                                            .colorScheme
+                                            .error
+                                            .withValues(alpha: .35))),
                                 onPressed: busy ? null : logout,
-                                icon: const Icon(Icons.logout),
-                                label: Text(busy ? 'Signing out…' : 'Sign out',
-                                    style:
-                                        const TextStyle(fontFamily: 'Inter')))
+                                icon:
+                                    const Icon(Icons.logout_rounded, size: 18),
+                                label: Text(busy ? 'Signing out…' : 'Sign out'))
                           ]);
                     }));
   }
@@ -270,19 +316,39 @@ class _EditProfileState extends ConsumerState<_EditProfile> {
                 decoration:
                     InputDecoration(labelText: 'Full name', errorText: error)),
             const SizedBox(height: 16),
-            DropdownButtonFormField<String>(
-              isExpanded: true,
-              initialValue: branch,
-              decoration: const InputDecoration(labelText: 'Branch'),
-              items: [
-                for (final b in {
-                  ...CollegeData.branches,
-                  if (branch != null) branch!
-                })
-                  DropdownMenuItem(
-                      value: b, child: Text(b, overflow: TextOverflow.ellipsis))
-              ],
-              onChanged: busy ? null : (b) => setState(() => branch = b),
+            InkWell(
+              borderRadius: BorderRadius.circular(12),
+              onTap: busy
+                  ? null
+                  : () async {
+                      final picked = await showModalBottomSheet<String>(
+                        context: context,
+                        isScrollControlled: true,
+                        showDragHandle: true,
+                        useSafeArea: true,
+                        builder: (_) =>
+                            _BranchPickerSheet(selectedBranch: branch),
+                      );
+                      if (picked != null && mounted) {
+                        setState(() => branch = picked);
+                      }
+                    },
+              child: InputDecorator(
+                decoration: const InputDecoration(
+                  labelText: 'Branch',
+                  prefixIcon: Icon(Icons.school_outlined),
+                  suffixIcon: Icon(Icons.search_rounded),
+                ),
+                child: Text(
+                  branch?.isNotEmpty == true ? branch! : 'Select branch',
+                  overflow: TextOverflow.ellipsis,
+                  style: branch?.isNotEmpty == true
+                      ? null
+                      : TextStyle(
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+                        ),
+                ),
+              ),
             ),
             const SizedBox(height: 12),
             const Text('Manage your active semester in Settings.')
@@ -295,4 +361,130 @@ class _EditProfileState extends ConsumerState<_EditProfile> {
                 onPressed: busy ? null : save,
                 child: Text(busy ? 'Saving…' : 'Save'))
           ]);
+}
+
+class _BranchPickerSheet extends StatefulWidget {
+  const _BranchPickerSheet({this.selectedBranch});
+  final String? selectedBranch;
+
+  @override
+  State<_BranchPickerSheet> createState() => _BranchPickerSheetState();
+}
+
+class _BranchPickerSheetState extends State<_BranchPickerSheet> {
+  final _searchController = TextEditingController();
+  String _query = '';
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final allBranches = <String>{
+      ...CollegeData.branches,
+      if (widget.selectedBranch != null &&
+          widget.selectedBranch!.trim().isNotEmpty)
+        widget.selectedBranch!.trim(),
+    }.toList();
+
+    final normalized = _query.trim().toLowerCase();
+    final filtered = normalized.isEmpty
+        ? allBranches
+        : allBranches
+            .where((b) => b.toLowerCase().contains(normalized))
+            .toList();
+
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final viewInsets = MediaQuery.viewInsetsOf(context);
+
+    return Padding(
+      padding: EdgeInsets.fromLTRB(16, 0, 16, 16 + viewInsets.bottom),
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          maxHeight: MediaQuery.sizeOf(context).height * 0.72,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              'Select Branch',
+              style: theme.textTheme.titleLarge,
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: _searchController,
+              autofocus: false,
+              textInputAction: TextInputAction.search,
+              decoration: InputDecoration(
+                hintText: 'Search engineering branch…',
+                prefixIcon: const Icon(Icons.search_rounded),
+                suffixIcon: _query.isEmpty
+                    ? null
+                    : IconButton(
+                        tooltip: 'Clear search',
+                        icon: const Icon(Icons.close_rounded),
+                        onPressed: () {
+                          _searchController.clear();
+                          setState(() => _query = '');
+                        },
+                      ),
+              ),
+              onChanged: (value) => setState(() => _query = value),
+            ),
+            const SizedBox(height: 12),
+            Flexible(
+              child: filtered.isEmpty
+                  ? Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 28),
+                      child: Text(
+                        'No matching branches found.',
+                        textAlign: TextAlign.center,
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          color: colors.onSurfaceVariant,
+                        ),
+                      ),
+                    )
+                  : ListView.separated(
+                      shrinkWrap: true,
+                      itemCount: filtered.length,
+                      separatorBuilder: (_, __) => const Divider(height: 1),
+                      itemBuilder: (context, index) {
+                        final branch = filtered[index];
+                        final selected = branch == widget.selectedBranch;
+                        return ListTile(
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          leading: Icon(
+                            selected
+                                ? Icons.check_circle_rounded
+                                : Icons.school_outlined,
+                            color: selected
+                                ? colors.primary
+                                : colors.onSurfaceVariant,
+                          ),
+                          title: Text(
+                            branch,
+                            style: theme.textTheme.bodyLarge?.copyWith(
+                              fontWeight: selected
+                                  ? FontWeight.w700
+                                  : FontWeight.normal,
+                              color: selected ? colors.primary : null,
+                            ),
+                          ),
+                          onTap: () => Navigator.pop(context, branch),
+                        );
+                      },
+                    ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }

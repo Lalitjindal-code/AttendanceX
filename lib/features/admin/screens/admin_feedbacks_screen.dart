@@ -134,18 +134,6 @@ class _AdminFeedbackCardState extends ConsumerState<_AdminFeedbackCard> {
     }
   }
 
-  Color _getStatusColor(String status) {
-    final brightness = widget.theme.brightness;
-    switch (status) {
-      case 'resolved':
-        return AppColors.statusInk(AttendanceStatus.present, brightness);
-      case 'new':
-        return AppColors.statusInk(AttendanceStatus.medical, brightness);
-      default:
-        return AppColors.statusInk(AttendanceStatus.gt, brightness);
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     final doc = widget.doc;
@@ -180,17 +168,66 @@ class _AdminFeedbackCardState extends ConsumerState<_AdminFeedbackCard> {
       return ta.compareTo(tb);
     });
 
+    final brightness = theme.brightness;
+    final statusEnum = switch (status) {
+      'resolved' => AttendanceStatus.present,
+      'new' => AttendanceStatus.medical,
+      _ => AttendanceStatus.gt,
+    };
+    final statusInk = AppColors.statusInk(statusEnum, brightness);
+    final statusBg = AppColors.statusContainer(statusEnum, brightness);
+    final statusLabel = status.isEmpty
+        ? 'New'
+        : '${status[0].toUpperCase()}${status.substring(1)}';
+
     return Card(
       elevation: 0,
       clipBehavior: Clip.antiAlias,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+      shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(20),
+          side: BorderSide(
+              color: theme.colorScheme.outlineVariant.withValues(alpha: .55))),
       child: ExpansionTile(
-        title: Text(name),
-        subtitle: Text(
-          'Status: ${status.toUpperCase()} • $email\n$dateStr',
-          style: TextStyle(
-            color: _getStatusColor(status),
-            fontWeight: FontWeight.bold,
+        title: Text(name,
+            style: theme.textTheme.titleSmall
+                ?.copyWith(fontWeight: FontWeight.w700)),
+        subtitle: Padding(
+          padding: const EdgeInsets.only(top: 6),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Wrap(
+                spacing: 8,
+                runSpacing: 4,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                    decoration: BoxDecoration(
+                      color: statusBg,
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                    child: Text(
+                      statusLabel,
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        color: statusInk,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                  Text(email,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant)),
+                ],
+              ),
+              if (dateStr.isNotEmpty) ...[
+                const SizedBox(height: 3),
+                Text(dateStr,
+                    style: theme.textTheme.labelSmall
+                        ?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+              ],
+            ],
           ),
         ),
         children: [

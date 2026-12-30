@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../models/dashboard_state.dart';
+import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_durations.dart';
 import '../../../core/constants/app_radius.dart';
 
@@ -58,40 +59,89 @@ class QuickStatsRow extends StatelessWidget {
                   ?.copyWith(fontWeight: FontWeight.w700)),
           const SizedBox(height: 12),
           Material(
-              borderRadius: BorderRadius.circular(AppRadius.card),
+              shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(AppRadius.card),
+                  side: BorderSide(
+                      color: c.outlineVariant.withValues(alpha: .55))),
+              clipBehavior: Clip.antiAlias,
               color: theme.cardTheme.color,
               child: Padding(
                   padding: const EdgeInsets.all(16),
                   child: Column(children: [
                     for (final (label, n, d) in items) ...[
                       if (label != 'Today') const SizedBox(height: 16),
-                      Row(children: [
-                        Expanded(
-                            child:
-                                Text(label, style: theme.textTheme.bodyMedium)),
-                        Text(d == 0 ? '—' : '$n / $d',
-                            style: theme.textTheme.labelLarge?.copyWith(
-                              fontFeatures: const [
-                                FontFeature.tabularFigures()
-                              ],
-                            ))
-                      ]),
-                      const SizedBox(height: 7),
-                      TweenAnimationBuilder<double>(
-                          duration: MediaQuery.disableAnimationsOf(context)
-                              ? Duration.zero
-                              : AppDurations.attendance,
-                          curve: Curves.easeOutCubic,
-                          tween: Tween(begin: 0, end: d == 0 ? 0 : n / d),
-                          builder: (context, v, _) => LinearProgressIndicator(
-                              value: v,
-                              minHeight: 6,
-                              borderRadius:
-                                  BorderRadius.circular(AppRadius.circular),
-                              color: c.primary,
-                              backgroundColor: c.surfaceContainerHighest,
-                              semanticsLabel:
-                                  d == 0 ? 'No records' : '$n of $d attended'))
+                      Builder(builder: (context) {
+                        final pct = d == 0 ? 0.0 : (n / d) * 100;
+                        final isDark = theme.brightness == Brightness.dark;
+                        final barColor = d == 0
+                            ? c.primary
+                            : pct >= 75
+                                ? (isDark
+                                    ? AppColors.presentDark
+                                    : AppColors.present)
+                                : (isDark
+                                    ? AppColors.absentDark
+                                    : AppColors.absent);
+                        return Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              LayoutBuilder(builder: (context, box) {
+                                final valueText = Text(
+                                    d == 0
+                                        ? '—'
+                                        : '$n / $d  ·  ${pct.toStringAsFixed(0)}%',
+                                    style: theme.textTheme.labelLarge?.copyWith(
+                                      color: d == 0
+                                          ? c.onSurfaceVariant
+                                          : barColor,
+                                      fontWeight: FontWeight.w700,
+                                      fontFeatures: const [
+                                        FontFeature.tabularFigures()
+                                      ],
+                                    ));
+                                final labelText = Text(label,
+                                    style: theme.textTheme.bodyMedium);
+                                if (box.maxWidth < 260 ||
+                                    MediaQuery.textScalerOf(context).scale(14) >
+                                        20) {
+                                  return Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        labelText,
+                                        const SizedBox(height: 2),
+                                        valueText
+                                      ]);
+                                }
+                                return Row(children: [
+                                  Expanded(child: labelText),
+                                  const SizedBox(width: 8),
+                                  valueText
+                                ]);
+                              }),
+                              const SizedBox(height: 7),
+                              TweenAnimationBuilder<double>(
+                                  duration:
+                                      MediaQuery.disableAnimationsOf(context)
+                                          ? Duration.zero
+                                          : AppDurations.attendance,
+                                  curve: Curves.easeOutCubic,
+                                  tween:
+                                      Tween(begin: 0, end: d == 0 ? 0 : n / d),
+                                  builder: (context, v, _) =>
+                                      LinearProgressIndicator(
+                                          value: v,
+                                          minHeight: 6,
+                                          borderRadius: BorderRadius.circular(
+                                              AppRadius.circular),
+                                          color: c.primary,
+                                          backgroundColor:
+                                              c.surfaceContainerHighest,
+                                          semanticsLabel: d == 0
+                                              ? 'No records'
+                                              : '$n of $d attended'))
+                            ]);
+                      })
                     ]
                   ])))
         ]));

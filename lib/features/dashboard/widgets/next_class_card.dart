@@ -152,7 +152,7 @@ class _PendingClassesState extends State<PendingClasses>
                     side: BorderSide(
                         color: slot.live
                             ? c.primary.withValues(alpha: .45)
-                            : c.outlineVariant)),
+                            : c.outlineVariant.withValues(alpha: .55))),
                 child: InkWell(
                     borderRadius: shape,
                     onTap: _saving ? null : () => widget.onMore(item),

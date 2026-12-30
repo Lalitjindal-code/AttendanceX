@@ -1,10 +1,12 @@
 import '../../sync/services/firebase_sync_service.dart' show validateSnapshot;
 import 'dart:io';
-import 'package:isar/isar.dart';
+import 'package:isar_community/isar.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:path_provider/path_provider.dart';
 import '../engines/backup_engine.dart';
 import '../repositories/local_storage_repository.dart';
+import '../../../services/preferences_service.dart';
+import '../../../services/widget_service.dart';
 import '../../settings/models/app_settings.dart';
 import '../../settings/providers/settings_provider.dart';
 import '../../../database/collections/academic_task_collection.dart';
@@ -63,8 +65,37 @@ class BackupRestoreService {
         await isar.academicTasks.putAll(backupModel.tasks);
       });
 
+      // Restore active profile/semester IDs if current IDs aren't in restored data
+      final prefs = PreferencesService.instance;
+      if (backupModel.profiles.isNotEmpty) {
+        final currentProfileId =
+            prefs.getInt('active_profile_id', defaultValue: 1);
+        final activeProfile = backupModel.profiles.any(
+          (p) => p.id == currentProfileId,
+        )
+            ? currentProfileId
+            : backupModel.profiles.first.id;
+        await prefs.setInt('active_profile_id', activeProfile);
+
+        if (backupModel.semesters.isNotEmpty) {
+          final currentSemesterId =
+              prefs.getInt('active_semester_id', defaultValue: 1);
+          final owned = backupModel.semesters
+              .where((s) => s.profileId == activeProfile)
+              .toList();
+          final candidates = owned.isNotEmpty ? owned : backupModel.semesters;
+          final activeSemester = candidates.any(
+            (s) => s.id == currentSemesterId,
+          )
+              ? currentSemesterId
+              : candidates.first.id;
+          await prefs.setInt('active_semester_id', activeSemester);
+        }
+      }
+
       // Restore Settings
       await _restoreSettings(backupModel.settings);
+      await WidgetService.instance.updateWidget();
 
       onProgress?.call(0.9);
 
@@ -140,6 +171,7 @@ class BackupRestoreService {
 
   Future<void> _restoreSettings(AppSettings settings) async {
     await settingsNotifier.updateThemeMode(settings.themeMode);
+    await settingsNotifier.updateIsAmoled(settings.isAmoled);
     await settingsNotifier.updateDefaultGoal(settings.defaultGoalPercentage);
     await settingsNotifier.updateMedicalPolicy(settings.medicalCountsAsPresent);
     await settingsNotifier.updateGtMode(settings.gtMode);
@@ -154,5 +186,6 @@ class BackupRestoreService {
         .updateLectureReminderMinutes(settings.lectureReminderMinutes);
     await settingsNotifier
         .updateDefaultTaskReminderOffsets(settings.defaultTaskReminderOffsets);
+    await settingsNotifier.updateEnabledTaskTypes(settings.enabledTaskTypes);
   }
 }

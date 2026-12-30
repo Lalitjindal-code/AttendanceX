@@ -26,7 +26,12 @@ class AccountBanner extends StatelessWidget {
                 end: Alignment.bottomRight,
                 colors: [Color(0xff162858), Color(0xff494598)])),
         child: Stack(children: [
-          Positioned.fill(child: CardSky(scene: scene)),
+          Positioned.fill(
+              child: CardSky(
+            scene: scene,
+            placement:
+                action != null ? SkyPlacement.belowGoal : SkyPlacement.standard,
+          )),
           Padding(
               padding: const EdgeInsets.all(20),
               child: Column(

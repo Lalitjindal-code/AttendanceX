@@ -186,11 +186,30 @@ class _AgendaState extends State<PlannerAgenda> {
     final reduced = MediaQuery.disableAnimationsOf(context);
     final now = widget.now, f = widget.filter;
     final subjects = {for (final s in widget.subjects) s.id: s};
-    final tasks = PlannerEngine.sortTasks(widget.tasks
-        .where((e) =>
-            (f.subjectId == null || e.subjectId == f.subjectId) &&
-            (f.priority == null || e.priority == f.priority))
-        .toList());
+    final tasks = PlannerEngine.sortTasks(widget.tasks.where((e) {
+      if (f.subjectId != null && e.subjectId != f.subjectId) return false;
+      if (f.priority != null && e.priority != f.priority) return false;
+      if (f.status != null && e.status != f.status) return false;
+      if (f.type != null && e.type != f.type) return false;
+      if (f.dueFilter != null) {
+        final diff = PlannerEngine.daysUntil(e, now);
+        switch (f.dueFilter!) {
+          case DueDateFilter.overdue:
+            if (!PlannerEngine.isOverdue(e, now: now)) return false;
+            break;
+          case DueDateFilter.today:
+            if (diff != 0) return false;
+            break;
+          case DueDateFilter.thisWeek:
+            if (diff < 0 || diff > 7) return false;
+            break;
+          case DueDateFilter.upcoming:
+            if (diff <= 0) return false;
+            break;
+        }
+      }
+      return true;
+    }).toList());
     final open = tasks.where(PlannerEngine.active).toList();
     final done = tasks.where((e) => e.status == TaskStatus.completed).length;
     final lateCount =
@@ -285,7 +304,7 @@ class _AgendaState extends State<PlannerAgenda> {
                                         value: v,
                                         strokeCap: StrokeCap.round,
                                         strokeWidth: 7,
-                                        color: const Color(0xff64ebcf),
+                                        color: const Color(0xff5ad2dc),
                                         backgroundColor: Colors.white24),
                                     Center(
                                         child: FittedBox(
@@ -299,15 +318,22 @@ class _AgendaState extends State<PlannerAgenda> {
                                   ])))
                         ])),
                     if (!f.isEmpty)
-                      TextButton.icon(
-                          onPressed: widget.onReset,
-                          icon: const Icon(Icons.close),
+                      Padding(
+                        padding: const EdgeInsets.only(top: 10),
+                        child: ActionChip(
+                          avatar: const Icon(Icons.close_rounded, size: 16),
                           label: Text([
                             subjects[f.subjectId]?.name ??
                                 (f.subjectId == null ? '' : 'Missing subject'),
+                            f.status?.name ?? '',
                             f.priority?.name ?? '',
+                            f.type?.name ?? '',
+                            f.dueFilter?.label ?? '',
                             'Reset'
-                          ].where((s) => s.isNotEmpty).join(' · '))),
+                          ].where((s) => s.isNotEmpty).join(' · ')),
+                          onPressed: widget.onReset,
+                        ),
+                      ),
                     const SizedBox(height: 14),
                     SwipeSteps(
                         onStep: (delta) => select(tab + delta),
@@ -315,7 +341,10 @@ class _AgendaState extends State<PlannerAgenda> {
                             padding: const EdgeInsets.all(4),
                             decoration: BoxDecoration(
                                 color: c.surfaceContainerHigh,
-                                borderRadius: BorderRadius.circular(18)),
+                                borderRadius: BorderRadius.circular(18),
+                                border: Border.all(
+                                    color: c.outlineVariant
+                                        .withValues(alpha: .55))),
                             child: Row(children: [
                               for (int i = 0; i < labels.length; i++)
                                 Expanded(

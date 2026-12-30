@@ -238,9 +238,11 @@ class MoreMenu extends StatelessWidget {
         ]));
     Widget shortcut(IconData icon, String title, String path, Color accent) =>
         Material(
-            borderRadius: BorderRadius.circular(AppRadius.card),
-            color: Color.alphaBlend(
-                accent.withValues(alpha: .11), t.cardTheme.color ?? c.surface),
+            color: t.cardTheme.color ?? c.surface,
+            shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(AppRadius.card),
+                side:
+                    BorderSide(color: c.outlineVariant.withValues(alpha: .55))),
             clipBehavior: Clip.antiAlias,
             child: InkWell(
                 onTap: () => open(path),
@@ -261,7 +263,6 @@ class MoreMenu extends StatelessWidget {
                               style: t.textTheme.titleMedium
                                   ?.copyWith(fontWeight: FontWeight.w800))
                         ]))));
-    final dark = t.brightness == Brightness.dark;
     return SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(16, 6, 16, 32),
         child:
@@ -285,13 +286,13 @@ class MoreMenu extends StatelessWidget {
                                     url.isEmpty ? null : NetworkImage(url),
                                 onForegroundImageError:
                                     url.isEmpty ? null : (_, __) {},
-                                backgroundColor: const Color(0xffc6fff0),
+                                backgroundColor: const Color(0xffd8e4ff),
                                 child: Text(
                                     clean.characters.first.toUpperCase(),
                                     style: const TextStyle(
                                         fontSize: 23,
                                         fontWeight: FontWeight.w800,
-                                        color: Color(0xff143856)))),
+                                        color: Color(0xff142954)))),
                             const SizedBox(width: 14),
                             Expanded(
                                 child: Column(
@@ -311,7 +312,7 @@ class MoreMenu extends StatelessWidget {
                                   const SizedBox(height: 6),
                                   Text('View profile',
                                       style: t.textTheme.labelLarge?.copyWith(
-                                          color: const Color(0xff92f7df)))
+                                          color: const Color(0xffdce7ff)))
                                 ])),
                             const Icon(Icons.chevron_right_rounded,
                                 color: Colors.white)
@@ -327,13 +328,8 @@ class MoreMenu extends StatelessWidget {
                   offset: Offset(0, 10 * (1 - v)), child: child),
               child: Row(children: [
                 Expanded(
-                    child: shortcut(
-                        AppIcons.calendar,
-                        'Calendar',
-                        AppRoutes.calendar,
-                        dark
-                            ? const Color(0xff61dfc7)
-                            : const Color(0xff047765))),
+                    child: shortcut(AppIcons.calendar, 'Calendar',
+                        AppRoutes.calendar, c.primary)),
                 const SizedBox(width: 12),
                 Expanded(
                     child: shortcut(AppIcons.analytics, 'Analytics',
@@ -384,11 +380,15 @@ class MoreMenu extends StatelessWidget {
             ]),
           if (onLogout != null)
             Padding(
-                padding: const EdgeInsets.only(top: 20),
-                child: TextButton.icon(
-                    style: TextButton.styleFrom(foregroundColor: c.error),
+                padding: const EdgeInsets.only(top: 22),
+                child: OutlinedButton.icon(
+                    style: OutlinedButton.styleFrom(
+                        foregroundColor: c.error,
+                        minimumSize: const Size.fromHeight(48),
+                        side:
+                            BorderSide(color: c.error.withValues(alpha: .35))),
                     onPressed: loggingOut ? null : onLogout,
-                    icon: const Icon(Icons.logout_rounded),
+                    icon: const Icon(Icons.logout_rounded, size: 18),
                     label: Text(loggingOut ? 'Signing out…' : 'Log out'))),
           if (banner) const BannerAdWidget()
         ]));

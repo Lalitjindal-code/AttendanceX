@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../core/constants/app_colors.dart';
 import '../../../core/widgets/scene_card.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -221,29 +222,70 @@ class _CourseListState extends State<CourseList> {
                                                 fontWeight: FontWeight.w800,
                                                 fontSize: 26)),
                                         const SizedBox(height: 16),
-                                        ClipRRect(
+                                        Builder(builder: (context) {
+                                          final segments = [
+                                            for (final i in [2, 1, 3])
+                                              if (counts[i] > 0) i
+                                          ];
+                                          return ClipRRect(
                                             borderRadius:
                                                 BorderRadius.circular(6),
                                             child: Row(children: [
-                                              for (int i in [2, 1, 3])
-                                                if (counts[i] > 0)
-                                                  Expanded(
-                                                      flex: counts[i],
-                                                      child: Container(
-                                                          height: 9,
-                                                          color: [
-                                                            Colors.transparent,
-                                                            const Color(
-                                                                0xffffb595),
-                                                            const Color(
-                                                                0xff54e0c1),
-                                                            const Color(
-                                                                0xffacbada)
-                                                          ][i]))
-                                            ])),
+                                              for (int idx = 0;
+                                                  idx < segments.length;
+                                                  idx++) ...[
+                                                if (idx > 0)
+                                                  const SizedBox(width: 2),
+                                                Expanded(
+                                                    flex: counts[segments[idx]],
+                                                    child: Container(
+                                                        height: 9,
+                                                        color: [
+                                                          Colors.transparent,
+                                                          AppColors.absentDark,
+                                                          AppColors.presentDark,
+                                                          const Color(
+                                                              0xffacbada)
+                                                        ][segments[idx]]))
+                                              ]
+                                            ]),
+                                          );
+                                        }),
                                         const SizedBox(height: 10),
-                                        Text(
-                                            '${counts[1]} below goal   ·   ${counts[3]} unmarked')
+                                        Wrap(
+                                            spacing: 14,
+                                            runSpacing: 4,
+                                            children: [
+                                              for (final (dot, label) in [
+                                                (
+                                                  AppColors.absentDark,
+                                                  '${counts[1]} below goal'
+                                                ),
+                                                (
+                                                  const Color(0xffacbada),
+                                                  '${counts[3]} unmarked'
+                                                ),
+                                              ])
+                                                Row(
+                                                    mainAxisSize:
+                                                        MainAxisSize.min,
+                                                    children: [
+                                                      Container(
+                                                          width: 8,
+                                                          height: 8,
+                                                          decoration:
+                                                              BoxDecoration(
+                                                                  color: dot,
+                                                                  shape: BoxShape
+                                                                      .circle)),
+                                                      const SizedBox(width: 6),
+                                                      Text(label,
+                                                          style: const TextStyle(
+                                                              fontSize: 13,
+                                                              color: Color(
+                                                                  0xffe4ecff)))
+                                                    ])
+                                            ])
                                       ]))),
                           const SizedBox(height: 16),
                           TextField(

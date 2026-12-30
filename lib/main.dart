@@ -9,9 +9,13 @@ import 'dart:io' show Platform;
 import 'package:flutter/foundation.dart' show kIsWeb, kDebugMode;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
+import 'core/ads/ad_eligibility_service.dart';
+import 'core/ads/providers/ad_free_provider.dart';
 import 'core/config/app_config.dart';
 import 'core/theme/app_theme.dart';
+import 'features/auth/providers/auth_provider.dart';
 import 'features/splash/screens/launch_artwork.dart';
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:flutter/foundation.dart'
@@ -80,7 +84,24 @@ Future<void> _start() async {
   };
   LaunchHost.amoled =
       visualPrefs.getBool(last + PreferencesService.keyIsAmoled) ?? true;
+  final seenSplash = visualPrefs.getBool('has_seen_intro_splash') ?? false;
+  LaunchHost.playbackRate = seenSplash ? 0.6 : 0.3;
+  if (!seenSplash) {
+    unawaited(visualPrefs.setBool('has_seen_intro_splash', true));
+  }
   _showLaunch();
+  NotificationService.instance.onNotificationTap = (payload) {
+    final context = rootNavigatorKey.currentContext;
+    if (context == null || !context.mounted) return;
+    switch (payload.type) {
+      case 'Planner':
+        context.go(AppRoutes.planner);
+      case 'Class':
+        context.go(AppRoutes.schedule);
+      case 'Attendance':
+        context.push(AppRoutes.calendar);
+    }
+  };
   if (!kIsWeb && !Platform.isWindows) {
     unawaited(_optionalService('Home widget', () async {
       await HomeWidget.registerInteractivityCallback(widgetInteractiveCallback);
@@ -153,6 +174,17 @@ Future<void> _openSession(String? uid) async {
   }
 
   if (uid != null) await raw.setString('session_uid', uid);
+  final currentUser = (!kIsWeb && !Platform.isWindows)
+      ? FirebaseAuth.instance.currentUser
+      : null;
+  AdEligibilityService.setAdmin(
+    currentUser != null &&
+        currentUser.uid == uid &&
+        isAuthorizedAdminEmail(
+          currentUser.email,
+          emailVerified: currentUser.emailVerified,
+        ),
+  );
   // Set Dark and AMOLED theme configuration as default on first startup launch
   final prefs = PreferencesService.instance;
   if (!prefs.containsKey(PreferencesService.keyThemeMode)) {
@@ -228,6 +260,8 @@ class AttendifyApp extends ConsumerWidget {
     ref.listen(firebaseSyncOrchestratorProvider, (_, __) {});
     // Keep the FCM token orchestrator alive
     ref.listen(fcmTokenOrchestratorProvider, (_, __) {});
+    // Keep ad-free state (including admin exemption) synced globally
+    ref.listen(adFreeProvider, (_, __) {});
 
     final router = ref.watch(appRouterProvider); // Generated router provider
     final settings = ref.watch(settingsProvider); // Watches ThemeMode changes

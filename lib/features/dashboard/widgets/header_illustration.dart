@@ -101,52 +101,79 @@ class _AlpineLake extends CustomPainter {
             i % 6 == 0 ? 1.1 : .62,
             p..color = Colors.white.withValues(alpha: alpha));
       }
-      final fly = (t - .19) / .115;
+      final fly = (t - .19) / .14;
       if (fly > 0 && fly < 1) {
-        final end = Offset(285 - fly * 107, 8 + fly * 57);
-        final tail = end + const Offset(42, -22);
+        final eased = Curves.easeOutCubic.transform(fly);
+        final end = Offset(285 - eased * 112, 10 + eased * 58);
+        final tail = end + const Offset(48, -25);
+        final alpha = math.sin(fly * math.pi).clamp(0.0, 1.0);
         c.drawLine(
             tail,
             end,
             Paint()
-              ..strokeWidth = 1.3
+              ..strokeWidth = 1.6
+              ..strokeCap = StrokeCap.round
               ..shader = LinearGradient(
                   begin: Alignment.topRight,
                   end: Alignment.bottomLeft,
                   colors: [
                     Colors.transparent,
-                    Colors.white.withValues(alpha: math.sin(fly * math.pi))
+                    Colors.white.withValues(alpha: alpha * 0.85),
                   ]).createShader(
                 Rect.fromPoints(tail, end),
                 textDirection: TextDirection.ltr,
               ));
+        c.drawCircle(
+          end,
+          1.7,
+          Paint()..color = const Color(0xffe8f8ff).withValues(alpha: alpha),
+        );
       }
     }
     // Keep the celestial disc circular even on a tall, text-scaled header.
     c.save();
-    c.translate(301, 78);
+    c.translate(301, 74);
     c.scale(1, size.width / 400 * 210 / size.height);
-    final halo =
-        Rect.fromCircle(center: Offset.zero, radius: 74 + 3 * math.sin(phase));
-    c.drawOval(
-        halo,
-        Paint()
-          ..shader = RadialGradient(colors: [
-            Color(night ? 0x90b1dcff : 0xaaffea9e),
-            Colors.transparent
-          ]).createShader(halo));
-    final disc = Path()
-      ..addOval(Rect.fromCircle(center: Offset.zero, radius: 24));
-    fill(
-        night
-            ? Path.combine(
-                PathOperation.difference,
-                disc,
-                Path()
-                  ..addOval(Rect.fromCircle(
-                      center: const Offset(10, -9), radius: 22)))
-            : disc,
-        night ? 0xfff3fbff : 0xfffff6c8);
+    if (night) {
+      // Tighter, softer halo so the crescent cutout stays crisp and doesn't wash out.
+      final halo = Rect.fromCircle(
+          center: Offset.zero, radius: 46 + 2 * math.sin(phase));
+      c.drawOval(
+          halo,
+          Paint()
+            ..shader = const RadialGradient(
+              colors: [
+                Color(0x4db8dfff),
+                Color(0x1f8fbaff),
+                Color(0x008fbaff),
+              ],
+              stops: [0.0, 0.55, 1.0],
+            ).createShader(halo));
+
+      final outerDisc = Path()
+        ..addOval(Rect.fromCircle(center: Offset.zero, radius: 22));
+      final cutout = Path()
+        ..addOval(Rect.fromCircle(center: const Offset(9, -7), radius: 19.5));
+      final crescent =
+          Path.combine(PathOperation.difference, outerDisc, cutout);
+
+      // Subtle cool earthshine inside the dark side for a realistic lunar disc.
+      fill(outerDisc, 0x16d9ecff);
+      fill(crescent, 0xfff4f9ff);
+    } else {
+      final halo = Rect.fromCircle(
+          center: Offset.zero, radius: 68 + 3 * math.sin(phase));
+      c.drawOval(
+          halo,
+          Paint()
+            ..shader = const RadialGradient(colors: [
+              Color(0xaaffea9e),
+              Colors.transparent,
+            ]).createShader(halo));
+      final disc = Path()
+        ..addOval(Rect.fromCircle(center: Offset.zero, radius: 24));
+      fill(disc, 0xfffff6c8);
+    }
     c.restore();
     void cloud(double x, double y, double k) {
       c.save();
@@ -179,7 +206,7 @@ class _AlpineLake extends CustomPainter {
     for (int i = 0; i < 5; i++) {
       final x = 227 + i * 14 - 49 * t;
       final y = 84 + (i - 2).abs() * 7 + 5 * math.sin(phase + i * .6);
-      final wing = 4.2 * math.cos(12 * phase + i) * math.pow(1 - t, 0.4) - 2;
+      final wing = 3.2 * math.cos(8 * phase + i) * math.pow(1 - t, 0.5) - 1.6;
       c.save();
       c.translate(x, y);
       c.scale(i == 2 ? 1 : .7);
@@ -278,7 +305,7 @@ class _AlpineLake extends CustomPainter {
                 ? [0xffffb496, 0xff51549b]
                 : [0xff90e3ed, 0xff116998]);
     for (int i = 0; i < 17; i++) {
-      final x = 299 + math.sin(i * 18 + phase * 2) * 11;
+      final x = 301 + math.sin(i * 18 + phase * 2) * 8;
       c.drawRRect(
           RRect.fromRectAndRadius(
               Rect.fromCenter(

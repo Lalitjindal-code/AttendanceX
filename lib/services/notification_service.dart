@@ -27,13 +27,20 @@ class NotificationService {
       FlutterLocalNotificationsPlugin();
   bool _isInitialized = false;
 
+  /// Optional handler invoked when the user taps a local notification.
+  void Function(ReminderPayload payload)? onNotificationTap;
+
   Future<void> init() async {
     if (_isInitialized) return;
 
     tz.initializeTimeZones();
-    final String currentTimeZone =
-        (await FlutterTimezone.getLocalTimezone()).identifier;
-    tz.setLocalLocation(tz.getLocation(currentTimeZone));
+    try {
+      final String currentTimeZone =
+          (await FlutterTimezone.getLocalTimezone()).identifier;
+      tz.setLocalLocation(tz.getLocation(currentTimeZone));
+    } catch (_) {
+      tz.setLocalLocation(tz.UTC);
+    }
 
     const AndroidInitializationSettings initializationSettingsAndroid =
         AndroidInitializationSettings('@mipmap/ic_launcher');
@@ -55,7 +62,9 @@ class NotificationService {
       initializationSettings,
       onDidReceiveNotificationResponse:
           (NotificationResponse notificationResponse) {
-        // Handle payload here if necessary
+        final handler = onNotificationTap;
+        if (handler == null) return;
+        handler(ReminderPayload.read(notificationResponse.payload));
       },
     );
 

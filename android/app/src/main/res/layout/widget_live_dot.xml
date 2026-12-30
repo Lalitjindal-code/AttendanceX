@@ -3,16 +3,18 @@
     android:layout_width="14dp"
     android:layout_height="14dp">
 
-    <ProgressBar
-        android:layout_width="14dp"
-        android:layout_height="14dp"
-        android:indeterminate="true"
-        android:indeterminateDuration="1800"
-        android:indeterminateDrawable="@drawable/widget_live_pulse" />
+    <ImageView
+        android:layout_width="12dp"
+        android:layout_height="12dp"
+        android:layout_gravity="center"
+        android:alpha="0.28"
+        android:contentDescription="@null"
+        android:src="@drawable/widget_live_core" />
 
-    <View
+    <ImageView
         android:layout_width="6dp"
         android:layout_height="6dp"
         android:layout_gravity="center"
-        android:background="@drawable/widget_live_core" />
+        android:contentDescription="@null"
+        android:src="@drawable/widget_live_core" />
 </FrameLayout>

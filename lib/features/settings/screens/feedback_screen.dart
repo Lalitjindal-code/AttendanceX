@@ -1,3 +1,4 @@
+import '../../../core/constants/app_colors.dart';
 import '../../../core/widgets/account_widgets.dart';
 import 'dart:io';
 import 'package:flutter/material.dart';
@@ -105,16 +106,25 @@ class _FeedbackScreenState extends ConsumerState<FeedbackScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final isDark = theme.brightness == Brightness.dark;
+    final communityInk = isDark ? AppColors.presentDark : AppColors.present;
+    final communityBg =
+        isDark ? AppColors.presentContainerDark : AppColors.presentContainer;
+    final inputBorder = OutlineInputBorder(
+      borderRadius: BorderRadius.circular(16),
+      borderSide:
+          BorderSide(color: colors.outlineVariant.withValues(alpha: 0.55)),
+    );
     return Scaffold(
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
         title: Text('Send Feedback',
             style: TextStyle(
-                color: Theme.of(context).colorScheme.onSurface,
-                fontWeight: FontWeight.bold)),
-        iconTheme:
-            IconThemeData(color: Theme.of(context).colorScheme.onSurface),
+                color: colors.onSurface, fontWeight: FontWeight.bold)),
+        iconTheme: IconThemeData(color: colors.onSurface),
       ),
       body: SafeArea(
         child: SingleChildScrollView(
@@ -138,21 +148,19 @@ class _FeedbackScreenState extends ConsumerState<FeedbackScreen> {
                       'Join our WhatsApp community to directly share ideas with the team',
                   child: Card(
                     elevation: 0,
-                    color: const Color(0xFF4CAF50).withValues(alpha: 0.1),
+                    color: communityBg,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(16),
                       side: BorderSide(
-                          color:
-                              const Color(0xFF4CAF50).withValues(alpha: 0.3)),
+                          color: communityInk.withValues(alpha: 0.3)),
                     ),
                     child: ListTile(
-                      leading: const Icon(Icons.groups_rounded,
-                          color: Color(0xFF4CAF50)),
+                      leading: Icon(Icons.groups_rounded, color: communityInk),
                       title: const Text('Join the community',
                           style: TextStyle(fontWeight: FontWeight.bold)),
                       subtitle: const Text('For fast feedback and review'),
-                      trailing: const Icon(Icons.open_in_new_rounded,
-                          color: Color(0xFF4CAF50)),
+                      trailing:
+                          Icon(Icons.open_in_new_rounded, color: communityInk),
                       onTap: () async {
                         final url = Uri.parse(
                             'https://chat.whatsapp.com/JuejidlVtPpFTv4E1P4SF7');
@@ -169,21 +177,14 @@ class _FeedbackScreenState extends ConsumerState<FeedbackScreen> {
                 // Name Field
                 TextFormField(
                   controller: _nameController,
-                  style:
-                      TextStyle(color: Theme.of(context).colorScheme.onSurface),
+                  style: TextStyle(color: colors.onSurface),
                   decoration: InputDecoration(
                     labelText: 'Your Name (Optional)',
-                    labelStyle: TextStyle(
-                        color: Theme.of(context)
-                            .colorScheme
-                            .onSurface
-                            .withValues(alpha: 0.6)),
+                    labelStyle: TextStyle(color: colors.onSurfaceVariant),
                     filled: true,
-                    fillColor: Theme.of(context).colorScheme.surfaceContainer,
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(16),
-                      borderSide: BorderSide.none,
-                    ),
+                    fillColor: colors.surfaceContainerLow,
+                    enabledBorder: inputBorder,
+                    border: inputBorder,
                   ),
                 ),
                 const SizedBox(height: 16),
@@ -191,22 +192,15 @@ class _FeedbackScreenState extends ConsumerState<FeedbackScreen> {
                 // Email Field
                 TextFormField(
                   controller: _emailController,
-                  style:
-                      TextStyle(color: Theme.of(context).colorScheme.onSurface),
+                  style: TextStyle(color: colors.onSurface),
                   keyboardType: TextInputType.emailAddress,
                   decoration: InputDecoration(
                     labelText: 'Your Email (Optional)',
-                    labelStyle: TextStyle(
-                        color: Theme.of(context)
-                            .colorScheme
-                            .onSurface
-                            .withValues(alpha: 0.6)),
+                    labelStyle: TextStyle(color: colors.onSurfaceVariant),
                     filled: true,
-                    fillColor: Theme.of(context).colorScheme.surfaceContainer,
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(16),
-                      borderSide: BorderSide.none,
-                    ),
+                    fillColor: colors.surfaceContainerLow,
+                    enabledBorder: inputBorder,
+                    border: inputBorder,
                   ),
                 ),
                 const SizedBox(height: 16),
@@ -214,8 +208,7 @@ class _FeedbackScreenState extends ConsumerState<FeedbackScreen> {
                 // Message Field
                 TextFormField(
                   controller: _messageController,
-                  style:
-                      TextStyle(color: Theme.of(context).colorScheme.onSurface),
+                  style: TextStyle(color: colors.onSurface),
                   maxLines: 6,
                   validator: (value) {
                     if (value == null || value.trim().isEmpty) {
@@ -225,18 +218,12 @@ class _FeedbackScreenState extends ConsumerState<FeedbackScreen> {
                   },
                   decoration: InputDecoration(
                     labelText: 'Your Message *',
-                    labelStyle: TextStyle(
-                        color: Theme.of(context)
-                            .colorScheme
-                            .onSurface
-                            .withValues(alpha: 0.6)),
+                    labelStyle: TextStyle(color: colors.onSurfaceVariant),
                     alignLabelWithHint: true,
                     filled: true,
-                    fillColor: Theme.of(context).colorScheme.surfaceContainer,
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(16),
-                      borderSide: BorderSide.none,
-                    ),
+                    fillColor: colors.surfaceContainerLow,
+                    enabledBorder: inputBorder,
+                    border: inputBorder,
                   ),
                 ),
                 const SizedBox(height: 16),

@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../../core/config/app_config.dart';
+import '../../../core/constants/app_colors.dart';
+import '../../../core/enums/attendance_status.dart';
 import '../widgets/timetable_setup.dart';
 import '../../schedule/screens/timetable_qr_screen.dart';
 import '../../../navigation/app_routes.dart';
@@ -44,9 +47,22 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
 
   Future<void> _saveGoal() async {
     if (_busy) return;
+    final validated = _goal.isFinite
+        ? _goal
+            .clamp(AppConfig.minGoalPercentage, AppConfig.maxGoalPercentage)
+            .toDouble()
+        : null;
+    if (validated == null) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+            content: Text('Enter a valid attendance target (1–100%).')));
+      }
+      return;
+    }
     _saving(true);
     try {
-      await ref.read(settingsProvider.notifier).updateDefaultGoal(_goal);
+      await ref.read(settingsProvider.notifier).updateDefaultGoal(validated);
+      _goal = validated;
       _saving(false);
       if (_furthest > 3) _furthest = 3;
       _move(2);
@@ -63,8 +79,19 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     if (_busy || !mounted) return;
     _saving(true);
     try {
+      if (_step == 1 && _goal.isFinite) {
+        final validated = _goal
+            .clamp(AppConfig.minGoalPercentage, AppConfig.maxGoalPercentage)
+            .toDouble();
+        await ref.read(settingsProvider.notifier).updateDefaultGoal(validated);
+      }
       await ref.read(settingsProvider.notifier).completeOnboarding();
       if (mounted) context.go(AppRoutes.dashboard);
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+            content: Text('Could not finish setup. Try again.')));
+      }
     } finally {
       _saving(false);
     }
@@ -152,7 +179,9 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                               color: i == number - 1
                                   ? theme.colorScheme.primary
                                   : i < number
-                                      ? theme.colorScheme.tertiary
+                                      ? AppColors.statusInk(
+                                          AttendanceStatus.present,
+                                          theme.brightness)
                                       : theme
                                           .colorScheme.surfaceContainerHighest,
                               borderRadius: BorderRadius.circular(8)))),

@@ -1,4 +1,4 @@
-import 'package:isar/isar.dart';
+import 'package:isar_community/isar.dart';
 import 'package:path_provider/path_provider.dart';
 import '../core/config/app_config.dart';
 import 'collections/attendance_collection.dart';
@@ -40,7 +40,7 @@ class IsarService {
   /// Whether the database has been initialized and is currently open.
   bool get isOpen => _isar != null && _isar!.isOpen;
 
-  /// Opens the Isar database with all four registered collections.
+  /// Opens the Isar database with all seven registered collections.
   ///
   /// Safe to call multiple times — subsequent calls are no-ops if already open.
   /// Stores the database in [getApplicationDocumentsDirectory].

@@ -212,22 +212,54 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
                                       if (_errorMessage != null)
                                         Semantics(
                                             liveRegion: true,
-                                            child: Text(_errorMessage!,
-                                                style: TextStyle(
-                                                    color: theme
-                                                        .colorScheme.error))),
+                                            child: Container(
+                                                margin: const EdgeInsets.only(
+                                                    top: 14),
+                                                padding:
+                                                    const EdgeInsets.symmetric(
+                                                        horizontal: 12,
+                                                        vertical: 10),
+                                                decoration: BoxDecoration(
+                                                    color: theme.colorScheme
+                                                        .errorContainer,
+                                                    borderRadius:
+                                                        BorderRadius.circular(
+                                                            12)),
+                                                child: Row(children: [
+                                                  Icon(
+                                                      Icons
+                                                          .error_outline_rounded,
+                                                      size: 18,
+                                                      color: theme.colorScheme
+                                                          .onErrorContainer),
+                                                  const SizedBox(width: 8),
+                                                  Expanded(
+                                                      child: Text(_errorMessage!,
+                                                          style: theme.textTheme
+                                                              .bodySmall
+                                                              ?.copyWith(
+                                                                  color: theme
+                                                                      .colorScheme
+                                                                      .onErrorContainer,
+                                                                  fontWeight:
+                                                                      FontWeight
+                                                                          .w600)))
+                                                ]))),
                                       const SizedBox(height: 24),
                                       FilledButton(
+                                          style: FilledButton.styleFrom(
+                                              minimumSize:
+                                                  const Size.fromHeight(48)),
                                           onPressed:
                                               _isLoading ? null : _signup,
-                                          child: Text(
-                                              _isLoading && !_google
-                                                  ? 'Creating account…'
-                                                  : 'Create account',
-                                              style: const TextStyle(
-                                                  fontFamily: 'Inter'))),
+                                          child: Text(_isLoading && !_google
+                                              ? 'Creating account…'
+                                              : 'Create account')),
                                       const SizedBox(height: 12),
                                       OutlinedButton.icon(
+                                          style: OutlinedButton.styleFrom(
+                                              minimumSize:
+                                                  const Size.fromHeight(48)),
                                           onPressed: _isLoading
                                               ? null
                                               : _signInWithGoogle,
@@ -235,20 +267,15 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
                                               'assets/icons/google_logo.png',
                                               width: 20,
                                               height: 20),
-                                          label: Text(
-                                              _isLoading && _google
-                                                  ? 'Connecting…'
-                                                  : 'Sign up with Google',
-                                              style: const TextStyle(
-                                                  fontFamily: 'Inter'))),
+                                          label: Text(_isLoading && _google
+                                              ? 'Connecting…'
+                                              : 'Sign up with Google')),
                                       TextButton(
                                           onPressed: _isLoading
                                               ? null
                                               : () => context.go('/login'),
                                           child: const Text(
-                                              'Already registered? Sign in',
-                                              style: TextStyle(
-                                                  fontFamily: 'Inter')))
+                                              'Already registered? Sign in'))
                                     ]))))))));
   }
 }

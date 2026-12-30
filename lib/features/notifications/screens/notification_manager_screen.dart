@@ -68,7 +68,7 @@ class _ManagerState extends ConsumerState<NotificationManagerScreen> {
             padding: const EdgeInsets.fromLTRB(16, 6, 16, 40),
             children: [
               AccountBanner(
-                  scene: CardScene.coast,
+                  scene: CardScene.beacon,
                   label: 'Notifications',
                   title: enabled ? 'Reminders on' : 'Reminders off',
                   detail: enabled
@@ -80,8 +80,10 @@ class _ManagerState extends ConsumerState<NotificationManagerScreen> {
                           value: enabled,
                           onChanged:
                               saving ? null : (v) => change(() => toggle(v)),
-                          activeTrackColor: const Color(0xff75ebcf),
-                          activeThumbColor: const Color(0xff132659)))),
+                          activeTrackColor:
+                              Theme.of(context).colorScheme.primary,
+                          activeThumbColor:
+                              Theme.of(context).colorScheme.onPrimary))),
               AccountSection('Timing', [
                 ListTile(
                     enabled: edit,

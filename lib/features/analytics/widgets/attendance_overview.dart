@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import '../../../core/constants/app_colors.dart';
 import '../../../core/widgets/scene_card.dart';
 import 'package:intl/intl.dart';
 import '../../../engines/attendance_engine.dart';
@@ -43,8 +44,8 @@ class AttendanceOverview extends StatelessWidget {
     final accent = total == 0
         ? Colors.white70
         : rate * 100 + 1e-8 >= goal
-            ? const Color(0xff68efd1)
-            : const Color(0xffffbe9c);
+            ? AppColors.presentDark
+            : AppColors.absentDark;
     final duration = MediaQuery.disableAnimationsOf(context)
         ? Duration.zero
         : const Duration(milliseconds: 420);
@@ -66,7 +67,7 @@ class AttendanceOverview extends StatelessWidget {
             gradient: const LinearGradient(
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
-                colors: [Color(0xff142954), Color(0xff464596)])),
+                colors: [Color(0xff142954), Color(0xff454593)])),
         child: DefaultTextStyle(
             style: const TextStyle(
                 fontFamily: 'PlusJakartaSans',

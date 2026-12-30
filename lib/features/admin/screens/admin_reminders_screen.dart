@@ -1,3 +1,5 @@
+import '../../../core/constants/app_colors.dart';
+import '../../../core/enums/attendance_status.dart';
 import '../../../core/widgets/account_widgets.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -73,18 +75,20 @@ class _AdminRemindersScreenState extends State<AdminRemindersScreen>
     try {
       final token = await FirebaseAuth.instance.currentUser?.getIdToken();
       if (token == null) throw StateError('Sign in again');
-      final response = await http.post(
-        Uri.parse(apiUrl),
-        headers: {
-          'Authorization': 'Bearer $token',
-          'Content-Type': 'application/json'
-        },
-        body: jsonEncode({
-          'title': customTitle.isNotEmpty ? customTitle : 'Reminder',
-          'message': customMessage,
-          'target': target,
-        }),
-      );
+      final response = await http
+          .post(
+            Uri.parse(apiUrl),
+            headers: {
+              'Authorization': 'Bearer $token',
+              'Content-Type': 'application/json'
+            },
+            body: jsonEncode({
+              'title': customTitle.isNotEmpty ? customTitle : 'Reminder',
+              'message': customMessage,
+              'target': target,
+            }),
+          )
+          .timeout(const Duration(seconds: 20));
 
       if (response.statusCode == 200) {
         final data = jsonDecode(response.body);
@@ -113,10 +117,15 @@ class _AdminRemindersScreenState extends State<AdminRemindersScreen>
 
       if (mounted) {
         setState(() => _isSending = false);
+        final statusEnum =
+            success ? AttendanceStatus.present : AttendanceStatus.absent;
+        final brightness = Theme.of(context).brightness;
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(responseMessage),
-            backgroundColor: success ? Colors.green : Colors.red,
+            content: Text(responseMessage,
+                style: TextStyle(
+                    color: AppColors.statusInk(statusEnum, brightness))),
+            backgroundColor: AppColors.statusContainer(statusEnum, brightness),
             behavior: SnackBarBehavior.floating,
           ),
         );
@@ -136,7 +145,7 @@ class _AdminRemindersScreenState extends State<AdminRemindersScreen>
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           const AccountBanner(
-              scene: CardScene.coast,
+              scene: CardScene.beacon,
               label: 'Broadcast',
               title: 'Compose notification',
               detail:
@@ -144,8 +153,13 @@ class _AdminRemindersScreenState extends State<AdminRemindersScreen>
           const SizedBox(height: 14),
           Card(
             elevation: 0,
-            shape:
-                RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+            shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(18),
+                side: BorderSide(
+                    color: Theme.of(context)
+                        .colorScheme
+                        .outlineVariant
+                        .withValues(alpha: .55))),
             child: Padding(
               padding: const EdgeInsets.all(20.0),
               child: Column(
@@ -298,19 +312,29 @@ class _AdminRemindersScreenState extends State<AdminRemindersScreen>
                     .format(timestamp.toDate())
                 : 'Unknown date';
 
+            final brightness = Theme.of(context).brightness;
+            final statusEnum =
+                success ? AttendanceStatus.present : AttendanceStatus.absent;
+            final statusInk = AppColors.statusInk(statusEnum, brightness);
+            final statusBg = AppColors.statusContainer(statusEnum, brightness);
+
             return Card(
               margin: const EdgeInsets.only(bottom: 12),
               shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(22)),
+                  borderRadius: BorderRadius.circular(20),
+                  side: BorderSide(
+                      color: Theme.of(context)
+                          .colorScheme
+                          .outlineVariant
+                          .withValues(alpha: .55))),
               elevation: 0,
+              clipBehavior: Clip.antiAlias,
               child: ExpansionTile(
                 leading: CircleAvatar(
-                  backgroundColor: success
-                      ? Colors.green.withValues(alpha: 0.1)
-                      : Colors.red.withValues(alpha: 0.1),
+                  backgroundColor: statusBg,
                   child: Icon(
                     success ? Icons.check_circle_rounded : Icons.error_rounded,
-                    color: success ? Colors.green : Colors.red,
+                    color: statusInk,
                   ),
                 ),
                 title: Text(
@@ -362,10 +386,7 @@ class _AdminRemindersScreenState extends State<AdminRemindersScreen>
                             style: Theme.of(context)
                                 .textTheme
                                 .bodyMedium
-                                ?.copyWith(
-                                    color: success
-                                        ? Colors.green[700]
-                                        : Colors.red[700])),
+                                ?.copyWith(color: statusInk)),
                       ],
                     ),
                   ),

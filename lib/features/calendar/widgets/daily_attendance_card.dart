@@ -28,26 +28,11 @@ class DailyAttendanceCard extends ConsumerWidget {
     required this.date,
   });
 
-  Color _statusColor(BuildContext context, AttendanceStatus? status) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    switch (status) {
-      case AttendanceStatus.present:
-        return isDark ? AppColors.presentDark : AppColors.present;
-      case AttendanceStatus.absent:
-        return isDark ? AppColors.absentDark : AppColors.absent;
-      case AttendanceStatus.medical:
-        return isDark ? AppColors.medicalDark : AppColors.medical;
-      case AttendanceStatus.holiday:
-        return isDark ? AppColors.holidayDark : AppColors.holiday;
-      case AttendanceStatus.gt:
-        return isDark ? AppColors.gtDark : AppColors.gt;
-      case AttendanceStatus.exam:
-        return isDark ? const Color(0xFFFBBF24) : Colors.amber.shade800;
-      case AttendanceStatus.pending:
-      case null:
-        return isDark ? AppColors.pendingDark : AppColors.pending;
-    }
-  }
+  Color _statusColor(BuildContext context, AttendanceStatus? status) =>
+      AppColors.statusInk(
+        status ?? AttendanceStatus.pending,
+        Theme.of(context).brightness,
+      );
 
   _ClassTimingState _resolveTimingState() {
     final status = item.status;
@@ -115,11 +100,11 @@ class DailyAttendanceCard extends ConsumerWidget {
     final badgeLabel = switch (timingState) {
       _ClassTimingState.completed => status == AttendanceStatus.exam
           ? (item.attendance?.examType != null
-              ? 'EXAM · ${item.attendance!.examType!.shortName.toUpperCase()}'
-              : 'EXAM')
-          : status!.displayName.toUpperCase(),
-      _ClassTimingState.upcoming => 'UPCOMING',
-      _ClassTimingState.unmarked => 'UNMARKED',
+              ? 'Exam · ${item.attendance!.examType!.shortName}'
+              : 'Exam')
+          : status!.displayName,
+      _ClassTimingState.upcoming => 'Upcoming',
+      _ClassTimingState.unmarked => 'Unmarked',
     };
 
     final badgeColor = switch (timingState) {

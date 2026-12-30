@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_durations.dart';
 import '../../../core/constants/app_radius.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -97,8 +98,11 @@ class TaskCard extends ConsumerWidget {
                                       ? Icons.check_circle_rounded
                                       : Icons.circle_outlined,
                                   key: ValueKey(done),
-                                  color:
-                                      done ? c.primary : c.onSurfaceVariant))),
+                                  color: done
+                                      ? (t.brightness == Brightness.dark
+                                          ? AppColors.presentDark
+                                          : AppColors.present)
+                                      : c.onSurfaceVariant))),
                       Expanded(
                           child: Padding(
                               padding: const EdgeInsets.symmetric(vertical: 5),
@@ -138,14 +142,51 @@ class TaskCard extends ConsumerWidget {
                                         spacing: 7,
                                         runSpacing: 4,
                                         children: [
-                                          Text(due,
-                                              style: t.textTheme.labelMedium
-                                                  ?.copyWith(
-                                                      color: lateTask
-                                                          ? c.error
-                                                          : c.primary,
-                                                      fontWeight:
-                                                          FontWeight.w700)),
+                                          Container(
+                                            padding: const EdgeInsets.symmetric(
+                                                horizontal: 8, vertical: 3),
+                                            decoration: BoxDecoration(
+                                              color: lateTask
+                                                  ? c.errorContainer
+                                                  : done
+                                                      ? c.surfaceContainerHighest
+                                                          .withValues(alpha: .6)
+                                                      : c.primaryContainer
+                                                          .withValues(
+                                                              alpha: .7),
+                                              borderRadius:
+                                                  BorderRadius.circular(999),
+                                            ),
+                                            child: Text(due,
+                                                style: t.textTheme.labelSmall?.copyWith(
+                                                    color: lateTask
+                                                        ? c.onErrorContainer
+                                                        : done
+                                                            ? c.onSurfaceVariant
+                                                            : c.onPrimaryContainer,
+                                                    fontWeight: FontWeight.w700)),
+                                          ),
+                                          if (high && !done)
+                                            Container(
+                                              padding:
+                                                  const EdgeInsets.symmetric(
+                                                      horizontal: 8,
+                                                      vertical: 3),
+                                              decoration: BoxDecoration(
+                                                color: c.errorContainer
+                                                    .withValues(alpha: .7),
+                                                borderRadius:
+                                                    BorderRadius.circular(999),
+                                              ),
+                                              child: Text(
+                                                '${task.priority.name[0].toUpperCase()}${task.priority.name.substring(1)}',
+                                                style: t.textTheme.labelSmall
+                                                    ?.copyWith(
+                                                  color: c.onErrorContainer,
+                                                  fontWeight: FontWeight.w700,
+                                                ),
+                                              ),
+                                            ),
                                           if (task.notificationOffsets
                                                   .isNotEmpty &&
                                               PlannerEngine.active(task))
@@ -158,19 +199,17 @@ class TaskCard extends ConsumerWidget {
                                                 color: c.onSurfaceVariant)
                                         ]),
                                     const SizedBox(height: 5),
-                                    Wrap(spacing: 10, runSpacing: 4, children: [
+                                    Wrap(spacing: 8, runSpacing: 4, children: [
                                       Text(
                                           type[0].toUpperCase() +
                                               type.substring(1),
                                           style: muted),
-                                      Text(
-                                          '${task.priority.name[0].toUpperCase()}${task.priority.name.substring(1)} priority',
-                                          style: muted?.copyWith(
-                                              color: high && !done
-                                                  ? c.error
-                                                  : c.onSurfaceVariant)),
+                                      if (!high || done)
+                                        Text(
+                                            '·  ${task.priority.name[0].toUpperCase()}${task.priority.name.substring(1)} priority',
+                                            style: muted),
                                       if (task.status == TaskStatus.inProgress)
-                                        Text('In progress', style: muted)
+                                        Text('·  In progress', style: muted)
                                     ])
                                   ]))),
                       PopupMenuButton<String>(

@@ -12,16 +12,19 @@ class AnimatedSplashScreen extends StatefulWidget {
       required this.onAnimationComplete,
       this.ready = true,
       this.brightness,
-      this.amoled = false});
+      this.amoled = true,
+      this.playbackRate = AnimatedSplashScreen.defaultPlaybackRate});
   final Widget child;
   final VoidCallback onAnimationComplete;
   final bool ready;
   final Brightness? brightness;
   final bool amoled;
+  final double playbackRate;
   static const timelineMs = 2000;
-  // Keep the original keyframes in design time and scale the entire sequence once.
-  static const playbackRate = 0.5;
-  static const duration = Duration(milliseconds: timelineMs ~/ playbackRate);
+  // Default returning-launch rate; first launch overrides via LaunchHost.
+  static const defaultPlaybackRate = 0.6;
+  static const duration =
+      Duration(milliseconds: timelineMs ~/ defaultPlaybackRate);
   @override
   State<AnimatedSplashScreen> createState() => _AnimatedSplashScreenState();
 }
@@ -31,7 +34,9 @@ class _AnimatedSplashScreenState extends State<AnimatedSplashScreen>
   static const handoff = 1750 / AnimatedSplashScreen.timelineMs;
   late final AnimationController _clock = AnimationController(
       vsync: this,
-      duration: AnimatedSplashScreen.duration,
+      duration: Duration(
+          milliseconds:
+              (AnimatedSplashScreen.timelineMs / widget.playbackRate).round()),
       animationBehavior: AnimationBehavior.preserve)
     ..addListener(_tick);
   bool _started = false,
@@ -144,7 +149,7 @@ class SplashArtwork extends StatelessWidget {
         ? Colors.white
         : amoled
             ? Colors.black
-            : const Color(0xff0f172a);
+            : const Color(0xff0e1116);
     return Directionality(
         textDirection: TextDirection.ltr,
         child: Semantics(
@@ -169,10 +174,47 @@ class SplashArtwork extends StatelessWidget {
                               top: 226,
                               left: 16,
                               right: 16,
-                              child: _Wordmark(clock: clock, dark: dark)),
+                              child: Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    _Wordmark(clock: clock, dark: dark),
+                                    const SizedBox(height: 8),
+                                    _Tagline(clock: clock, dark: dark),
+                                  ])),
                         ])),
                   ),
                 )))));
+  }
+}
+
+class _Tagline extends StatelessWidget {
+  const _Tagline({required this.clock, required this.dark});
+  final Animation<double> clock;
+  final bool dark;
+
+  @override
+  Widget build(BuildContext context) {
+    const total = AnimatedSplashScreen.timelineMs;
+    final reveal = clock.drive(CurveTween(
+        curve: const Interval(1500 / total, 1750 / total,
+            curve: Curves.easeOutCubic)));
+    return FadeTransition(
+        opacity: reveal,
+        child: AnimatedBuilder(
+            animation: reveal,
+            builder: (_, child) => Transform.translate(
+                offset: Offset(0, 8 * (1 - reveal.value)), child: child),
+            child: Text('Track smarter. Stay on target.',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                    inherit: false,
+                    fontFamily: 'PlusJakartaSans',
+                    fontSize: 13,
+                    fontWeight: FontWeight.w500,
+                    letterSpacing: 0.2,
+                    color: dark
+                        ? Colors.white.withValues(alpha: 0.58)
+                        : const Color(0xff0f172a).withValues(alpha: 0.55)))));
   }
 }
 

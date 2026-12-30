@@ -161,7 +161,7 @@ class _CenterState extends State<NotificationsScreen>
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
                           AccountBanner(
-                              scene: CardScene.coast,
+                              scene: CardScene.beacon,
                               label: 'On this device',
                               title: rows.isEmpty
                                   ? 'No upcoming alerts'

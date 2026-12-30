@@ -234,22 +234,44 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                   if (error != null)
                                     Semantics(
                                         liveRegion: true,
-                                        child: Padding(
-                                            padding: const EdgeInsets.only(
+                                        child: Container(
+                                            margin: const EdgeInsets.only(
                                                 bottom: 12),
-                                            child: Text(error!,
-                                                style: TextStyle(
-                                                    color:
-                                                        t.colorScheme.error)))),
+                                            padding: const EdgeInsets.symmetric(
+                                                horizontal: 12, vertical: 10),
+                                            decoration: BoxDecoration(
+                                                color: t
+                                                    .colorScheme.errorContainer,
+                                                borderRadius:
+                                                    BorderRadius.circular(12)),
+                                            child: Row(children: [
+                                              Icon(Icons.error_outline_rounded,
+                                                  size: 18,
+                                                  color: t.colorScheme
+                                                      .onErrorContainer),
+                                              const SizedBox(width: 8),
+                                              Expanded(
+                                                  child: Text(error!,
+                                                      style: t
+                                                          .textTheme.bodySmall
+                                                          ?.copyWith(
+                                                              color: t
+                                                                  .colorScheme
+                                                                  .onErrorContainer,
+                                                              fontWeight:
+                                                                  FontWeight
+                                                                      .w600)))
+                                            ]))),
                                   FilledButton(
+                                      style: FilledButton.styleFrom(
+                                          minimumSize:
+                                              const Size.fromHeight(48)),
                                       onPressed: ready
                                           ? () => run(_Action.email)
                                           : null,
                                       child: busy == _Action.email
                                           ? spinner
-                                          : const Text('Sign in',
-                                              style: TextStyle(
-                                                  fontFamily: 'Inter'))),
+                                          : const Text('Sign in')),
                                   const Padding(
                                       padding:
                                           EdgeInsets.symmetric(vertical: 20),
@@ -259,6 +281,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                         Expanded(child: Divider())
                                       ])),
                                   OutlinedButton.icon(
+                                      style: OutlinedButton.styleFrom(
+                                          minimumSize:
+                                              const Size.fromHeight(48)),
                                       onPressed: ready
                                           ? () => run(_Action.google)
                                           : null,
@@ -268,17 +293,14 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                               'assets/icons/google_logo.png',
                                               width: 20,
                                               height: 20),
-                                      label: const Text('Continue with Google',
-                                          style:
-                                              TextStyle(fontFamily: 'Inter'))),
+                                      label:
+                                          const Text('Continue with Google')),
                                   const SizedBox(height: 12),
                                   TextButton(
                                       onPressed: ready
                                           ? () => context.push(AppRoutes.signup)
                                           : null,
-                                      child: const Text('Create an account',
-                                          style:
-                                              TextStyle(fontFamily: 'Inter')))
+                                      child: const Text('Create an account'))
                                 ])))))));
   }
 }

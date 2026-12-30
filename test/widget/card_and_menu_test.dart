@@ -119,15 +119,17 @@ void main() {
       await tester.pumpWidget(MaterialApp(
           home: MediaQuery(
               data: MediaQueryData(disableAnimations: reduce),
-              child: Column(children: [
-                for (final scene in CardScene.values)
-                  SceneCard(
-                      scene: scene,
-                      decoration: const BoxDecoration(color: Colors.indigo),
-                      child: InkWell(
-                          onTap: () => taps++,
-                          child: const SizedBox(width: 310, height: 96)))
-              ]))));
+              child: SingleChildScrollView(
+                child: Column(children: [
+                  for (final scene in CardScene.values)
+                    SceneCard(
+                        scene: scene,
+                        decoration: const BoxDecoration(color: Colors.indigo),
+                        child: InkWell(
+                            onTap: () => taps++,
+                            child: const SizedBox(width: 310, height: 96)))
+                ]),
+              ))));
       await tester.pump(const Duration(milliseconds: 300));
       expect(tester.binding.hasScheduledFrame, !reduce);
       await tester.tap(find.byType(InkWell).first);
@@ -185,14 +187,13 @@ void main() {
         await tester.pumpAndSettle();
         expect(tester.state<FormFieldState<int>>(field).value, 42);
         if (name == 'schedule') {
-          final day = find.byType(DropdownButtonFormField<DayOfWeek>);
+          final day = find.byWidgetPredicate(
+            (w) => w is ChoiceChip && w.tooltip == DayOfWeek.saturday.label,
+          );
           await tester.ensureVisible(day);
           await tester.tap(day);
           await tester.pumpAndSettle();
-          await tester.tap(find.text(DayOfWeek.saturday.label).last);
-          await tester.pumpAndSettle();
-          expect(tester.state<FormFieldState<DayOfWeek>>(day).value,
-              DayOfWeek.saturday);
+          expect(tester.widget<ChoiceChip>(day).selected, isTrue);
         }
       }
       await tester.ensureVisible(find.byType(TextFormField).last);

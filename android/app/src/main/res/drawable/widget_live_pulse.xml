@@ -10,9 +10,9 @@
         android:thickness="1.5dp"
         android:useLevel="false">
         <gradient
-            android:centerColor="#665546E8"
-            android:endColor="#FF5546E8"
-            android:startColor="#005546E8"
+            android:centerColor="#665AD2DC"
+            android:endColor="#FF5AD2DC"
+            android:startColor="#005AD2DC"
             android:type="sweep" />
     </shape>
 </rotate>

@@ -164,6 +164,12 @@ class _SimulatorPanelState extends State<SimulatorPanel> {
               onStep: (d) => setState(() => dates = d > 0),
               child: SegmentedButton<bool>(
                   style: SegmentedButton.styleFrom(
+                      minimumSize: const Size(0, 44),
+                      side: BorderSide(
+                          color: Theme.of(context)
+                              .colorScheme
+                              .outlineVariant
+                              .withValues(alpha: .55)),
                       selectedBackgroundColor:
                           Theme.of(context).colorScheme.primary,
                       selectedForegroundColor:

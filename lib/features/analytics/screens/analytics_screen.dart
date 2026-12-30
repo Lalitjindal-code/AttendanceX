@@ -1,4 +1,6 @@
 import 'package:go_router/go_router.dart';
+import '../../../core/constants/app_colors.dart';
+import '../../../core/constants/app_radius.dart';
 import '../../../navigation/app_routes.dart';
 import '../../settings/providers/settings_provider.dart';
 import '../widgets/attendance_patterns.dart';
@@ -215,10 +217,14 @@ class AnalyticsReport extends StatelessWidget {
               present: counts.effectivePresent,
               total: counts.effectiveTotal,
               goal: goal),
-          const SizedBox(height: 10),
+          const SizedBox(height: 12),
           OutlinedButton.icon(
+              style: OutlinedButton.styleFrom(
+                minimumSize: const Size.fromHeight(48),
+                side: BorderSide(color: c.outlineVariant.withValues(alpha: .6)),
+              ),
               onPressed: onSimulate,
-              icon: const Icon(Icons.tune_rounded),
+              icon: const Icon(Icons.tune_rounded, size: 18),
               label: const Text('Try a bunk scenario',
                   style: TextStyle(fontWeight: FontWeight.w700))),
           heading('Attendance trends'),
@@ -229,15 +235,48 @@ class AnalyticsReport extends StatelessWidget {
                   ranked.last.summary.attendancePercentage)
             Padding(
                 padding: const EdgeInsets.only(bottom: 12),
-                child: Text(
-                    'Highest · ${ranked.first.subject.name}\nLowest · ${ranked.last.subject.name}',
-                    style: t.textTheme.bodySmall)),
+                child: Wrap(spacing: 8, runSpacing: 8, children: [
+                  for (final (label, item, isBest) in [
+                    ('Highest', ranked.first, true),
+                    ('Lowest', ranked.last, false),
+                  ])
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 10, vertical: 6),
+                      decoration: BoxDecoration(
+                        color: (isBest
+                            ? (t.brightness == Brightness.dark
+                                ? AppColors.presentContainerDark
+                                : AppColors.presentContainer)
+                            : (t.brightness == Brightness.dark
+                                ? AppColors.absentContainerDark
+                                : AppColors.absentContainer)),
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                      child: Text(
+                        '$label · ${item.subject.name}',
+                        style: t.textTheme.labelMedium?.copyWith(
+                          color: isBest
+                              ? (t.brightness == Brightness.dark
+                                  ? AppColors.presentDark
+                                  : AppColors.present)
+                              : (t.brightness == Brightness.dark
+                                  ? AppColors.absentDark
+                                  : AppColors.absent),
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    )
+                ])),
           for (final s in data.subjectStats)
             Padding(
                 padding: const EdgeInsets.only(bottom: 10),
                 child: Material(
                     color: t.cardTheme.color,
-                    borderRadius: BorderRadius.circular(18),
+                    shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(AppRadius.card),
+                        side: BorderSide(
+                            color: c.outlineVariant.withValues(alpha: .55))),
                     clipBehavior: Clip.antiAlias,
                     child: ExpansionTile(
                         key: PageStorageKey(s.subject.id),

@@ -113,38 +113,43 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
               final branch = data['branch'] ?? '-';
               final semester = data['semester'] ?? '-';
 
+              final t = Theme.of(context);
+              final c = t.colorScheme;
               return Card(
-                margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                elevation: 0,
+                margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: BorderRadius.circular(18),
+                  side: BorderSide(
+                      color: c.outlineVariant.withValues(alpha: .55)),
                 ),
                 child: ListTile(
                   leading: CircleAvatar(
-                    backgroundColor:
-                        Theme.of(context).colorScheme.primaryContainer,
+                    backgroundColor: c.primaryContainer,
                     child: Text(
                       name.toString().isNotEmpty
                           ? name.toString().characters.first.toUpperCase()
                           : '?',
                       style: TextStyle(
-                        color: Theme.of(context).colorScheme.onPrimaryContainer,
+                        color: c.onPrimaryContainer,
                         fontWeight: FontWeight.bold,
                       ),
                     ),
                   ),
                   title: Text(name,
-                      style: const TextStyle(fontWeight: FontWeight.bold)),
+                      style: t.textTheme.titleSmall
+                          ?.copyWith(fontWeight: FontWeight.w700)),
                   subtitle: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const SizedBox(height: 4),
+                      const SizedBox(height: 3),
                       Text(email,
-                          style: TextStyle(
-                              fontSize: 12,
-                              color: Theme.of(context).colorScheme.primary)),
-                      const SizedBox(height: 4),
-                      Text('Branch: $branch | Sem: $semester',
-                          style: const TextStyle(fontSize: 12)),
+                          style: t.textTheme.bodySmall
+                              ?.copyWith(color: c.primary)),
+                      const SizedBox(height: 2),
+                      Text('$branch  ·  Sem $semester',
+                          style: t.textTheme.labelSmall
+                              ?.copyWith(color: c.onSurfaceVariant)),
                     ],
                   ),
                 ),

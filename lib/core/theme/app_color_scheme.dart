@@ -28,11 +28,11 @@ abstract final class AppColorScheme {
     onSecondary: const Color(0xFF2B1700),
     secondaryContainer: const Color(0xFFFEF3C7),
     onSecondaryContainer: const Color(0xFF78350F),
-    tertiary: const Color(0xFFBE123C),
+    tertiary: const Color(0xFF991B1B),
     onTertiary: Colors.white,
-    tertiaryContainer: const Color(0xFFFEE2E2),
-    onTertiaryContainer: const Color(0xFF7F1D1D),
-    error: const Color(0xFFBE123C),
+    tertiaryContainer: const Color(0xFFFCE8E8),
+    onTertiaryContainer: const Color(0xFF5C0F0F),
+    error: const Color(0xFF991B1B),
     onError: Colors.white,
     surface: Colors.white,
     onSurface: const Color(0xFF0E1B1E),
@@ -58,52 +58,55 @@ abstract final class AppColorScheme {
     onSecondary: const Color(0xFF451A03),
     secondaryContainer: const Color(0xFF78350F),
     onSecondaryContainer: const Color(0xFFFEF3C7),
-    tertiary: const Color(0xFFF87171),
-    onTertiary: const Color(0xFF410E18),
-    tertiaryContainer: const Color(0xFF991B1B),
-    onTertiaryContainer: const Color(0xFFFEE2E2),
-    error: const Color(0xFFF87171),
-    onError: const Color(0xFF410E18),
-    surface: const Color(0xFF0B1214),
-    onSurface: const Color(0xFFEEF4F5),
-    onSurfaceVariant: const Color(0xFFA0B5BA),
-    surfaceContainerLowest: const Color(0xFF070C0E),
-    surfaceContainerLow: const Color(0xFF121C1F),
-    surfaceContainer: const Color(0xFF1A262A),
-    surfaceContainerHigh: const Color(0xFF223136),
-    surfaceContainerHighest: const Color(0xFF2A3C42),
-    outline: const Color(0xFF5C7379),
-    outlineVariant: const Color(0xFF2B3B40),
+    tertiary: const Color(0xFFE05252),
+    onTertiary: const Color(0xFF1A0404),
+    tertiaryContainer: const Color(0xFF471212),
+    onTertiaryContainer: const Color(0xFFFCE8E8),
+    error: const Color(0xFFE05252),
+    onError: const Color(0xFF1A0404),
+    surface: const Color(0xFF0E1116),
+    onSurface: const Color(0xFFECEFF4),
+    onSurfaceVariant: const Color(0xFF9AA4B2),
+    surfaceContainerLowest: const Color(0xFF090B0E),
+    surfaceContainerLow: const Color(0xFF141820),
+    surfaceContainer: const Color(0xFF1B2029),
+    surfaceContainerHigh: const Color(0xFF222833),
+    surfaceContainerHighest: const Color(0xFF2A313E),
+    outline: const Color(0xFF4E5868),
+    outlineVariant: const Color(0xFF262D38),
   );
 
   /// AMOLED / true-black dark theme [ColorScheme].
   static final ColorScheme amoled = dark.copyWith(
     surface: const Color(0xFF000000),
     surfaceContainerLowest: const Color(0xFF000000),
-    surfaceContainerLow: const Color(0xFF0B0F10),
-    surfaceContainer: const Color(0xFF131A1C),
-    surfaceContainerHigh: const Color(0xFF1B2326),
-    surfaceContainerHighest: const Color(0xFF232E32),
-    onSurface: const Color(0xFFFAFAFF),
+    surfaceContainerLow: const Color(0xFF0C0E12),
+    surfaceContainer: const Color(0xFF13161C),
+    surfaceContainerHigh: const Color(0xFF1A1E26),
+    surfaceContainerHighest: const Color(0xFF232833),
+    outline: const Color(0xFF424B5A),
+    outlineVariant: const Color(0xFF1E232D),
+    onSurface: const Color(0xFFE6EAF0),
+    onSurfaceVariant: const Color(0xFF949EAE),
   );
 
   // ── Semantic / Custom Color Overrides ────────────────────────────────────────
 
-  /// ✓ Present — Emerald green.
-  static const Color success = Color(0xFF10B981);
-  static const Color successContainer = Color(0xFFD1FAE5);
-  static const Color onSuccessContainer = Color(0xFF064E3B);
-  static const Color successDark = Color(0xFF34D399);
+  /// ✓ Present — Deep Emerald green.
+  static const Color success = Color(0xFF14532D);
+  static const Color successContainer = Color(0xFFE3F1E7);
+  static const Color onSuccessContainer = Color(0xFF0A361C);
+  static const Color successDark = Color(0xFF2FB97B);
 
   /// ⚠ Warning / Due soon — Amber.
   static const Color warning = Color(0xFFF59E0B);
   static const Color warningContainer = Color(0xFFFEF3C7);
   static const Color warningDark = Color(0xFFFCD34D);
 
-  /// ✗ Danger / Overdue / Absent — Rose red.
-  static const Color danger = Color(0xFFEF4444);
-  static const Color dangerContainer = Color(0xFFFEE2E2);
-  static const Color dangerDark = Color(0xFFF87171);
+  /// ✗ Danger / Overdue / Absent — Deep Crimson red.
+  static const Color danger = Color(0xFF991B1B);
+  static const Color dangerContainer = Color(0xFFFCE8E8);
+  static const Color dangerDark = Color(0xFFE05252);
 
   // ── Hero Gradient Tokens ─────────────────────────────────────────────────────
   static const List<Color> heroGradient = [

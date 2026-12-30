@@ -106,16 +106,27 @@ class HeroHealthCard extends StatelessWidget {
                                       Wrap(
                                           crossAxisAlignment:
                                               WrapCrossAlignment.center,
-                                          spacing: 7,
+                                          spacing: 8,
                                           runSpacing: 4,
                                           children: [
-                                            Text(status,
-                                                style: theme
-                                                    .textTheme.labelLarge
-                                                    ?.copyWith(
-                                                        color: accent,
-                                                        fontWeight:
-                                                            FontWeight.w700)),
+                                            Container(
+                                                padding:
+                                                    const EdgeInsets.symmetric(
+                                                        horizontal: 9,
+                                                        vertical: 3),
+                                                decoration: BoxDecoration(
+                                                    color: accentTint,
+                                                    borderRadius:
+                                                        BorderRadius.circular(
+                                                            999)),
+                                                child: Text(status,
+                                                    style: theme
+                                                        .textTheme.labelSmall
+                                                        ?.copyWith(
+                                                            color: accent,
+                                                            fontWeight:
+                                                                FontWeight
+                                                                    .w700))),
                                             Text('Goal $target%',
                                                 style: theme
                                                     .textTheme.labelMedium

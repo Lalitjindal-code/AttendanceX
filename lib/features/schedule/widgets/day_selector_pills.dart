@@ -25,7 +25,7 @@ class DaySelectorPills extends StatelessWidget {
         onStep: (d) => onDaySelected(selectedDayIndex + d),
         child: SceneCard(
             placement: SkyPlacement.week,
-            scene: CardScene.campus,
+            scene: CardScene.summit,
             margin: const EdgeInsets.fromLTRB(16, 6, 16, 12),
             padding: const EdgeInsets.fromLTRB(10, 16, 10, 12),
             decoration: BoxDecoration(
@@ -49,7 +49,7 @@ class DaySelectorPills extends StatelessWidget {
                                     fontWeight: FontWeight.w800))),
                         TextButton(
                             style: TextButton.styleFrom(
-                                foregroundColor: const Color(0xffabf9e9)),
+                                foregroundColor: const Color(0xffd8e4ff)),
                             onPressed: () => onDaySelected(today),
                             child: const Text('Today',
                                 style: TextStyle(
@@ -87,7 +87,8 @@ class DaySelectorPills extends StatelessWidget {
                                         borderRadius: BorderRadius.circular(15),
                                         border: Border.all(
                                             color: i == today && !selected
-                                                ? const Color(0xff8be9da)
+                                                ? Colors.white
+                                                    .withValues(alpha: 0.55)
                                                 : Colors.transparent)),
                                     child: Column(children: [
                                       FittedBox(
@@ -113,10 +114,10 @@ class DaySelectorPills extends StatelessWidget {
                                                       height: 3 + 27 * v,
                                                       decoration: BoxDecoration(
                                                           color: selected
-                                                              ? const Color(0xff5146cf)
+                                                              ? Theme.of(context).colorScheme.primary
                                                               : counts[i] == 0
-                                                                  ? Colors.white38
-                                                                  : const Color(0xff69e2cb),
+                                                                  ? Colors.white.withValues(alpha: 0.28)
+                                                                  : Colors.white.withValues(alpha: 0.82),
                                                           borderRadius: BorderRadius.circular(6)))))),
                                       const SizedBox(height: 4),
                                       Text('${counts[i]}',

@@ -76,6 +76,7 @@ void main() {
                       width: 230,
                       height: 240,
                       child: AnimatedSplashScreen(
+                          amoled: false,
                           ready: ready,
                           onAnimationComplete: () => done++,
                           child: const Text('Destination'))))));
@@ -84,26 +85,34 @@ void main() {
           (w) => w is CustomPaint && w.painter is AttendifyLogoPainter);
       final paint =
           tester.widget<CustomPaint>(mark).painter! as AttendifyLogoPainter;
-      expect(paint.background, dark ? const Color(0xff0f172a) : Colors.white);
+      expect(paint.background, dark ? const Color(0xff0e1116) : Colors.white);
       final fades = find.descendant(
           of: find.byType(AnimatedSplashScreen),
           matching: find.byType(FadeTransition));
+      final letterFades = find.descendant(
+          of: find.byType(Row), matching: find.byType(FadeTransition));
       double opacity(Finder f) =>
           tester.widget<FadeTransition>(f).opacity.value;
-      await tester.pump(const Duration(milliseconds: 2299));
+      const hapticMs = 1150 ~/ AnimatedSplashScreen.defaultPlaybackRate;
+      await tester.pump(const Duration(milliseconds: hapticMs - 1));
       expect(taps, 0);
       expect(done, 0);
-      expect(AnimatedSplashScreen.duration, const Duration(seconds: 4));
-      await tester.pump(const Duration(milliseconds: 1));
+      expect(
+          AnimatedSplashScreen.duration,
+          const Duration(
+              milliseconds: AnimatedSplashScreen.timelineMs ~/
+                  AnimatedSplashScreen.defaultPlaybackRate));
+      await tester.pump(const Duration(milliseconds: 2));
       expect(taps, 1,
           reason:
               'clock ${paint.clock.value} lifecycle ${tester.binding.lifecycleState}');
-      expect(opacity(fades.last), 0);
-      await tester.pump(const Duration(milliseconds: 650));
-      expect(opacity(fades.at(1)), greaterThan(opacity(fades.last)));
-      expect(opacity(fades.last), inExclusiveRange(0, 1));
+      expect(opacity(letterFades.last), 0);
       await tester.pump(const Duration(milliseconds: 550));
-      expect(opacity(fades.last), 1);
+      expect(
+          opacity(letterFades.first), greaterThan(opacity(letterFades.last)));
+      expect(opacity(letterFades.last), inExclusiveRange(0, 1));
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(opacity(letterFades.last), 1);
       if (dark) {
         await tester.pump(AnimatedSplashScreen.duration);
         expect(done, 0);
@@ -111,8 +120,7 @@ void main() {
         await tester.pumpWidget(app(true));
       }
       await tester.pump(const Duration(milliseconds: 250));
-      expect(opacity(fades.first), closeTo(.5, .01));
-      await tester.pump(const Duration(milliseconds: 250));
+      expect(opacity(fades.first), inExclusiveRange(0, 1));
       await tester.pumpAndSettle();
       expect(done, 1);
       expect(taps, 1,

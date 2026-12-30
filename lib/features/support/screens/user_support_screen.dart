@@ -140,25 +140,26 @@ class UserSupportScreen extends ConsumerWidget {
               final replyCount = messages.length;
 
               final brightness = theme.brightness;
-              Color statusColor =
-                  AppColors.statusInk(AttendanceStatus.gt, brightness);
-              if (status == 'resolved' || status == 'approved') {
-                statusColor =
-                    AppColors.statusInk(AttendanceStatus.present, brightness);
-              }
-              if (status == 'rejected') {
-                statusColor =
-                    AppColors.statusInk(AttendanceStatus.absent, brightness);
-              }
-              if (status == 'new' || status == 'pending') {
-                statusColor =
-                    AppColors.statusInk(AttendanceStatus.medical, brightness);
-              }
+              final statusEnum = switch (status) {
+                'resolved' || 'approved' => AttendanceStatus.present,
+                'rejected' => AttendanceStatus.absent,
+                'new' || 'pending' => AttendanceStatus.medical,
+                _ => AttendanceStatus.gt,
+              };
+              final statusColor = AppColors.statusInk(statusEnum, brightness);
+              final statusBg =
+                  AppColors.statusContainer(statusEnum, brightness);
+              final statusLabel =
+                  '${status[0].toUpperCase()}${status.substring(1)}';
 
               return Card(
                 elevation: 0,
                 shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(22)),
+                    borderRadius: BorderRadius.circular(20),
+                    side: BorderSide(
+                        color: theme.colorScheme.outlineVariant
+                            .withValues(alpha: .55))),
+                clipBehavior: Clip.antiAlias,
                 child: ListTile(
                   leading: CircleAvatar(
                     backgroundColor: theme.colorScheme.primaryContainer,
@@ -173,18 +174,31 @@ class UserSupportScreen extends ConsumerWidget {
                   subtitle: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
+                      const SizedBox(height: 6),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 8, vertical: 2),
+                        decoration: BoxDecoration(
+                          color: statusBg,
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                        child: Text(
+                          statusLabel,
+                          style: theme.textTheme.labelSmall?.copyWith(
+                            color: statusColor,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
                       const SizedBox(height: 4),
-                      Text('Status: ${status.toUpperCase()}',
-                          style: TextStyle(
-                              color: statusColor,
-                              fontWeight: FontWeight.bold,
-                              fontSize: 12)),
-                      Text(dateStr, style: const TextStyle(fontSize: 12)),
+                      Text(dateStr,
+                          style: theme.textTheme.bodySmall?.copyWith(
+                              color: theme.colorScheme.onSurfaceVariant)),
                       if (replyCount > 0)
                         Text('$replyCount messages in thread',
-                            style: TextStyle(
-                                color: theme.colorScheme.secondary,
-                                fontSize: 12)),
+                            style: theme.textTheme.labelSmall?.copyWith(
+                                color: theme.colorScheme.primary,
+                                fontWeight: FontWeight.w600)),
                     ],
                   ),
                   trailing: const Icon(Icons.chevron_right),

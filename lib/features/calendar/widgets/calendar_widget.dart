@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_durations.dart';
 import '../../../core/constants/app_radius.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -113,6 +114,10 @@ class _CalendarWidgetState extends ConsumerState<CalendarWidget> {
 
   void _onMonthChanged(DateTime pageFocusedDay) {
     final clamped = _clampDay(pageFocusedDay);
+    if (_focusedDay.year == clamped.year &&
+        _focusedDay.month == clamped.month) {
+      return;
+    }
     // Keep the selected day-of-month when possible, clamped to the new month.
     final preferredDay = widget.state.selectedDate.day;
     final maxDay = DateTime(clamped.year, clamped.month + 1, 0).day;
@@ -126,8 +131,12 @@ class _CalendarWidgetState extends ConsumerState<CalendarWidget> {
     // Defer provider writes so they never fight TableCalendar's page transition.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      ref.read(calendarSelectedDateProvider.notifier).setDate(syncedSelected);
-      ref.read(calendarFocusedDateProvider.notifier).setDate(syncedSelected);
+      if (!isSameDay(widget.state.selectedDate, syncedSelected)) {
+        ref.read(calendarSelectedDateProvider.notifier).setDate(syncedSelected);
+      }
+      if (!isSameDay(widget.state.focusedDate, syncedSelected)) {
+        ref.read(calendarFocusedDateProvider.notifier).setDate(syncedSelected);
+      }
       ref.read(calendarVisibleMonthProvider.notifier).setMonth(syncedSelected);
     });
   }
@@ -168,12 +177,15 @@ class _CalendarWidgetState extends ConsumerState<CalendarWidget> {
     final tasks = state.selectedDayTasks.length;
     final reduced = MediaQuery.disableAnimationsOf(context);
     final present = t.brightness == Brightness.dark
-        ? const Color(0xff52dfbe)
-        : const Color(0xff00856f);
+        ? AppColors.presentDark
+        : AppColors.present;
+    final other = t.brightness == Brightness.dark
+        ? AppColors.medicalDark
+        : AppColors.medical;
     final colors = {
       'Present': present,
       'Absent': c.error,
-      'Other': Colors.orange.shade700,
+      'Other': other,
       'Task': c.primary,
     };
     final duration = reduced ? Duration.zero : AppDurations.normal;
@@ -190,70 +202,55 @@ class _CalendarWidgetState extends ConsumerState<CalendarWidget> {
               gradient: const LinearGradient(
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
-                colors: [Color(0xff0d2b3e), Color(0xff0f6e7a)],
+                colors: [Color(0xff142954), Color(0xff454593)],
               ),
             ),
             child: Row(
               children: [
                 Expanded(
-                  child: AnimatedSwitcher(
-                    duration: duration,
-                    layoutBuilder: (currentChild, previousChildren) => Stack(
-                      alignment: Alignment.centerLeft,
-                      children: [
-                        ...previousChildren,
-                        if (currentChild != null) currentChild,
-                      ],
-                    ),
-                    transitionBuilder: (child, a) {
-                      if (reduced) return child;
-                      return FadeTransition(opacity: a, child: child);
-                    },
-                    child: Column(
-                      key: ValueKey(date),
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Text(
-                          _weekdayFormat.format(date).toUpperCase(),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w700,
-                            letterSpacing: 1.6,
-                            color: Color(0xff7bf3d4),
-                          ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Text(
+                        _weekdayFormat.format(date).toUpperCase(),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: 1.6,
+                          color: Color(0xffd8e4ff),
                         ),
-                        Text(
-                          _heroDateFormat.format(date),
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: t.textTheme.headlineSmall?.copyWith(
-                            color: Colors.white,
-                            fontWeight: FontWeight.w800,
-                            fontFeatures: const [FontFeature.tabularFigures()],
-                          ),
+                      ),
+                      Text(
+                        _heroDateFormat.format(date),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: t.textTheme.headlineSmall?.copyWith(
+                          color: Colors.white,
+                          fontWeight: FontWeight.w800,
+                          fontFeatures: const [FontFeature.tabularFigures()],
                         ),
-                        const SizedBox(height: 6),
-                        Text(
-                          '$classes ${classes == 1 ? 'class' : 'classes'}   ·   $tasks ${tasks == 1 ? 'task' : 'tasks'}',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            color: Color(0xffe0e7ff),
-                            fontWeight: FontWeight.w600,
-                            fontFeatures: [FontFeature.tabularFigures()],
-                          ),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        '$classes ${classes == 1 ? 'class' : 'classes'}   ·   $tasks ${tasks == 1 ? 'task' : 'tasks'}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: Color(0xffe0e7ff),
+                          fontWeight: FontWeight.w600,
+                          fontFeatures: [FontFeature.tabularFigures()],
                         ),
-                      ],
-                    ),
+                      ),
+                    ],
                   ),
                 ),
                 if (!date.isAfter(_localDateOnly(DateTime.now())))
                   IconButton.filled(
                     style: IconButton.styleFrom(
-                      backgroundColor: const Color(0xff79f2d6),
-                      foregroundColor: const Color(0xff142650),
+                      backgroundColor: c.primary,
+                      foregroundColor: c.onPrimary,
                       minimumSize: const Size.square(48),
                     ),
                     tooltip: 'Add manual attendance',
@@ -375,6 +372,18 @@ class _CalendarWidgetState extends ConsumerState<CalendarWidget> {
                     onPageChanged: _onMonthChanged,
                     calendarStyle: CalendarStyle(
                       cellMargin: const EdgeInsets.fromLTRB(2, 1, 2, 9),
+                      defaultDecoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(AppRadius.md),
+                      ),
+                      weekendDecoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(AppRadius.md),
+                      ),
+                      outsideDecoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(AppRadius.md),
+                      ),
+                      disabledDecoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(AppRadius.md),
+                      ),
                       defaultTextStyle: TextStyle(
                         color: c.onSurface,
                         fontFeatures: const [FontFeature.tabularFigures()],

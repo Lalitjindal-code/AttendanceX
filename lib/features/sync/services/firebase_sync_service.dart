@@ -14,7 +14,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:connectivity_plus/connectivity_plus.dart';
-import 'package:isar/isar.dart';
+import 'package:isar_community/isar.dart';
 import 'package:attendify/core/providers/firebase_provider.dart';
 
 import 'package:attendify/database/isar_service.dart';
@@ -25,6 +25,7 @@ import 'package:attendify/database/collections/academic_task_collection.dart';
 import 'package:attendify/database/collections/profile_collection.dart';
 import 'package:attendify/database/collections/semester_collection.dart';
 import 'package:attendify/services/preferences_service.dart';
+import 'package:attendify/services/widget_service.dart';
 
 enum SyncState { online, offline, syncing }
 
@@ -144,7 +145,42 @@ class FirebaseSyncService {
         if (!_restoring) _schedule();
       }));
     }
+    _subscriptions.add(
+      Connectivity().onConnectivityChanged.listen((result) {
+        if (!result.contains(ConnectivityResult.none) &&
+            _prefs.getBool('sync_pending', defaultValue: false)) {
+          _schedule();
+        }
+      }),
+    );
     if (_prefs.getBool('sync_pending', defaultValue: false)) _schedule();
+    unawaited(_ensureUserDirectoryDoc());
+  }
+
+  /// Registers a lightweight Firestore `users/{uid}` document on first sign-in
+  /// so new accounts appear immediately in the Admin Panel even before they
+  /// complete onboarding or create a semester.
+  Future<void> _ensureUserDirectoryDoc() async {
+    final uid = _owner;
+    final firestore = _firestore;
+    final user = _auth?.currentUser;
+    if (uid == null || firestore == null || user == null) return;
+    try {
+      final ref = firestore.collection('users').doc(uid);
+      final snap = await ref.get(const GetOptions(source: Source.server));
+      if (_owner != uid || snap.exists) return;
+      final displayName = user.displayName?.trim();
+      await ref.set({
+        'name': (displayName != null && displayName.isNotEmpty)
+            ? displayName
+            : 'Student',
+        'email': user.email,
+        'complete': false,
+        'updatedAt': FieldValue.serverTimestamp(),
+      });
+    } catch (_) {
+      // Offline or transient error — backupData() will create/update it later.
+    }
   }
 
   void _schedule() {
@@ -429,6 +465,7 @@ class FirebaseSyncService {
             _prefs.setString('sync_revision', revision),
             _prefs.setBool('sync_pending', false),
           ]);
+          await WidgetService.instance.updateWidget();
           return 'Restore complete! Restart Attendify to refresh all views.';
         } finally {
           _restoring = false;

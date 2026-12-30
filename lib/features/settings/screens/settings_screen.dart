@@ -6,12 +6,9 @@ import '../../../core/widgets/scene_card.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
-import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_durations.dart';
 import '../../../core/constants/app_radius.dart';
 import '../../../core/constants/app_strings.dart';
-import '../../../core/enums/attendance_status.dart';
-import '../../../core/theme/app_theme.dart';
 import '../../../navigation/app_routes.dart';
 import '../providers/settings_provider.dart';
 import '../../sync/services/firebase_sync_service.dart';
@@ -142,8 +139,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                                         begin: Alignment.topLeft,
                                         end: Alignment.bottomRight,
                                         colors: [
-                                      Color(0xff0d2b3e),
-                                      Color(0xff0f6e7a)
+                                      Color(0xff142954),
+                                      Color(0xff454593)
                                     ])),
                                 child: InkWell(
                                     onTap: () => _showSemesterManagementDialog(
@@ -162,7 +159,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                                                         : 'ACADEMIC PROFILE',
                                                     style: const TextStyle(
                                                         color:
-                                                            Color(0xff82f2d9),
+                                                            Color(0xffd8e4ff),
                                                         fontSize: 11,
                                                         letterSpacing: 1.4,
                                                         fontWeight:
@@ -257,8 +254,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                           Expanded(
                               child: ColoredBox(
                                   color: dark
-                                      ? const Color(0xff122026)
-                                      : const Color(0xffe6f4f6),
+                                      ? const Color(0xff141820)
+                                      : const Color(0xfff4f6fa),
                                   child: Column(
                                       mainAxisAlignment:
                                           MainAxisAlignment.center,
@@ -269,8 +266,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                                                 : Icons.wb_sunny_rounded,
                                             size: 20,
                                             color: dark
-                                                ? const Color(0xff5ad2dc)
-                                                : const Color(0xff0f6e7a)),
+                                                ? const Color(0xff7aa2f7)
+                                                : const Color(0xff2952a3)),
                                         const SizedBox(height: 7),
                                         Container(
                                             height: 4,
@@ -899,74 +896,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     );
   }
 
-  Widget _buildResponsiveActionTile({
-    required BuildContext context,
-    required Widget leading,
-    required String title,
-    required String subtitle,
-    required Widget action,
-  }) {
-    final width = MediaQuery.sizeOf(context).width;
-    final textScale = MediaQuery.textScalerOf(context).scale(14) / 14;
-    final stackAction = width < 380 || textScale > 1.3;
-
-    if (!stackAction) {
-      return ListTile(
-        leading: leading,
-        title: Text(title),
-        subtitle: Text(subtitle),
-        trailing: action,
-      );
-    }
-
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              leading,
-              const SizedBox(width: 16),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      title,
-                      style: Theme.of(context)
-                          .textTheme
-                          .titleSmall
-                          ?.copyWith(fontWeight: FontWeight.w700),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      subtitle,
-                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                            color:
-                                Theme.of(context).colorScheme.onSurfaceVariant,
-                          ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 10),
-          Align(alignment: Alignment.centerRight, child: action),
-        ],
-      ),
-    );
-  }
-
   Widget _buildStorageBackupSection(BuildContext context, WidgetRef ref,
       AppSettings settings, Settings notifier) {
     final scheme = Theme.of(context).colorScheme;
-    final restoreAccent = AppColors.statusInk(
-      AttendanceStatus.gt,
-      Theme.of(context).brightness,
-    );
+    final theme = Theme.of(context);
     final syncTime = PreferencesService.instance.getStringNullable('sync_time');
 
     return Column(
@@ -975,120 +908,213 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         _buildSectionHeader(context, 'Storage & Backup'),
         _buildSettingCard(
           children: [
-            _buildResponsiveActionTile(
-              context: context,
-              leading:
-                  _buildIcon(Icons.cloud_done_rounded, const Color(0xFF26A69A)),
-              title: 'Auto-Sync Status',
-              subtitle: syncTime == null
-                  ? 'No confirmed sync on this device. Restore an existing backup before syncing.'
-                  : 'Last confirmed sync: $syncTime',
-              action: TextButton(
-                onPressed: _isSyncing || _isRestoring
-                    ? null
-                    : () async {
-                        setState(() => _isSyncing = true);
-                        try {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(
-                                  content: Text('Syncing data to cloud...')));
-                          final service = ref.read(firebaseSyncServiceProvider);
-                          var result = await service.backupData();
-                          final revision = service.conflictingRevision;
-                          if (context.mounted &&
-                              revision != null &&
-                              result.startsWith('Cloud data differs')) {
-                            final replace = await showDialog<bool>(
-                                context: context,
-                                builder: (ctx) => AlertDialog(
-                                      title: const Text('Cloud copy differs'),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      _buildIcon(
+                        Icons.cloud_done_rounded,
+                        const Color(0xFF26A69A),
+                      ),
+                      const SizedBox(width: 14),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Cloud Sync',
+                              style: theme.textTheme.titleSmall?.copyWith(
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            const SizedBox(height: 3),
+                            Text(
+                              syncTime == null
+                                  ? 'No confirmed sync on this device. Restore an existing backup before syncing.'
+                                  : 'Last confirmed sync: $syncTime',
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: scheme.onSurfaceVariant,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 14),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: FilledButton.tonalIcon(
+                          onPressed: _isSyncing || _isRestoring
+                              ? null
+                              : () async {
+                                  setState(() => _isSyncing = true);
+                                  try {
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      const SnackBar(
+                                        content:
+                                            Text('Syncing data to cloud...'),
+                                      ),
+                                    );
+                                    final service =
+                                        ref.read(firebaseSyncServiceProvider);
+                                    var result = await service.backupData();
+                                    final revision =
+                                        service.conflictingRevision;
+                                    if (context.mounted &&
+                                        revision != null &&
+                                        result
+                                            .startsWith('Cloud data differs')) {
+                                      final replace = await showDialog<bool>(
+                                        context: context,
+                                        builder: (ctx) => AlertDialog(
+                                          title:
+                                              const Text('Cloud copy differs'),
+                                          content: const Text(
+                                            'Replacing the cloud copy removes changes from other devices. Cancel to keep both copies and review your local export first.',
+                                          ),
+                                          actions: [
+                                            TextButton(
+                                              onPressed: () =>
+                                                  Navigator.pop(ctx, false),
+                                              child: const Text('Cancel'),
+                                            ),
+                                            TextButton(
+                                              onPressed: () =>
+                                                  Navigator.pop(ctx, true),
+                                              child: const Text(
+                                                'Replace cloud copy',
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      );
+                                      if (replace == true && context.mounted) {
+                                        result = await service.backupData(
+                                          confirmedRevision: revision,
+                                        );
+                                      }
+                                    }
+                                    if (context.mounted) {
+                                      ScaffoldMessenger.of(context)
+                                          .showSnackBar(
+                                        SnackBar(content: Text(result)),
+                                      );
+                                    }
+                                  } finally {
+                                    if (mounted) {
+                                      setState(() => _isSyncing = false);
+                                    }
+                                  }
+                                },
+                          style: FilledButton.styleFrom(
+                            minimumSize: const Size(0, 44),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 10,
+                            ),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(AppRadius.md),
+                            ),
+                          ),
+                          icon: _isSyncing
+                              ? const SizedBox.square(
+                                  dimension: 16,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                  ),
+                                )
+                              : const Icon(Icons.cloud_upload_rounded,
+                                  size: 18),
+                          label: const Text(
+                            'Sync Now',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          onPressed: _isSyncing || _isRestoring
+                              ? null
+                              : () async {
+                                  final confirmed = await showDialog<bool>(
+                                    context: context,
+                                    builder: (ctx) => AlertDialog(
+                                      title: const Text('Replace local data?'),
                                       content: const Text(
-                                          'Replacing the cloud copy removes changes from other devices. Cancel to keep both copies and review your local export first.'),
+                                        'This replaces all local profiles and attendance with the cloud copy, which may be older. Export a backup first.',
+                                      ),
                                       actions: [
                                         TextButton(
-                                            onPressed: () =>
-                                                Navigator.pop(ctx, false),
-                                            child: const Text('Cancel')),
+                                          onPressed: () =>
+                                              Navigator.pop(ctx, false),
+                                          child: const Text('Cancel'),
+                                        ),
                                         TextButton(
-                                            onPressed: () =>
-                                                Navigator.pop(ctx, true),
-                                            child: const Text(
-                                                'Replace cloud copy')),
+                                          onPressed: () =>
+                                              Navigator.pop(ctx, true),
+                                          child: const Text('Replace'),
+                                        ),
                                       ],
-                                    ));
-                            if (replace == true && context.mounted) {
-                              result = await service.backupData(
-                                  confirmedRevision: revision);
-                            }
-                          }
-                          if (context.mounted) {
-                            ScaffoldMessenger.of(context)
-                                .showSnackBar(SnackBar(content: Text(result)));
-                          }
-                        } finally {
-                          if (mounted) setState(() => _isSyncing = false);
-                        }
-                      },
-                style: AppTheme.compactTonalButton(scheme),
-                child: _isSyncing
-                    ? const SizedBox.square(
-                        dimension: 16,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    : const Text('Sync Now'),
-              ),
-            ),
-            Divider(
-                color: Theme.of(context).colorScheme.outlineVariant, height: 1),
-            _buildResponsiveActionTile(
-              context: context,
-              leading: _buildIcon(
-                  Icons.cloud_download_rounded, const Color(0xFF42A5F5)),
-              title: 'Restore from Cloud',
-              subtitle: 'Fetch old data from Firebase',
-              action: TextButton(
-                onPressed: _isSyncing || _isRestoring
-                    ? null
-                    : () async {
-                        final confirmed = await showDialog<bool>(
-                            context: context,
-                            builder: (ctx) => AlertDialog(
-                                  title: const Text('Replace local data?'),
-                                  content: const Text(
-                                      'This replaces all local profiles and attendance with the cloud copy, which may be older. Export a backup first.'),
-                                  actions: [
-                                    TextButton(
-                                        onPressed: () =>
-                                            Navigator.pop(ctx, false),
-                                        child: const Text('Cancel')),
-                                    TextButton(
-                                        onPressed: () =>
-                                            Navigator.pop(ctx, true),
-                                        child: const Text('Replace')),
-                                  ],
-                                ));
-                        if (confirmed != true || !context.mounted) return;
-                        setState(() => _isRestoring = true);
-                        try {
-                          final result = await ref
-                              .read(firebaseSyncServiceProvider)
-                              .restoreData();
-                          if (context.mounted) {
-                            ScaffoldMessenger.of(context)
-                                .showSnackBar(SnackBar(content: Text(result)));
-                          }
-                        } finally {
-                          if (mounted) setState(() => _isRestoring = false);
-                        }
-                      },
-                style:
-                    AppTheme.compactTonalButton(scheme, accent: restoreAccent),
-                child: _isRestoring
-                    ? const SizedBox.square(
-                        dimension: 16,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    : const Text('Restore'),
+                                    ),
+                                  );
+                                  if (confirmed != true || !context.mounted) {
+                                    return;
+                                  }
+                                  setState(() => _isRestoring = true);
+                                  try {
+                                    final result = await ref
+                                        .read(firebaseSyncServiceProvider)
+                                        .restoreData();
+                                    if (context.mounted) {
+                                      ScaffoldMessenger.of(context)
+                                          .showSnackBar(
+                                        SnackBar(content: Text(result)),
+                                      );
+                                    }
+                                  } finally {
+                                    if (mounted) {
+                                      setState(() => _isRestoring = false);
+                                    }
+                                  }
+                                },
+                          style: OutlinedButton.styleFrom(
+                            minimumSize: const Size(0, 44),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 10,
+                            ),
+                            side: BorderSide(color: scheme.outlineVariant),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(AppRadius.md),
+                            ),
+                          ),
+                          icon: _isRestoring
+                              ? const SizedBox.square(
+                                  dimension: 16,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                  ),
+                                )
+                              : const Icon(Icons.cloud_download_rounded,
+                                  size: 18),
+                          label: const Text(
+                            'Restore',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
               ),
             ),
             Divider(
@@ -1297,8 +1323,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   ShaderMask(
-                    shaderCallback: (bounds) => const LinearGradient(
-                      colors: [Color(0xFF0F6E7A), Color(0xFF14B8A6)],
+                    shaderCallback: (bounds) => LinearGradient(
+                      colors: Theme.of(context).brightness == Brightness.dark
+                          ? const [Color(0xFF7AA2F7), Color(0xFFBAC8FF)]
+                          : const [Color(0xFF1E3A8A), Color(0xFF4F6DF5)],
                     ).createShader(bounds),
                     child: const Text(
                       'Lalit Jindal',
@@ -1349,61 +1377,93 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   }
 
   void _showEditSemesterNameDialog(
-      BuildContext context, String currentName, var semesterNotifier) {
-    final controller = TextEditingController(text: currentName);
-
-    showDialog(
+      BuildContext context, String currentName, var semesterNotifier) async {
+    final newName = await showDialog<String>(
       context: context,
-      builder: (context) {
-        return AlertDialog(
-          backgroundColor: Theme.of(context).colorScheme.surfaceContainerHigh,
-          title: Text('Edit Semester Name',
-              style: TextStyle(color: Theme.of(context).colorScheme.onSurface)),
-          content: TextField(
-            controller: controller,
-            style: TextStyle(color: Theme.of(context).colorScheme.onSurface),
-            decoration: InputDecoration(
-              labelText: 'Semester Name',
-              labelStyle: TextStyle(
-                  color: Theme.of(context)
-                      .colorScheme
-                      .onSurface
-                      .withValues(alpha: 0.6)),
-              enabledBorder: UnderlineInputBorder(
-                  borderSide: BorderSide(
-                      color: Theme.of(context).colorScheme.outlineVariant)),
-              focusedBorder: UnderlineInputBorder(
-                  borderSide:
-                      BorderSide(color: Theme.of(context).colorScheme.primary)),
-            ),
-            autofocus: true,
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context),
-              child: Text('Cancel',
-                  style: TextStyle(
-                      color: Theme.of(context)
-                          .colorScheme
-                          .onSurface
-                          .withValues(alpha: 0.7))),
-            ),
-            FilledButton(
-              onPressed: () {
-                final newName = controller.text.trim();
-                if (newName.isNotEmpty) {
-                  semesterNotifier.updateSemesterName(newName);
-                  Navigator.pop(context);
-                }
-              },
-              style: FilledButton.styleFrom(
-                  backgroundColor: Theme.of(context).colorScheme.primary),
-              child: const Text('Save'),
-            ),
-          ],
-        );
-      },
-    ).whenComplete(controller.dispose);
+      builder: (_) => _SemesterNameDialog(
+        title: 'Edit Semester Name',
+        initialName: currentName,
+        confirmLabel: 'Save',
+        requireNonEmpty: true,
+      ),
+    );
+    if (newName != null && newName.isNotEmpty) {
+      semesterNotifier.updateSemesterName(newName);
+    }
+  }
+}
+
+class _SemesterNameDialog extends StatefulWidget {
+  final String title;
+  final String initialName;
+  final String confirmLabel;
+  final String? hintText;
+  final String? fallbackName;
+  final bool requireNonEmpty;
+
+  const _SemesterNameDialog({
+    required this.title,
+    required this.initialName,
+    required this.confirmLabel,
+    this.hintText,
+    this.fallbackName,
+    this.requireNonEmpty = false,
+  });
+
+  @override
+  State<_SemesterNameDialog> createState() => _SemesterNameDialogState();
+}
+
+class _SemesterNameDialogState extends State<_SemesterNameDialog> {
+  late final TextEditingController _controller =
+      TextEditingController(text: widget.initialName);
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _submit() {
+    final trimmed = _controller.text.trim();
+    if (trimmed.isEmpty) {
+      if (widget.fallbackName != null) {
+        Navigator.pop(context, widget.fallbackName);
+      }
+      return;
+    }
+    Navigator.pop(context, trimmed);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return AlertDialog(
+      backgroundColor: scheme.surfaceContainerHigh,
+      title: Text(widget.title, style: TextStyle(color: scheme.onSurface)),
+      content: TextField(
+        controller: _controller,
+        autofocus: true,
+        textCapitalization: TextCapitalization.words,
+        textInputAction: TextInputAction.done,
+        onSubmitted: (_) => _submit(),
+        style: TextStyle(color: scheme.onSurface),
+        decoration: InputDecoration(
+          labelText: 'Semester Name',
+          hintText: widget.hintText,
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Cancel'),
+        ),
+        FilledButton(
+          onPressed: _submit,
+          child: Text(widget.confirmLabel),
+        ),
+      ],
+    );
   }
 }
 
@@ -1468,36 +1528,16 @@ class _SemesterManagementDialogState extends State<_SemesterManagementDialog> {
       _semesters,
       currentName: currentSem?.name,
     );
-    final nameController = TextEditingController(text: suggestedName);
     final chosenName = await showDialog<String>(
       context: context,
-      builder: (c) => AlertDialog(
-        title: const Text('New Semester'),
-        content: TextField(
-          controller: nameController,
-          autofocus: true,
-          textCapitalization: TextCapitalization.words,
-          decoration: const InputDecoration(
-            labelText: 'Semester Name',
-            hintText: 'e.g., 4th Semester',
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(c),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () {
-              final trimmed = nameController.text.trim();
-              Navigator.pop(c, trimmed.isEmpty ? suggestedName : trimmed);
-            },
-            child: const Text('Create'),
-          ),
-        ],
+      builder: (_) => _SemesterNameDialog(
+        title: 'New Semester',
+        initialName: suggestedName,
+        confirmLabel: 'Create',
+        hintText: 'e.g., 4th Semester',
+        fallbackName: suggestedName,
       ),
     );
-    nameController.dispose();
     if (chosenName == null || !mounted) return;
 
     setState(() => _switching = true);

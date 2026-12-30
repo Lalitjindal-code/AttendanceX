@@ -84,15 +84,18 @@ class FeedbackService {
         {
           'sender': sender,
           'text': text,
-          'timestamp': DateTime.now(),
+          'timestamp': Timestamp.now(),
         }
       ]),
+      'updatedAt': FieldValue.serverTimestamp(),
     });
   }
 
   Future<void> closeChatSession(String feedbackId) async {
     await _firestore.collection('feedbacks').doc(feedbackId).update({
       'isChatClosed': true,
+      'status': 'resolved',
+      'updatedAt': FieldValue.serverTimestamp(),
     });
   }
 }

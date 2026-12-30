@@ -119,9 +119,20 @@ class DayDetailPanel extends ConsumerWidget {
                         fontFeatures: const [FontFeature.tabularFigures()],
                       ),
                     ),
+                    const SizedBox(height: 6),
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(999),
+                      child: LinearProgressIndicator(
+                        value: markedCount / items.length,
+                        minHeight: 3,
+                        color: colorScheme.primary,
+                        backgroundColor: colorScheme.surfaceContainerHighest,
+                      ),
+                    ),
                   ],
                 ),
               ),
+              const SizedBox(width: AppSpacing.md),
               FilledButton.tonalIcon(
                 onPressed: () => _showMarkDaySheet(context, ref, state),
                 icon: const Icon(Icons.edit_calendar_rounded, size: 17),

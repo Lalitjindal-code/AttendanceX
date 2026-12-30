@@ -1,9 +1,10 @@
+import 'dart:io';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:flutter/foundation.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:intl/intl.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
-import 'package:isar/isar.dart';
+import 'package:isar_community/isar.dart';
 import '../../../database/database_providers.dart';
 import '../../../database/collections/academic_task_collection.dart';
 import '../../../database/collections/attendance_collection.dart';
@@ -229,6 +230,7 @@ class BackupController extends _$BackupController {
       await ref
           .read(settingsProvider.notifier)
           .updateLastBackupDate(DateTime.now());
+      await _pruneAutoBackups(dir, isar.name, keep: 3);
       debugPrint('Auto backup created at: $customPath');
       return true;
     } catch (e) {
@@ -236,6 +238,28 @@ class BackupController extends _$BackupController {
       return false;
     } finally {
       state = null;
+    }
+  }
+
+  Future<void> _pruneAutoBackups(Directory dir, String dbName,
+      {required int keep}) async {
+    try {
+      final prefix = 'Attendify_${dbName}_AutoBackup_';
+      final files = await dir
+          .list()
+          .where((entity) =>
+              entity is File &&
+              entity.uri.pathSegments.last.startsWith(prefix) &&
+              entity.path.endsWith('.atfy'))
+          .cast<File>()
+          .toList();
+      if (files.length <= keep) return;
+      files.sort((a, b) => b.path.compareTo(a.path));
+      for (final old in files.skip(keep)) {
+        await old.delete();
+      }
+    } catch (e) {
+      debugPrint('Auto backup cleanup skipped: $e');
     }
   }
 }

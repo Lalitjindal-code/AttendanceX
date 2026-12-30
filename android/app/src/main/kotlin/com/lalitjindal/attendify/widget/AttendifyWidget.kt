@@ -96,9 +96,19 @@ data class CardSelection(
 private fun parseWidgetData(json: String): WidgetData {
     return try {
         val obj = JSONObject(json)
+        val updatedAtMs = obj.optLong("updatedAt", 0L)
+        val isUpdatedToday = if (updatedAtMs > 0L) {
+            val updatedCal = Calendar.getInstance().apply { timeInMillis = updatedAtMs }
+            val todayCal = Calendar.getInstance()
+            updatedCal.get(Calendar.YEAR) == todayCal.get(Calendar.YEAR) &&
+                updatedCal.get(Calendar.DAY_OF_YEAR) == todayCal.get(Calendar.DAY_OF_YEAR)
+        } else {
+            false
+        }
         val arr = obj.getJSONArray("cards")
         val cards = (0 until arr.length()).map { i ->
             val c = arr.getJSONObject(i)
+            val rawStatus = c.optString("attendanceStatus", "pending")
             ScheduleCard(
                 scheduleId = c.getInt("scheduleId"),
                 dayOfWeek = c.getInt("dayOfWeek"),
@@ -109,7 +119,7 @@ private fun parseWidgetData(json: String): WidgetData {
                 room = if (c.isNull("room")) null else c.optString("room", "").ifBlank { null },
                 faculty = if (c.isNull("faculty")) null else c.optString("faculty", "").ifBlank { null },
                 type = c.optString("type", "lecture"),
-                attendanceStatus = c.optString("attendanceStatus", "pending"),
+                attendanceStatus = if (isUpdatedToday) rawStatus else "pending",
                 hasSubjectData = c.optBoolean("hasSubjectData", true),
                 attendancePercent = c.optString("attendancePercent", "0.0").toDoubleOrNull() ?: 0.0,
                 goalPercent = c.optString("goalPercent", "75.0").toDoubleOrNull() ?: 75.0,
@@ -121,11 +131,11 @@ private fun parseWidgetData(json: String): WidgetData {
             overallAttendance.isNotEmpty() && overallAttendance != "0.0",
         )
         val overallGoal = obj.optString("overallGoal", "75.0").toDoubleOrNull() ?: 75.0
-        val isAmoled = obj.optBoolean("isAmoled", false)
+        val isAmoled = obj.optBoolean("isAmoled", true)
         val isDarkMode = obj.optBoolean("isDarkMode", true)
         WidgetData(cards, hasAttendanceData, overallAttendance, overallGoal, isAmoled, isDarkMode)
     } catch (_: Exception) {
-        WidgetData(emptyList(), false, "0.0", 75.0, false, true)
+        WidgetData(emptyList(), false, "0.0", 75.0, true, true)
     }
 }
 
@@ -275,58 +285,58 @@ private data class MeridianPalette(
 private fun resolvePalette(isLight: Boolean, isAmoled: Boolean): MeridianPalette {
     return when {
         isLight -> MeridianPalette(
-            bg = Color(0xFFF7F8FC),
+            bg = Color(0xFFF5F8F9),
             cardBg = Color(0xFFFFFFFF),
-            liveCardBg = Color(0xFFF1F0FF),
-            border = Color(0xFFE8E7F5),
-            outerBorder = Color(0xFFE8E7F5),
-            primary = Color(0xFF5546E8),
-            primaryChipBg = Color(0xFFE0DEFF),
-            text = Color(0xFF141527),
-            subText = Color(0xFF62677B),
-            track = Color(0xFFDFE2EF),
-            success = Color(0xFF047857),
-            successBg = Color(0xFFD1FAE5),
-            warning = Color(0xFFB45309),
-            warningBg = Color(0xFFFEF3C7),
-            danger = Color(0xFFBE123C),
-            dangerBg = Color(0xFFFEE2E2),
+            liveCardBg = Color(0xFFECF2F3),
+            border = Color(0xFFDCE7E9),
+            outerBorder = Color(0xFFDCE7E9),
+            primary = Color(0xFF0F6E7A),
+            primaryChipBg = Color(0xFFCBECEF),
+            text = Color(0xFF0E1B1E),
+            subText = Color(0xFF4D6065),
+            track = Color(0xFFD6E2E5),
+            success = Color(0xFF14532D),
+            successBg = Color(0xFFE3F1E7),
+            warning = Color(0xFF9A5100),
+            warningBg = Color(0xFFFDF2E0),
+            danger = Color(0xFF991B1B),
+            dangerBg = Color(0xFFFCE8E8),
         )
         isAmoled -> MeridianPalette(
             bg = Color(0xFF000000),
-            cardBg = Color(0xFF0C0D12),
-            liveCardBg = Color(0xFF131224),
-            border = Color(0xFF252632),
-            outerBorder = Color(0xFF252632),
-            primary = Color(0xFFA99CFF),
-            primaryChipBg = Color(0xFF231D4E),
-            text = Color(0xFFFAFAFF),
-            subText = Color(0xFFA8AEC2),
-            track = Color(0xFF252632),
-            success = Color(0xFF50E1BC),
-            successBg = Color(0xFF0F2922),
-            warning = Color(0xFFFCD34D),
-            warningBg = Color(0xFF2B210B),
-            danger = Color(0xFFF87171),
-            dangerBg = Color(0xFF2E1218),
+            cardBg = Color(0xFF0C0E12),
+            liveCardBg = Color(0xFF13161C),
+            border = Color(0xFF1E232D),
+            outerBorder = Color(0xFF1E232D),
+            primary = Color(0xFF5AD2DC),
+            primaryChipBg = Color(0xFF004E57),
+            text = Color(0xFFE6EAF0),
+            subText = Color(0xFF949EAE),
+            track = Color(0xFF232833),
+            success = Color(0xFF2FB97B),
+            successBg = Color(0xFF0D1F15),
+            warning = Color(0xFFF6C26B),
+            warningBg = Color(0xFF2B2214),
+            danger = Color(0xFFE05252),
+            dangerBg = Color(0xFF220F10),
         )
         else -> MeridianPalette(
-            bg = Color(0xFF0D0E16),
-            cardBg = Color(0xFF171924),
-            liveCardBg = Color(0xFF1D1E34),
-            border = Color(0xFF3A3850),
-            outerBorder = Color(0xFF2A2840),
-            primary = Color(0xFFA99CFF),
-            primaryChipBg = Color(0xFF272252),
-            text = Color(0xFFF5F6FA),
-            subText = Color(0xFFA8AEC2),
-            track = Color(0xFF323747),
-            success = Color(0xFF50E1BC),
-            successBg = Color(0xFF122E2A),
-            warning = Color(0xFFFCD34D),
-            warningBg = Color(0xFF33270F),
-            danger = Color(0xFFF87171),
-            dangerBg = Color(0xFF36151E),
+            bg = Color(0xFF0E1116),
+            cardBg = Color(0xFF141820),
+            liveCardBg = Color(0xFF1B2029),
+            border = Color(0xFF262D38),
+            outerBorder = Color(0xFF262D38),
+            primary = Color(0xFF5AD2DC),
+            primaryChipBg = Color(0xFF004E57),
+            text = Color(0xFFECEFF4),
+            subText = Color(0xFF9AA4B2),
+            track = Color(0xFF2A313E),
+            success = Color(0xFF2FB97B),
+            successBg = Color(0xFF0D1F15),
+            warning = Color(0xFFF6C26B),
+            warningBg = Color(0xFF2B2214),
+            danger = Color(0xFFE05252),
+            dangerBg = Color(0xFF220F10),
         )
     }
 }
@@ -443,7 +453,7 @@ class AttendifyWidget : GlanceAppWidget() {
         val data = if (raw != null) {
             parseWidgetData(raw)
         } else {
-            WidgetData(emptyList(), false, "0.0", 75.0, false, true)
+            WidgetData(emptyList(), false, "0.0", 75.0, true, true)
         }
         val selection = selectCards(data.cards)
         val formatter = SimpleDateFormat("EEE, d MMM", Locale.getDefault())
@@ -857,8 +867,8 @@ private fun WidgetContent(
                         Box(
                             modifier = GlanceModifier
                                 .background(palette.successBg)
-                                .cornerRadius(8.dp)
-                                .padding(horizontal = 9.dp, vertical = 4.dp)
+                                .cornerRadius(10.dp)
+                                .padding(horizontal = 13.dp, vertical = 8.dp)
                                 .clickable(
                                     actionRunCallback<MarkAttendanceAction>(
                                         actionParametersOf(
@@ -872,17 +882,17 @@ private fun WidgetContent(
                                 text = "Present",
                                 style = TextStyle(
                                     color = ColorProvider(palette.success),
-                                    fontSize = 10.sp,
+                                    fontSize = 11.sp,
                                     fontWeight = FontWeight.Bold,
                                 )
                             )
                         }
-                        Spacer(GlanceModifier.width(6.dp))
+                        Spacer(GlanceModifier.width(8.dp))
                         Box(
                             modifier = GlanceModifier
                                 .background(palette.dangerBg)
-                                .cornerRadius(8.dp)
-                                .padding(horizontal = 9.dp, vertical = 4.dp)
+                                .cornerRadius(10.dp)
+                                .padding(horizontal = 13.dp, vertical = 8.dp)
                                 .clickable(
                                     actionRunCallback<MarkAttendanceAction>(
                                         actionParametersOf(
@@ -896,7 +906,7 @@ private fun WidgetContent(
                                 text = "Absent",
                                 style = TextStyle(
                                     color = ColorProvider(palette.danger),
-                                    fontSize = 10.sp,
+                                    fontSize = 11.sp,
                                     fontWeight = FontWeight.Bold,
                                 )
                             )

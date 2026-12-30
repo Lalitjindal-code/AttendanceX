@@ -125,18 +125,6 @@ class _AdminRequestCardState extends ConsumerState<_AdminRequestCard> {
     }
   }
 
-  Color _getStatusColor(String status) {
-    final brightness = widget.theme.brightness;
-    switch (status) {
-      case 'approved':
-        return AppColors.statusInk(AttendanceStatus.present, brightness);
-      case 'rejected':
-        return AppColors.statusInk(AttendanceStatus.absent, brightness);
-      default:
-        return AppColors.statusInk(AttendanceStatus.medical, brightness);
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     final doc = widget.doc;
@@ -187,17 +175,57 @@ class _AdminRequestCardState extends ConsumerState<_AdminRequestCard> {
       return ta.compareTo(tb);
     });
 
+    final brightness = theme.brightness;
+    final statusEnum = switch (status) {
+      'approved' => AttendanceStatus.present,
+      'rejected' => AttendanceStatus.absent,
+      _ => AttendanceStatus.medical,
+    };
+    final statusInk = AppColors.statusInk(statusEnum, brightness);
+    final statusBg = AppColors.statusContainer(statusEnum, brightness);
+    final statusLabel = status.isEmpty
+        ? 'Pending'
+        : '${status[0].toUpperCase()}${status.substring(1)}';
+    final approveInk =
+        AppColors.statusInk(AttendanceStatus.present, brightness);
+    final rejectInk = AppColors.statusInk(AttendanceStatus.absent, brightness);
+
     return Card(
       elevation: 0,
       clipBehavior: Clip.antiAlias,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+      shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(20),
+          side: BorderSide(
+              color: theme.colorScheme.outlineVariant.withValues(alpha: .55))),
       child: ExpansionTile(
-        title: Text('$branch - Semester $semester'),
-        subtitle: Text(
-          'Status: ${status.toUpperCase()} • $userEmail',
-          style: TextStyle(
-            color: _getStatusColor(status),
-            fontWeight: FontWeight.bold,
+        title: Text('$branch · Semester $semester',
+            style: theme.textTheme.titleSmall
+                ?.copyWith(fontWeight: FontWeight.w700)),
+        subtitle: Padding(
+          padding: const EdgeInsets.only(top: 6),
+          child: Wrap(
+            spacing: 8,
+            runSpacing: 4,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                decoration: BoxDecoration(
+                  color: statusBg,
+                  borderRadius: BorderRadius.circular(999),
+                ),
+                child: Text(
+                  statusLabel,
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    color: statusInk,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+              Text(userEmail,
+                  style: theme.textTheme.bodySmall
+                      ?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+            ],
           ),
         ),
         children: [
@@ -329,10 +357,12 @@ class _AdminRequestCardState extends ConsumerState<_AdminRequestCard> {
                               .read(scheduleRequestServiceProvider)
                               .updateRequestStatus(doc.id, 'approved', '');
                         },
-                        icon: const Icon(Icons.check),
+                        icon: const Icon(Icons.check, size: 18),
                         label: const Text('Approve Req'),
                         style: OutlinedButton.styleFrom(
-                            foregroundColor: Colors.green),
+                            foregroundColor: approveInk,
+                            side: BorderSide(
+                                color: approveInk.withValues(alpha: .4))),
                       ),
                       OutlinedButton.icon(
                         onPressed: () {
@@ -340,10 +370,12 @@ class _AdminRequestCardState extends ConsumerState<_AdminRequestCard> {
                               .read(scheduleRequestServiceProvider)
                               .updateRequestStatus(doc.id, 'rejected', '');
                         },
-                        icon: const Icon(Icons.close),
+                        icon: const Icon(Icons.close, size: 18),
                         label: const Text('Reject Req'),
                         style: OutlinedButton.styleFrom(
-                            foregroundColor: Colors.red),
+                            foregroundColor: rejectInk,
+                            side: BorderSide(
+                                color: rejectInk.withValues(alpha: .4))),
                       ),
                     ],
                   ),
