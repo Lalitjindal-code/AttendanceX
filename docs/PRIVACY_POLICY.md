@@ -1,12 +1,12 @@
 # Attendify — Privacy Policy (Publication-Ready Draft)
 
-> **Effective Date:** `[INSERT EFFECTIVE DATE]`
+> **Effective Date:** `2026-12-30`
 > **Last Updated:** 2026-12-30
-> **Legal Entity / Publisher:** `[INSERT LEGAL ENTITY OR DEVELOPER NAME]`
-> **Contact Email:** `[INSERT CONTACT EMAIL]`
-> **Website:** `[INSERT WEBSITE URL]`
+> **Legal Entity / Publisher:** `Lalit Jindal`
+> **Contact Email:** `lalitjindal519@gmail.com`
+> **Website:** `https://attendify-official.vercel.app`
 
-*This draft reflects the actual SDKs, permissions, and data flows verified in the Attendify repository (`pubspec.yaml`, `AndroidManifest.xml`, `firestore.rules`, and `lib/services/`). Replace all bracketed placeholders before publishing.*
+*This policy reflects the actual SDKs, permissions, and data flows verified in the Attendify repository (`pubspec.yaml`, `AndroidManifest.xml`, `firestore.rules`, and `lib/services/`).*
 
 ---
 
@@ -43,7 +43,7 @@ Attendify ("the App") is an offline-first attendance tracker, timetable manager,
 
 ## 4. Third-Party Service Providers
 
-- **Google Firebase** (Authentication, Cloud Firestore, Cloud Messaging, Remote Config, Crashlytics, Analytics SDK if bundled)
+- **Google Firebase** (Authentication, Cloud Firestore, Cloud Messaging, Remote Config, Crashlytics)
 - **Google Sign-In**
 - **Google Mobile Ads (AdMob) & UMP Consent SDK**
 - **Unity Ads**
@@ -67,7 +67,7 @@ Attendify ("the App") is an offline-first attendance tracker, timetable manager,
 You may:
 - Export a readable copy of your data anytime via **Storage & Backup → Export JSON** or **Create backup (.atfy)**.
 - Sign out anytime (which unlinks your FCM token, clears local notifications, and resets the home widget).
-- Request deletion of your account and associated cloud data by contacting **`[INSERT CONTACT EMAIL]`**. *(Note: an in-app self-service account deletion flow is recommended before Google Play submission.)*
+- Request deletion of your account and associated cloud data by contacting **`lalitjindal519@gmail.com`**. *(Note: an in-app self-service account deletion flow is recommended before Google Play submission.)*
 
 ---
 
@@ -91,4 +91,4 @@ Before submitting to Google Play, verify and declare the following accurately in
 - [ ] **Data deletion mechanism:** Publish an external account-deletion request URL **and** confirm in-app deletion path per Google Play policy
 - [ ] **Privacy Policy URL:** Replace the external `freeprivacypolicy.com` URL in `settings_screen.dart` with your hosted version of this policy once placeholders are filled
 - [ ] **Ads declaration:** Mark app as **Contains ads** (AdMob + Unity Ads)
-- [ ] **Verify `firebase_analytics`:** Confirm whether to keep or remove `firebase_analytics` from `pubspec.yaml` before finalizing Data Safety answers
+- [x] **Verify `firebase_analytics`:** Removed from `pubspec.yaml` in `1.2.0+6` (0 Dart imports)
