@@ -5,7 +5,7 @@ import 'package:flutter/material.dart';
 /// These are fixed semantic colors independent of the theme seed generation.
 /// Theme-adaptive surface/background colors come from [Theme.of(context).colorScheme].
 ///
-/// All values are aligned with [AppColorScheme]'s semantic override tokens.
+/// All values are aligned with [AppColorScheme]'s Ocean Slate design language.
 abstract final class AppColors {
   AppColors._();
 
@@ -26,18 +26,18 @@ abstract final class AppColors {
   static const Color medicalContainer = Color(0xFFFEF3C7);
   static const Color medicalContainerDark = Color(0xFF78350F);
 
-  /// 🎖 GT / Duty — Violet (#8B5CF6)
-  static const Color gt = Color(0xFF8B5CF6);
-  static const Color gtContainer = Color(0xFFEDE9FE);
-  static const Color gtContainerDark = Color(0xFF3B0764);
+  /// 🎖 GT / Duty — Sky Blue (#0284C7)
+  static const Color gt = Color(0xFF0284C7);
+  static const Color gtContainer = Color(0xFFE0F2FE);
+  static const Color gtContainerDark = Color(0xFF0C4A6E);
 
-  /// 🏖 Holiday — Indigo (#6366F1)
-  static const Color holiday = Color(0xFF6366F1);
-  static const Color holidayContainer = Color(0xFFE0E7FF);
-  static const Color holidayContainerDark = Color(0xFF312E81);
+  /// 🏖 Holiday — Teal (#0D9488)
+  static const Color holiday = Color(0xFF0D9488);
+  static const Color holidayContainer = Color(0xFFCCFBF1);
+  static const Color holidayContainerDark = Color(0xFF134E4A);
 
-  /// ⏳ Pending — Slate (#94A3B8)
-  static const Color pending = Color(0xFF94A3B8);
+  /// ⏳ Pending — Slate (#64748B)
+  static const Color pending = Color(0xFF64748B);
   static const Color pendingContainer = Color(0xFFF1F5F9);
   static const Color pendingContainerDark = Color(0xFF1E293B);
 
@@ -46,8 +46,8 @@ abstract final class AppColors {
   static const Color presentDark = Color(0xFF34D399);
   static const Color absentDark = Color(0xFFF87171);
   static const Color medicalDark = Color(0xFFFCD34D);
-  static const Color gtDark = Color(0xFFA78BFA);
-  static const Color holidayDark = Color(0xFF818CF8);
+  static const Color gtDark = Color(0xFF38BDF8);
+  static const Color holidayDark = Color(0xFF2DD4BF);
   static const Color pendingDark = Color(0xFF94A3B8);
 
   // ── Risk Levels ───────────────────────────────────────────────────────────────
@@ -65,6 +65,6 @@ abstract final class AppColors {
 
   static const Color taskCritical = Color(0xFFEF4444);
   static const Color taskHigh = Color(0xFFF97316);
-  static const Color taskMedium = Color(0xFF3B82F6);
+  static const Color taskMedium = Color(0xFF0284C7);
   static const Color taskLow = Color(0xFF10B981);
 }

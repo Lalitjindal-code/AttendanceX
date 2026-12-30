@@ -39,6 +39,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   String _appVersion = '...';
   final GlobalKey _searchKey = GlobalKey();
   double? _goalDraft;
+  bool _isSyncing = false;
+  bool _isRestoring = false;
 
   @override
   void initState() {
@@ -130,8 +132,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                                 begin: Alignment.topLeft,
                                 end: Alignment.bottomRight,
                                 colors: [
-                              Color(0xff182957),
-                              Color(0xff494698)
+                              Color(0xff0d2b3e),
+                              Color(0xff0f6e7a)
                             ])),
                         child: InkWell(
                             onTap: () =>
@@ -237,8 +239,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                           Expanded(
                               child: ColoredBox(
                                   color: dark
-                                      ? const Color(0xff171b32)
-                                      : const Color(0xffe6e9fb),
+                                      ? const Color(0xff122026)
+                                      : const Color(0xffe6f4f6),
                                   child: Column(
                                       mainAxisAlignment:
                                           MainAxisAlignment.center,
@@ -249,8 +251,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                                                 : Icons.wb_sunny_rounded,
                                             size: 20,
                                             color: dark
-                                                ? const Color(0xffb8afff)
-                                                : const Color(0xff5144cc)),
+                                                ? const Color(0xff5ad2dc)
+                                                : const Color(0xff0f6e7a)),
                                         const SizedBox(height: 7),
                                         Container(
                                             height: 4,
@@ -376,7 +378,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             Divider(
                 color: Theme.of(context).colorScheme.outlineVariant, height: 1),
             ListTile(
-              leading: _buildIcon(Icons.lock_rounded, const Color(0xFF7E73FF)),
+              leading: _buildIcon(
+                  Icons.lock_rounded, Theme.of(context).colorScheme.primary),
               title: const Text('App Lock'),
               subtitle: const Text('Require biometric or device PIN on launch'),
               trailing: Switch(
@@ -428,8 +431,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         _buildSettingCard(
           children: [
             ListTile(
-              leading:
-                  _buildIcon(Icons.school_rounded, const Color(0xFF7E73FF)),
+              leading: _buildIcon(
+                  Icons.school_rounded, Theme.of(context).colorScheme.primary),
               title: const Text(
                 'Change Semester & Branch',
               ),
@@ -463,8 +466,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           children: [
             if (semester != null) ...[
               ListTile(
-                leading: _buildIcon(
-                    Icons.edit_note_rounded, const Color(0xFF7E73FF)),
+                leading: _buildIcon(Icons.edit_note_rounded,
+                    Theme.of(context).colorScheme.primary),
                 title: const Text(
                   'Semester Name',
                 ),
@@ -605,7 +608,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             ],
             ListTile(
               leading:
-                  _buildIcon(Icons.layers_rounded, const Color(0xFFAB47BC)),
+                  _buildIcon(Icons.layers_rounded, const Color(0xFF0284C7)),
               title: const Text(
                 'Manage Semesters',
               ),
@@ -826,7 +829,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             Divider(
                 color: Theme.of(context).colorScheme.outlineVariant, height: 1),
             ListTile(
-              leading: _buildIcon(Icons.alarm_rounded, const Color(0xFFAB47BC)),
+              leading: _buildIcon(Icons.alarm_rounded, const Color(0xFF0D9488)),
               title: const Text(
                 'Daily Missed Reminders',
               ),
@@ -899,49 +902,67 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     : 'Last confirmed sync: ${PreferencesService.instance.getStringNullable("sync_time")}',
               ),
               trailing: TextButton(
-                onPressed: () async {
-                  ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-                      content: Text('Syncing data to cloud...')));
-                  final service = ref.read(firebaseSyncServiceProvider);
-                  var result = await service.backupData();
-                  final revision = service.conflictingRevision;
-                  if (context.mounted &&
-                      revision != null &&
-                      result.startsWith('Cloud data differs')) {
-                    final replace = await showDialog<bool>(
-                        context: context,
-                        builder: (ctx) => AlertDialog(
-                              title: const Text('Cloud copy differs'),
-                              content: const Text(
-                                  'Replacing the cloud copy removes changes from other devices. Cancel to keep both copies and review your local export first.'),
-                              actions: [
-                                TextButton(
-                                    onPressed: () => Navigator.pop(ctx, false),
-                                    child: const Text('Cancel')),
-                                TextButton(
-                                    onPressed: () => Navigator.pop(ctx, true),
-                                    child: const Text('Replace cloud copy')),
-                              ],
-                            ));
-                    if (replace == true && context.mounted) {
-                      result =
-                          await service.backupData(confirmedRevision: revision);
-                    }
-                  }
-                  if (context.mounted) {
-                    ScaffoldMessenger.of(context)
-                        .showSnackBar(SnackBar(content: Text(result)));
-                  }
-                },
+                onPressed: _isSyncing || _isRestoring
+                    ? null
+                    : () async {
+                        setState(() => _isSyncing = true);
+                        try {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                  content: Text('Syncing data to cloud...')));
+                          final service = ref.read(firebaseSyncServiceProvider);
+                          var result = await service.backupData();
+                          final revision = service.conflictingRevision;
+                          if (context.mounted &&
+                              revision != null &&
+                              result.startsWith('Cloud data differs')) {
+                            final replace = await showDialog<bool>(
+                                context: context,
+                                builder: (ctx) => AlertDialog(
+                                      title: const Text('Cloud copy differs'),
+                                      content: const Text(
+                                          'Replacing the cloud copy removes changes from other devices. Cancel to keep both copies and review your local export first.'),
+                                      actions: [
+                                        TextButton(
+                                            onPressed: () =>
+                                                Navigator.pop(ctx, false),
+                                            child: const Text('Cancel')),
+                                        TextButton(
+                                            onPressed: () =>
+                                                Navigator.pop(ctx, true),
+                                            child: const Text(
+                                                'Replace cloud copy')),
+                                      ],
+                                    ));
+                            if (replace == true && context.mounted) {
+                              result = await service.backupData(
+                                  confirmedRevision: revision);
+                            }
+                          }
+                          if (context.mounted) {
+                            ScaffoldMessenger.of(context)
+                                .showSnackBar(SnackBar(content: Text(result)));
+                          }
+                        } finally {
+                          if (mounted) setState(() => _isSyncing = false);
+                        }
+                      },
                 style: TextButton.styleFrom(
-                  backgroundColor:
-                      const Color(0xFF7E73FF).withValues(alpha: 0.2),
-                  foregroundColor: const Color(0xFF7E73FF),
+                  backgroundColor: Theme.of(context)
+                      .colorScheme
+                      .primary
+                      .withValues(alpha: 0.14),
+                  foregroundColor: Theme.of(context).colorScheme.primary,
                   shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(10)),
                 ),
-                child: const Text('Sync Now',
-                    style: TextStyle(fontWeight: FontWeight.bold)),
+                child: _isSyncing
+                    ? const SizedBox.square(
+                        dimension: 16,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Text('Sync Now',
+                        style: TextStyle(fontWeight: FontWeight.bold)),
               ),
             ),
             Divider(
@@ -956,39 +977,54 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 'Fetch old data from Firebase',
               ),
               trailing: TextButton(
-                onPressed: () async {
-                  final confirmed = await showDialog<bool>(
-                      context: context,
-                      builder: (ctx) => AlertDialog(
-                            title: const Text('Replace local data?'),
-                            content: const Text(
-                                'This replaces all local profiles and attendance with the cloud copy, which may be older. Export a backup first.'),
-                            actions: [
-                              TextButton(
-                                  onPressed: () => Navigator.pop(ctx, false),
-                                  child: const Text('Cancel')),
-                              TextButton(
-                                  onPressed: () => Navigator.pop(ctx, true),
-                                  child: const Text('Replace')),
-                            ],
-                          ));
-                  if (confirmed != true || !context.mounted) return;
-                  final result =
-                      await ref.read(firebaseSyncServiceProvider).restoreData();
-                  if (context.mounted) {
-                    ScaffoldMessenger.of(context)
-                        .showSnackBar(SnackBar(content: Text(result)));
-                  }
-                },
+                onPressed: _isSyncing || _isRestoring
+                    ? null
+                    : () async {
+                        final confirmed = await showDialog<bool>(
+                            context: context,
+                            builder: (ctx) => AlertDialog(
+                                  title: const Text('Replace local data?'),
+                                  content: const Text(
+                                      'This replaces all local profiles and attendance with the cloud copy, which may be older. Export a backup first.'),
+                                  actions: [
+                                    TextButton(
+                                        onPressed: () =>
+                                            Navigator.pop(ctx, false),
+                                        child: const Text('Cancel')),
+                                    TextButton(
+                                        onPressed: () =>
+                                            Navigator.pop(ctx, true),
+                                        child: const Text('Replace')),
+                                  ],
+                                ));
+                        if (confirmed != true || !context.mounted) return;
+                        setState(() => _isRestoring = true);
+                        try {
+                          final result = await ref
+                              .read(firebaseSyncServiceProvider)
+                              .restoreData();
+                          if (context.mounted) {
+                            ScaffoldMessenger.of(context)
+                                .showSnackBar(SnackBar(content: Text(result)));
+                          }
+                        } finally {
+                          if (mounted) setState(() => _isRestoring = false);
+                        }
+                      },
                 style: TextButton.styleFrom(
                   backgroundColor:
-                      const Color(0xFF42A5F5).withValues(alpha: 0.2),
-                  foregroundColor: const Color(0xFF42A5F5),
+                      const Color(0xFF0284C7).withValues(alpha: 0.14),
+                  foregroundColor: const Color(0xFF0284C7),
                   shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(10)),
                 ),
-                child: const Text('Restore',
-                    style: TextStyle(fontWeight: FontWeight.bold)),
+                child: _isRestoring
+                    ? const SizedBox.square(
+                        dimension: 16,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Text('Restore',
+                        style: TextStyle(fontWeight: FontWeight.bold)),
               ),
             ),
             Divider(
@@ -1068,37 +1104,32 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             ),
             Divider(
                 color: Theme.of(context).colorScheme.outlineVariant, height: 1),
-            Showcase(
-              key: _searchKey,
-              description:
-                  'Join our WhatsApp Community to get updates, report bugs, and give feedback!',
-              child: ListTile(
-                leading:
-                    _buildIcon(Icons.groups_rounded, const Color(0xFF4CAF50)),
-                title: const Text(
-                  'Join the community',
-                ),
-                subtitle: const Text(
-                  'For feedback and review',
-                ),
-                trailing: Icon(Icons.open_in_new_rounded,
-                    color: Theme.of(context)
-                        .colorScheme
-                        .onSurface
-                        .withValues(alpha: 0.3)),
-                onTap: () async {
-                  final url = Uri.parse(
-                      'https://chat.whatsapp.com/JuejidlVtPpFTv4E1P4SF7');
-                  if (await canLaunchUrl(url)) {
-                    await launchUrl(url, mode: LaunchMode.externalApplication);
-                  } else {
-                    if (context.mounted) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(content: Text('Could not open link')));
-                    }
-                  }
-                },
+            ListTile(
+              leading:
+                  _buildIcon(Icons.groups_rounded, const Color(0xFF4CAF50)),
+              title: const Text(
+                'Join the community',
               ),
+              subtitle: const Text(
+                'For feedback and review',
+              ),
+              trailing: Icon(Icons.open_in_new_rounded,
+                  color: Theme.of(context)
+                      .colorScheme
+                      .onSurface
+                      .withValues(alpha: 0.3)),
+              onTap: () async {
+                final url = Uri.parse(
+                    'https://chat.whatsapp.com/JuejidlVtPpFTv4E1P4SF7');
+                if (await canLaunchUrl(url)) {
+                  await launchUrl(url, mode: LaunchMode.externalApplication);
+                } else {
+                  if (context.mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(content: Text('Could not open link')));
+                  }
+                }
+              },
             ),
             Divider(
                 color: Theme.of(context).colorScheme.outlineVariant, height: 1),
@@ -1163,7 +1194,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 color: Theme.of(context).colorScheme.outlineVariant, height: 1),
             ListTile(
               leading: _buildIcon(
-                  Icons.privacy_tip_outlined, const Color(0xFF9575CD)),
+                  Icons.privacy_tip_outlined, const Color(0xFF0F6E7A)),
               title: const Text(
                 'Privacy Policy',
               ),
@@ -1178,8 +1209,15 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               onTap: () async {
                 final url = Uri.parse(
                     'https://www.freeprivacypolicy.com/live/f06cdb75-10eb-4043-a6cd-567f13db79c2');
-                if (await canLaunchUrl(url)) {
-                  await launchUrl(url, mode: LaunchMode.externalApplication);
+                try {
+                  if (await canLaunchUrl(url)) {
+                    await launchUrl(url, mode: LaunchMode.externalApplication);
+                    return;
+                  }
+                } catch (_) {}
+                if (context.mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+                      content: Text('Could not open privacy policy')));
                 }
               },
             ),
@@ -1196,7 +1234,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 children: [
                   ShaderMask(
                     shaderCallback: (bounds) => const LinearGradient(
-                      colors: [Color(0xFF7E73FF), Color(0xFFFF6B8A)],
+                      colors: [Color(0xFF0F6E7A), Color(0xFF14B8A6)],
                     ).createShader(bounds),
                     child: const Text(
                       'Lalit Jindal',
@@ -1301,7 +1339,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           ],
         );
       },
-    );
+    ).whenComplete(controller.dispose);
   }
 }
 
@@ -1317,6 +1355,7 @@ class _SemesterManagementDialog extends StatefulWidget {
 class _SemesterManagementDialogState extends State<_SemesterManagementDialog> {
   List<Semester> _semesters = [];
   bool _isLoading = true;
+  bool _switching = false;
 
   int _activeSemesterId = 1;
 
@@ -1340,166 +1379,396 @@ class _SemesterManagementDialogState extends State<_SemesterManagementDialog> {
     });
   }
 
+  String _formatDateRange(Semester sem) {
+    final start = DateFormat('MMM d, yyyy').format(sem.startDate);
+    if (sem.endDate == null) return 'Started $start';
+    final end = DateFormat('MMM d, yyyy').format(sem.endDate!);
+    return '$start – $end';
+  }
+
+  Future<void> _switchSemester(int id) async {
+    if (_switching || id == _activeSemesterId) return;
+    setState(() {
+      _switching = true;
+      _activeSemesterId = id;
+    });
+    await widget.ref
+        .read(semesterStateProvider.notifier)
+        .setActiveSemester(id);
+    if (!mounted) return;
+    Navigator.pop(context);
+  }
+
+  Future<void> _addSemester() async {
+    if (_switching) return;
+    final currentSem = widget.ref.read(semesterStateProvider);
+    final suggestedName = SemesterState.suggestNextSemesterName(
+      _semesters,
+      currentName: currentSem?.name,
+    );
+    final nameController = TextEditingController(text: suggestedName);
+    final chosenName = await showDialog<String>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: const Text('New Semester'),
+        content: TextField(
+          controller: nameController,
+          autofocus: true,
+          textCapitalization: TextCapitalization.words,
+          decoration: const InputDecoration(
+            labelText: 'Semester Name',
+            hintText: 'e.g., 4th Semester',
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(c),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () {
+              final trimmed = nameController.text.trim();
+              Navigator.pop(c, trimmed.isEmpty ? suggestedName : trimmed);
+            },
+            child: const Text('Create'),
+          ),
+        ],
+      ),
+    );
+    nameController.dispose();
+    if (chosenName == null || !mounted) return;
+
+    setState(() => _switching = true);
+    final repo = widget.ref.read(semesterRepositoryProvider);
+    final activeProfileId = PreferencesService.instance
+        .getInt('active_profile_id', defaultValue: 1);
+    final now = DateTime.now();
+    final newSemId = await repo.upsertSemester(Semester()
+      ..profileId = activeProfileId
+      ..name = chosenName
+      ..startDate = DateTime(now.year, now.month, now.day));
+
+    // Set active via notifier to update global app state, profile & widget
+    await widget.ref
+        .read(semesterStateProvider.notifier)
+        .setActiveSemester(newSemId);
+    if (!mounted) return;
+    Navigator.pop(context);
+  }
+
+  Future<void> _deleteSemester(Semester sem, bool isCurrent) async {
+    if (_switching) return;
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: Text('Delete ${sem.name}?'),
+        content: const Text(
+          'This will delete all subjects, schedules, tasks, and attendance records associated with this semester. This cannot be undone.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(c, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: Theme.of(c).colorScheme.error,
+              foregroundColor: Theme.of(c).colorScheme.onError,
+            ),
+            onPressed: () => Navigator.pop(c, true),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirm != true || !mounted) return;
+    setState(() => _switching = true);
+
+    final repo = widget.ref.read(semesterRepositoryProvider);
+    await repo.deleteSemester(sem.id);
+    final activeProfileId = PreferencesService.instance
+        .getInt('active_profile_id', defaultValue: 1);
+    if (isCurrent) {
+      final rem = await repo.getSemestersByProfile(activeProfileId);
+      if (rem.isNotEmpty) {
+        await widget.ref
+            .read(semesterStateProvider.notifier)
+            .setActiveSemester(rem.first.id);
+      }
+    } else {
+      final currentId = PreferencesService.instance
+          .getInt('active_semester_id', defaultValue: 1);
+      await widget.ref
+          .read(semesterStateProvider.notifier)
+          .setActiveSemester(currentId);
+    }
+    if (!mounted) return;
+    Navigator.pop(context);
+  }
+
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+
     if (_isLoading) {
       return const AlertDialog(
-          content: SizedBox(
-              height: 100, child: Center(child: CircularProgressIndicator())));
+        content: SizedBox(
+          height: 110,
+          child: Center(child: CircularProgressIndicator()),
+        ),
+      );
     }
 
     return AlertDialog(
-      title: const Text('Manage Semesters'),
+      titlePadding: const EdgeInsets.fromLTRB(22, 20, 22, 8),
+      contentPadding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+      title: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            'Manage Semesters',
+            style: theme.textTheme.titleLarge?.copyWith(
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            '${_semesters.length} ${_semesters.length == 1 ? 'semester' : 'semesters'} · Isolated to this profile',
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: colorScheme.onSurfaceVariant,
+            ),
+          ),
+        ],
+      ),
       content: SizedBox(
         width: double.maxFinite,
-        child: RadioGroup<int>(
-          groupValue: _activeSemesterId,
-          onChanged: (int? value) async {
-            if (value != null && value != _activeSemesterId) {
-              setState(() {
-                _activeSemesterId = value;
-              });
-              await widget.ref
-                  .read(semesterStateProvider.notifier)
-                  .setActiveSemester(value);
-              if (!context.mounted) return;
-              Navigator.pop(context);
-            }
-          },
-          child: ListView.builder(
-            shrinkWrap: true,
-            itemCount: _semesters.length + 1,
-            itemBuilder: (context, index) {
-              if (index == _semesters.length) {
-                return ListTile(
-                  leading: const Icon(Icons.add),
-                  title: const Text('Add New Semester'),
-                  onTap: () async {
-                    final currentSem = widget.ref.read(semesterStateProvider);
-                    final suggestedName = SemesterState.suggestNextSemesterName(
-                      _semesters,
-                      currentName: currentSem?.name,
-                    );
-                    final nameController =
-                        TextEditingController(text: suggestedName);
-                    final chosenName = await showDialog<String>(
-                      context: context,
-                      builder: (c) => AlertDialog(
-                        title: const Text('New Semester'),
-                        content: TextField(
-                          controller: nameController,
-                          autofocus: true,
-                          textCapitalization: TextCapitalization.words,
-                          decoration: const InputDecoration(
-                            labelText: 'Semester Name',
-                            hintText: 'e.g., 4th Semester',
-                          ),
-                        ),
-                        actions: [
-                          TextButton(
-                            onPressed: () => Navigator.pop(c),
-                            child: const Text('Cancel'),
-                          ),
-                          FilledButton(
-                            onPressed: () {
-                              final trimmed = nameController.text.trim();
-                              Navigator.pop(
-                                  c, trimmed.isEmpty ? suggestedName : trimmed);
-                            },
-                            child: const Text('Create'),
-                          ),
-                        ],
+        child: _semesters.isEmpty
+            ? Padding(
+                padding: const EdgeInsets.symmetric(vertical: 20),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(Icons.school_outlined,
+                        size: 40, color: colorScheme.onSurfaceVariant),
+                    const SizedBox(height: 8),
+                    Text(
+                      'No semesters yet',
+                      style: theme.textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.bold,
                       ),
-                    );
-                    nameController.dispose();
-                    if (chosenName == null || !context.mounted) return;
+                    ),
+                    const SizedBox(height: 12),
+                    FilledButton.icon(
+                      onPressed: _addSemester,
+                      icon: const Icon(Icons.add_rounded),
+                      label: const Text('Add New Semester'),
+                    ),
+                  ],
+                ),
+              )
+            : Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Flexible(
+                    child: ListView.separated(
+                      shrinkWrap: true,
+                      itemCount: _semesters.length,
+                      separatorBuilder: (_, __) => const SizedBox(height: 8),
+                      itemBuilder: (context, index) {
+                        final sem = _semesters[index];
+                        final isCurrent = sem.id == _activeSemesterId;
+                        final isEnded = SemesterState.isSemesterEnded(sem);
 
-                    final repo = widget.ref.read(semesterRepositoryProvider);
-                    final activeProfileId = PreferencesService.instance
-                        .getInt('active_profile_id', defaultValue: 1);
-                    final now = DateTime.now();
-                    final newSemId = await repo.upsertSemester(Semester()
-                      ..profileId = activeProfileId
-                      ..name = chosenName
-                      ..startDate = DateTime(now.year, now.month, now.day));
-
-                    // Set active via notifier to update global app state, profile & widget
-                    await widget.ref
-                        .read(semesterStateProvider.notifier)
-                        .setActiveSemester(newSemId);
-                    if (!context.mounted) return;
-                    Navigator.pop(context);
-                  },
-                );
-              }
-              final sem = _semesters[index];
-              final isCurrent = sem.id == _activeSemesterId;
-              return RadioListTile<int>(
-                title: Text(sem.name),
-                value: sem.id,
-                activeColor: Theme.of(context).colorScheme.primary,
-                secondary: _semesters.length <= 1
-                    ? null
-                    : IconButton(
-                        icon: const Icon(Icons.delete_outline_rounded,
-                            color: Colors.red),
-                        onPressed: () async {
-                          final confirm = await showDialog<bool>(
-                              context: context,
-                              builder: (c) => AlertDialog(
-                                    title: Text('Delete ${sem.name}?'),
-                                    content: const Text(
-                                        'This will delete all subjects, schedules, tasks, and attendance records associated with this semester. This cannot be undone.'),
-                                    actions: [
-                                      TextButton(
-                                          onPressed: () =>
-                                              Navigator.pop(c, false),
-                                          child: const Text('Cancel')),
-                                      FilledButton(
-                                          style: FilledButton.styleFrom(
-                                              backgroundColor: Colors.red),
-                                          onPressed: () =>
-                                              Navigator.pop(c, true),
-                                          child: const Text('Delete')),
-                                    ],
-                                  ));
-
-                          if (confirm == true) {
-                            final repo =
-                                widget.ref.read(semesterRepositoryProvider);
-                            await repo.deleteSemester(sem.id);
-                            if (isCurrent) {
-                              final activeProfileId = PreferencesService
-                                  .instance
-                                  .getInt('active_profile_id', defaultValue: 1);
-                              final rem = await repo
-                                  .getSemestersByProfile(activeProfileId);
-                              if (rem.isNotEmpty) {
-                                await widget.ref
-                                    .read(semesterStateProvider.notifier)
-                                    .setActiveSemester(rem.first.id);
-                              }
-                            } else {
-                              final currentId = PreferencesService.instance
-                                  .getInt('active_semester_id',
-                                      defaultValue: 1);
-                              await widget.ref
-                                  .read(semesterStateProvider.notifier)
-                                  .setActiveSemester(currentId);
-                            }
-                            if (!context.mounted) return;
-                            Navigator.pop(context);
-                          }
-                        },
+                        return Material(
+                          color: isCurrent
+                              ? colorScheme.primaryContainer
+                                  .withValues(alpha: 0.45)
+                              : colorScheme.surfaceContainerHigh,
+                          borderRadius: BorderRadius.circular(16),
+                          clipBehavior: Clip.antiAlias,
+                          child: InkWell(
+                            onTap: _switching
+                                ? null
+                                : () => _switchSemester(sem.id),
+                            borderRadius: BorderRadius.circular(16),
+                            child: Container(
+                              padding: const EdgeInsets.fromLTRB(12, 12, 8, 12),
+                              decoration: BoxDecoration(
+                                borderRadius: BorderRadius.circular(16),
+                                border: Border.all(
+                                  color: isCurrent
+                                      ? colorScheme.primary
+                                      : colorScheme.outlineVariant
+                                          .withValues(alpha: 0.45),
+                                  width: isCurrent ? 1.5 : 1,
+                                ),
+                              ),
+                              child: Row(
+                                children: [
+                                  Container(
+                                    width: 34,
+                                    height: 34,
+                                    decoration: BoxDecoration(
+                                      color: isCurrent
+                                          ? colorScheme.primary
+                                          : colorScheme
+                                              .surfaceContainerHighest,
+                                      shape: BoxShape.circle,
+                                    ),
+                                    child: Icon(
+                                      isCurrent
+                                          ? Icons.check_rounded
+                                          : Icons.school_outlined,
+                                      size: 18,
+                                      color: isCurrent
+                                          ? colorScheme.onPrimary
+                                          : colorScheme.onSurfaceVariant,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 12),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Wrap(
+                                          spacing: 6,
+                                          runSpacing: 4,
+                                          crossAxisAlignment:
+                                              WrapCrossAlignment.center,
+                                          children: [
+                                            Text(
+                                              sem.name,
+                                              style: theme.textTheme.titleSmall
+                                                  ?.copyWith(
+                                                fontWeight: FontWeight.w800,
+                                                color: isCurrent
+                                                    ? colorScheme.onSurface
+                                                    : colorScheme.onSurface
+                                                        .withValues(
+                                                            alpha: 0.85),
+                                              ),
+                                            ),
+                                            if (isCurrent)
+                                              Container(
+                                                padding:
+                                                    const EdgeInsets.symmetric(
+                                                        horizontal: 7,
+                                                        vertical: 2),
+                                                decoration: BoxDecoration(
+                                                  color: colorScheme.primary,
+                                                  borderRadius:
+                                                      BorderRadius.circular(10),
+                                                ),
+                                                child: Text(
+                                                  'ACTIVE',
+                                                  style: theme
+                                                      .textTheme.labelSmall
+                                                      ?.copyWith(
+                                                    color:
+                                                        colorScheme.onPrimary,
+                                                    fontSize: 9,
+                                                    fontWeight: FontWeight.w800,
+                                                    letterSpacing: 0.5,
+                                                  ),
+                                                ),
+                                              )
+                                            else if (isEnded)
+                                              Container(
+                                                padding:
+                                                    const EdgeInsets.symmetric(
+                                                        horizontal: 7,
+                                                        vertical: 2),
+                                                decoration: BoxDecoration(
+                                                  color: colorScheme
+                                                      .surfaceContainerHighest,
+                                                  borderRadius:
+                                                      BorderRadius.circular(10),
+                                                ),
+                                                child: Text(
+                                                  'ENDED',
+                                                  style: theme
+                                                      .textTheme.labelSmall
+                                                      ?.copyWith(
+                                                    color: colorScheme
+                                                        .onSurfaceVariant,
+                                                    fontSize: 9,
+                                                    fontWeight: FontWeight.w700,
+                                                    letterSpacing: 0.5,
+                                                  ),
+                                                ),
+                                              ),
+                                          ],
+                                        ),
+                                        const SizedBox(height: 3),
+                                        Text(
+                                          _formatDateRange(sem),
+                                          style: theme.textTheme.bodySmall
+                                              ?.copyWith(
+                                            color:
+                                                colorScheme.onSurfaceVariant,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  if (_semesters.length > 1)
+                                    IconButton(
+                                      tooltip: 'Delete ${sem.name}',
+                                      visualDensity: VisualDensity.compact,
+                                      icon: Icon(
+                                        Icons.delete_outline_rounded,
+                                        color: colorScheme.error,
+                                        size: 20,
+                                      ),
+                                      onPressed: _switching
+                                          ? null
+                                          : () =>
+                                              _deleteSemester(sem, isCurrent),
+                                    ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  OutlinedButton.icon(
+                    onPressed: _switching ? null : _addSemester,
+                    style: OutlinedButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(vertical: 12),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14),
                       ),
-              );
-            },
-          ),
-        ),
+                    ),
+                    icon: const Icon(Icons.add_rounded, size: 18),
+                    label: const Text(
+                      'Add New Semester',
+                      style: TextStyle(fontWeight: FontWeight.w700),
+                    ),
+                  ),
+                ],
+              ),
       ),
       actions: [
+        if (_switching)
+          const Padding(
+            padding: EdgeInsets.only(right: 8),
+            child: SizedBox.square(
+              dimension: 18,
+              child: CircularProgressIndicator(strokeWidth: 2),
+            ),
+          ),
         TextButton(
-            onPressed: () => Navigator.pop(context), child: const Text('Close'))
+          onPressed: _switching ? null : () => Navigator.pop(context),
+          child: const Text('Close'),
+        ),
       ],
     );
   }

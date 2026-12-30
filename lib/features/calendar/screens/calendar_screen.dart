@@ -37,7 +37,8 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
 
     return Scaffold(
       body: calendarStateAsync.when(
-        skipLoadingOnReload: false,
+        skipLoadingOnReload: true,
+        skipLoadingOnRefresh: true,
         data: (state) {
           return CustomScrollView(
             slivers: [
@@ -85,8 +86,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
             ],
           );
         },
-        loading: () => const Center(
-            child: CircularProgressIndicator(color: Color(0xFF7E73FF))),
+        loading: () => const Center(child: CircularProgressIndicator()),
         error: (err, stack) => Center(
             child: FilledButton.icon(
                 onPressed: () => ref.invalidate(calendarNotifierProvider),

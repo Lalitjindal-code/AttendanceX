@@ -72,10 +72,18 @@ class CalendarNotifier extends _$CalendarNotifier {
     final selectedDate = ref.read(calendarSelectedDateProvider);
     final focusedDate = ref.read(calendarFocusedDateProvider);
     final dates = BehaviorSubject.seeded((selectedDate, focusedDate));
-    ref.listen(
-        calendarSelectedDateProvider, (_, d) => dates.add((d, dates.value.$2)));
-    ref.listen(
-        calendarFocusedDateProvider, (_, d) => dates.add((dates.value.$1, d)));
+    ref.listen(calendarSelectedDateProvider, (_, d) {
+      final current = dates.value;
+      if (current.$1 != d) {
+        dates.add((d, current.$2));
+      }
+    });
+    ref.listen(calendarFocusedDateProvider, (_, d) {
+      final current = dates.value;
+      if (current.$2 != d) {
+        dates.add((current.$1, d));
+      }
+    });
     ref.onDispose(dates.close);
     final semester = ref.watch(semesterStateProvider);
     if (semester == null) {
@@ -143,6 +151,8 @@ class CalendarNotifier extends _$CalendarNotifier {
           selectedDayDetails: details,
           selectedDayTasks: tasksForDay,
           allSubjects: subjects,
+          allSchedules: schedules,
+          allAttendances: attendances,
           isLoading: false,
         );
       },

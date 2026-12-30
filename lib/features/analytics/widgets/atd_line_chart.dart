@@ -152,11 +152,11 @@ class AtdLineChart extends StatelessWidget {
                 spots: spots,
                 isCurved: true,
                 curveSmoothness: 0.35,
-                color: const Color(0xFF7E73FF),
+                color: Theme.of(context).colorScheme.primary,
                 barWidth: 4,
                 isStrokeCapRound: true,
-                shadow: const Shadow(
-                  color: Color(0xFF7E73FF),
+                shadow: Shadow(
+                  color: Theme.of(context).colorScheme.primary,
                   blurRadius: 8,
                 ),
                 dotData: FlDotData(
@@ -166,7 +166,7 @@ class AtdLineChart extends StatelessWidget {
                       radius: 4,
                       color: Theme.of(context).colorScheme.surface,
                       strokeWidth: 2,
-                      strokeColor: const Color(0xFF7E73FF),
+                      strokeColor: Theme.of(context).colorScheme.primary,
                     );
                   },
                 ),
@@ -176,8 +176,14 @@ class AtdLineChart extends StatelessWidget {
                     begin: Alignment.topCenter,
                     end: Alignment.bottomCenter,
                     colors: [
-                      const Color(0xFF7E73FF).withValues(alpha: 0.3),
-                      const Color(0xFF7E73FF).withValues(alpha: 0.0),
+                      Theme.of(context)
+                          .colorScheme
+                          .primary
+                          .withValues(alpha: 0.28),
+                      Theme.of(context)
+                          .colorScheme
+                          .primary
+                          .withValues(alpha: 0.0),
                     ],
                   ),
                 ),

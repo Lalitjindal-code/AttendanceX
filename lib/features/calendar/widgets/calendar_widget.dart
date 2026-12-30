@@ -1,13 +1,15 @@
-import 'package:intl/intl.dart';
-import '../../../engines/attendance_engine.dart';
 import 'package:flutter/material.dart';
-import '../../../core/widgets/scene_card.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
 import 'package:table_calendar/table_calendar.dart';
 
 import '../../../core/enums/attendance_status.dart';
+import '../../../core/errors/app_exception.dart';
+import '../../../core/widgets/scene_card.dart';
 import '../../../database/collections/attendance_collection.dart';
 import '../../../database/collections/subject_collection.dart';
+import '../../../database/repositories/attendance_repository.dart';
+import '../../../engines/attendance_engine.dart';
 import '../../attendance/providers/attendance_providers.dart';
 import '../../settings/providers/semester_provider.dart';
 import '../models/calendar_state.dart';
@@ -23,43 +25,130 @@ class CalendarWidget extends ConsumerStatefulWidget {
 }
 
 class _CalendarWidgetState extends ConsumerState<CalendarWidget> {
+  static final DateTime _firstDay = DateTime.utc(1900, 1, 1);
+  static final DateTime _lastDay = DateTime.utc(2200, 12, 31);
+  static final DateFormat _weekdayFormat = DateFormat('EEEE');
+  static final DateFormat _heroDateFormat = DateFormat('d MMMM yyyy');
+  static final DateFormat _monthYearFormat = DateFormat('MMMM yyyy');
+
   CalendarFormat _calendarFormat = CalendarFormat.month;
   late DateTime _focusedDay;
+  late Map<DateTime, List<String>> _markerCache;
 
   @override
   void initState() {
     super.initState();
-    _focusedDay = widget.state.focusedDate;
+    _focusedDay = _clampDay(widget.state.focusedDate);
+    _markerCache = _buildMarkerCache(widget.state);
   }
 
   @override
   void didUpdateWidget(CalendarWidget oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (widget.state.focusedDate != oldWidget.state.focusedDate) {
-      // Only update if it was changed externally
-      _focusedDay = widget.state.focusedDate;
+    if (!isSameDay(widget.state.focusedDate, oldWidget.state.focusedDate) &&
+        !isSameDay(widget.state.focusedDate, _focusedDay)) {
+      _focusedDay = _clampDay(widget.state.focusedDate);
+    }
+    if (!identical(
+            widget.state.attendanceMarkers, oldWidget.state.attendanceMarkers) ||
+        !identical(widget.state.taskMarkers, oldWidget.state.taskMarkers)) {
+      _markerCache = _buildMarkerCache(widget.state);
     }
   }
 
+  static DateTime _localDateOnly(DateTime d) => DateTime(d.year, d.month, d.day);
+
+  static DateTime _clampDay(DateTime day) {
+    final normalized = DateTime.utc(day.year, day.month, day.day);
+    if (normalized.isBefore(_firstDay)) return _firstDay;
+    if (normalized.isAfter(_lastDay)) return _lastDay;
+    return normalized;
+  }
+
+  static Map<DateTime, List<String>> _buildMarkerCache(CalendarState state) {
+    final cache = <DateTime, List<String>>{};
+    final keys = <DateTime>{
+      ...state.attendanceMarkers.keys,
+      ...state.taskMarkers.keys,
+    };
+    for (final rawKey in keys) {
+      final key = _localDateOnly(rawKey);
+      final tags = <String>{};
+      final statuses = state.attendanceMarkers[rawKey];
+      if (statuses != null) {
+        for (final status in statuses) {
+          switch (status) {
+            case AttendanceStatus.present:
+              tags.add('Present');
+            case AttendanceStatus.absent:
+              tags.add('Absent');
+            default:
+              tags.add('Other');
+          }
+        }
+      }
+      if (state.taskMarkers[rawKey]?.isNotEmpty == true) {
+        tags.add('Task');
+      }
+      if (tags.isNotEmpty) {
+        cache[key] = tags.toList(growable: false);
+      }
+    }
+    return cache;
+  }
+
   void _select(DateTime day) {
-    setState(() => _focusedDay = day);
-    ref.read(calendarSelectedDateProvider.notifier).setDate(day);
-    ref.read(calendarFocusedDateProvider.notifier).setDate(day);
-    ref.read(calendarVisibleMonthProvider.notifier).setMonth(day);
+    final normalized = _localDateOnly(day);
+    final clamped = _clampDay(normalized);
+    if (!isSameDay(_focusedDay, clamped)) {
+      setState(() => _focusedDay = clamped);
+    }
+    ref.read(calendarSelectedDateProvider.notifier).setDate(normalized);
+    ref.read(calendarFocusedDateProvider.notifier).setDate(normalized);
+    ref.read(calendarVisibleMonthProvider.notifier).setMonth(normalized);
+  }
+
+  void _onMonthChanged(DateTime pageFocusedDay) {
+    final clamped = _clampDay(pageFocusedDay);
+    // Keep the selected day-of-month when possible, clamped to the new month.
+    final preferredDay = widget.state.selectedDate.day;
+    final maxDay = DateTime(clamped.year, clamped.month + 1, 0).day;
+    final targetDay = preferredDay > maxDay ? maxDay : preferredDay;
+    final syncedSelected = DateTime(clamped.year, clamped.month, targetDay);
+    final syncedFocused = _clampDay(syncedSelected);
+
+    if (!isSameDay(_focusedDay, syncedFocused)) {
+      setState(() => _focusedDay = syncedFocused);
+    }
+    // Defer provider writes so they never fight TableCalendar's page transition.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      ref.read(calendarSelectedDateProvider.notifier).setDate(syncedSelected);
+      ref.read(calendarFocusedDateProvider.notifier).setDate(syncedSelected);
+      ref.read(calendarVisibleMonthProvider.notifier).setMonth(syncedSelected);
+    });
   }
 
   void _add(DateTime day) {
-    final date = DateUtils.dateOnly(day);
-    if (date.isAfter(DateUtils.dateOnly(DateTime.now()))) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-          content: Text('Cannot mark attendance for future dates')));
+    final date = _localDateOnly(day);
+    if (date.isAfter(_localDateOnly(DateTime.now()))) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Cannot mark attendance for future dates'),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
       return;
     }
     final semester = ref.read(semesterStateProvider);
     if (semester == null ||
         !AttendanceEngine.isWithinSemester(date, semester)) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-          content: Text('Select a date within the active semester.')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Select a date within the active semester.'),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
       return;
     }
     _select(date);
@@ -82,279 +171,468 @@ class _CalendarWidgetState extends ConsumerState<CalendarWidget> {
       'Present': present,
       'Absent': c.error,
       'Other': Colors.orange.shade700,
-      'Task': c.primary
+      'Task': c.primary,
     };
     final duration =
-        reduced ? Duration.zero : const Duration(milliseconds: 240);
+        reduced ? Duration.zero : const Duration(milliseconds: 220);
+
     return Padding(
-        padding: const EdgeInsets.fromLTRB(14, 6, 14, 0),
-        child: Column(children: [
+      padding: const EdgeInsets.fromLTRB(14, 6, 14, 0),
+      child: Column(
+        children: [
           SceneCard(
-              scene: CardScene.coast,
-              padding: const EdgeInsets.fromLTRB(18, 16, 12, 16),
-              decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(24),
-                  gradient: const LinearGradient(
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                      colors: [Color(0xff182957), Color(0xff494698)])),
-              child: Row(children: [
+            scene: CardScene.coast,
+            padding: const EdgeInsets.fromLTRB(18, 16, 12, 16),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(24),
+              gradient: const LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [Color(0xff0d2b3e), Color(0xff0f6e7a)],
+              ),
+            ),
+            child: Row(
+              children: [
                 Expanded(
-                    child: AnimatedSwitcher(
-                        duration: duration,
-                        transitionBuilder: (child, a) => FadeTransition(
-                            opacity: a,
-                            child: SlideTransition(
-                                position: Tween(
-                                        begin: const Offset(0, .08),
-                                        end: Offset.zero)
-                                    .animate(a),
-                                child: child)),
-                        child: Column(
-                            key: ValueKey(date),
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              Text(
-                                  DateFormat('EEEE').format(date).toUpperCase(),
-                                  style: const TextStyle(
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.w700,
-                                      letterSpacing: 1.6,
-                                      color: Color(0xff7bf3d4))),
-                              Text(DateFormat('d MMMM yyyy').format(date),
-                                  style: t.textTheme.headlineSmall?.copyWith(
-                                      color: Colors.white,
-                                      fontWeight: FontWeight.w800)),
-                              const SizedBox(height: 6),
-                              Text(
-                                  '$classes ${classes == 1 ? 'class' : 'classes'}   ·   $tasks ${tasks == 1 ? 'task' : 'tasks'}',
-                                  style: const TextStyle(
-                                      color: Color(0xffe0e7ff),
-                                      fontWeight: FontWeight.w600))
-                            ]))),
-                if (!date.isAfter(DateUtils.dateOnly(DateTime.now())))
+                  child: AnimatedSwitcher(
+                    duration: duration,
+                    layoutBuilder: (currentChild, previousChildren) => Stack(
+                      alignment: Alignment.centerLeft,
+                      children: [
+                        ...previousChildren,
+                        if (currentChild != null) currentChild,
+                      ],
+                    ),
+                    transitionBuilder: (child, a) {
+                      if (reduced) return child;
+                      return FadeTransition(opacity: a, child: child);
+                    },
+                    child: Column(
+                      key: ValueKey(date),
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Text(
+                          _weekdayFormat.format(date).toUpperCase(),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: 1.6,
+                            color: Color(0xff7bf3d4),
+                          ),
+                        ),
+                        Text(
+                          _heroDateFormat.format(date),
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: t.textTheme.headlineSmall?.copyWith(
+                            color: Colors.white,
+                            fontWeight: FontWeight.w800,
+                            fontFeatures: const [FontFeature.tabularFigures()],
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        Text(
+                          '$classes ${classes == 1 ? 'class' : 'classes'}   ·   $tasks ${tasks == 1 ? 'task' : 'tasks'}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            color: Color(0xffe0e7ff),
+                            fontWeight: FontWeight.w600,
+                            fontFeatures: [FontFeature.tabularFigures()],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                if (!date.isAfter(_localDateOnly(DateTime.now())))
                   IconButton.filled(
-                      style: IconButton.styleFrom(
-                          backgroundColor: const Color(0xff79f2d6),
-                          foregroundColor: const Color(0xff142650),
-                          minimumSize: const Size.square(48)),
-                      tooltip: 'Add manual attendance',
-                      onPressed: () => _add(date),
-                      icon: const Icon(Icons.add_rounded))
-              ])),
+                    style: IconButton.styleFrom(
+                      backgroundColor: const Color(0xff79f2d6),
+                      foregroundColor: const Color(0xff142650),
+                      minimumSize: const Size.square(48),
+                    ),
+                    tooltip: 'Add manual attendance',
+                    onPressed: () => _add(date),
+                    icon: const Icon(Icons.add_rounded),
+                  ),
+              ],
+            ),
+          ),
           const SizedBox(height: 12),
           Material(
-              color: c.surface,
-              borderRadius: BorderRadius.circular(24),
-              clipBehavior: Clip.antiAlias,
-              child: Column(children: [
+            color: c.surface,
+            borderRadius: BorderRadius.circular(24),
+            clipBehavior: Clip.antiAlias,
+            child: Column(
+              children: [
                 Padding(
-                    padding: const EdgeInsets.fromLTRB(8, 8, 8, 0),
-                    child: Row(children: [
+                  padding: const EdgeInsets.fromLTRB(8, 8, 8, 0),
+                  child: Row(
+                    children: [
                       Expanded(
-                          child: TextButton(
-                              onPressed: () => _select(DateTime.now()),
-                              child: const Text('Today',
-                                  style: TextStyle(fontFamily: 'Inter')))),
+                        child: TextButton(
+                          onPressed: () => _select(DateTime.now()),
+                          child: const Text(
+                            'Today',
+                            style: TextStyle(fontFamily: 'Inter'),
+                          ),
+                        ),
+                      ),
                       Flexible(
-                          flex: 2,
-                          child: DropdownButtonHideUnderline(
-                              child: DropdownButton<CalendarFormat>(
-                                  isExpanded: true,
+                        flex: 2,
+                        child: DropdownButtonHideUnderline(
+                          child: DropdownButton<CalendarFormat>(
+                            isExpanded: true,
+                            alignment: Alignment.centerRight,
+                            value: _calendarFormat,
+                            items: [
+                              for (final e in const {
+                                CalendarFormat.month: 'Month',
+                                CalendarFormat.twoWeeks: '2 Weeks',
+                                CalendarFormat.week: 'Week',
+                              }.entries)
+                                DropdownMenuItem(
+                                  value: e.key,
                                   alignment: Alignment.centerRight,
-                                  value: _calendarFormat,
-                                  items: [
-                                    for (final e in const {
-                                      CalendarFormat.month: 'Month',
-                                      CalendarFormat.twoWeeks: '2 Weeks',
-                                      CalendarFormat.week: 'Week'
-                                    }.entries)
-                                      DropdownMenuItem(
-                                          value: e.key,
-                                          alignment: Alignment.centerRight,
-                                          child: Text(e.value,
-                                              overflow: TextOverflow.ellipsis,
-                                              style: t.textTheme.labelLarge))
-                                  ],
-                                  onChanged: (v) {
-                                    if (v != null) {
-                                      setState(() => _calendarFormat = v);
-                                    }
-                                  })))
-                    ])),
-                TableCalendar<Object>(
-                  firstDay: DateTime.utc(1900),
-                  lastDay: DateTime.utc(2200, 12, 31),
-                  focusedDay: _focusedDay,
-                  startingDayOfWeek: StartingDayOfWeek.monday,
-                  availableGestures: AvailableGestures.horizontalSwipe,
-                  calendarFormat: _calendarFormat,
-                  rowHeight: 48,
-                  daysOfWeekHeight: 28,
-                  pageAnimationEnabled: !reduced,
-                  formatAnimationDuration: duration,
-                  headerStyle: HeaderStyle(
-                      headerPadding: EdgeInsets.zero,
+                                  child: Text(
+                                    e.value,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: t.textTheme.labelLarge,
+                                  ),
+                                ),
+                            ],
+                            onChanged: (v) {
+                              if (v != null && v != _calendarFormat) {
+                                setState(() => _calendarFormat = v);
+                              }
+                            },
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                RepaintBoundary(
+                  child: TableCalendar<Object>(
+                    firstDay: _firstDay,
+                    lastDay: _lastDay,
+                    focusedDay: _focusedDay,
+                    startingDayOfWeek: StartingDayOfWeek.monday,
+                    availableGestures: AvailableGestures.horizontalSwipe,
+                    calendarFormat: _calendarFormat,
+                    sixWeekMonthsEnforced: true,
+                    rowHeight: 48,
+                    daysOfWeekHeight: 28,
+                    pageAnimationEnabled: !reduced,
+                    pageAnimationDuration: reduced
+                        ? Duration.zero
+                        : const Duration(milliseconds: 260),
+                    pageAnimationCurve: Curves.easeOutCubic,
+                    formatAnimationDuration: duration,
+                    headerStyle: HeaderStyle(
+                      headerPadding: const EdgeInsets.symmetric(vertical: 4),
                       formatButtonVisible: false,
                       titleCentered: true,
-                      titleTextStyle: t.textTheme.titleMedium!
-                          .copyWith(fontWeight: FontWeight.w800),
-                      leftChevronIcon:
-                          Icon(Icons.chevron_left_rounded, color: c.onSurface),
-                      rightChevronIcon: Icon(Icons.chevron_right_rounded,
-                          color: c.onSurface)),
-                  onHeaderTapped: (day) async {
-                    final picked = await showDatePicker(
+                      titleTextFormatter: (d, _) => _monthYearFormat.format(d),
+                      titleTextStyle: t.textTheme.titleMedium!.copyWith(
+                        fontWeight: FontWeight.w800,
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                      ),
+                      leftChevronIcon: Icon(
+                        Icons.chevron_left_rounded,
+                        color: c.onSurface,
+                      ),
+                      rightChevronIcon: Icon(
+                        Icons.chevron_right_rounded,
+                        color: c.onSurface,
+                      ),
+                    ),
+                    onHeaderTapped: (day) async {
+                      final safeInitial = _localDateOnly(day);
+                      final firstLocal = DateTime(1900, 1, 1);
+                      final lastLocal = DateTime(2200, 12, 31);
+                      final clampedInitial = safeInitial.isBefore(firstLocal)
+                          ? firstLocal
+                          : (safeInitial.isAfter(lastLocal)
+                              ? lastLocal
+                              : safeInitial);
+                      final picked = await showDatePicker(
                         context: context,
-                        initialDate: day,
-                        firstDate: DateTime(1900),
-                        lastDate: DateTime(2200, 12, 31));
-                    if (mounted && picked != null) {
-                      _select(picked);
-                    }
-                  },
-                  selectedDayPredicate: (d) => isSameDay(date, d),
-                  onDaySelected: (d, _) => _select(d),
-                  onDayLongPressed: (d, _) => _add(d),
-                  onPageChanged: (d) {
-                    if (!isSameDay(d, _focusedDay)) {
-                      _select(d);
-                    }
-                  },
-                  calendarStyle: CalendarStyle(
+                        initialDate: clampedInitial,
+                        firstDate: firstLocal,
+                        lastDate: lastLocal,
+                      );
+                      if (mounted && picked != null) {
+                        _select(picked);
+                      }
+                    },
+                    selectedDayPredicate: (d) => isSameDay(date, d),
+                    onDaySelected: (selectedDay, focusedDay) {
+                      _select(selectedDay);
+                    },
+                    onDayLongPressed: (d, _) => _add(d),
+                    onPageChanged: _onMonthChanged,
+                    calendarStyle: CalendarStyle(
                       cellMargin: const EdgeInsets.fromLTRB(2, 1, 2, 9),
+                      defaultTextStyle: TextStyle(
+                        color: c.onSurface,
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                      ),
                       selectedDecoration: BoxDecoration(
-                          color: c.primary,
-                          borderRadius: BorderRadius.circular(13)),
+                        color: c.primary,
+                        borderRadius: BorderRadius.circular(13),
+                      ),
                       selectedTextStyle: TextStyle(
-                          color: c.onPrimary, fontWeight: FontWeight.bold),
+                        color: c.onPrimary,
+                        fontWeight: FontWeight.bold,
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                      ),
                       todayDecoration: BoxDecoration(
-                          border: Border.all(color: c.primary),
-                          borderRadius: BorderRadius.circular(13)),
+                        border: Border.all(color: c.primary),
+                        borderRadius: BorderRadius.circular(13),
+                      ),
                       todayTextStyle: TextStyle(
-                          color: c.primary, fontWeight: FontWeight.bold),
-                      weekendTextStyle: TextStyle(color: c.onSurfaceVariant),
-                      outsideTextStyle: TextStyle(color: c.outline)),
-                  eventLoader: (d) {
-                    final key = DateUtils.dateOnly(d);
-                    return <String>{
-                      for (final status in state.attendanceMarkers[key] ??
-                          const <AttendanceStatus>[])
-                        switch (status) {
-                          AttendanceStatus.present => 'Present',
-                          AttendanceStatus.absent => 'Absent',
-                          _ => 'Other'
-                        },
-                      if (state.taskMarkers[key]?.isNotEmpty == true) 'Task'
-                    }.toList();
-                  },
-                  calendarBuilders: CalendarBuilders<Object>(
+                        color: c.primary,
+                        fontWeight: FontWeight.bold,
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                      ),
+                      weekendTextStyle: TextStyle(
+                        color: c.onSurfaceVariant,
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                      ),
+                      outsideTextStyle: TextStyle(
+                        color: c.outline,
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                      ),
+                    ),
+                    eventLoader: (d) =>
+                        _markerCache[_localDateOnly(d)] ?? const <String>[],
+                    calendarBuilders: CalendarBuilders<Object>(
                       markerBuilder: (context, d, events) => events.isEmpty
                           ? const SizedBox.shrink()
                           : Positioned(
                               bottom: 2,
                               child: Semantics(
-                                  label: events.join(', '),
-                                  child: Row(children: [
-                                    for (final e in events) _dot(colors[e]!)
-                                  ])))),
+                                label: events.join(', '),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    for (final e in events)
+                                      _dot(colors[e] ?? c.primary),
+                                  ],
+                                ),
+                              ),
+                            ),
+                    ),
+                  ),
                 ),
                 Padding(
-                    padding: const EdgeInsets.fromLTRB(8, 12, 8, 16),
-                    child: Wrap(
-                        spacing: 10,
-                        runSpacing: 5,
-                        alignment: WrapAlignment.center,
-                        children: [
-                          for (final e in colors.entries)
-                            Row(mainAxisSize: MainAxisSize.min, children: [
-                              _dot(e.value),
-                              const SizedBox(width: 3),
-                              Text(e.key, style: t.textTheme.labelSmall)
-                            ])
-                        ]))
-              ]))
-        ]));
+                  padding: const EdgeInsets.fromLTRB(8, 10, 8, 14),
+                  child: Wrap(
+                    spacing: 12,
+                    runSpacing: 6,
+                    alignment: WrapAlignment.center,
+                    children: [
+                      for (final e in colors.entries)
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            _dot(e.value),
+                            const SizedBox(width: 4),
+                            Text(e.key, style: t.textTheme.labelSmall),
+                          ],
+                        ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
   }
 
   Widget _dot(Color color) => Container(
-      width: 5,
-      height: 5,
-      margin: const EdgeInsets.symmetric(horizontal: 1),
-      decoration: BoxDecoration(shape: BoxShape.circle, color: color));
+        width: 5,
+        height: 5,
+        margin: const EdgeInsets.symmetric(horizontal: 1),
+        decoration: BoxDecoration(shape: BoxShape.circle, color: color),
+      );
 }
 
 void _showAddManualAttendanceDialog(
-    BuildContext context, WidgetRef ref, CalendarState state, DateTime date) {
+  BuildContext context,
+  WidgetRef ref,
+  CalendarState state,
+  DateTime date,
+) {
   if (state.allSubjects.isEmpty) {
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(
-          content: Text('No subjects available. Please add a subject first.')),
+        content: Text('No subjects available. Please add a subject first.'),
+        behavior: SnackBarBehavior.floating,
+      ),
     );
     return;
   }
 
   final originalSemester = ref.read(semesterStateProvider)?.id;
+  final repo = ref.read(attendanceRepositoryProvider);
+
+  final scheduledSubjectIds = state.allSchedules
+      .where((s) => s.dayOfWeek == date.weekday)
+      .map((s) => s.subjectId)
+      .toSet();
+  final scheduledSubjects = state.allSubjects
+      .where((s) => scheduledSubjectIds.contains(s.id))
+      .toList();
+  final extraSubjects = state.allSubjects
+      .where((s) => !scheduledSubjectIds.contains(s.id))
+      .toList();
+
+  bool isExtraClass = scheduledSubjects.isEmpty && extraSubjects.isNotEmpty;
   bool saving = false;
   String? error;
+
+  List<Subject> activeSubjects() =>
+      isExtraClass ? extraSubjects : scheduledSubjects;
+
   Subject? selectedSubject =
-      state.allSubjects.length == 1 ? state.allSubjects.single : null;
+      activeSubjects().isNotEmpty ? activeSubjects().first : null;
   AttendanceStatus? selectedStatus;
+
+  bool hasDuplicate(Subject? subject) {
+    if (subject == null) return false;
+    return state.allAttendances.any((a) {
+      if (a.subjectId != subject.id) return false;
+      if (!AttendanceRepository.isSameCalendarDay(a.date, date)) return false;
+      if (a.scheduleId != null && a.status == AttendanceStatus.pending) {
+        return false;
+      }
+      return true;
+    });
+  }
 
   showDialog(
     context: context,
-    builder: (context) {
+    builder: (dialogContext) {
       return StatefulBuilder(
-        builder: (context, setState) {
+        builder: (dialogContext, setState) {
+          final colorScheme = Theme.of(dialogContext).colorScheme;
+          final subjects = activeSubjects();
+          final duplicate = hasDuplicate(selectedSubject);
+
           return AlertDialog(
             scrollable: true,
-            backgroundColor: Theme.of(context).colorScheme.surfaceContainerHigh,
-            title: Text('Add Manual Attendance',
-                style: TextStyle(
-                    color: Theme.of(context).colorScheme.onSurface,
-                    fontWeight: FontWeight.bold)),
+            backgroundColor: colorScheme.surfaceContainerHigh,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(20),
+            ),
+            title: Text(
+              isExtraClass ? 'Add Extra Class' : 'Add Manual Attendance',
+              style: TextStyle(
+                color: colorScheme.onSurface,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
             content: Column(
               mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
+                if (scheduledSubjects.isNotEmpty && extraSubjects.isNotEmpty) ...[
+                  SegmentedButton<bool>(
+                    segments: const [
+                      ButtonSegment<bool>(
+                        value: false,
+                        label: Text('Scheduled'),
+                      ),
+                      ButtonSegment<bool>(
+                        value: true,
+                        label: Text('Extra Class'),
+                      ),
+                    ],
+                    selected: {isExtraClass},
+                    onSelectionChanged: (selection) {
+                      setState(() {
+                        isExtraClass = selection.first;
+                        final nextList = activeSubjects();
+                        selectedSubject =
+                            nextList.isNotEmpty ? nextList.first : null;
+                        error = null;
+                      });
+                    },
+                  ),
+                  const SizedBox(height: 16),
+                ],
+                if (duplicate)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 12),
+                    child: Container(
+                      padding: const EdgeInsets.all(10),
+                      decoration: BoxDecoration(
+                        color: colorScheme.errorContainer,
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: Text(
+                        'Attendance for ${selectedSubject!.name} already exists on this date.',
+                        style: TextStyle(
+                          color: colorScheme.onErrorContainer,
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  ),
                 if (error != null)
-                  Text(error!,
-                      style: TextStyle(
-                          color: Theme.of(context).colorScheme.error)),
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 12),
+                    child: Text(
+                      error!,
+                      style: TextStyle(color: colorScheme.error),
+                    ),
+                  ),
                 DropdownButtonFormField<Subject>(
                   isExpanded: true,
                   key: const Key('subject_dropdown'),
                   decoration: const InputDecoration(labelText: 'Subject'),
-                  dropdownColor:
-                      Theme.of(context).colorScheme.surfaceContainerHigh,
+                  dropdownColor: colorScheme.surfaceContainerHigh,
                   initialValue: selectedSubject,
-                  items: state.allSubjects.map((s) {
+                  items: subjects.map((s) {
                     return DropdownMenuItem(
                       value: s,
-                      child: Text(s.name,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                              color: Theme.of(context).colorScheme.onSurface)),
+                      child: Text(
+                        s.name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(color: colorScheme.onSurface),
+                      ),
                     );
                   }).toList(),
-                  onChanged: (val) => setState(() => selectedSubject = val),
+                  onChanged: (val) => setState(() {
+                    selectedSubject = val;
+                    error = null;
+                  }),
                 ),
                 const SizedBox(height: 16),
                 DropdownButtonFormField<AttendanceStatus>(
                   isExpanded: true,
                   key: const Key('status_dropdown'),
                   decoration: const InputDecoration(labelText: 'Status'),
-                  dropdownColor:
-                      Theme.of(context).colorScheme.surfaceContainerHigh,
+                  dropdownColor: colorScheme.surfaceContainerHigh,
                   initialValue: selectedStatus,
                   items: AttendanceStatus.values.map((status) {
                     return DropdownMenuItem(
                       value: status,
-                      child: Text(status.name.toUpperCase(),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                              color: Theme.of(context).colorScheme.onSurface)),
+                      child: Text(
+                        status.name.toUpperCase(),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(color: colorScheme.onSurface),
+                      ),
                     );
                   }).toList(),
                   onChanged: (val) => setState(() => selectedStatus = val),
@@ -363,29 +641,66 @@ void _showAddManualAttendanceDialog(
             ),
             actions: [
               TextButton(
-                onPressed: () => Navigator.pop(context),
-                child: Text('Cancel',
-                    style: TextStyle(
-                        color: Theme.of(context)
-                            .colorScheme
-                            .onSurface
-                            .withValues(alpha: 0.7))),
+                onPressed: saving ? null : () => Navigator.pop(dialogContext),
+                child: Text(
+                  'Cancel',
+                  style: TextStyle(
+                    color: colorScheme.onSurface.withValues(alpha: 0.7),
+                  ),
+                ),
               ),
               FilledButton(
                 style: FilledButton.styleFrom(
-                  backgroundColor: Theme.of(context).colorScheme.primary,
-                  foregroundColor: Theme.of(context).colorScheme.onPrimary,
+                  backgroundColor: colorScheme.primary,
+                  foregroundColor: colorScheme.onPrimary,
                 ),
                 onPressed: !saving &&
+                        !duplicate &&
                         selectedSubject != null &&
                         selectedStatus != null
                     ? () async {
+                        if (isExtraClass) {
+                          final confirmed = await showDialog<bool>(
+                            context: dialogContext,
+                            builder: (confirmCtx) {
+                              final cs = Theme.of(confirmCtx).colorScheme;
+                              return AlertDialog(
+                                backgroundColor: cs.surfaceContainerHigh,
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(20),
+                                ),
+                                title: const Text('Add Extra Class?'),
+                                content: Text(
+                                  '${selectedSubject!.name} is not part of your regular timetable on this day. Add it as an extra class?',
+                                ),
+                                actions: [
+                                  TextButton(
+                                    onPressed: () =>
+                                        Navigator.pop(confirmCtx, false),
+                                    child: const Text('Cancel'),
+                                  ),
+                                  FilledButton(
+                                    onPressed: () =>
+                                        Navigator.pop(confirmCtx, true),
+                                    child: const Text('Add Extra Class'),
+                                  ),
+                                ],
+                              );
+                            },
+                          );
+                          if (confirmed != true || !dialogContext.mounted) {
+                            return;
+                          }
+                        }
+
                         final semester = ref.read(semesterStateProvider);
                         if (semester == null ||
                             semester.id != originalSemester ||
                             !AttendanceEngine.isWithinSemester(
                                 date, semester)) {
-                          Navigator.pop(context);
+                          if (dialogContext.mounted) {
+                            Navigator.pop(dialogContext);
+                          }
                           return;
                         }
 
@@ -396,15 +711,27 @@ void _showAddManualAttendanceDialog(
                           ..date = DateTime(date.year, date.month, date.day)
                           ..status = selectedStatus!;
 
-                        final repo = ref.read(attendanceRepositoryProvider);
-                        setState(() => saving = true);
+                        setState(() {
+                          saving = true;
+                          error = null;
+                        });
                         try {
-                          await repo.upsertAttendance(att);
-                          if (context.mounted) {
-                            Navigator.pop(context);
+                          await repo.addManualAttendance(
+                            att,
+                            isExtraClass: isExtraClass,
+                          );
+                          if (dialogContext.mounted) {
+                            Navigator.pop(dialogContext);
+                          }
+                        } on DuplicateException catch (e) {
+                          if (dialogContext.mounted) {
+                            setState(() {
+                              saving = false;
+                              error = e.message;
+                            });
                           }
                         } catch (_) {
-                          if (context.mounted) {
+                          if (dialogContext.mounted) {
                             setState(() {
                               saving = false;
                               error = 'Could not save attendance. Try again.';
@@ -413,7 +740,12 @@ void _showAddManualAttendanceDialog(
                         }
                       }
                     : null,
-                child: const Text('Save'),
+                child: saving
+                    ? const SizedBox.square(
+                        dimension: 16,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : Text(isExtraClass ? 'Continue' : 'Save'),
               ),
             ],
           );

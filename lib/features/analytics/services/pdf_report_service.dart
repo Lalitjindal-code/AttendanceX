@@ -1,22 +1,44 @@
 import 'dart:typed_data';
+import 'package:flutter/services.dart' show rootBundle;
 import 'package:intl/intl.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
-import 'package:flutter/services.dart' show rootBundle;
 import '../models/analytics_state.dart';
+import '../models/analytics_trend.dart';
 
 class PdfReportService {
-  // Color scheme (static so they are computed once)
-  static const _primary = PdfColor.fromInt(0xFF7E73FF);
-  static const _success = PdfColor.fromInt(0xFF00C853);
-  static const _warning = PdfColor.fromInt(0xFFFF6D00);
-  static const _danger = PdfColor.fromInt(0xFFD50000);
+  // Ocean Slate PDF palette
+  static const _primary = PdfColor.fromInt(0xFF0F6E7A);
+  static const _primarySoft = PdfColor.fromInt(0xFFE6F4F6);
+  static const _ink = PdfColor.fromInt(0xFF0E1B1E);
+  static const _muted = PdfColor.fromInt(0xFF4D6065);
+  static const _border = PdfColor.fromInt(0xFFDCE7E9);
+  static const _surface = PdfColor.fromInt(0xFFF5F8F9);
+  static const _success = PdfColor.fromInt(0xFF047857);
+  static const _successSoft = PdfColor.fromInt(0xFFD1FAE5);
+  static const _warning = PdfColor.fromInt(0xFFB45309);
+  static const _warningSoft = PdfColor.fromInt(0xFFFEF3C7);
+  static const _danger = PdfColor.fromInt(0xFFBE123C);
+  static const _dangerSoft = PdfColor.fromInt(0xFFFEE2E2);
 
   static PdfColor _statusColor(double pct, double goal) {
     if (pct >= goal) return _success;
     if (pct >= goal - 10) return _warning;
     return _danger;
   }
+
+  static PdfColor _statusBg(double pct, double goal) {
+    if (pct >= goal) return _successSoft;
+    if (pct >= goal - 10) return _warningSoft;
+    return _dangerSoft;
+  }
+
+  static String _trendLabel(AnalyticsTrend trend) => switch (trend) {
+        AnalyticsTrend.improving => 'Improving',
+        AnalyticsTrend.declining => 'Declining',
+        AnalyticsTrend.stable => 'Stable',
+        AnalyticsTrend.insufficientData => '—',
+      };
 
   /// Generates and returns an attendance report as PDF bytes.
   static Future<Uint8List> generateReport({
@@ -33,181 +55,351 @@ class PdfReportService {
 
     final summary = state.overallSummary;
     final forecast = state.overallForecast;
-    final overallPct = summary != null && summary.effectiveTotal > 0
-        ? (summary.effectivePresent / summary.effectiveTotal * 100)
-        : 0.0;
+    final effectivePresent = summary?.effectivePresent ?? 0;
+    final effectiveTotal = summary?.effectiveTotal ?? 0;
+    final overallPct =
+        effectiveTotal > 0 ? (effectivePresent / effectiveTotal * 100) : 0.0;
+    final goalLabel = NumberFormat('0.##').format(goal);
 
     pdf.addPage(
       pw.MultiPage(
         pageFormat: PdfPageFormat.a4,
-        margin: const pw.EdgeInsets.all(32),
+        margin: const pw.EdgeInsets.fromLTRB(32, 32, 32, 40),
         theme: pw.ThemeData.withFont(base: font, bold: boldFont),
+        footer: (context) => _buildFooter(context, font, dateStr),
         build: (context) => [
-          // ── Header ──────────────────────────────────────────────────
+          // ── Hero Header ────────────────────────────────────────────────────
           pw.Container(
             padding:
-                const pw.EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+                const pw.EdgeInsets.symmetric(horizontal: 20, vertical: 18),
             decoration: pw.BoxDecoration(
               color: _primary,
-              borderRadius: pw.BorderRadius.circular(12),
+              borderRadius: pw.BorderRadius.circular(14),
             ),
             child: pw.Row(
               mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+              crossAxisAlignment: pw.CrossAxisAlignment.center,
               children: [
                 pw.Column(
                   crossAxisAlignment: pw.CrossAxisAlignment.start,
                   children: [
-                    pw.Text('Attendify',
-                        style: pw.TextStyle(
-                            font: boldFont,
-                            fontSize: 22,
-                            color: PdfColors.white)),
-                    pw.SizedBox(height: 4),
-                    pw.Text('Attendance Report',
-                        style: const pw.TextStyle(
-                            fontSize: 12, color: PdfColors.white)),
+                    pw.Text(
+                      'Attendify',
+                      style: pw.TextStyle(
+                        font: boldFont,
+                        fontSize: 22,
+                        color: PdfColors.white,
+                      ),
+                    ),
+                    pw.SizedBox(height: 3),
+                    pw.Text(
+                      isDetailed
+                          ? 'Detailed Attendance Report'
+                          : 'Attendance Summary Report',
+                      style: const pw.TextStyle(
+                        fontSize: 11,
+                        color: PdfColors.white,
+                      ),
+                    ),
                   ],
                 ),
                 pw.Column(
                   crossAxisAlignment: pw.CrossAxisAlignment.end,
                   children: [
-                    pw.Text(semesterName,
+                    pw.Container(
+                      padding: const pw.EdgeInsets.symmetric(
+                          horizontal: 10, vertical: 4),
+                      decoration: pw.BoxDecoration(
+                        color: PdfColors.white,
+                        borderRadius: pw.BorderRadius.circular(10),
+                      ),
+                      child: pw.Text(
+                        semesterName,
                         style: pw.TextStyle(
-                            font: boldFont,
-                            fontSize: 13,
-                            color: PdfColors.white)),
-                    pw.SizedBox(height: 4),
-                    pw.Text('Generated: $dateStr',
-                        style: const pw.TextStyle(
-                            fontSize: 10, color: PdfColors.white)),
+                          font: boldFont,
+                          fontSize: 10,
+                          color: _primary,
+                        ),
+                      ),
+                    ),
+                    pw.SizedBox(height: 6),
+                    pw.Text(
+                      'Generated $dateStr',
+                      style: const pw.TextStyle(
+                        fontSize: 9,
+                        color: PdfColors.white,
+                      ),
+                    ),
                   ],
                 ),
               ],
             ),
           ),
 
-          pw.SizedBox(height: 20),
+          pw.SizedBox(height: 18),
 
-          // ── Overall Summary Cards ─────────────────────────────────
-          pw.Text('Overall Summary',
-              style: pw.TextStyle(
-                  font: boldFont, fontSize: 15, color: PdfColors.grey900)),
-          pw.SizedBox(height: 10),
-
+          // ── Overall Summary KPI Cards ──────────────────────────────────────
+          _sectionHeading('Overall Performance', boldFont),
+          pw.SizedBox(height: 8),
           pw.Row(
             children: [
               _buildSummaryCard(
-                label: 'Overall · Goal ${NumberFormat('0.##').format(goal)}%',
-                value: (summary?.effectiveTotal ?? 0) == 0
-                    ? '--'
+                label: 'Overall (Goal $goalLabel%)',
+                value: effectiveTotal == 0
+                    ? '—'
                     : '${overallPct.toStringAsFixed(1)}%',
-                color: (summary?.effectiveTotal ?? 0) == 0
-                    ? PdfColors.grey600
+                subLabel: effectiveTotal == 0
+                    ? 'No records'
+                    : (overallPct >= goal ? 'On target' : 'Below target'),
+                color: effectiveTotal == 0
+                    ? _muted
                     : _statusColor(overallPct, goal),
-                font: boldFont,
+                bgColor: effectiveTotal == 0
+                    ? _surface
+                    : _statusBg(overallPct, goal),
+                boldFont: boldFont,
+                font: font,
               ),
-              pw.SizedBox(width: 10),
+              pw.SizedBox(width: 8),
               _buildSummaryCard(
-                label: 'Classes Attended',
-                value: '${summary?.effectivePresent ?? 0}',
+                label: 'Attended',
+                value: '$effectivePresent / $effectiveTotal',
+                subLabel: 'Effective classes',
                 color: _success,
-                font: boldFont,
+                bgColor: _surface,
+                boldFont: boldFont,
+                font: font,
               ),
-              pw.SizedBox(width: 10),
+              pw.SizedBox(width: 8),
               _buildSummaryCard(
-                label: 'Classes Missed',
+                label: 'Missed',
                 value: '${summary?.totalAbsentRecords ?? 0}',
+                subLabel:
+                    '${summary?.totalMedicalRecords ?? 0} medical · ${summary?.totalHolidayRecords ?? 0} holiday',
                 color: _danger,
-                font: boldFont,
+                bgColor: _surface,
+                boldFont: boldFont,
+                font: font,
               ),
-              pw.SizedBox(width: 10),
+              pw.SizedBox(width: 8),
               _buildSummaryCard(
-                label: 'Safe Bunks Left',
-                value: '${forecast?.safeBunksRemaining ?? 0}',
+                label: (forecast?.classesNeededToReachGoal ?? 0) > 0
+                    ? 'Classes Needed'
+                    : 'Safe Bunks Left',
+                value: (forecast?.classesNeededToReachGoal ?? 0) > 0
+                    ? '${forecast!.classesNeededToReachGoal}'
+                    : '${forecast?.safeBunksRemaining ?? 0}',
+                subLabel: (forecast?.classesNeededToReachGoal ?? 0) > 0
+                    ? 'To reach $goalLabel%'
+                    : 'Buffer available',
                 color: _primary,
-                font: boldFont,
+                bgColor: _primarySoft,
+                boldFont: boldFont,
+                font: font,
               ),
             ],
           ),
 
-          pw.SizedBox(height: 24),
+          pw.SizedBox(height: 20),
 
-          // ── Subject Breakdown Table ───────────────────────────────
-          pw.Text('Subject Breakdown',
-              style: pw.TextStyle(
-                  font: boldFont, fontSize: 15, color: PdfColors.grey900)),
-          pw.SizedBox(height: 10),
-
+          // ── Subject Breakdown Table ────────────────────────────────────────
+          _sectionHeading('Subject Breakdown', boldFont),
+          pw.SizedBox(height: 8),
           pw.Table(
-            border: null,
+            border: pw.TableBorder.all(color: _border, width: 0.6),
             columnWidths: {
-              0: const pw.FlexColumnWidth(3),
-              1: const pw.FlexColumnWidth(1.5),
-              2: const pw.FlexColumnWidth(1.5),
-              3: const pw.FlexColumnWidth(1.5),
-              4: const pw.FlexColumnWidth(1.5),
+              0: const pw.FlexColumnWidth(2.8),
+              1: const pw.FlexColumnWidth(1.3),
+              2: const pw.FlexColumnWidth(1.3),
+              3: const pw.FlexColumnWidth(1.2),
+              4: const pw.FlexColumnWidth(1.1),
+              5: const pw.FlexColumnWidth(1.2),
             },
             children: [
-              // Header row
               pw.TableRow(
+                repeat: true,
                 decoration: const pw.BoxDecoration(color: _primary),
                 children: [
                   _tableCell('Subject', font: boldFont, isHeader: true),
-                  _tableCell('Present', font: boldFont, isHeader: true),
-                  _tableCell('Total', font: boldFont, isHeader: true),
-                  _tableCell('Attendance', font: boldFont, isHeader: true),
-                  _tableCell('Safe Bunks', font: boldFont, isHeader: true),
+                  _tableCell('Lecture', font: boldFont, isHeader: true),
+                  _tableCell('Lab', font: boldFont, isHeader: true),
+                  _tableCell('Attended', font: boldFont, isHeader: true),
+                  _tableCell('Rate', font: boldFont, isHeader: true),
+                  _tableCell('Buffer / Trend', font: boldFont, isHeader: true),
                 ],
               ),
-              // Data rows
               ...state.subjectStats.asMap().entries.map((entry) {
                 final i = entry.key;
                 final stats = entry.value;
-                final pct = stats.summary.effectiveTotal > 0
-                    ? stats.summary.effectivePresent /
-                        stats.summary.effectiveTotal *
-                        100
-                    : 0.0;
-                final rowColor =
-                    i % 2 == 0 ? PdfColors.grey100 : PdfColors.white;
+                final sTotal = stats.summary.effectiveTotal;
+                final sPresent = stats.summary.effectivePresent;
+                final pct = sTotal > 0 ? sPresent / sTotal * 100 : 0.0;
+                final rowColor = i % 2 == 0 ? PdfColors.white : _surface;
+                final sGoal = stats.subject.goalPercentage;
+                final subNote =
+                    'Goal ${NumberFormat('0.##').format(sGoal)}%${stats.subject.isIncludedInOverall ? '' : ' · Excl.'}';
+                final lecStr = stats.lectureSummary.effectiveTotal == 0
+                    ? '—'
+                    : '${stats.lectureSummary.effectivePresent}/${stats.lectureSummary.effectiveTotal}';
+                final labStr = stats.labSummary.effectiveTotal == 0
+                    ? '—'
+                    : '${stats.labSummary.effectivePresent}/${stats.labSummary.effectiveTotal}';
+                final bufferStr = stats.forecast.classesNeededToReachGoal > 0
+                    ? 'Need ${stats.forecast.classesNeededToReachGoal}'
+                    : '${stats.forecast.safeBunksRemaining} safe';
+                final trendStr = _trendLabel(stats.trend);
+
                 return pw.TableRow(
                   decoration: pw.BoxDecoration(color: rowColor),
                   children: [
-                    _tableCell(
-                        '${stats.subject.name} (${NumberFormat('0.##').format(stats.subject.goalPercentage)}%)${stats.subject.isIncludedInOverall ? '' : ' - excluded'}',
-                        font: font),
-                    _tableCell('${stats.summary.effectivePresent}', font: font),
-                    _tableCell('${stats.summary.effectiveTotal}', font: font),
-                    _tableCell(
-                      stats.summary.effectiveTotal == 0
-                          ? '--'
-                          : '${pct.toStringAsFixed(1)}%',
-                      font: boldFont,
-                      textColor: stats.summary.effectiveTotal == 0
-                          ? PdfColors.grey600
-                          : _statusColor(pct, stats.subject.goalPercentage),
+                    pw.Padding(
+                      padding: const pw.EdgeInsets.symmetric(
+                          horizontal: 8, vertical: 6),
+                      child: pw.Column(
+                        crossAxisAlignment: pw.CrossAxisAlignment.start,
+                        children: [
+                          pw.Text(
+                            stats.subject.name,
+                            style: pw.TextStyle(
+                              font: boldFont,
+                              fontSize: 9,
+                              color: _ink,
+                            ),
+                          ),
+                          pw.SizedBox(height: 2),
+                          pw.Text(
+                            subNote,
+                            style: const pw.TextStyle(
+                              fontSize: 7.5,
+                              color: _muted,
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
-                    _tableCell('${stats.forecast.safeBunksRemaining}',
-                        font: font),
+                    _tableCell(lecStr, font: font),
+                    _tableCell(labStr, font: font),
+                    _tableCell('$sPresent / $sTotal', font: font),
+                    _tableCell(
+                      sTotal == 0 ? '—' : '${pct.toStringAsFixed(1)}%',
+                      font: boldFont,
+                      textColor:
+                          sTotal == 0 ? _muted : _statusColor(pct, sGoal),
+                    ),
+                    _tableCell('$bufferStr\n$trendStr', font: font),
                   ],
                 );
               }),
             ],
           ),
 
-          pw.SizedBox(height: 28),
+          // ── Monthly & Day-of-Week Trends ───────────────────────────────────
+          if (state.monthlyTrends.isNotEmpty ||
+              state.dayOfWeekTrends.isNotEmpty) ...[
+            pw.SizedBox(height: 20),
+            pw.Row(
+              crossAxisAlignment: pw.CrossAxisAlignment.start,
+              children: [
+                if (state.monthlyTrends.isNotEmpty)
+                  pw.Expanded(
+                    child: pw.Column(
+                      crossAxisAlignment: pw.CrossAxisAlignment.start,
+                      children: [
+                        _sectionHeading('Monthly Trend', boldFont),
+                        pw.SizedBox(height: 8),
+                        ...state.monthlyTrends.map((m) => _trendBarRow(
+                              label: DateFormat('MMM yyyy')
+                                  .format(DateTime(m.year, m.month)),
+                              pct: m.percentage,
+                              countText: '${m.presentCount}/${m.totalCount}',
+                              goal: goal,
+                              font: font,
+                              boldFont: boldFont,
+                            )),
+                      ],
+                    ),
+                  ),
+                if (state.monthlyTrends.isNotEmpty &&
+                    state.dayOfWeekTrends.isNotEmpty)
+                  pw.SizedBox(width: 18),
+                if (state.dayOfWeekTrends.isNotEmpty)
+                  pw.Expanded(
+                    child: pw.Column(
+                      crossAxisAlignment: pw.CrossAxisAlignment.start,
+                      children: [
+                        _sectionHeading('Weekday Pattern', boldFont),
+                        pw.SizedBox(height: 8),
+                        ...state.dayOfWeekTrends.map((d) => _trendBarRow(
+                              label: const [
+                                'Mon',
+                                'Tue',
+                                'Wed',
+                                'Thu',
+                                'Fri',
+                                'Sat',
+                                'Sun'
+                              ][(d.weekday - 1).clamp(0, 6)],
+                              pct: d.percentage,
+                              countText: '${d.presentCount}/${d.totalCount}',
+                              goal: goal,
+                              font: font,
+                              boldFont: boldFont,
+                            )),
+                      ],
+                    ),
+                  ),
+              ],
+            ),
+          ],
 
-          // ── Footer ───────────────────────────────────────────────
-          pw.Divider(color: PdfColors.grey300),
-          pw.SizedBox(height: 6),
-          pw.Text(
-            'This report was generated by Attendify. For personal use only.',
-            style: const pw.TextStyle(fontSize: 9, color: PdfColors.grey500),
-          ),
+          // ── Planner Summary ────────────────────────────────────────────────
+          if (state.plannerMetrics != null &&
+              state.plannerMetrics!.totalTasks > 0) ...[
+            pw.SizedBox(height: 18),
+            _sectionHeading('Academic Planner Summary', boldFont),
+            pw.SizedBox(height: 8),
+            pw.Container(
+              padding: const pw.EdgeInsets.all(12),
+              decoration: pw.BoxDecoration(
+                color: _surface,
+                border: pw.Border.all(color: _border, width: 0.6),
+                borderRadius: pw.BorderRadius.circular(8),
+              ),
+              child: pw.Row(
+                mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+                children: [
+                  pw.Text(
+                    'Completed: ${state.plannerMetrics!.completedTasks} / ${state.plannerMetrics!.totalTasks}',
+                    style: pw.TextStyle(font: boldFont, fontSize: 10, color: _ink),
+                  ),
+                  pw.Text(
+                    'Overdue: ${state.plannerMetrics!.overdueTasks}',
+                    style: pw.TextStyle(
+                      font: boldFont,
+                      fontSize: 10,
+                      color: state.plannerMetrics!.overdueTasks > 0
+                          ? _danger
+                          : _muted,
+                    ),
+                  ),
+                  pw.Text(
+                    'Upcoming: ${state.plannerMetrics!.upcomingTasks}',
+                    style: pw.TextStyle(font: font, fontSize: 10, color: _muted),
+                  ),
+                  pw.Text(
+                    'Completion: ${(state.plannerMetrics!.completionRate * 100).round()}%',
+                    style: pw.TextStyle(
+                        font: boldFont, fontSize: 10, color: _primary),
+                  ),
+                ],
+              ),
+            ),
+          ],
         ],
       ),
     );
 
+    // ── Detailed Per-Subject Attendance Logs ────────────────────────────────
     if (isDetailed) {
       for (final subjectStat in state.subjectStats) {
         final subjectAttendances = state.allAttendances
@@ -217,52 +409,91 @@ class PdfReportService {
 
         if (subjectAttendances.isEmpty) continue;
 
+        final sTotal = subjectStat.summary.effectiveTotal;
+        final sPresent = subjectStat.summary.effectivePresent;
+        final sPct = sTotal > 0 ? sPresent / sTotal * 100 : 0.0;
+
         pdf.addPage(
           pw.MultiPage(
             pageFormat: PdfPageFormat.a4,
-            margin: const pw.EdgeInsets.all(32),
+            margin: const pw.EdgeInsets.fromLTRB(32, 32, 32, 40),
             theme: pw.ThemeData.withFont(base: font, bold: boldFont),
+            footer: (context) => _buildFooter(context, font, dateStr),
             build: (context) => [
-              pw.Text(
-                'Detailed Attendance: ${subjectStat.subject.name}',
-                style: pw.TextStyle(
-                  font: boldFont,
-                  fontSize: 18,
-                  color: _primary,
+              pw.Container(
+                padding:
+                    const pw.EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                decoration: pw.BoxDecoration(
+                  color: _primarySoft,
+                  borderRadius: pw.BorderRadius.circular(10),
+                ),
+                child: pw.Row(
+                  mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+                  children: [
+                    pw.Text(
+                      subjectStat.subject.name,
+                      style: pw.TextStyle(
+                        font: boldFont,
+                        fontSize: 14,
+                        color: _ink,
+                      ),
+                    ),
+                    pw.Text(
+                      sTotal == 0
+                          ? 'No records'
+                          : '$sPresent/$sTotal (${sPct.toStringAsFixed(1)}%)',
+                      style: pw.TextStyle(
+                        font: boldFont,
+                        fontSize: 11,
+                        color: sTotal == 0
+                            ? _muted
+                            : _statusColor(
+                                sPct, subjectStat.subject.goalPercentage),
+                      ),
+                    ),
+                  ],
                 ),
               ),
-              pw.SizedBox(height: 16),
+              pw.SizedBox(height: 12),
               pw.Table(
-                border: pw.TableBorder.all(color: PdfColors.grey300),
+                border: pw.TableBorder.all(color: _border, width: 0.6),
                 columnWidths: {
                   0: const pw.FlexColumnWidth(2),
-                  1: const pw.FlexColumnWidth(2),
+                  1: const pw.FlexColumnWidth(1.5),
                   2: const pw.FlexColumnWidth(3),
                 },
                 children: [
                   pw.TableRow(
-                    decoration:
-                        const pw.BoxDecoration(color: PdfColors.grey100),
+                    repeat: true,
+                    decoration: const pw.BoxDecoration(color: _primary),
                     children: [
-                      _tableCell('Date', font: boldFont),
-                      _tableCell('Status', font: boldFont),
-                      _tableCell('Notes', font: boldFont),
+                      _tableCell('Date', font: boldFont, isHeader: true),
+                      _tableCell('Status', font: boldFont, isHeader: true),
+                      _tableCell('Notes', font: boldFont, isHeader: true),
                     ],
                   ),
-                  ...subjectAttendances.map((record) {
+                  ...subjectAttendances.asMap().entries.map((entry) {
+                    final idx = entry.key;
+                    final record = entry.value;
                     final dateFormatted =
-                        DateFormat('MMM d, yyyy').format(record.date);
+                        DateFormat('EEE, MMM d, yyyy').format(record.date);
                     final statusName = record.status.name.toUpperCase();
-                    PdfColor statusColor = PdfColors.grey800;
-                    if (record.status.name == 'present') statusColor = _success;
-                    if (record.status.name == 'absent') statusColor = _danger;
+                    final statusColor = switch (record.status.name) {
+                      'present' || 'medical' => _success,
+                      'absent' => _danger,
+                      'holiday' || 'gt' || 'exam' => _primary,
+                      _ => _muted,
+                    };
+                    final rowColor =
+                        idx % 2 == 0 ? PdfColors.white : _surface;
 
                     return pw.TableRow(
+                      decoration: pw.BoxDecoration(color: rowColor),
                       children: [
                         _tableCell(dateFormatted, font: font),
                         _tableCell(statusName,
                             font: boldFont, textColor: statusColor),
-                        _tableCell(record.notes ?? '', font: font),
+                        _tableCell(record.notes ?? '—', font: font),
                       ],
                     );
                   }),
@@ -277,28 +508,138 @@ class PdfReportService {
     return pdf.save();
   }
 
+  static pw.Widget _sectionHeading(String title, pw.Font boldFont) {
+    return pw.Row(
+      children: [
+        pw.Container(
+          width: 4,
+          height: 14,
+          decoration: pw.BoxDecoration(
+            color: _primary,
+            borderRadius: pw.BorderRadius.circular(2),
+          ),
+        ),
+        pw.SizedBox(width: 8),
+        pw.Text(
+          title,
+          style: pw.TextStyle(font: boldFont, fontSize: 13, color: _ink),
+        ),
+      ],
+    );
+  }
+
+  static pw.Widget _trendBarRow({
+    required String label,
+    required double pct,
+    required String countText,
+    required double goal,
+    required pw.Font font,
+    required pw.Font boldFont,
+  }) {
+    final barColor = _statusColor(pct, goal);
+    final filledFlex = pct.round().clamp(0, 100);
+    final emptyFlex = (100 - filledFlex).clamp(0, 100);
+    return pw.Padding(
+      padding: const pw.EdgeInsets.only(bottom: 6),
+      child: pw.Column(
+        crossAxisAlignment: pw.CrossAxisAlignment.start,
+        children: [
+          pw.Row(
+            mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+            children: [
+              pw.Text(label,
+                  style: pw.TextStyle(font: boldFont, fontSize: 8.5, color: _ink)),
+              pw.Text('${pct.toStringAsFixed(1)}% ($countText)',
+                  style: pw.TextStyle(
+                      font: font, fontSize: 8.5, color: _muted)),
+            ],
+          ),
+          pw.SizedBox(height: 3),
+          pw.Container(
+            height: 5,
+            decoration: pw.BoxDecoration(
+              color: _border,
+              borderRadius: pw.BorderRadius.circular(3),
+            ),
+            child: pw.Row(
+              children: [
+                if (filledFlex > 0)
+                  pw.Expanded(
+                    flex: filledFlex,
+                    child: pw.Container(
+                      decoration: pw.BoxDecoration(
+                        color: barColor,
+                        borderRadius: pw.BorderRadius.circular(3),
+                      ),
+                    ),
+                  ),
+                if (emptyFlex > 0)
+                  pw.Expanded(
+                    flex: emptyFlex,
+                    child: pw.SizedBox(),
+                  ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  static pw.Widget _buildFooter(
+    pw.Context context,
+    pw.Font font,
+    String dateStr,
+  ) {
+    return pw.Container(
+      padding: const pw.EdgeInsets.only(top: 8),
+      decoration: const pw.BoxDecoration(
+        border: pw.Border(top: pw.BorderSide(color: _border, width: 0.6)),
+      ),
+      child: pw.Row(
+        mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+        children: [
+          pw.Text(
+            'Generated by Attendify · $dateStr',
+            style: pw.TextStyle(font: font, fontSize: 8, color: _muted),
+          ),
+          pw.Text(
+            'Page ${context.pageNumber} of ${context.pagesCount}',
+            style: pw.TextStyle(font: font, fontSize: 8, color: _muted),
+          ),
+        ],
+      ),
+    );
+  }
+
   static pw.Widget _buildSummaryCard({
     required String label,
     required String value,
+    required String subLabel,
     required PdfColor color,
+    required PdfColor bgColor,
+    required pw.Font boldFont,
     required pw.Font font,
   }) {
     return pw.Expanded(
       child: pw.Container(
-        padding: const pw.EdgeInsets.symmetric(vertical: 12, horizontal: 8),
+        padding: const pw.EdgeInsets.symmetric(vertical: 10, horizontal: 9),
         decoration: pw.BoxDecoration(
-          border: pw.Border.all(color: color, width: 1.5),
-          borderRadius: pw.BorderRadius.circular(8),
+          color: bgColor,
+          border: pw.Border.all(color: _border, width: 0.8),
+          borderRadius: pw.BorderRadius.circular(10),
         ),
         child: pw.Column(
           crossAxisAlignment: pw.CrossAxisAlignment.start,
           children: [
-            pw.Text(value,
-                style: pw.TextStyle(font: font, fontSize: 18, color: color)),
-            pw.SizedBox(height: 4),
             pw.Text(label,
-                style:
-                    const pw.TextStyle(fontSize: 9, color: PdfColors.grey600)),
+                style: pw.TextStyle(font: font, fontSize: 8, color: _muted)),
+            pw.SizedBox(height: 4),
+            pw.Text(value,
+                style: pw.TextStyle(font: boldFont, fontSize: 15, color: color)),
+            pw.SizedBox(height: 2),
+            pw.Text(subLabel,
+                style: pw.TextStyle(font: font, fontSize: 7.5, color: _muted)),
           ],
         ),
       ),
@@ -312,13 +653,13 @@ class PdfReportService {
     PdfColor? textColor,
   }) {
     return pw.Padding(
-      padding: const pw.EdgeInsets.symmetric(horizontal: 8, vertical: 7),
+      padding: const pw.EdgeInsets.symmetric(horizontal: 8, vertical: 6),
       child: pw.Text(
         text,
         style: pw.TextStyle(
           font: font,
-          fontSize: isHeader ? 10 : 9,
-          color: isHeader ? PdfColors.white : (textColor ?? PdfColors.grey800),
+          fontSize: isHeader ? 9 : 8.5,
+          color: isHeader ? PdfColors.white : (textColor ?? _ink),
         ),
       ),
     );

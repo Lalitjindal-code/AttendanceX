@@ -1,18 +1,18 @@
 import 'package:flutter/material.dart';
 
-/// Seed color and generated [ColorScheme]s for Attendify — Meridian design language.
+/// Seed color and generated [ColorScheme]s for Attendify — Ocean Slate design language.
 ///
-/// Primary seed: Deep Indigo (#5546E8).
+/// Primary seed: Deep Slate Teal (#0F6E7A).
 /// Provides [light], [dark], and [amoled] color schemes.
-/// Semantic tokens (success, warning, semantic attendance colors) are defined
-/// as static constants below and referenced throughout the app.
+/// Semantic tokens (success, warning, danger) are kept distinct from the brand
+/// primary so attendance statuses remain immediately scannable.
 abstract final class AppColorScheme {
   AppColorScheme._();
 
   // ── Brand Seed ──────────────────────────────────────────────────────────────
 
-  /// Primary brand seed — Deep Indigo.
-  static const Color seedColor = Color(0xFF5546E8);
+  /// Primary brand seed — Deep Slate Teal.
+  static const Color seedColor = Color(0xFF0F6E7A);
 
   // ── Generated Schemes ────────────────────────────────────────────────────────
 
@@ -20,13 +20,12 @@ abstract final class AppColorScheme {
   static final ColorScheme light = ColorScheme.fromSeed(
     seedColor: seedColor,
     brightness: Brightness.light,
-    // Override specific semantic roles for Meridian precision
-    primary: const Color(0xFF5546E8),
+    primary: const Color(0xFF0F6E7A),
     onPrimary: Colors.white,
-    primaryContainer: const Color(0xFFE0DEFF),
-    onPrimaryContainer: const Color(0xFF13008E),
-    secondary: const Color(0xFFF59E0B),
-    onSecondary: const Color(0xFF382000),
+    primaryContainer: const Color(0xFFCBECEF),
+    onPrimaryContainer: const Color(0xFF002F35),
+    secondary: const Color(0xFFD97706),
+    onSecondary: Colors.white,
     secondaryContainer: const Color(0xFFFEF3C7),
     onSecondaryContainer: const Color(0xFF78350F),
     tertiary: const Color(0xFFBE123C),
@@ -36,28 +35,28 @@ abstract final class AppColorScheme {
     error: const Color(0xFFBE123C),
     onError: Colors.white,
     surface: Colors.white,
-    onSurface: const Color(0xFF141527),
-    onSurfaceVariant: const Color(0xFF62677B),
+    onSurface: const Color(0xFF0E1B1E),
+    onSurfaceVariant: const Color(0xFF4D6065),
     surfaceContainerLowest: Colors.white,
-    surfaceContainerLow: const Color(0xFFF7F8FC),
-    surfaceContainer: const Color(0xFFF0F1F8),
-    surfaceContainerHigh: const Color(0xFFE9EBF4),
-    surfaceContainerHighest: const Color(0xFFDFE2EF),
-    outline: const Color(0xFFC4C2E0),
-    outlineVariant: const Color(0xFFE8E7F5),
+    surfaceContainerLow: const Color(0xFFF5F8F9),
+    surfaceContainer: const Color(0xFFECF2F3),
+    surfaceContainerHigh: const Color(0xFFE2EBED),
+    surfaceContainerHighest: const Color(0xFFD6E2E5),
+    outline: const Color(0xFFAFC2C6),
+    outlineVariant: const Color(0xFFDCE7E9),
   );
 
   /// Dark theme [ColorScheme].
   static final ColorScheme dark = ColorScheme.fromSeed(
     seedColor: seedColor,
     brightness: Brightness.dark,
-    primary: const Color(0xFFA99CFF),
-    onPrimary: const Color(0xFF220077),
-    primaryContainer: const Color(0xFF3300A8),
-    onPrimaryContainer: const Color(0xFFE0DEFF),
-    secondary: const Color(0xFFFCD34D),
-    onSecondary: const Color(0xFF78350F),
-    secondaryContainer: const Color(0xFF92400E),
+    primary: const Color(0xFF5AD2DC),
+    onPrimary: const Color(0xFF00363C),
+    primaryContainer: const Color(0xFF004E57),
+    onPrimaryContainer: const Color(0xFFB8F2F7),
+    secondary: const Color(0xFFFBBF24),
+    onSecondary: const Color(0xFF451A03),
+    secondaryContainer: const Color(0xFF78350F),
     onSecondaryContainer: const Color(0xFFFEF3C7),
     tertiary: const Color(0xFFF87171),
     onTertiary: const Color(0xFF410E18),
@@ -65,33 +64,30 @@ abstract final class AppColorScheme {
     onTertiaryContainer: const Color(0xFFFEE2E2),
     error: const Color(0xFFF87171),
     onError: const Color(0xFF410E18),
-    surface: const Color(0xFF0D0E16),
-    onSurface: const Color(0xFFF5F6FA),
-    onSurfaceVariant: const Color(0xFFA8AEC2),
-    surfaceContainerLowest: const Color(0xFF0C0B14),
-    surfaceContainerLow: const Color(0xFF171924),
-    surfaceContainer: const Color(0xFF202331),
-    surfaceContainerHigh: const Color(0xFF292D3C),
-    surfaceContainerHighest: const Color(0xFF323747),
-    outline: const Color(0xFF6E6B8A),
-    outlineVariant: const Color(0xFF3A3850),
+    surface: const Color(0xFF0B1214),
+    onSurface: const Color(0xFFEEF4F5),
+    onSurfaceVariant: const Color(0xFFA0B5BA),
+    surfaceContainerLowest: const Color(0xFF070C0E),
+    surfaceContainerLow: const Color(0xFF121C1F),
+    surfaceContainer: const Color(0xFF1A262A),
+    surfaceContainerHigh: const Color(0xFF223136),
+    surfaceContainerHighest: const Color(0xFF2A3C42),
+    outline: const Color(0xFF5C7379),
+    outlineVariant: const Color(0xFF2B3B40),
   );
 
   /// AMOLED / true-black dark theme [ColorScheme].
-  /// On AMOLED displays, pure-black pixels are off — saving battery.
   static final ColorScheme amoled = dark.copyWith(
     surface: const Color(0xFF000000),
     surfaceContainerLowest: const Color(0xFF000000),
-    surfaceContainerLow: const Color(0xFF0C0D12),
-    surfaceContainer: const Color(0xFF15161C),
-    surfaceContainerHigh: const Color(0xFF1C1D26),
-    surfaceContainerHighest: const Color(0xFF252632),
+    surfaceContainerLow: const Color(0xFF0B0F10),
+    surfaceContainer: const Color(0xFF131A1C),
+    surfaceContainerHigh: const Color(0xFF1B2326),
+    surfaceContainerHighest: const Color(0xFF232E32),
     onSurface: const Color(0xFFFAFAFF),
   );
 
   // ── Semantic / Custom Color Overrides ────────────────────────────────────────
-  // These are NOT generated by M3's seed algorithm. They are curated tokens
-  // that override M3 defaults for semantic accuracy in attendance/task context.
 
   /// ✓ Present — Emerald green.
   static const Color success = Color(0xFF10B981);
@@ -109,21 +105,27 @@ abstract final class AppColorScheme {
   static const Color dangerContainer = Color(0xFFFEE2E2);
   static const Color dangerDark = Color(0xFFF87171);
 
+  // ── Hero Gradient Tokens ─────────────────────────────────────────────────────
+  static const List<Color> heroGradient = [
+    Color(0xFF0D2B3E),
+    Color(0xFF0F6E7A),
+  ];
+
   // ── Task Priority Colors ─────────────────────────────────────────────────────
   static const Color taskCritical = Color(0xFFEF4444);
   static const Color taskHigh = Color(0xFFF97316);
-  static const Color taskMedium = Color(0xFF3B82F6);
+  static const Color taskMedium = Color(0xFF0284C7);
   static const Color taskLow = Color(0xFF10B981);
 
   // ── Subject Accent Colors (8-color cycle) ────────────────────────────────────
   static const List<Color> subjectColors = [
-    Color(0xFF6366F1), // Indigo
-    Color(0xFF8B5CF6), // Violet
-    Color(0xFFEC4899), // Pink
-    Color(0xFFF59E0B), // Amber
+    Color(0xFF0F6E7A), // Slate Teal
+    Color(0xFF0284C7), // Ocean Blue
     Color(0xFF10B981), // Emerald
-    Color(0xFF3B82F6), // Blue
+    Color(0xFFF59E0B), // Amber
+    Color(0xFFEC4899), // Rose Pink
     Color(0xFF14B8A6), // Teal
-    Color(0xFFF97316), // Orange
+    Color(0xFFF97316), // Coral Orange
+    Color(0xFF64748B), // Cool Slate
   ];
 }

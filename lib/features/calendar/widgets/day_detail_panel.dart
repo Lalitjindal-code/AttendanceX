@@ -1,14 +1,18 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
+
+import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_spacing.dart';
 import '../../../core/enums/attendance_status.dart';
-import '../models/calendar_state.dart';
-import '../../settings/providers/semester_provider.dart';
+import '../../../core/enums/exam_type.dart';
+import '../../../core/utils/haptics.dart';
 import '../../attendance/providers/attendance_providers.dart';
-import 'daily_attendance_card.dart';
-import 'mark_exam_dialog.dart';
 import '../../planner/widgets/task_card.dart';
+import '../../settings/providers/semester_provider.dart';
+import '../models/calendar_state.dart';
+import '../providers/calendar_provider.dart';
+import 'daily_attendance_card.dart';
 
 class DayDetailPanel extends ConsumerWidget {
   final CalendarState state;
@@ -17,39 +21,56 @@ class DayDetailPanel extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    if (state.selectedDayDetails.items.isEmpty &&
-        state.selectedDayTasks.isEmpty) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    final items = state.selectedDayDetails.items;
+    final tasks = state.selectedDayTasks;
+
+    if (items.isEmpty && tasks.isEmpty) {
       return SliverToBoxAdapter(
-        child: Center(
-          child: Padding(
-            padding: const EdgeInsets.all(AppSpacing.xxl),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.md,
+            AppSpacing.lg,
+            AppSpacing.md,
+            AppSpacing.xl,
+          ),
+          child: Container(
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.xl,
+              vertical: AppSpacing.xxl,
+            ),
+            decoration: BoxDecoration(
+              color: colorScheme.surfaceContainerLow,
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(
+                color: colorScheme.outlineVariant.withValues(alpha: 0.6),
+              ),
+            ),
             child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
+              mainAxisSize: MainAxisSize.min,
               children: [
                 Icon(
                   Icons.event_busy_outlined,
-                  size: 64,
-                  color: Theme.of(context)
-                      .colorScheme
-                      .onSurface
-                      .withValues(alpha: 0.2),
+                  size: 48,
+                  color: colorScheme.onSurfaceVariant.withValues(alpha: 0.45),
                 ),
                 const SizedBox(height: AppSpacing.md),
                 Text(
                   'No classes or tasks scheduled for',
-                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                        color: Theme.of(context)
-                            .colorScheme
-                            .onSurface
-                            .withValues(alpha: 0.6),
-                      ),
+                  textAlign: TextAlign.center,
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    color: colorScheme.onSurfaceVariant,
+                  ),
                 ),
+                const SizedBox(height: AppSpacing.xs),
                 Text(
                   DateFormat('MMMM d, yyyy').format(state.selectedDate),
-                  style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                        color: Theme.of(context).colorScheme.onSurface,
-                        fontWeight: FontWeight.bold,
-                      ),
+                  textAlign: TextAlign.center,
+                  style: theme.textTheme.titleSmall?.copyWith(
+                    color: colorScheme.onSurface,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
               ],
             ),
@@ -60,34 +81,62 @@ class DayDetailPanel extends ConsumerWidget {
 
     final children = <Widget>[];
 
-    if (state.selectedDayDetails.items.isNotEmpty) {
+    if (items.isNotEmpty) {
+      final markedCount = items
+          .where((i) => i.status != null && i.status != AttendanceStatus.pending)
+          .length;
+      final unmarkedCount = items.length - markedCount;
+
       children.add(
         Padding(
-          padding:
-              const EdgeInsets.only(bottom: AppSpacing.sm, left: AppSpacing.xs),
-          child: Wrap(
-            alignment: WrapAlignment.spaceBetween,
-            crossAxisAlignment: WrapCrossAlignment.center,
+          padding: const EdgeInsets.only(
+            bottom: AppSpacing.md,
+            left: AppSpacing.xs,
+            right: AppSpacing.xs,
+          ),
+          child: Row(
             children: [
-              Text(
-                'Classes',
-                style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.bold,
-                      color: Theme.of(context).colorScheme.primary,
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Classes',
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w800,
+                        color: colorScheme.onSurface,
+                      ),
                     ),
+                    const SizedBox(height: 2),
+                    Text(
+                      unmarkedCount == 0
+                          ? '$markedCount marked · all done'
+                          : '$markedCount marked · $unmarkedCount unmarked',
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: colorScheme.onSurfaceVariant,
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                      ),
+                    ),
+                  ],
+                ),
               ),
-              TextButton.icon(
-                onPressed: () => _showMarkFullDayBottomSheet(
-                    context, ref, state.selectedDate),
-                icon: const Icon(Icons.edit_calendar_rounded, size: 18),
-                label: const Text('Mark Day',
-                    style: TextStyle(fontFamily: 'Inter')),
-                style: TextButton.styleFrom(
-                  foregroundColor: Theme.of(context).colorScheme.primary,
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-                  minimumSize: Size.zero,
-                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              FilledButton.tonalIcon(
+                onPressed: () =>
+                    _showMarkDaySheet(context, ref, state),
+                icon: const Icon(Icons.edit_calendar_rounded, size: 17),
+                label: const Text(
+                  'Mark Day',
+                  style: TextStyle(fontFamily: 'Inter'),
+                ),
+                style: FilledButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 8,
+                  ),
+                  minimumSize: const Size(0, 38),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
                 ),
               ),
             ],
@@ -95,29 +144,31 @@ class DayDetailPanel extends ConsumerWidget {
         ),
       );
       children.addAll(
-        state.selectedDayDetails.items.map(
+        items.map(
           (item) => DailyAttendanceCard(item: item, date: state.selectedDate),
         ),
       );
       children.add(const SizedBox(height: AppSpacing.lg));
     }
 
-    if (state.selectedDayTasks.isNotEmpty) {
+    if (tasks.isNotEmpty) {
       children.add(
         Padding(
-          padding:
-              const EdgeInsets.only(bottom: AppSpacing.sm, left: AppSpacing.xs),
+          padding: const EdgeInsets.only(
+            bottom: AppSpacing.sm,
+            left: AppSpacing.xs,
+          ),
           child: Text(
             'Tasks & Deadlines',
-            style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.bold,
-                  color: Theme.of(context).colorScheme.primary,
-                ),
+            style: theme.textTheme.titleMedium?.copyWith(
+              fontWeight: FontWeight.w800,
+              color: colorScheme.onSurface,
+            ),
           ),
         ),
       );
       children.addAll(
-        state.selectedDayTasks.map((task) {
+        tasks.map((task) {
           final subject = state.allSubjects
               .where((s) => s.id == task.subjectId)
               .firstOrNull;
@@ -130,273 +181,610 @@ class DayDetailPanel extends ConsumerWidget {
     }
 
     return SliverPadding(
-        padding: const EdgeInsets.symmetric(
-            horizontal: AppSpacing.md, vertical: AppSpacing.sm),
-        sliver: SliverList.list(children: children));
-  }
-
-  void _showMarkFullDayBottomSheet(
-      BuildContext context, WidgetRef ref, DateTime date) {
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      useRootNavigator: true,
-      backgroundColor: Colors.transparent,
-      builder: (context) {
-        return Container(
-          decoration: BoxDecoration(
-            color: Theme.of(context).colorScheme.surface,
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
-          ),
-          padding: const EdgeInsets.fromLTRB(24, 12, 24, 32),
-          child: SingleChildScrollView(
-              child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                width: 32,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: Theme.of(context)
-                      .colorScheme
-                      .onSurfaceVariant
-                      .withValues(alpha: 0.4),
-                  borderRadius: BorderRadius.circular(2),
-                ),
-              ),
-              const SizedBox(height: 24),
-              Text(
-                'Mark Entire Day',
-                style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                      fontWeight: FontWeight.bold,
-                    ),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                DateFormat('EEEE, MMMM d, yyyy').format(date),
-                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                      color: Theme.of(context).colorScheme.onSurfaceVariant,
-                    ),
-              ),
-              const SizedBox(height: 32),
-              Wrap(
-                spacing: 16,
-                runSpacing: 16,
-                alignment: WrapAlignment.center,
-                children: [
-                  _buildQuickMarkButton(
-                    context,
-                    'GT',
-                    Icons.stars_rounded,
-                    Colors.purple,
-                    () async {
-                      final semester = ref.read(semesterStateProvider);
-                      if (semester != null) {
-                        await ref
-                            .read(attendanceRepositoryProvider)
-                            .markFullDayStatus(
-                                date, semester.id, AttendanceStatus.gt);
-                        if (context.mounted) {
-                          ScaffoldMessenger.of(context).hideCurrentSnackBar();
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(
-                              content: Text('Marked entire day as GT'),
-                              behavior: SnackBarBehavior.floating,
-                            ),
-                          );
-                        }
-                      }
-                      if (context.mounted) Navigator.pop(context);
-                    },
-                  ),
-                  _buildQuickMarkButton(
-                    context,
-                    'MEDICAL',
-                    Icons.local_hospital_rounded,
-                    Colors.orange,
-                    () async {
-                      final semester = ref.read(semesterStateProvider);
-                      if (semester != null) {
-                        await ref
-                            .read(attendanceRepositoryProvider)
-                            .markFullDayStatus(
-                                date, semester.id, AttendanceStatus.medical);
-                        if (context.mounted) {
-                          ScaffoldMessenger.of(context).hideCurrentSnackBar();
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(
-                              content: Text('Marked entire day as Medical'),
-                              behavior: SnackBarBehavior.floating,
-                            ),
-                          );
-                        }
-                      }
-                      if (context.mounted) Navigator.pop(context);
-                    },
-                  ),
-                  _buildQuickMarkButton(
-                    context,
-                    'HOLIDAY',
-                    Icons.beach_access_rounded,
-                    Theme.of(context).colorScheme.primary,
-                    () async {
-                      final semester = ref.read(semesterStateProvider);
-                      if (semester != null) {
-                        await ref
-                            .read(attendanceRepositoryProvider)
-                            .markFullDayStatus(
-                                date, semester.id, AttendanceStatus.holiday);
-                        if (context.mounted) {
-                          ScaffoldMessenger.of(context).hideCurrentSnackBar();
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(
-                              content: Text('Marked entire day as Holiday'),
-                              behavior: SnackBarBehavior.floating,
-                            ),
-                          );
-                        }
-                      }
-                      if (context.mounted) Navigator.pop(context);
-                    },
-                  ),
-                  _buildQuickMarkButton(
-                    context,
-                    'EXAM',
-                    Icons.assignment_rounded,
-                    Colors.amber.shade800,
-                    () async {
-                      final semester = ref.read(semesterStateProvider);
-                      if (semester != null) {
-                        final selectedExam = await MarkExamDialog.show(
-                          context,
-                          date: date,
-                        );
-                        if (selectedExam != null && context.mounted) {
-                          await ref
-                              .read(attendanceRepositoryProvider)
-                              .markFullDayStatus(
-                                date,
-                                semester.id,
-                                AttendanceStatus.exam,
-                                examType: selectedExam,
-                              );
-                          if (context.mounted) {
-                            ScaffoldMessenger.of(context).hideCurrentSnackBar();
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(
-                                content: Text(
-                                  'Marked entire day as Exam (${selectedExam.displayName})',
-                                ),
-                                behavior: SnackBarBehavior.floating,
-                              ),
-                            );
-                          }
-                        }
-                      }
-                      if (context.mounted) Navigator.pop(context);
-                    },
-                  ),
-                  _buildQuickMarkButton(
-                    context,
-                    'CLEAR ALL',
-                    Icons.clear_all_rounded,
-                    Colors.redAccent,
-                    () async {
-                      final semesterId = ref.read(semesterStateProvider)?.id;
-                      final confirm = await showDialog<bool>(
-                        context: context,
-                        builder: (context) => AlertDialog(
-                          backgroundColor: Theme.of(context)
-                              .colorScheme
-                              .surfaceContainerHigh,
-                          title: Text(
-                              'Clear attendance for ${DateFormat.yMMMd().format(date)}?',
-                              style: TextStyle(
-                                  color:
-                                      Theme.of(context).colorScheme.onSurface)),
-                          content: Text(
-                            'This will erase all attendance entries marked for this day.',
-                            style: TextStyle(
-                                color: Theme.of(context)
-                                    .colorScheme
-                                    .onSurfaceVariant),
-                          ),
-                          actions: [
-                            TextButton(
-                              onPressed: () => Navigator.pop(context, false),
-                              child: Text('Cancel',
-                                  style: TextStyle(
-                                      color: Theme.of(context)
-                                          .colorScheme
-                                          .onSurfaceVariant)),
-                            ),
-                            TextButton(
-                              onPressed: () => Navigator.pop(context, true),
-                              child: Text('Clear',
-                                  style: TextStyle(
-                                      color:
-                                          Theme.of(context).colorScheme.error)),
-                            ),
-                          ],
-                        ),
-                      );
-                      if (confirm == true && context.mounted) {
-                        final semester = ref.read(semesterStateProvider);
-                        if (semester != null && semester.id == semesterId) {
-                          await ref
-                              .read(attendanceRepositoryProvider)
-                              .deleteAttendancesByDate(date, semester.id);
-                          if (context.mounted) {
-                            Navigator.pop(context);
-                            ScaffoldMessenger.of(context).hideCurrentSnackBar();
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(
-                                content: Text(
-                                    'Attendance cleared for selected date'),
-                                behavior: SnackBarBehavior.floating,
-                              ),
-                            );
-                          }
-                        }
-                      }
-                    },
-                  ),
-                ],
-              ),
-            ],
-          )),
-        );
-      },
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.md,
+        vertical: AppSpacing.sm,
+      ),
+      sliver: SliverList.list(children: children),
     );
   }
 
-  Widget _buildQuickMarkButton(BuildContext context, String label,
-      IconData icon, Color color, VoidCallback onTap) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(16),
-      child: Container(
-        width: 100,
-        padding: const EdgeInsets.symmetric(vertical: 16),
-        decoration: BoxDecoration(
-          color: color.withValues(alpha: 0.1),
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: color.withValues(alpha: 0.3)),
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(icon, color: color, size: 32),
-            const SizedBox(height: 8),
-            Text(
-              label,
-              style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                    color: color,
-                    fontWeight: FontWeight.bold,
-                  ),
+  void _showMarkDaySheet(
+    BuildContext context,
+    WidgetRef ref,
+    CalendarState initialState,
+  ) {
+    final parentMessenger = ScaffoldMessenger.of(context);
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      useRootNavigator: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) => _MarkDaySheet(
+        initialState: initialState,
+        parentMessenger: parentMessenger,
+      ),
+    );
+  }
+}
+
+class _MarkDaySheet extends ConsumerStatefulWidget {
+  final CalendarState initialState;
+  final ScaffoldMessengerState parentMessenger;
+
+  const _MarkDaySheet({
+    required this.initialState,
+    required this.parentMessenger,
+  });
+
+  @override
+  ConsumerState<_MarkDaySheet> createState() => _MarkDaySheetState();
+}
+
+class _MarkDaySheetState extends ConsumerState<_MarkDaySheet> {
+  static final DateFormat _dateFormat = DateFormat('EEEE, MMMM d, yyyy');
+
+  AttendanceStatus? _selectedStatus;
+  ExamType _selectedExamType = ExamType.midSem1;
+  bool _saving = false;
+  String? _error;
+
+  static const _statusOptions = [
+    (
+      status: AttendanceStatus.gt,
+      label: 'GT',
+      subtitle: 'Excused / duty',
+      icon: Icons.stars_rounded,
+    ),
+    (
+      status: AttendanceStatus.medical,
+      label: 'Medical',
+      subtitle: 'Medical leave',
+      icon: Icons.local_hospital_rounded,
+    ),
+    (
+      status: AttendanceStatus.holiday,
+      label: 'Holiday',
+      subtitle: 'Excluded from total',
+      icon: Icons.beach_access_rounded,
+    ),
+    (
+      status: AttendanceStatus.exam,
+      label: 'Exam',
+      subtitle: 'Excluded exam day',
+      icon: Icons.assignment_rounded,
+    ),
+  ];
+
+  Color _colorFor(BuildContext context, AttendanceStatus status) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    switch (status) {
+      case AttendanceStatus.gt:
+        return isDark ? AppColors.gtDark : AppColors.gt;
+      case AttendanceStatus.medical:
+        return isDark ? AppColors.medicalDark : AppColors.medical;
+      case AttendanceStatus.holiday:
+        return isDark ? AppColors.holidayDark : AppColors.holiday;
+      case AttendanceStatus.exam:
+        return isDark ? const Color(0xFFFBBF24) : Colors.amber.shade800;
+      default:
+        return Theme.of(context).colorScheme.primary;
+    }
+  }
+
+  Future<void> _pickDate(DateTime currentDate) async {
+    final first = DateTime(1900, 1, 1);
+    final last = DateTime(2200, 12, 31);
+    final initial = currentDate.isBefore(first)
+        ? first
+        : (currentDate.isAfter(last) ? last : currentDate);
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: initial,
+      firstDate: first,
+      lastDate: last,
+    );
+    if (!mounted || picked == null) return;
+    final normalized = DateTime(picked.year, picked.month, picked.day);
+    ref.read(calendarSelectedDateProvider.notifier).setDate(normalized);
+    ref.read(calendarFocusedDateProvider.notifier).setDate(normalized);
+    ref.read(calendarVisibleMonthProvider.notifier).setMonth(normalized);
+    setState(() => _error = null);
+  }
+
+  Future<void> _applyStatus(DateTime date, int classCount) async {
+    if (_saving) return;
+    final status = _selectedStatus;
+    if (status == null) {
+      setState(() => _error = 'Select a status to apply.');
+      return;
+    }
+    if (classCount == 0) {
+      setState(() => _error = 'No classes scheduled for this date.');
+      return;
+    }
+    final semester = ref.read(semesterStateProvider);
+    if (semester == null) {
+      setState(() => _error = 'No active semester selected.');
+      return;
+    }
+    setState(() {
+      _saving = true;
+      _error = null;
+    });
+    try {
+      final repo = ref.read(attendanceRepositoryProvider);
+      await repo.markFullDayStatus(
+        date,
+        semester.id,
+        status,
+        examType: status == AttendanceStatus.exam ? _selectedExamType : null,
+      );
+      Haptics.light();
+      final msg = status == AttendanceStatus.exam
+          ? 'Marked entire day as Exam (${_selectedExamType.displayName})'
+          : 'Marked entire day as ${status.name.toUpperCase()}';
+      if (mounted) {
+        Navigator.of(context).pop();
+      }
+      widget.parentMessenger.hideCurrentSnackBar();
+      widget.parentMessenger.showSnackBar(
+        SnackBar(content: Text(msg), behavior: SnackBarBehavior.floating),
+      );
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          _saving = false;
+          _error = 'Could not update attendance. Please try again.';
+        });
+      }
+    }
+  }
+
+  Future<void> _confirmClearDay(DateTime date) async {
+    if (_saving) return;
+    final semesterId = ref.read(semesterStateProvider)?.id;
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) {
+        final c = Theme.of(dialogContext).colorScheme;
+        return AlertDialog(
+          backgroundColor: c.surfaceContainerHigh,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(20),
+          ),
+          title: Text(
+            'Clear attendance for ${DateFormat.yMMMd().format(date)}?',
+            style: TextStyle(color: c.onSurface),
+          ),
+          content: Text(
+            'This will erase all attendance entries marked for this day.',
+            style: TextStyle(color: c.onSurfaceVariant),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext, false),
+              child: Text('Cancel', style: TextStyle(color: c.onSurfaceVariant)),
+            ),
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext, true),
+              child: Text('Clear', style: TextStyle(color: c.error)),
             ),
           ],
+        );
+      },
+    );
+
+    if (confirm != true || !mounted) return;
+    final semester = ref.read(semesterStateProvider);
+    if (semester == null || semester.id != semesterId) return;
+
+    setState(() {
+      _saving = true;
+      _error = null;
+    });
+    try {
+      await ref
+          .read(attendanceRepositoryProvider)
+          .deleteAttendancesByDate(date, semester.id);
+      Haptics.heavy();
+      if (mounted) {
+        Navigator.of(context).pop();
+      }
+      widget.parentMessenger.hideCurrentSnackBar();
+      widget.parentMessenger.showSnackBar(
+        const SnackBar(
+          content: Text('Attendance cleared for selected date'),
+          behavior: SnackBarBehavior.floating,
         ),
+      );
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          _saving = false;
+          _error = 'Could not clear attendance. Please try again.';
+        });
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    final liveState =
+        ref.watch(calendarNotifierProvider).valueOrNull ?? widget.initialState;
+    final date = liveState.selectedDate;
+    final classes = liveState.selectedDayDetails.items;
+
+    return Container(
+      constraints: BoxConstraints(
+        maxHeight: MediaQuery.sizeOf(context).height * 0.9,
+      ),
+      decoration: BoxDecoration(
+        color: colorScheme.surface,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Center(
+            child: Container(
+              margin: const EdgeInsets.only(top: AppSpacing.sm),
+              width: 36,
+              height: 4,
+              decoration: BoxDecoration(
+                color: colorScheme.onSurfaceVariant.withValues(alpha: 0.35),
+                borderRadius: BorderRadius.circular(2),
+              ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.xl,
+              AppSpacing.xs,
+              AppSpacing.sm,
+              0,
+            ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    'Mark Entire Day',
+                    style: theme.textTheme.titleLarge?.copyWith(
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ),
+                IconButton(
+                  icon: const Icon(Icons.close_rounded),
+                  tooltip: 'Close',
+                  onPressed:
+                      _saving ? null : () => Navigator.of(context).pop(),
+                ),
+              ],
+            ),
+          ),
+          Flexible(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.lg,
+                0,
+                AppSpacing.lg,
+                AppSpacing.md,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  // Date selector pill
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.md,
+                      vertical: AppSpacing.xs,
+                    ),
+                    decoration: BoxDecoration(
+                      color: colorScheme.surfaceContainerLow,
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(
+                        color: colorScheme.outlineVariant.withValues(alpha: 0.7),
+                      ),
+                    ),
+                    child: Row(
+                      children: [
+                        Icon(
+                          Icons.calendar_today_rounded,
+                          size: 16,
+                          color: colorScheme.primary,
+                        ),
+                        const SizedBox(width: AppSpacing.sm),
+                        Expanded(
+                          child: Text(
+                            _dateFormat.format(date),
+                            style: theme.textTheme.bodyMedium?.copyWith(
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                        TextButton(
+                          onPressed: _saving ? null : () => _pickDate(date),
+                          style: TextButton.styleFrom(
+                            padding: const EdgeInsets.symmetric(horizontal: 10),
+                            minimumSize: const Size(0, 30),
+                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                          ),
+                          child: const Text('Change'),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.sm),
+                  // Classes preview for the selected day
+                  Text(
+                    'Classes on this day (${classes.length})',
+                    style: theme.textTheme.labelMedium?.copyWith(
+                      color: colorScheme.onSurfaceVariant,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.xs),
+                  if (classes.isEmpty)
+                    Container(
+                      padding: const EdgeInsets.all(AppSpacing.sm),
+                      decoration: BoxDecoration(
+                        color: colorScheme.surfaceContainerLow,
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(
+                            Icons.info_outline_rounded,
+                            size: 16,
+                            color: colorScheme.onSurfaceVariant,
+                          ),
+                          const SizedBox(width: AppSpacing.sm),
+                          Expanded(
+                            child: Text(
+                              'No classes scheduled for this day. Pick another date above.',
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: colorScheme.onSurfaceVariant,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    )
+                  else
+                    Container(
+                      padding: const EdgeInsets.all(AppSpacing.xs),
+                      decoration: BoxDecoration(
+                        color: colorScheme.surfaceContainerLow,
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Wrap(
+                        spacing: 6,
+                        runSpacing: 6,
+                        children: classes.map((item) {
+                          final color = Color(item.subject.colorValue);
+                          return Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 4,
+                            ),
+                            decoration: BoxDecoration(
+                              color: color.withValues(alpha: 0.12),
+                              borderRadius: BorderRadius.circular(20),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Container(
+                                  width: 6,
+                                  height: 6,
+                                  decoration: BoxDecoration(
+                                    color: color,
+                                    shape: BoxShape.circle,
+                                  ),
+                                ),
+                                const SizedBox(width: 6),
+                                Flexible(
+                                  child: Text(
+                                    item.schedule != null
+                                        ? '${item.subject.name} · ${item.schedule!.startTime}'
+                                        : item.subject.name,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style:
+                                        theme.textTheme.labelSmall?.copyWith(
+                                      color: colorScheme.onSurface,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          );
+                        }).toList(),
+                      ),
+                    ),
+                  if (_error != null) ...[
+                    const SizedBox(height: AppSpacing.sm),
+                    Container(
+                      padding: const EdgeInsets.all(AppSpacing.sm),
+                      decoration: BoxDecoration(
+                        color: colorScheme.errorContainer,
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Text(
+                        _error!,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: colorScheme.onErrorContainer,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  ],
+                  const SizedBox(height: AppSpacing.md),
+                  Text(
+                    'Select status to apply',
+                    style: theme.textTheme.labelMedium?.copyWith(
+                      color: colorScheme.onSurfaceVariant,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.xs),
+                  GridView.count(
+                    crossAxisCount: 2,
+                    shrinkWrap: true,
+                    physics: const NeverScrollableScrollPhysics(),
+                    mainAxisSpacing: AppSpacing.sm,
+                    crossAxisSpacing: AppSpacing.sm,
+                    childAspectRatio: 3.1,
+                    children: _statusOptions.map((option) {
+                      final color = _colorFor(context, option.status);
+                      final selected = _selectedStatus == option.status;
+                      return Material(
+                        color: selected
+                            ? color.withValues(alpha: 0.16)
+                            : colorScheme.surfaceContainerLow,
+                        borderRadius: BorderRadius.circular(14),
+                        child: InkWell(
+                          onTap: _saving
+                              ? null
+                              : () {
+                                  setState(() {
+                                    _selectedStatus = option.status;
+                                    _error = null;
+                                  });
+                                },
+                          borderRadius: BorderRadius.circular(14),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: AppSpacing.sm,
+                              vertical: AppSpacing.xs,
+                            ),
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(14),
+                              border: Border.all(
+                                color: selected
+                                    ? color
+                                    : colorScheme.outlineVariant
+                                        .withValues(alpha: 0.7),
+                                width: selected ? 1.8 : 1,
+                              ),
+                            ),
+                            child: Row(
+                              children: [
+                                Icon(option.icon, color: color, size: 20),
+                                const SizedBox(width: AppSpacing.xs),
+                                Expanded(
+                                  child: Column(
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        option.label,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: theme.textTheme.labelMedium
+                                            ?.copyWith(
+                                          fontWeight: FontWeight.w700,
+                                          color: selected
+                                              ? color
+                                              : colorScheme.onSurface,
+                                        ),
+                                      ),
+                                      Text(
+                                        option.subtitle,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: theme.textTheme.labelSmall
+                                            ?.copyWith(
+                                          color: colorScheme.onSurfaceVariant,
+                                          fontSize: 10,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      );
+                    }).toList(),
+                  ),
+                  if (_selectedStatus == AttendanceStatus.exam) ...[
+                    const SizedBox(height: AppSpacing.sm),
+                    Text(
+                      'Exam type',
+                      style: theme.textTheme.labelMedium?.copyWith(
+                        color: colorScheme.onSurfaceVariant,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    const SizedBox(height: AppSpacing.xs),
+                    Wrap(
+                      spacing: AppSpacing.sm,
+                      runSpacing: AppSpacing.xs,
+                      children: ExamType.values.map((type) {
+                        return ChoiceChip(
+                          label: Text(type.displayName),
+                          selected: _selectedExamType == type,
+                          onSelected: _saving
+                              ? null
+                              : (_) =>
+                                  setState(() => _selectedExamType = type),
+                        );
+                      }).toList(),
+                    ),
+                  ],
+                  const SizedBox(height: AppSpacing.md),
+                  FilledButton(
+                    style: FilledButton.styleFrom(
+                      minimumSize: const Size.fromHeight(44),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                    ),
+                    onPressed: (!_saving &&
+                            _selectedStatus != null &&
+                            classes.isNotEmpty)
+                        ? () => _applyStatus(date, classes.length)
+                        : null,
+                    child: _saving
+                        ? const SizedBox.square(
+                            dimension: 20,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : Text(
+                            _selectedStatus == null
+                                ? 'Select a Status'
+                                : 'Apply to ${classes.length} ${classes.length == 1 ? 'class' : 'classes'}',
+                          ),
+                  ),
+                  const SizedBox(height: AppSpacing.xs),
+                  OutlinedButton.icon(
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: colorScheme.error,
+                      side: BorderSide(
+                        color: colorScheme.error.withValues(alpha: 0.4),
+                      ),
+                      minimumSize: const Size.fromHeight(42),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                    ),
+                    onPressed: _saving ? null : () => _confirmClearDay(date),
+                    icon: const Icon(Icons.clear_all_rounded, size: 18),
+                    label: const Text('CLEAR ALL'),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

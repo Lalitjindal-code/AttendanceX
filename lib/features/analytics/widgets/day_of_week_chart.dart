@@ -129,7 +129,7 @@ class DayOfWeekChart extends StatelessWidget {
               barRods: [
                 BarChartRodData(
                   toY: trend.percentage * 100,
-                  color: const Color(0xFF7E73FF),
+                  color: theme.colorScheme.primary,
                   width: 16,
                   borderRadius: const BorderRadius.only(
                     topLeft: Radius.circular(4),
