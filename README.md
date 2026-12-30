@@ -40,6 +40,17 @@ Attendify helps college students stay on top of attendance goals without spreads
 
 ---
 
+## What's New in v1.2.0
+
+- **Hardened Cloud Security & Quotas**: Field-level validation, email ownership binding, and server-enforced backup chunk quotas (`0..63` chunks × `512 KiB`) deployed to Firestore and verified against the Firestore Emulator (`19/19`).
+- **Jetpack Glance Home Widget Fixes**: `@RemoteView`-safe layouts, Ocean Slate Teal theme sync (Light/Dark/AMOLED), larger `Present`/`Absent` touch targets, and automatic same-day rollover reset.
+- **Ocean Slate Teal UI Polish**: Consistent progress bars across Dashboard/Subjects/Calendar/Planner, unified modal dialog headers, adaptive animated splash screen (`0.3×` first launch, `0.6×` returning), and a new **Check for updates** button in Settings.
+- **Calendar & Sync Reliability**: Fixed `TableCalendar` date-tap assertion bug, auto-flushing offline `sync_pending` on reconnect, immediate Admin Panel user registration, and auto-pruning of old local `.atfy` backups (keeps latest 3).
+- **Clean, Ad-Free Website & Legal Pages**: Official landing page synced to Ocean Slate Teal with live [Privacy Policy](https://attendify-official.vercel.app/privacy), [Terms](https://attendify-official.vercel.app/terms), [Account Deletion](https://attendify-official.vercel.app/delete-account), `app-ads.txt`, and `llms.txt` (`AEO`).
+- **Automated Signed Android CI**: GitHub Actions pipeline verifies Isar schemas, formatting, analysis, unit/widget/backend tests, and builds signed, 16 KB-aligned APK & AAB artifacts.
+
+---
+
 ## Key Features
 
 - **Smart Dashboard**: Real-time breakdown of today's classes, swipe-to-mark attendance with undo, overall attendance ring, live/upcoming class focus, and period stats (`Today`, `This week`, `This month`).
@@ -181,7 +192,7 @@ Latest verified counts:
 
 ## Documentation
 
-- [Live Privacy Policy](https://attendify-official.vercel.app/privacy) · [Privacy Policy & Play Data Safety Checklist](docs/PRIVACY_POLICY.md)
+- [Live Privacy Policy](https://attendify-official.vercel.app/privacy) · [Account Deletion](https://attendify-official.vercel.app/delete-account) · [Privacy Policy & Play Data Safety Checklist](docs/PRIVACY_POLICY.md)
 - [Security & Backup Quota Policy](docs/SECURITY.md)
 - [Production Readiness Audit](docs/PRODUCTION_READINESS_AUDIT.md)
 - [Final Release Readiness Audit](docs/FINAL_RELEASE_READINESS.md)
