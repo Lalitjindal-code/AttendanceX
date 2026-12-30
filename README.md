@@ -5,7 +5,7 @@
 **Offline-first attendance tracker, timetable manager, and academic planner for college students.**
 
 [![Flutter CI](https://github.com/Lalitjindal-code/Attendify/actions/workflows/ci.yml/badge.svg)](https://github.com/Lalitjindal-code/Attendify/actions/workflows/ci.yml)
-[![Flutter](https://img.shields.io/badge/Flutter-3.22+-02569B?logo=flutter&logoColor=white)](https://flutter.dev/)
+[![Flutter](https://img.shields.io/badge/Flutter-3.38.4+-02569B?logo=flutter&logoColor=white)](https://flutter.dev/)
 [![Dart](https://img.shields.io/badge/Dart-3.3+-0175C2?logo=dart&logoColor=white)](https://dart.dev/)
 [![Version](https://img.shields.io/badge/Version-1.2.0%2B6-0F6E7A)](docs/CHANGELOG.md)
 [![License: MIT](https://img.shields.io/badge/License-MIT-0F6E7A.svg)](LICENSE)
@@ -85,7 +85,7 @@ Attendify helps college students stay on top of attendance goals without spreads
 
 | Layer | Technology |
 |---|---|
-| **App Framework** | Flutter `>= 3.22` (CI pinned `3.41.9`), Material 3, Dart `>= 3.3` |
+| **App Framework** | Flutter `>= 3.38.4` (CI pinned `3.41.9`), Material 3, Dart `>= 3.10.3` |
 | **State & Routing** | Riverpod (`flutter_riverpod`, `riverpod_annotation`), GoRouter |
 | **Local Database** | Isar (`isar_community` `3.3.2`) — 7 collections, offline-first |
 | **Cloud & Auth** | Firebase Auth, Cloud Firestore, Firebase Messaging, Remote Config, Crashlytics |
@@ -126,8 +126,8 @@ Attendify/
 
 ### Prerequisites
 
-- [Flutter SDK](https://flutter.dev/docs/get-started/install) `>= 3.22.0` (CI uses `3.41.9`)
-- Dart SDK `>= 3.3.0`
+- [Flutter SDK](https://flutter.dev/docs/get-started/install) `>= 3.38.4` (CI uses `3.41.9`)
+- Dart SDK `>= 3.10.3`
 - Android Studio / VS Code with Android SDK (compileSdk `36`, Java `17`)
 - Node.js `>= 22` (only for `backend/` tests and Firestore rules checks)
 - Firebase configuration files (**not committed**): `android/app/google-services.json` and `android/key.properties` (for signed release builds)
