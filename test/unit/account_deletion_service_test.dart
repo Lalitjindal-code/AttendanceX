@@ -30,8 +30,7 @@ void main() {
     expect(result.retainedImages, 2);
   });
 
-  test('401 maps to reauthRequired, 403 to forbidden, 500 to failed',
-      () async {
+  test('401 maps to reauthRequired, 403 to forbidden, 500 to failed', () async {
     for (final (status, outcome) in [
       (401, AccountDeletionOutcome.reauthRequired),
       (403, AccountDeletionOutcome.forbidden),

@@ -158,35 +158,32 @@ void main() {
     });
 
     group('GT Rules', () {
-      test(
-        'GT Leave follows gtMode setting',
-        () {
-          final records = [createAttendance(AttendanceStatus.gt)];
+      test('GT Leave follows gtMode setting', () {
+        final records = [createAttendance(AttendanceStatus.gt)];
 
-          for (final mode in GtMode.values) {
-            final settings = baseSettings.copyWith(gtMode: mode);
-            final summary = AttendanceEngine.calculateSubjectSummary(
-              1,
-              records,
-              settings,
-              dummySemester,
-            );
-            final expectedTotal = mode == GtMode.exclude ? 0 : 1;
-            final expectedPresent = mode == GtMode.countAsPresent ? 1 : 0;
-            expect(
-              summary.effectiveTotal,
-              expectedTotal,
-              reason: 'Failed for mode: $mode',
-            );
-            expect(
-              summary.effectivePresent,
-              expectedPresent,
-              reason: 'Failed for mode: $mode',
-            );
-            expect(summary.totalGTRecords, 1, reason: 'Failed for mode: $mode');
-          }
-        },
-      );
+        for (final mode in GtMode.values) {
+          final settings = baseSettings.copyWith(gtMode: mode);
+          final summary = AttendanceEngine.calculateSubjectSummary(
+            1,
+            records,
+            settings,
+            dummySemester,
+          );
+          final expectedTotal = mode == GtMode.exclude ? 0 : 1;
+          final expectedPresent = mode == GtMode.countAsPresent ? 1 : 0;
+          expect(
+            summary.effectiveTotal,
+            expectedTotal,
+            reason: 'Failed for mode: $mode',
+          );
+          expect(
+            summary.effectivePresent,
+            expectedPresent,
+            reason: 'Failed for mode: $mode',
+          );
+          expect(summary.totalGTRecords, 1, reason: 'Failed for mode: $mode');
+        }
+      });
     });
 
     test('Overall Summary calculates correctly across subjects', () {
