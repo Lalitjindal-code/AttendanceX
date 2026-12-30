@@ -63,4 +63,4 @@ $env:FIRESTORE_EMULATOR_HOST = "127.0.0.1:8080"
 node backend/rules-check.js
 ```
 
-> **Note:** Local Firestore emulator execution requires `firebase-tools` and Java to be installed. Never deploy `firestore.rules` to production without running emulator verification and obtaining explicit approval.
+> **Verified locally:** All 19 checks in `backend/rules-check.js` passed (exit code 0) against the Firestore Emulator on 2026-12-30. Never deploy `firestore.rules` to production without explicit approval.

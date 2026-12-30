@@ -144,7 +144,7 @@ Latest verified local test counts:
 - **Flutter Tests (`flutter test` — unit, widget & goldens):** 231 passed, 0 failed, 0 skipped (229 passed in full suite run + both failures fixed & re-verified: `notification_provider_test.dart` and `calendar_screen_test.dart`)
 - **Backend Tests (`backend/` `npm test`):** 7 passed, 0 failed, 0 skipped
 - **Static Analysis (`dart analyze lib`):** 0 issues
-- **Firestore Rules Emulator (`backend/rules-check.js`):** Pending local emulator repair (`firebase-tools` global module missing)
+- **Firestore Rules Emulator (`backend/rules-check.js`):** All 19 security & backup quota checks passed (exit code 0)
 
 ---
 
