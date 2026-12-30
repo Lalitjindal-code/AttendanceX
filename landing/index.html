@@ -37,7 +37,8 @@
   <!-- Fonts: matches Flutter app typography (Plus Jakarta Sans + Inter) -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" />
+  <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" onload="this.onload=null;this.rel='stylesheet'" />
+  <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" /></noscript>
 
   <!-- Schema.org JSON-LD — SoftwareApplication -->
   <script type="application/ld+json">
@@ -303,7 +304,7 @@
         <div class="phone-notch" aria-hidden="true"></div>
         <div class="phone-screen">
           <div class="phone-screen-carousel" id="phone-carousel">
-            <img src="screenshot/dashboard.jpg" alt="Attendify Dashboard showing today's schedule" width="1080" height="2400" loading="eager" decoding="async" />
+            <img src="screenshot/dashboard.jpg" alt="Attendify Dashboard showing today's schedule" width="1080" height="2400" loading="eager" fetchpriority="high" decoding="async" />
             <img src="screenshot/analytics.jpg" alt="Attendify Analytics charts and percentages" width="1080" height="2400" loading="lazy" decoding="async" />
             <img src="screenshot/calender.jpg" alt="Attendify color-coded attendance calendar" width="1080" height="2400" loading="lazy" decoding="async" />
             <img src="screenshot/schedule.jpg" alt="Attendify weekly timetable schedule" width="1080" height="2400" loading="lazy" decoding="async" />
@@ -747,14 +748,14 @@
     <a href="https://github.com/Lalitjindal-code/Attendify/releases" target="_blank" rel="noopener noreferrer">Releases</a>
     <a href="privacy.html">Privacy</a>
     <a href="terms.html">Terms</a>
-    <a href="mailto:lalitjindal.dev@gmail.com">Contact</a>
+    <a href="mailto:lalitjindal519@gmail.com">Contact</a>
     <a href="https://www.linkedin.com/in/lalitjindal-ai/" target="_blank" rel="noopener noreferrer">LinkedIn</a>
     <a href="https://www.instagram.com/lalitjindal__/" target="_blank" rel="noopener noreferrer">Instagram</a>
     <a href="https://buymeacoffee.com/lalitjindal" target="_blank" rel="noopener noreferrer">Buy Me a Coffee</a>
   </nav>
 
   <div class="footer-version">
-    <span aria-hidden="true">🟢</span> Current: v1.1.2+5
+    <span aria-hidden="true">🟢</span> Current: v1.2.0+6
   </div>
 </footer>
 
