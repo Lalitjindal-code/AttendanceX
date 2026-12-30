@@ -38,6 +38,8 @@
 
 Attendify helps college students stay on top of attendance goals without spreadsheets or guesswork. Built with **Flutter**, **Riverpod**, **Isar Community NoSQL**, and **Firebase**, it combines fast local-first persistence with per-account cloud sync, an Android Jetpack Glance home screen widget, OCR/QR timetable imports, and detailed analytics.
 
+> **Platform support:** Attendify is currently an **Android** app. The `ios/` folder is the default Flutter scaffold and iOS is **not supported or shippable** yet (no push entitlement, Google Sign-In URL scheme, or App Tracking Transparency setup).
+
 ---
 
 ## What's New in v1.2.0
