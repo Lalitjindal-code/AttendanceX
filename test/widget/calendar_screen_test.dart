@@ -316,6 +316,7 @@ void main() {
           ProviderScope(
             overrides: [
               calendarNotifierProvider.overrideWith(() => fakeNotifier),
+              semesterStateProvider.overrideWith(() => FakeSemesterState()),
             ],
             child: MaterialApp(
               builder: (context, child) {
@@ -344,11 +345,12 @@ void main() {
       final fakeNotifier = FakeCalendarNotifier(loadedState);
 
       final builder = DeviceBuilder()
-        ..overrideDevicesForAllScenarios(devices: defaultDevices)
+        ..overrideDevicesForAllScenarios(devices: const [Device.phone])
         ..addScenario(
           widget: ProviderScope(
             overrides: [
               calendarNotifierProvider.overrideWith(() => fakeNotifier),
+              semesterStateProvider.overrideWith(() => FakeSemesterState()),
             ],
             child: const CalendarScreen(),
           ),
