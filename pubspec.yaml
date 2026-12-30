@@ -19,8 +19,6 @@ dependencies:
   go_router: ^14.2.7
 
   # Icon font used by adaptive controls
-  cupertino_icons: ^1.0.8
-
   # ── Local Database ───────────────────────────────────────────────────────────
   isar_community: 3.3.2
   isar_community_flutter_libs: 3.3.2   # Provides native Isar binary for Android/iOS
