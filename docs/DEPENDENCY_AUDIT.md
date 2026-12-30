@@ -21,7 +21,7 @@
 
 | Package(s) | Decision | Justification |
 |---|---|---|
-| `firebase_analytics` | **Kept pending approval** | 0 Dart imports in `lib/` or `test/`, **but** bundles native Firebase Analytics Android SDK (which can also auto-collect standard events & affects Play Data Safety). Recommend removing if Firebase Analytics is intentionally unused. |
+| `firebase_analytics` | **Removed** | 0 Dart imports in `lib/` or `test/`; removing reduces native Android SDK footprint and simplifies Google Play Data Safety declarations. |
 | `dio` + `http` | **Both kept for now** | `http` (4 files) handles lightweight REST/multipart requests (`admin_users_screen`, `admin_reminders_screen`, `feedback_service`, `schedule_request_service`). `dio` (1 file: `update_service.dart`) handles streaming APK downloads with progress callbacks and cancellation. Can be consolidated later if desired. |
 | `google_mobile_ads` + `unity_ads_plugin` | **Both kept** | Intentionally managed by `AdNetworkController` for Remote Config ad-network switching/fallback. |
 | `rxdart`, `collection`, `crypto`, `intl`, `shimmer`, `qr`, `mobile_scanner`, `google_mlkit_text_recognition`, `connectivity_plus`, `local_auth`, `home_widget`, `pdf`, `printing`, `open_filex`, `permission_handler`, `share_plus`, `showcaseview`, `font_awesome_flutter` | **Kept** | All actively imported and used by core features (or `shimmer` skeleton UI). |

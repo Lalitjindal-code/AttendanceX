@@ -3,11 +3,11 @@
 All notable changes to **Attendify** are documented in this file.
 Versioning follows [Semantic Versioning](https://semver.org/).
 
-> **Current Version:** `1.1.2+5` (`pubspec.yaml`) — *Recommended next release tag once approved & emulator-verified: `1.2.0+6`.*
+> **Current Version:** `1.2.0+6` (`pubspec.yaml`)
 
 ---
 
-## [Unreleased]
+## [1.2.0+6] - 2026-12-30
 
 ### Security
 - Hardened `firestore.rules` with field-level type, string length, email ownership, and timestamp validation across `users`, `feedbacks`, `schedule_requests`, `fcm_devices`, and `backups/latest`.
