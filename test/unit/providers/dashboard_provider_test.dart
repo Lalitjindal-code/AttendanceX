@@ -1,3 +1,7 @@
+import 'dart:async';
+import 'package:attendify/core/enums/task_type.dart';
+import 'package:attendify/core/enums/attendance_status.dart';
+import 'package:attendify/features/dashboard/models/dashboard_state.dart';
 import 'package:attendify/core/enums/day_of_week.dart';
 import 'package:attendify/core/enums/lecture_type.dart';
 import 'package:attendify/database/collections/attendance_collection.dart';
@@ -13,7 +17,8 @@ import 'package:attendify/features/schedule/providers/schedule_providers.dart';
 import 'package:attendify/features/subjects/providers/subject_providers.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:isar/isar.dart';
+import 'package:isar_community/isar.dart';
+import '../../helpers/isar_test_core.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:attendify/services/preferences_service.dart';
 
@@ -23,7 +28,7 @@ void main() {
 
   setUpAll(() async {
     TestWidgetsFlutterBinding.ensureInitialized();
-    await Isar.initializeIsarCore(download: true);
+    await initializeTestIsar();
     SharedPreferences.setMockInitialValues({});
     await PreferencesService.instance.initialize();
   });
@@ -109,5 +114,82 @@ void main() {
     // Should be sorted by time (09:00 comes before 10:00)
     expect(state.pendingLectures[0].subject.name, 'Physics');
     expect(state.pendingLectures[1].subject.name, 'Math');
+  });
+  test('Planner edits reuse attendance and attendance edits refresh totals',
+      () async {
+    final sub = Subject()
+      ..name = 'Networks'
+      ..semesterId = 1;
+    await container.read(subjectRepositoryProvider).create(sub);
+    final taskUpdate = Completer<DashboardState>();
+    final attendanceUpdate = Completer<DashboardState>();
+    final listener = container.listen(dashboardNotifierProvider, (_, value) {
+      final data = value.valueOrNull;
+      if (data == null) return;
+      if (data.upcomingTasks.isNotEmpty && !taskUpdate.isCompleted) {
+        taskUpdate.complete(data);
+      }
+      if (data.quickStats.attendedToday == 1 && !attendanceUpdate.isCompleted) {
+        attendanceUpdate.complete(data);
+      }
+    });
+    try {
+      final initial = await container.read(dashboardNotifierProvider.future);
+      await isar.writeTxn(() async {
+        await isar.academicTasks.put(AcademicTask()
+          ..title = 'Report'
+          ..semesterId = 1
+          ..subjectId = sub.id
+          ..type = TaskType.assignment
+          ..dueDate = DateTime.now().add(const Duration(days: 1)));
+      });
+      final edited =
+          await taskUpdate.future.timeout(const Duration(seconds: 5));
+      expect(edited.overallSummary, same(initial.overallSummary));
+      expect(edited.quickStats, same(initial.quickStats));
+      expect(edited.subjectsById[edited.upcomingTasks.single.subjectId]?.name,
+          'Networks');
+      await isar.writeTxn(() async {
+        await isar.attendances.put(Attendance()
+          ..semesterId = 1
+          ..subjectId = sub.id
+          ..date = DateTime.now()
+          ..status = AttendanceStatus.present);
+      });
+      final marked =
+          await attendanceUpdate.future.timeout(const Duration(seconds: 5));
+      expect(marked.overallSummary!.effectivePresent, 1);
+      expect(marked.upcomingTasks, same(edited.upcomingTasks));
+    } finally {
+      listener.close();
+    }
+  });
+  test('Excluded classes keep their marks without changing the overall total',
+      () async {
+    final subject = Subject()
+      ..name = 'Workshop'
+      ..semesterId = 1
+      ..isIncludedInOverall = false;
+    final now = DateTime.now();
+    await isar.writeTxn(() async {
+      final id = await isar.subjects.put(subject);
+      final slot = await isar.schedules.put(Schedule()
+        ..semesterId = 1
+        ..subjectId = id
+        ..dayOfWeek = now.weekday
+        ..type = LectureType.lab
+        ..startTime = '11:00'
+        ..endTime = '12:00');
+      await isar.attendances.put(Attendance()
+        ..semesterId = 1
+        ..subjectId = id
+        ..scheduleId = slot
+        ..status = AttendanceStatus.present
+        ..date = now);
+    });
+    final state = await container.read(dashboardNotifierProvider.future);
+    expect(state.markedLectures.single.summary.effectivePresent, 1);
+    expect(state.overallSummary!.effectiveTotal, 0);
+    expect(state.quickStats.totalToday, 0);
   });
 }

@@ -1,4 +1,4 @@
-import 'package:isar/isar.dart';
+import 'package:isar_community/isar.dart';
 import '../services/preferences_service.dart';
 import 'collections/profile_collection.dart';
 import 'collections/semester_collection.dart';

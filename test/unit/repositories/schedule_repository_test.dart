@@ -5,14 +5,15 @@ import 'package:attendify/core/enums/attendance_status.dart';
 import 'package:attendify/database/collections/schedule_collection.dart';
 import 'package:attendify/database/repositories/schedule_repository.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:isar/isar.dart';
+import 'package:isar_community/isar.dart';
+import '../../helpers/isar_test_core.dart';
 
 void main() {
   late Isar isar;
   late ScheduleRepository repository;
 
   setUpAll(() async {
-    await Isar.initializeIsarCore(download: true);
+    await initializeTestIsar();
     isar = await Isar.open(
       [ScheduleSchema, AttendanceSchema, SubjectSchema],
       directory: '',

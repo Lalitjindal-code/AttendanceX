@@ -176,8 +176,34 @@ class AuthService {
   }
 }
 
+/// Authorized administrator emails for role-based access control.
+///
+/// Server-side enforcement in `firestore.rules` requires either the Firebase
+/// Auth custom claim `admin == true` OR a verified ID token whose email is in
+/// this set. Unverified accounts and other emails are always denied.
+const Set<String> kAuthorizedAdminEmails = {
+  'lalitjindal519@gmail.com',
+};
+
+/// Returns true if [email] is verified and listed in [kAuthorizedAdminEmails].
+bool isAuthorizedAdminEmail(String? email, {required bool emailVerified}) {
+  if (!emailVerified || email == null) return false;
+  return kAuthorizedAdminEmails.contains(email.trim().toLowerCase());
+}
+
+/// Pure helper evaluating whether Firebase ID token [claims] grant admin access.
+bool hasAdminClaims(Map<String, dynamic>? claims) {
+  if (claims == null) return false;
+  if (claims['admin'] == true) return true;
+  final tokenEmail = claims['email'];
+  final emailVerified = claims['email_verified'] == true;
+  return tokenEmail is String &&
+      isAuthorizedAdminEmail(tokenEmail, emailVerified: emailVerified);
+}
+
 final adminAccessProvider = FutureProvider<bool>((ref) async {
   final user = ref.watch(authStateProvider).valueOrNull;
   if (user == null || (!kIsWeb && Platform.isWindows)) return false;
-  return (await user.getIdTokenResult()).claims?['admin'] == true;
+  final token = await user.getIdTokenResult();
+  return hasAdminClaims(token.claims);
 });

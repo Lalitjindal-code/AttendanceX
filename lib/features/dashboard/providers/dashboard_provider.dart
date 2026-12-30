@@ -1,5 +1,5 @@
 import 'dart:async';
-import 'package:collection/collection.dart';
+
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:rxdart/rxdart.dart' hide Subject;
 
@@ -30,7 +30,9 @@ part 'dashboard_provider.g.dart';
 class DashboardNotifier extends _$DashboardNotifier {
   @override
   Stream<DashboardState> build() {
-    final settings = ref.watch(settingsProvider);
+    ref.watch(settingsProvider.select(
+        (s) => (s.defaultGoalPercentage, s.medicalCountsAsPresent, s.gtMode)));
+    final settings = ref.read(settingsProvider);
     final semester = ref.watch(semesterStateProvider);
 
     if (semester == null) {
@@ -54,23 +56,38 @@ class DashboardNotifier extends _$DashboardNotifier {
     final plannerStream =
         ref.watch(plannerRepositoryProvider).watchAllTasks(semester.id);
 
-    return Rx.combineLatest4(
+    // Keep planner-only edits independent of semester attendance aggregation.
+    final attendanceView = Rx.combineLatest3(
       scheduleStream,
       subjectStream,
       attendanceStream,
-      plannerStream,
       (List<Schedule> schedules, List<Subject> subjects,
-          List<Attendance> allAttendances, List<AcademicTask> tasks) {
-        final includedSubjectIds = subjects
-            .where((s) => s.isIncludedInOverall)
-            .map((s) => s.id)
-            .toSet();
-        final includedAttendances = allAttendances
-            .where((a) =>
-                includedSubjectIds.contains(a.subjectId) &&
-                AttendanceEngine.isWithinSemester(a.date, semester))
-            .toList();
-
+          List<Attendance> allAttendances) {
+        final subjectsById = {
+          for (final subject in subjects) subject.id: subject
+        };
+        final scheduledIds = schedules.map((s) => s.subjectId).toSet();
+        final includedAttendances = <Attendance>[];
+        final bySubject = <int, List<Attendance>>{};
+        final slots = <(int, int), Attendance>{};
+        // Excluded subjects still need per-class counts when scheduled today.
+        for (final record in allAttendances) {
+          final subject = subjectsById[record.subjectId];
+          if (subject == null ||
+              !AttendanceEngine.isWithinSemester(record.date, semester)) {
+            continue;
+          }
+          if (subject.isIncludedInOverall) includedAttendances.add(record);
+          if (!scheduledIds.contains(subject.id)) continue;
+          (bySubject[subject.id] ??= []).add(record);
+          final slot = record.scheduleId;
+          if (slot != null &&
+              record.date.year == now.year &&
+              record.date.month == now.month &&
+              record.date.day == now.day) {
+            slots[(slot, subject.id)] = record;
+          }
+        }
         final overallSummary = AttendanceEngine.calculateOverallSummary(
             includedAttendances, settings, semester);
 
@@ -80,21 +97,11 @@ class DashboardNotifier extends _$DashboardNotifier {
           goalPercentage: settings.defaultGoalPercentage,
         );
 
-        final bySubject =
-            groupBy(allAttendances, (Attendance a) => a.subjectId);
-        final subjectsById = {
-          for (final subject in subjects) subject.id: subject
-        };
-        final slots = {
-          for (final a in allAttendances)
-            if (a.date.year == now.year &&
-                a.date.month == now.month &&
-                a.date.day == now.day)
-              (a.scheduleId, a.subjectId): a
-        };
         final subjectSummaryMap = <int, SubjectAttendanceSummary>{};
         final subjectSuggestionMap = <int, SmartSuggestion>{};
+
         for (final subject in subjects) {
+          if (!scheduledIds.contains(subject.id)) continue;
           final summary = AttendanceEngine.calculateSubjectSummary(
               subject.id,
               bySubject[subject.id] ?? const <Attendance>[],
@@ -157,10 +164,6 @@ class DashboardNotifier extends _$DashboardNotifier {
             totalClasses == 0 ? 0.0 : (markedCount / totalClasses);
         final todayProgressText = '$markedCount / $totalClasses Classes Marked';
 
-        // Upcoming tasks
-        final upcomingTasks =
-            PlannerEngine.getDashboardUpcomingDeadlines(tasks);
-
         final quickStats =
             dashboardStats(includedAttendances, settings, semester, todayUtc);
 // Calculate weekday with most absences (e.g. Friday)
@@ -193,20 +196,25 @@ class DashboardNotifier extends _$DashboardNotifier {
           }
         }
 
-        return DashboardState(
-          isLoading: false,
-          pendingLectures: pendingLectures,
-          markedLectures: markedLectures,
-          todayProgressText: todayProgressText,
-          todayProgressPercentage: todayProgressPercentage,
-          overallSummary: overallSummary,
-          overallSuggestion: overallSuggestion,
-          upcomingTasks: upcomingTasks,
-          quickStats: quickStats,
-          patternInsight: patternInsight,
-        );
+        return (List<AcademicTask> upcomingTasks) => DashboardState(
+              subjectsById: subjectsById,
+              isLoading: false,
+              pendingLectures: pendingLectures,
+              markedLectures: markedLectures,
+              todayProgressText: todayProgressText,
+              todayProgressPercentage: todayProgressPercentage,
+              overallSummary: overallSummary,
+              overallSuggestion: overallSuggestion,
+              upcomingTasks: upcomingTasks,
+              quickStats: quickStats,
+              patternInsight: patternInsight,
+            );
       },
     );
+    return Rx.combineLatest2(
+        attendanceView,
+        plannerStream.map(PlannerEngine.getDashboardUpcomingDeadlines),
+        (buildView, tasks) => buildView(tasks));
   }
 
   Future<AttendanceChange?> markAttendance(
@@ -232,17 +240,25 @@ class DashboardNotifier extends _$DashboardNotifier {
 QuickStats dashboardStats(List<Attendance> records, AppSettings settings,
     Semester semester, DateTime now) {
   final today = DateTime.utc(now.year, now.month, now.day);
-  OverallAttendanceSummary since(DateTime start) {
-    final range = records.where((a) {
-      final day = DateTime.utc(a.date.year, a.date.month, a.date.day);
-      return !day.isBefore(start) && !day.isAfter(today);
-    }).toList();
-    return AttendanceEngine.calculateOverallSummary(range, settings, semester);
+  final startWeek = today.subtract(Duration(days: today.weekday - 1));
+  int dateKey(DateTime d) => d.year * 10000 + d.month * 100 + d.day;
+  final end = dateKey(today),
+      weekStart = dateKey(startWeek),
+      monthStart = end - today.day + 1;
+  final days = <Attendance>[], weeks = <Attendance>[], months = <Attendance>[];
+  for (final record in records) {
+    final key = dateKey(record.date);
+    if (key > end) continue;
+    if (key == end) days.add(record);
+    if (key >= weekStart) weeks.add(record);
+    if (key >= monthStart) months.add(record);
   }
-
-  final day = since(today);
-  final week = since(today.subtract(Duration(days: today.weekday - 1)));
-  final month = since(DateTime.utc(now.year, now.month));
+  final day =
+      AttendanceEngine.calculateOverallSummary(days, settings, semester);
+  final week =
+      AttendanceEngine.calculateOverallSummary(weeks, settings, semester);
+  final month =
+      AttendanceEngine.calculateOverallSummary(months, settings, semester);
   return QuickStats(
       attendedToday: day.effectivePresent,
       totalToday: day.effectiveTotal,

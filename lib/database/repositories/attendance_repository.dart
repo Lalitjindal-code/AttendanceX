@@ -1,6 +1,7 @@
-import 'package:isar/isar.dart';
+import 'package:isar_community/isar.dart';
 import '../../core/enums/attendance_status.dart';
 import '../../core/enums/exam_type.dart';
+import '../../core/errors/app_exception.dart';
 import '../collections/attendance_collection.dart';
 import '../collections/attendance_history_collection.dart';
 import '../collections/schedule_collection.dart';
@@ -13,6 +14,112 @@ class AttendanceRepository {
   final Isar _isar;
 
   const AttendanceRepository(this._isar);
+
+  /// Tag prefix stored in [Attendance.notes] to distinguish confirmed
+  /// extra-class entries from regular scheduled or legacy manual records
+  /// without requiring an Isar schema migration.
+  static const String extraClassNoteTag = '[EXTRA CLASS]';
+
+  /// Returns true when [attendance] represents a confirmed extra class.
+  static bool isExtraClass(Attendance attendance) =>
+      attendance.scheduleId == null &&
+      (attendance.notes?.startsWith(extraClassNoteTag) ?? false);
+
+  /// Compares two dates by local calendar year, month, and day only.
+  static bool isSameCalendarDay(DateTime a, DateTime b) =>
+      a.year == b.year && a.month == b.month && a.day == b.day;
+
+  /// Returns an existing attendance record for [subjectId] on [date] within
+  /// [semesterId], or `null` if none exists.
+  Future<Attendance?> findExistingForSubjectOnDate({
+    required int semesterId,
+    required int subjectId,
+    required DateTime date,
+    bool includePending = false,
+  }) async {
+    final records = await _isar.attendances
+        .filter()
+        .semesterIdEqualTo(semesterId)
+        .and()
+        .subjectIdEqualTo(subjectId)
+        .findAll();
+
+    for (final record in records) {
+      if (!isSameCalendarDay(record.date, date)) continue;
+      if (includePending || record.status != AttendanceStatus.pending) {
+        return record;
+      }
+    }
+    return null;
+  }
+
+  /// Inserts a manual or confirmed extra-class attendance record with strict
+  /// duplicate prevention.
+  ///
+  /// Throws [DuplicateException] if attendance for the same subject and
+  /// calendar date already exists in [attendance.semesterId].
+  Future<void> addManualAttendance(
+    Attendance attendance, {
+    bool isExtraClass = false,
+  }) async {
+    await _isar.writeTxn(() async {
+      final existing = await _isar.attendances
+          .filter()
+          .semesterIdEqualTo(attendance.semesterId)
+          .and()
+          .subjectIdEqualTo(attendance.subjectId)
+          .findAll();
+
+      final duplicate = existing.where((r) {
+        if (!isSameCalendarDay(r.date, attendance.date)) return false;
+        if (r.scheduleId != null && r.status == AttendanceStatus.pending) {
+          return false;
+        }
+        return true;
+      }).firstOrNull;
+
+      if (duplicate != null) {
+        final label = AttendanceRepository.isExtraClass(duplicate)
+            ? 'Extra class attendance'
+            : 'Attendance';
+        throw DuplicateException(
+          '$label for this subject has already been recorded on this date.',
+        );
+      }
+
+      if (isExtraClass) {
+        final rawNote = attendance.notes?.trim() ?? '';
+        attendance.notes = rawNote.isEmpty
+            ? extraClassNoteTag
+            : (rawNote.startsWith(extraClassNoteTag)
+                ? rawNote
+                : '$extraClassNoteTag $rawNote');
+      }
+
+      attendance.scheduleId = null;
+      attendance.date = DateTime(
+        attendance.date.year,
+        attendance.date.month,
+        attendance.date.day,
+      );
+      attendance.createdAt = DateTime.now();
+      attendance.updatedAt = attendance.createdAt;
+      await _isar.attendances.put(attendance);
+
+      if (attendance.status != AttendanceStatus.pending) {
+        final history = AttendanceHistory()
+          ..semesterId = attendance.semesterId
+          ..attendanceId = attendance.id
+          ..subjectId = attendance.subjectId
+          ..date = attendance.date
+          ..previousStatus = AttendanceStatus.pending
+          ..newStatus = attendance.status
+          ..changedAt = attendance.updatedAt;
+        await _isar.attendanceHistorys.put(history);
+      }
+    });
+    WidgetService.instance.updateWidget();
+  }
 
   /// Upserts an [Attendance] record and safely appends to the history log.
   ///
@@ -46,6 +153,31 @@ class AttendanceRepository {
         if (existing != null) {
           attendance.id = existing.id;
           attendance.createdAt = existing.createdAt;
+        }
+      } else {
+        // Strict duplicate prevention for new manual/extra-class inserts
+        final candidates = await _isar.attendances
+            .filter()
+            .semesterIdEqualTo(attendance.semesterId)
+            .and()
+            .subjectIdEqualTo(attendance.subjectId)
+            .findAll();
+
+        final duplicate = candidates.where((r) {
+          if (!isSameCalendarDay(r.date, attendance.date)) return false;
+          if (r.scheduleId != null && r.status == AttendanceStatus.pending) {
+            return false;
+          }
+          return true;
+        }).firstOrNull;
+
+        if (duplicate != null) {
+          final label = AttendanceRepository.isExtraClass(duplicate)
+              ? 'Extra class attendance'
+              : 'Attendance';
+          throw DuplicateException(
+            '$label for this subject has already been recorded on this date.',
+          );
         }
       }
 
@@ -430,6 +562,72 @@ class AttendanceRepository {
 
           await _isar.attendanceHistorys.put(history);
         }
+      }
+    });
+
+    WidgetService.instance.updateWidget();
+  }
+
+  /// Marks only the specified scheduled/manual classes for [date] with [status]
+  /// inside a single transaction, recording [AttendanceHistory] entries.
+  Future<void> markSelectedClassesStatus({
+    required DateTime date,
+    required int semesterId,
+    required AttendanceStatus status,
+    required List<({int subjectId, int? scheduleId, int? attendanceId})> items,
+    ExamType? examType,
+  }) async {
+    if (items.isEmpty) return;
+    final todayUtc = DateTime.utc(date.year, date.month, date.day);
+
+    await _isar.writeTxn(() async {
+      final existingAttendances = await _isar.attendances
+          .filter()
+          .semesterIdEqualTo(semesterId)
+          .and()
+          .dateEqualTo(todayUtc)
+          .findAll();
+
+      for (final item in items) {
+        Attendance? existing;
+        if (item.attendanceId != null) {
+          existing = await _isar.attendances.get(item.attendanceId!);
+        } else if (item.scheduleId != null) {
+          existing = existingAttendances
+              .where((a) => a.scheduleId == item.scheduleId)
+              .firstOrNull;
+        }
+
+        final previousStatus = existing?.status ?? AttendanceStatus.pending;
+        if (existing != null &&
+            previousStatus == status &&
+            existing.examType == examType) {
+          continue;
+        }
+
+        final attendance = existing ??
+            (Attendance()
+              ..semesterId = semesterId
+              ..scheduleId = item.scheduleId
+              ..subjectId = item.subjectId
+              ..date = todayUtc
+              ..createdAt = DateTime.now());
+
+        attendance.status = status;
+        attendance.examType = examType;
+        attendance.updatedAt = DateTime.now();
+        await _isar.attendances.put(attendance);
+
+        final history = AttendanceHistory()
+          ..semesterId = semesterId
+          ..attendanceId = attendance.id
+          ..subjectId = item.subjectId
+          ..date = attendance.date
+          ..previousStatus = previousStatus
+          ..newStatus = status
+          ..changedAt = attendance.updatedAt;
+
+        await _isar.attendanceHistorys.put(history);
       }
     });
 

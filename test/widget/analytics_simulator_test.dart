@@ -182,10 +182,16 @@ void main() {
           });
         }
         if (sim) {
-          await tester.tap(find.byTooltip('Increase Medical'));
+          final increaseMedical = find.byTooltip('Increase Medical');
+          await tester.ensureVisible(increaseMedical);
+          await tester.pumpAndSettle();
+          await tester.tap(increaseMedical);
           await tester.pumpAndSettle();
           expect(find.text('51 of 64 attended'), findsOneWidget);
-          await tester.tap(find.text('Clear'));
+          final clearChip = find.text('Clear');
+          await tester.ensureVisible(clearChip);
+          await tester.pumpAndSettle();
+          await tester.tap(clearChip);
           await tester.pumpAndSettle();
           expect(find.text('50 of 60 attended'), findsOneWidget);
         } else {

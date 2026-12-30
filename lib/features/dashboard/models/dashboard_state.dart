@@ -48,6 +48,7 @@ class DashboardState {
   final double todayProgressPercentage;
   final OverallAttendanceSummary? overallSummary;
   final SmartSuggestion? overallSuggestion;
+  final Map<int, Subject> subjectsById;
   final List<AcademicTask> upcomingTasks;
   final QuickStats quickStats;
   final String? patternInsight;
@@ -61,6 +62,7 @@ class DashboardState {
     this.todayProgressPercentage = 0.0,
     this.overallSummary,
     this.overallSuggestion,
+    this.subjectsById = const {},
     this.upcomingTasks = const [],
     this.quickStats = const QuickStats(),
     this.patternInsight,

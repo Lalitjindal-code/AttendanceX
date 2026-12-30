@@ -4,7 +4,7 @@ import 'package:attendify/database/collections/subject_collection.dart';
 import 'package:attendify/database/isar_service.dart';
 import 'package:attendify/services/preferences_service.dart';
 import 'package:flutter/material.dart';
-import 'package:isar/isar.dart';
+import 'package:isar_community/isar.dart';
 import 'package:attendify/services/widget_service.dart';
 
 class ImportTimetableAiads3rdSem {

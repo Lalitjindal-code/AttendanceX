@@ -1,13 +1,26 @@
 import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../features/auth/providers/auth_provider.dart';
 import '../ad_eligibility_service.dart';
 
 /// Provider exposing the current Ad-Free state to the UI.
 ///
-/// Refreshes automatically to keep the UI in sync if the timer expires
-/// or if invalidated when a reward is earned.
+/// Automatically keeps admin ad-exemption in sync with [adminAccessProvider]
+/// and refreshes periodically so expired 24-hour rewards update the UI.
 final adFreeProvider = StateNotifierProvider<AdFreeNotifier, bool>((ref) {
-  return AdFreeNotifier();
+  final initialAdmin = ref.read(adminAccessProvider).valueOrNull;
+  if (initialAdmin != null) {
+    AdEligibilityService.setAdmin(initialAdmin);
+  }
+  final notifier = AdFreeNotifier();
+  ref.listen<AsyncValue<bool>>(adminAccessProvider, (_, next) {
+    final isAdmin = next.valueOrNull;
+    if (isAdmin != null) {
+      AdEligibilityService.setAdmin(isAdmin);
+      notifier.refresh();
+    }
+  });
+  return notifier;
 });
 
 class AdFreeNotifier extends StateNotifier<bool> {

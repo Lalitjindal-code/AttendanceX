@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:isar/isar.dart';
+import 'package:isar_community/isar.dart';
+import '../../helpers/isar_test_core.dart';
 import 'package:attendify/core/enums/task_type.dart';
 import 'package:attendify/core/enums/task_status.dart';
 import 'package:attendify/database/collections/academic_task_collection.dart';
@@ -10,7 +11,7 @@ import 'package:attendify/database/repositories/planner_repository.dart';
 void main() {
   test('Completion, reopening and stale task protection across semesters',
       () async {
-    await Isar.initializeIsarCore(download: true);
+    await initializeTestIsar();
     final dir = await Directory.systemTemp.createTemp('planner_repo_');
     final db = await Isar.open([SubjectSchema, AcademicTaskSchema],
         directory: dir.path, name: 'planner_test');

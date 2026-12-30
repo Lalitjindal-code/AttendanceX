@@ -2,6 +2,7 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
 import 'package:unity_ads_plugin/unity_ads_plugin.dart';
+import 'ad_eligibility_service.dart';
 import 'ad_network_controller.dart';
 
 class RewardedAdManager {
@@ -36,6 +37,7 @@ class RewardedAdManager {
 
   void loadAd() {
     if (kIsWeb || Platform.isWindows) return;
+    if (AdEligibilityService.isAdmin) return;
     if (_isAdLoaded) return;
 
     final network = AdNetworkController.instance.activeNetwork;
@@ -84,7 +86,7 @@ class RewardedAdManager {
     required VoidCallback onRewardEarned,
     required VoidCallback onCompletion,
   }) {
-    if (!isLoaded || _isShowingAd) {
+    if (AdEligibilityService.isAdmin || !isLoaded || _isShowingAd) {
       onCompletion();
       return;
     }

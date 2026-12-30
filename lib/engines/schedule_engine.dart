@@ -1,4 +1,4 @@
-import 'package:isar/isar.dart';
+import 'package:isar_community/isar.dart';
 import '../core/errors/app_exception.dart';
 import '../database/collections/schedule_collection.dart';
 

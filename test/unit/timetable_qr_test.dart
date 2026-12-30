@@ -1,7 +1,8 @@
 import 'dart:convert';
 import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:isar/isar.dart';
+import 'package:isar_community/isar.dart';
+import '../helpers/isar_test_core.dart';
 import 'package:qr/qr.dart';
 import 'package:attendify/core/enums/lecture_type.dart';
 import 'package:attendify/database/collections/subject_collection.dart';
@@ -78,7 +79,7 @@ void main() {
     ]);
   });
   test('Isar preview, rollback, merge and repeated scan', () async {
-    await Isar.initializeIsarCore(download: true);
+    await initializeTestIsar();
     final db = await Isar.open([SubjectSchema, SemesterSchema, ScheduleSchema],
         directory: '', name: 'qr_test_db');
     addTearDown(() => db.close(deleteFromDisk: true));

@@ -2,11 +2,23 @@ import '../../services/preferences_service.dart';
 
 /// Pure static service that acts as the absolute source of truth for Ad Eligibility.
 class AdEligibilityService {
+  static bool _isAdmin = false;
+
+  /// Whether the currently signed-in user has admin ad exemption.
+  static bool get isAdmin => _isAdmin;
+
+  /// Updates the admin ad-exemption flag for the active session.
+  static void setAdmin(bool value) {
+    _isAdmin = value;
+  }
+
   /// Evaluates whether the user is currently in an ad-free state.
   ///
-  /// This depends purely on the ISO-8601 timestamp string `keyAdFreeUntil`
-  /// stored in [PreferencesService].
+  /// Admins are always ad-free. For other users, this depends on the ISO-8601
+  /// timestamp string `keyAdFreeUntil` stored in [PreferencesService].
   static bool get isAdFree {
+    if (_isAdmin) return true;
+
     final adFreeUntilStr = PreferencesService.instance
         .getStringNullable(PreferencesService.keyAdFreeUntil);
     if (adFreeUntilStr == null) return false;

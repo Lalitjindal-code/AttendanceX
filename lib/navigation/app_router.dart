@@ -1,8 +1,8 @@
+import '../features/dashboard/widgets/dashboard_prompts.dart';
 import '../core/widgets/motion.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
-import 'package:showcaseview/showcaseview.dart';
 
 import '../features/analytics/screens/analytics_screen.dart';
 import '../features/dashboard/screens/dashboard_screen.dart';
@@ -139,9 +139,8 @@ GoRouter appRouter(AppRouterRef ref) {
             routes: [
               GoRoute(
                 path: AppRoutes.dashboard,
-                builder: (context, state) => ShowCaseWidget(
-                  builder: (context) => const DashboardScreen(),
-                ),
+                builder: (context, state) =>
+                    const DashboardPrompts(child: DashboardScreen()),
               ),
             ],
           ),
@@ -150,9 +149,7 @@ GoRouter appRouter(AppRouterRef ref) {
             routes: [
               GoRoute(
                 path: AppRoutes.subjects,
-                builder: (context, state) => ShowCaseWidget(
-                  builder: (context) => const SubjectsScreen(),
-                ),
+                builder: (context, state) => const SubjectsScreen(),
                 routes: [
                   GoRoute(
                     path: AppRoutes.subjectDetail,
@@ -176,9 +173,7 @@ GoRouter appRouter(AppRouterRef ref) {
             routes: [
               GoRoute(
                 path: AppRoutes.schedule,
-                builder: (context, state) => ShowCaseWidget(
-                  builder: (context) => const ScheduleScreen(),
-                ),
+                builder: (context, state) => const ScheduleScreen(),
               ),
             ],
           ),
@@ -187,9 +182,7 @@ GoRouter appRouter(AppRouterRef ref) {
             routes: [
               GoRoute(
                 path: AppRoutes.planner,
-                builder: (context, state) => ShowCaseWidget(
-                  builder: (context) => const PlannerScreen(),
-                ),
+                builder: (context, state) => const PlannerScreen(),
               ),
             ],
           ),
@@ -198,9 +191,7 @@ GoRouter appRouter(AppRouterRef ref) {
             routes: [
               GoRoute(
                 path: AppRoutes.more,
-                builder: (context, state) => ShowCaseWidget(
-                  builder: (context) => const MoreScreen(),
-                ),
+                builder: (context, state) => const MoreScreen(),
                 routes: const <RouteBase>[],
                 // Sub-routes for More tab (no leading slash for sub-routes, but AppRoutes are absolute)
                 // Wait, if they are absolute, we can just define them inside the branch directly instead of nested.
@@ -212,21 +203,15 @@ GoRouter appRouter(AppRouterRef ref) {
               ),
               GoRoute(
                 path: AppRoutes.calendar,
-                builder: (context, state) => ShowCaseWidget(
-                  builder: (context) => const CalendarScreen(),
-                ),
+                builder: (context, state) => const CalendarScreen(),
               ),
               GoRoute(
                 path: AppRoutes.analytics,
-                builder: (context, state) => ShowCaseWidget(
-                  builder: (context) => const AnalyticsScreen(),
-                ),
+                builder: (context, state) => const AnalyticsScreen(),
               ),
               GoRoute(
                 path: AppRoutes.settings,
-                builder: (context, state) => ShowCaseWidget(
-                  builder: (context) => const SettingsScreen(),
-                ),
+                builder: (context, state) => const SettingsScreen(),
               ),
               GoRoute(
                 path: AppRoutes.notifications,
@@ -239,9 +224,7 @@ GoRouter appRouter(AppRouterRef ref) {
               ),
               GoRoute(
                 path: AppRoutes.feedback,
-                builder: (context, state) => ShowCaseWidget(
-                  builder: (context) => const FeedbackScreen(),
-                ),
+                builder: (context, state) => const FeedbackScreen(),
               ),
               GoRoute(
                 path: AppRoutes.userSupport,

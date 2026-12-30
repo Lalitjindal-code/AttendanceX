@@ -14,6 +14,8 @@ void main() {
   late MockFeedbackService mockFeedbackService;
 
   setUp(() async {
+    final tour = ShowcaseView.register();
+    addTearDown(tour.unregister);
     mockFeedbackService = MockFeedbackService();
     SharedPreferences.setMockInitialValues({
       PreferencesService.keyHasShownFeedbackTutorial: true,
@@ -26,10 +28,8 @@ void main() {
       overrides: [
         feedbackServiceProvider.overrideWithValue(mockFeedbackService),
       ],
-      child: MaterialApp(
-        home: ShowCaseWidget(
-          builder: (context) => const FeedbackScreen(),
-        ),
+      child: const MaterialApp(
+        home: FeedbackScreen(),
       ),
     );
   }

@@ -15,7 +15,8 @@ import 'package:attendify/database/collections/semester_collection.dart';
 import 'package:attendify/core/enums/attendance_status.dart';
 import 'package:attendify/features/analytics/providers/analytics_provider.dart';
 import 'package:attendify/features/analytics/models/analytics_trend.dart';
-import 'package:isar/isar.dart';
+import 'package:isar_community/isar.dart';
+import '../../helpers/isar_test_core.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:attendify/services/preferences_service.dart';
 
@@ -25,7 +26,7 @@ void main() {
 
   setUpAll(() async {
     TestWidgetsFlutterBinding.ensureInitialized();
-    await Isar.initializeIsarCore(download: true);
+    await initializeTestIsar();
     SharedPreferences.setMockInitialValues({});
     await PreferencesService.instance.initialize();
   });

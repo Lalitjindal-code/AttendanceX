@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:open_filex/open_filex.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:path_provider/path_provider.dart';
+import 'package:permission_handler/permission_handler.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 class UpdateInfo {
@@ -113,7 +114,24 @@ class UpdateService {
       await dio.download(url, savePath, onReceiveProgress: (received, total) {
         if (total > 0) onProgress((received / total).clamp(0.0, 1.0));
       });
-      final result = await OpenFilex.open(savePath);
+      final installPermission = await Permission.requestInstallPackages.status;
+      if (!installPermission.isGranted) {
+        final requested = await Permission.requestInstallPackages.request();
+        if (!requested.isGranted) {
+          onError(
+              'Allow "Install unknown apps" permission for Attendify to install the update, then tap UPDATE NOW again.');
+          return;
+        }
+      }
+      final result = await OpenFilex.open(
+        savePath,
+        type: 'application/vnd.android.package-archive',
+      );
+      if (result.type == ResultType.permissionDenied) {
+        onError(
+            'Install permission denied. Allow "Install unknown apps" for Attendify and try again.');
+        return;
+      }
       if (result.type != ResultType.done) {
         onError(
             'The installer could not open. Try downloading in your browser.');

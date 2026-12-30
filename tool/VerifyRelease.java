@@ -8,7 +8,7 @@ import java.security.cert.X509Certificate;
 // Run in source-file mode with Java 17+. APK signatures are checked separately by apksigner.
 class VerifyRelease {
   public static void main(String[] args) throws Exception {
-    if (args.length != 2) throw new IllegalArgumentException("Expected AAB and APK paths");
+    if (args.length != 3) throw new IllegalArgumentException("Expected AAB and APK paths and APK signer SHA-256");
     try (JarFile bundle = new JarFile(args[0], true); ZipFile apk = new ZipFile(args[1])) {
       X509Certificate signer = null;
       var entries = bundle.entries();
@@ -27,6 +27,10 @@ class VerifyRelease {
       if (signer == null || signer.getSubjectX500Principal().getName().contains("CN=Android Debug"))
         throw new IOException("AAB needs a release signer");
       signer.checkValidity();
+      String fingerprint = HexFormat.of().formatHex(
+          java.security.MessageDigest.getInstance("SHA-256").digest(signer.getEncoded()));
+      if (!fingerprint.equalsIgnoreCase(args[2]))
+        throw new IOException("APK and AAB signers differ");
       verifyNative(bundle, "base/lib/");
       verifyNative(apk, "lib/");
       System.out.println("AAB signature and 64-bit ELF alignment checks passed");

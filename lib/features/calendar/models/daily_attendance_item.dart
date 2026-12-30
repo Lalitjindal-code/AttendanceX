@@ -2,6 +2,7 @@ import 'package:attendify/core/enums/attendance_status.dart';
 import 'package:attendify/database/collections/attendance_collection.dart';
 import 'package:attendify/database/collections/schedule_collection.dart';
 import 'package:attendify/database/collections/subject_collection.dart';
+import 'package:attendify/database/repositories/attendance_repository.dart';
 
 class DailyAttendanceItem {
   final Subject subject;
@@ -17,6 +18,9 @@ class DailyAttendanceItem {
   });
 
   AttendanceStatus? get status => attendance?.status;
+
+  bool get isExtraClass =>
+      attendance != null && AttendanceRepository.isExtraClass(attendance!);
 
   // Sorting logic:
   // 1. Start time (ascending)

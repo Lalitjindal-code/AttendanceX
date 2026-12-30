@@ -1,6 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
-import 'package:isar/isar.dart';
+import 'package:isar_community/isar.dart';
 import '../../../core/enums/lecture_type.dart';
 import '../../../database/collections/schedule_collection.dart';
 import '../../../database/collections/semester_collection.dart';

@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:isar/isar.dart';
+import 'package:isar_community/isar.dart';
+import '../../helpers/isar_test_core.dart';
 
 import 'package:attendify/core/errors/app_exception.dart';
 import 'package:attendify/database/collections/attendance_collection.dart';
@@ -17,7 +18,7 @@ void main() {
   late Directory tempDir;
 
   setUpAll(() async {
-    await Isar.initializeIsarCore(download: true);
+    await initializeTestIsar();
   });
 
   setUp(() async {

@@ -2,7 +2,7 @@ import '../collections/subject_collection.dart';
 import '../../core/errors/app_exception.dart';
 import '../../engines/schedule_engine.dart';
 import '../collections/attendance_collection.dart';
-import 'package:isar/isar.dart';
+import 'package:isar_community/isar.dart';
 import '../collections/schedule_collection.dart';
 import '../../services/widget_service.dart';
 

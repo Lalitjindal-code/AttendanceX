@@ -1,5 +1,5 @@
 import '../collections/subject_collection.dart';
-import 'package:isar/isar.dart';
+import 'package:isar_community/isar.dart';
 import '../collections/academic_task_collection.dart';
 import '../../core/enums/task_status.dart';
 

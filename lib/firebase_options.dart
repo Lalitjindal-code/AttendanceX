@@ -48,7 +48,7 @@ class DefaultFirebaseOptions {
 
   static const FirebaseOptions android = FirebaseOptions(
     apiKey: 'AIzaSyA8k_l8a3YRhJQv1prfcsDMRSxIIZRqbu4',
-    appId: '1:1043894238865:android:9b93fc1dd4ff5567d5c930',
+    appId: '1:1043894238865:android:82caf09c0139f811d5c930',
     messagingSenderId: '1043894238865',
     projectId: 'attendify-lalitjindal-a6e9e',
     storageBucket: 'attendify-lalitjindal-a6e9e.firebasestorage.app',

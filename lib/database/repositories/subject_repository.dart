@@ -1,4 +1,4 @@
-import 'package:isar/isar.dart';
+import 'package:isar_community/isar.dart';
 import '../../core/errors/app_exception.dart';
 import '../../engines/subject_validator.dart';
 import '../../services/widget_service.dart';

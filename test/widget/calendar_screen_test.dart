@@ -45,7 +45,11 @@ class FakeCalendarNotifier extends CalendarNotifier {
 
 class FakeAttendanceRepository implements AttendanceRepository {
   bool wasUpsertCalled = false;
+  bool wasAddManualCalled = false;
+  bool? lastIsExtraClass;
+  Attendance? existingRecord;
   DateTime? cleared;
+
   @override
   Future<void> deleteAttendancesByDate(DateTime date, int semesterId) async {
     cleared = date;
@@ -54,6 +58,25 @@ class FakeAttendanceRepository implements AttendanceRepository {
   @override
   Future<void> upsertAttendance(Attendance attendance) async {
     wasUpsertCalled = true;
+  }
+
+  @override
+  Future<Attendance?> findExistingForSubjectOnDate({
+    required int semesterId,
+    required int subjectId,
+    required DateTime date,
+    bool includePending = false,
+  }) async {
+    return existingRecord;
+  }
+
+  @override
+  Future<void> addManualAttendance(
+    Attendance attendance, {
+    bool isExtraClass = false,
+  }) async {
+    wasAddManualCalled = true;
+    lastIsExtraClass = isExtraClass;
   }
 
   @override
@@ -167,9 +190,45 @@ void main() {
       expect(find.text('No classes or tasks scheduled for'), findsOneWidget);
     });
 
-    testWidgets('Calendar manual attendance interactions (bottom sheet)',
+    testWidgets(
+        'Calendar manual attendance blocks duplicates and confirms extra classes',
         (WidgetTester tester) async {
-      final fakeNotifier = FakeCalendarNotifier(loadedState);
+      final unscheduledSubject = Subject()
+        ..id = 2
+        ..name = 'Chemistry'
+        ..colorValue = Colors.green.toARGB32();
+
+      final stateWithTwoSubjects = CalendarState(
+        selectedDate: testDate,
+        focusedDate: testDate,
+        attendanceMarkers: loadedState.attendanceMarkers,
+        taskMarkers: loadedState.taskMarkers,
+        selectedDayDetails: loadedState.selectedDayDetails,
+        selectedDayTasks: const [],
+        allSubjects: [subject, unscheduledSubject],
+        allSchedules: [
+          Schedule()
+            ..id = 10
+            ..semesterId = 1
+            ..subjectId = subject.id
+            ..dayOfWeek = testDate.weekday
+            ..startTime = '10:00'
+            ..endTime = '11:00'
+            ..type = LectureType.lecture,
+        ],
+        allAttendances: [
+          Attendance()
+            ..id = 100
+            ..semesterId = 1
+            ..subjectId = subject.id
+            ..scheduleId = 10
+            ..date = testDate
+            ..status = AttendanceStatus.present,
+        ],
+        isLoading: false,
+      );
+
+      final fakeNotifier = FakeCalendarNotifier(stateWithTwoSubjects);
       final fakeAttendanceRepo = FakeAttendanceRepository();
 
       await tester.pumpWidget(ProviderScope(
@@ -186,28 +245,40 @@ void main() {
       await tester.longPress(find.text('15').first);
       await tester.pumpAndSettle();
 
+      // Scheduled mode shows duplicate warning for Physics
       expect(find.text('Add Manual Attendance'), findsOneWidget);
-      expect(find.text('Physics'), findsOneWidget);
+      expect(
+        find.textContaining('already exists'),
+        findsOneWidget,
+      );
 
-      // Open Subject Dropdown
-      await tester.tap(find.byKey(const Key('subject_dropdown')));
-      await tester.pumpAndSettle();
-      await tester.tap(find.byType(DropdownMenuItem<Subject>).last,
-          warnIfMissed: false);
+      // Switch to Extra Class mode for unscheduled subject (Chemistry)
+      await tester.tap(find.text('Extra Class'));
       await tester.pumpAndSettle();
 
-      // Open Status Dropdown
+      expect(find.text('Add Extra Class'), findsOneWidget);
+      expect(find.text('Chemistry'), findsOneWidget);
+
+      // Select status
       await tester.tap(find.byKey(const Key('status_dropdown')));
       await tester.pumpAndSettle();
-      await tester.tap(find.byType(DropdownMenuItem<AttendanceStatus>).last,
+      await tester.tap(find.byType(DropdownMenuItem<AttendanceStatus>).first,
           warnIfMissed: false);
       await tester.pumpAndSettle();
 
-      // Tap Save
-      await tester.tap(find.text('Save'));
+      // Tap Continue -> explicit confirmation dialog appears
+      await tester.tap(find.text('Continue'));
+      await tester.pumpAndSettle();
+      expect(find.text('Add Extra Class?'), findsOneWidget);
+      expect(find.textContaining('not part of your regular timetable'),
+          findsOneWidget);
+
+      // Confirm extra class
+      await tester.tap(find.widgetWithText(FilledButton, 'Add Extra Class'));
       await tester.pumpAndSettle();
 
-      expect(fakeAttendanceRepo.wasUpsertCalled, true);
+      expect(fakeAttendanceRepo.wasAddManualCalled, true);
+      expect(fakeAttendanceRepo.lastIsExtraClass, true);
     });
 
     testWidgets('Calendar text scale factor regression loop',
