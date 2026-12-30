@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_durations.dart';
 import '../../../core/constants/app_radius.dart';
+import '../../../core/widgets/app_dialog.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:table_calendar/table_calendar.dart';
@@ -671,13 +672,10 @@ void _showAddManualAttendanceDialog(
                           final confirmed = await showDialog<bool>(
                             context: dialogContext,
                             builder: (confirmCtx) {
-                              final cs = Theme.of(confirmCtx).colorScheme;
                               return AlertDialog(
-                                backgroundColor: cs.surfaceContainerHigh,
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(20),
-                                ),
-                                title: const Text('Add Extra Class?'),
+                                title: appDialogTitle(confirmCtx,
+                                    icon: Icons.event_available_rounded,
+                                    title: 'Add Extra Class?'),
                                 content: Text(
                                   '${selectedSubject!.name} is not part of your regular timetable on this day. Add it as an extra class?',
                                 ),

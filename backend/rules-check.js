@@ -1,28 +1,144 @@
-const assert=require('node:assert/strict');
-const host=process.env.FIRESTORE_EMULATOR_HOST;
-if (!/^127\.0\.0\.1:\d+$/.test(host)) throw Error('Local emulator only');
-const base='http://'+host+'/v1/projects/demo-attendify/databases/(default)/documents/';
-const encode=x=>Buffer.from(JSON.stringify(x)).toString('base64url');
-async function check(uid,path,expected,fields,admin=false) {
- const headers={'Content-Type':'application/json'};
- if(uid) headers.Authorization='Bearer '+encode({alg:'none',typ:'JWT'})+'.'+encode({sub:uid,user_id:uid,aud:'demo-attendify',iss:'https://securetoken.google.com/demo-attendify',iat:Math.floor(Date.now()/1000),exp:Math.floor(Date.now()/1000)+600,admin})+'.';
- const result=await fetch(base+path,{headers,method:fields?'PATCH':'GET',body:fields?JSON.stringify({fields}):undefined});
- console.log(uid,path,result.status);
- assert.equal(result.status,expected,await result.text());
+const assert = require('node:assert/strict');
+const host = process.env.FIRESTORE_EMULATOR_HOST;
+if (!/^127\.0\.0\.1:\d+$/.test(host || '')) {
+  throw Error('Local emulator only: set FIRESTORE_EMULATOR_HOST=127.0.0.1:<port>');
 }
-(async()=>{
- const user={name:{stringValue:'Student'}};
- await check('a','users/a',200,user);
- await check('b','users/a',403);
- await check(null,'users/a',403);
- await check('b','users/a',200,null,true);
- await check('a','users/a',403,{admin:{booleanValue:true}});
- await check('a','users/a/backups/latest',200,{schema:{integerValue:'2'},uid:{stringValue:'a'},revision:{stringValue:'a'.repeat(64)},count:{integerValue:'1'}});
- await check('b','users/a/backups/latest',403);
- await check('a','users/a/backups/latest/chunks/'+'a'.repeat(64)+'-0',200,{data:{bytesValue:'AQID'}});
- await check('a','fcm_devices/'+'a'.repeat(48),200,{uid:{stringValue:'a'},token:{stringValue:'dummy'}});
- await check('b','fcm_devices/'+'a'.repeat(48),403,{uid:{stringValue:'b'},token:{stringValue:'dummy'}});
- await check('a','feedbacks/one',200,{userId:{stringValue:'a'},status:{stringValue:'new'}});
- await check('b','feedbacks/one',403);
- console.log('12 emulator checks passed');
-})().catch(e=>{console.error(e);process.exitCode=1});
+const base = `http://${host}/v1/projects/demo-attendify/databases/(default)/documents`;
+const encode = (x) => Buffer.from(JSON.stringify(x)).toString('base64url');
+
+function authHeader(uid, { admin = false, email = '', emailVerified = false } = {}) {
+  const headers = { 'Content-Type': 'application/json' };
+  if (uid) {
+    const header = encode({ alg: 'none', typ: 'JWT' });
+    const payload = encode({
+      sub: uid,
+      user_id: uid,
+      aud: 'demo-attendify',
+      iss: 'https://securetoken.google.com/demo-attendify',
+      iat: Math.floor(Date.now() / 1000),
+      exp: Math.floor(Date.now() / 1000) + 600,
+      admin,
+      ...(email ? { email, email_verified: emailVerified } : {}),
+    });
+    headers.Authorization = `Bearer ${header}.${payload}.`;
+  }
+  return headers;
+}
+
+async function check(uid, path, expected, fields, opts = {}) {
+  const result = await fetch(`${base}/${path}`, {
+    headers: authHeader(uid, opts),
+    method: fields ? 'PATCH' : 'GET',
+    body: fields ? JSON.stringify({ fields }) : undefined,
+  });
+  console.log(`${uid ?? 'anon'} ${path} -> ${result.status}`);
+  assert.equal(result.status, expected, await result.text());
+}
+
+async function commit(uid, writes, opts = {}) {
+  const result = await fetch(`${base}:commit`, {
+    headers: authHeader(uid, opts),
+    method: 'POST',
+    body: JSON.stringify({ writes }),
+  });
+  console.log(`${uid ?? 'anon'} :commit (${writes.length} writes) -> ${result.status}`);
+  return result;
+}
+
+(async () => {
+  const rev = 'a'.repeat(64);
+  const dev = 'b'.repeat(48);
+
+  // ── Users ──
+  await check('a', 'users/a', 200, {
+    name: { stringValue: 'Student' },
+    email: { stringValue: 'a@example.com' },
+    complete: { booleanValue: false },
+  }, { email: 'a@example.com', emailVerified: true });
+  await check('b', 'users/a', 403);
+  await check(null, 'users/a', 403);
+  await check('b', 'users/a', 200, null, { admin: true });
+  await check('a', 'users/a', 403, { admin: { booleanValue: true } });
+  await check('a', 'users/a', 403, { name: { integerValue: '42' } }); // wrong type
+  await check('a', 'users/a', 403, { name: { stringValue: 'x'.repeat(121) } }); // oversized
+  await check('a', 'users/a', 403, { email: { stringValue: 'spoof@example.com' } }, {
+    email: 'a@example.com',
+    emailVerified: true,
+  }); // email mismatch
+
+  // ── Backup Manifest & Atomic Chunk Quota ──
+  const docBase = `projects/demo-attendify/databases/(default)/documents/users/a/backups/latest`;
+  const okCommit = await commit('a', [
+    {
+      update: {
+        name: docBase,
+        fields: {
+          schema: { integerValue: '2' },
+          uid: { stringValue: 'a' },
+          revision: { stringValue: rev },
+          count: { integerValue: '1' },
+        },
+      },
+    },
+    {
+      update: {
+        name: `${docBase}/chunks/${rev}-0`,
+        fields: { data: { bytesValue: 'AQID' } },
+      },
+    },
+  ]);
+  assert.equal(okCommit.status, 200, await okCommit.text());
+
+  // Cross-user read denied
+  await check('b', 'users/a/backups/latest', 403);
+  // Chunk index out of quota (>= 64) denied
+  await check('a', `users/a/backups/latest/chunks/${rev}-64`, 403, {
+    data: { bytesValue: 'AQID' },
+  });
+  // Chunk index >= count (1) denied
+  await check('a', `users/a/backups/latest/chunks/${rev}-1`, 403, {
+    data: { bytesValue: 'AQID' },
+  });
+  // Unexpected field in chunk denied
+  await check('a', `users/a/backups/latest/chunks/${rev}-0`, 403, {
+    data: { bytesValue: 'AQID' },
+    extra: { stringValue: 'nope' },
+  });
+
+  // ── FCM Devices ──
+  await check('a', `fcm_devices/${dev}`, 200, {
+    uid: { stringValue: 'a' },
+    token: { stringValue: 'valid-dummy-fcm-token' },
+  });
+  await check('b', `fcm_devices/${dev}`, 403, {
+    uid: { stringValue: 'b' },
+    token: { stringValue: 'valid-dummy-fcm-token' },
+  });
+  await check('a', `fcm_devices/${dev}`, 403, {
+    uid: { stringValue: 'a' },
+    token: { stringValue: 'short' },
+  }); // token < 10 chars
+
+  // ── Feedbacks ──
+  await check('a', 'feedbacks/one', 200, {
+    userId: { stringValue: 'a' },
+    name: { stringValue: 'Alice' },
+    email: { stringValue: 'No Email Provided' },
+    message: { stringValue: 'Great app!' },
+    status: { stringValue: 'new' },
+  });
+  await check('a', 'feedbacks/bad_url', 403, {
+    userId: { stringValue: 'a' },
+    name: { stringValue: 'Alice' },
+    email: { stringValue: 'No Email Provided' },
+    message: { stringValue: 'Bad image' },
+    imageUrl: { stringValue: 'http://evil.example/x.png' },
+    status: { stringValue: 'new' },
+  });
+  await check('b', 'feedbacks/one', 403);
+
+  console.log('All Firestore emulator security & quota checks passed');
+})().catch((e) => {
+  console.error(e);
+  process.exitCode = 1;
+});

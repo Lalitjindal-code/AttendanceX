@@ -22,12 +22,17 @@ import 'package:attendify/features/subjects/providers/subject_providers.dart';
 import 'package:attendify/services/notification_service.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:attendify/features/notifications/models/reminder_payload.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:isar/isar.dart';
+import 'package:isar_community/isar.dart';
+import '../../helpers/isar_test_core.dart';
 import 'package:attendify/database/database_providers.dart';
 
 class MockNotificationService implements NotificationService {
   List<ScheduledNotification>? lastSyncedNotifications;
+
+  @override
+  void Function(ReminderPayload payload)? onNotificationTap;
 
   @override
   Future<void> syncNotifications(
@@ -125,6 +130,21 @@ class FakeScheduleRepository implements ScheduleRepository {
 
 class FakeAttendanceRepository implements AttendanceRepository {
   @override
+  Future<Attendance?> findExistingForSubjectOnDate({
+    required int semesterId,
+    required int subjectId,
+    required DateTime date,
+    bool includePending = false,
+  }) async =>
+      null;
+
+  @override
+  Future<void> addManualAttendance(
+    Attendance attendance, {
+    bool isExtraClass = false,
+  }) async {}
+
+  @override
   Future<AttendanceChange?> markWithUndo(Attendance attendance) async => null;
   @override
   Future<bool> undoMark(AttendanceChange change) async => false;
@@ -142,6 +162,14 @@ class FakeAttendanceRepository implements AttendanceRepository {
   Future<void> markFullDayStatus(
       DateTime date, int semesterId, AttendanceStatus status,
       {ExamType? examType}) async {}
+  @override
+  Future<void> markSelectedClassesStatus({
+    required DateTime date,
+    required int semesterId,
+    required AttendanceStatus status,
+    required List<({int subjectId, int? scheduleId, int? attendanceId})> items,
+    ExamType? examType,
+  }) async {}
   @override
   Stream<List<Attendance>> watchBySubject(int subjectId, int semesterId) =>
       Stream.value([]);
@@ -185,7 +213,7 @@ void main() {
 
   setUpAll(() async {
     TestWidgetsFlutterBinding.ensureInitialized();
-    await Isar.initializeIsarCore(download: true);
+    await initializeTestIsar();
   });
 
   setUp(() async {

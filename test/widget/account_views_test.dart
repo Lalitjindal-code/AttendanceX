@@ -149,6 +149,17 @@ void main() {
         ], child: const ProfileScreen()));
     expect(find.text('4th Semester'), findsOneWidget);
     expect(find.text('Not verified'), findsOneWidget);
+    expect(find.text('Account ID'), findsNothing);
+    await tester.tap(find.text('Branch'));
+    await tester.pumpAndSettle();
+    expect(find.text('Select Branch'), findsOneWidget);
+    await tester.enterText(find.byType(TextField), 'AIML');
+    await tester.pumpAndSettle();
+    expect(find.widgetWithText(ListTile, 'AIML'), findsOneWidget);
+    expect(find.widgetWithText(ListTile, 'ME (Mechanical Engineering)'),
+        findsNothing);
+    Navigator.of(tester.element(find.text('Select Branch'))).pop();
+    await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Edit profile'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), '  ');

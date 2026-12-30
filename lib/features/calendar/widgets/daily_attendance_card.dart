@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_radius.dart';
 import '../../../core/constants/app_spacing.dart';
+import '../../../core/widgets/app_dialog.dart';
 import '../../../core/enums/attendance_status.dart';
 import '../../../core/enums/exam_type.dart';
 import '../../../core/enums/lecture_type.dart';
@@ -460,11 +461,10 @@ class _UpdateAttendanceSheetState extends State<_UpdateAttendanceSheet> {
       builder: (dialogContext) {
         final c = Theme.of(dialogContext).colorScheme;
         return AlertDialog(
-          backgroundColor: c.surfaceContainerHigh,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(20),
-          ),
-          title: const Text('Remove Attendance?'),
+          title: appDialogTitle(dialogContext,
+              icon: Icons.delete_outline_rounded,
+              title: 'Remove attendance?',
+              destructive: true),
           content: Text(
             'This will remove the attendance record for ${widget.item.subject.name} on ${DateFormat.yMMMd().format(widget.date)}.',
           ),

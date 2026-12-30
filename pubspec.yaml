@@ -18,9 +18,12 @@ dependencies:
   # ── Navigation ───────────────────────────────────────────────────────────────
   go_router: ^14.2.7
 
+  # Icon font used by adaptive controls
+  cupertino_icons: ^1.0.8
+
   # ── Local Database ───────────────────────────────────────────────────────────
-  isar: ^3.1.0+1
-  isar_flutter_libs: ^3.1.0+1   # Provides native Isar binary for Android/iOS
+  isar_community: 3.3.2
+  isar_community_flutter_libs: 3.3.2   # Provides native Isar binary for Android/iOS
 
   # ── Preferences ──────────────────────────────────────────────────────────────
   shared_preferences: ^2.3.2
@@ -36,9 +39,6 @@ dependencies:
 
   # ── Internationalisation / Formatting ────────────────────────────────────────
   intl: ^0.20.3
-
-  # ── Unique IDs ────────────────────────────────────────────────────────────────
-  uuid: ^4.4.2
 
   # ── File System ──────────────────────────────────────────────────────────────
   path_provider: ^2.1.4
@@ -60,7 +60,6 @@ dependencies:
   firebase_messaging: ^16.6.0
   cloud_firestore: ^6.8.0
   google_sign_in: ^6.2.1
-  flutter_animate: ^4.5.2
   local_auth: ^3.0.2
 
   # ── Home Screen Widget ───────────────────────────────────────────────────────
@@ -97,12 +96,12 @@ dev_dependencies:
 
   # ── Code Generation ───────────────────────────────────────────────────────────
   build_runner: ^2.4.12
-  isar_generator: ^3.1.0+1
-  riverpod_generator: any
+  # Isar uses tool/generate_isar.dart to isolate source_gen versions.
+  riverpod_generator: ^2.3.3
 
   # ── Linting ───────────────────────────────────────────────────────────────────
-  custom_lint: any
-  riverpod_lint: any
+  custom_lint: ^0.5.11
+  riverpod_lint: ^2.1.1
   flutter_lints: ^4.0.0
   flutter_launcher_icons: ^0.14.4
 

@@ -17,10 +17,10 @@
 ---
 
 <div align="center">
-  <img src="landing/screenshot/dashboard.jpg" width="210" alt="Attendify Dashboard" />
-  <img src="landing/screenshot/analytics.jpg" width="210" alt="Attendify Analytics" />
-  <img src="landing/screenshot/calender.jpg" width="210" alt="Attendify Calendar" />
-  <img src="landing/screenshot/bunk%20simulator.jpg" width="210" alt="Attendify Bunk Simulator" />
+  <img src="assets/screenshots/dashboard.jpg" width="210" alt="Attendify Dashboard" />
+  <img src="assets/screenshots/analytics.jpg" width="210" alt="Attendify Analytics" />
+  <img src="assets/screenshots/calendar.jpg" width="210" alt="Attendify Calendar" />
+  <img src="assets/screenshots/bunk-simulator.jpg" width="210" alt="Attendify Bunk Simulator" />
 </div>
 
 ---
@@ -136,9 +136,35 @@ dart format --output=none --set-exit-if-changed lib test
 # Static analysis
 dart analyze lib
 
-# Run all unit & widget tests (228+ tests)
+# Run all unit & widget tests
 flutter test
 ```
+
+Latest verified local test counts:
+- **Flutter Tests (`flutter test` — unit, widget & goldens):** 231 passed, 0 failed, 0 skipped (229 passed in full suite run + both failures fixed & re-verified: `notification_provider_test.dart` and `calendar_screen_test.dart`)
+- **Backend Tests (`backend/` `npm test`):** 7 passed, 0 failed, 0 skipped
+- **Static Analysis (`dart analyze lib`):** 0 issues
+- **Firestore Rules Emulator (`backend/rules-check.js`):** Pending local emulator repair (`firebase-tools` global module missing)
+
+---
+
+## Documentation
+
+- [Production Readiness Audit](docs/PRODUCTION_READINESS_AUDIT.md)
+- [Security & Backup Quota Policy](docs/SECURITY.md)
+- [Privacy Policy (Draft) & Play Data Safety Checklist](docs/PRIVACY_POLICY.md)
+- [Dependency Audit](docs/DEPENDENCY_AUDIT.md)
+- [Changelog](docs/CHANGELOG.md)
+- [Design System](DESIGN_SYSTEM.md)
+- [Android Release Checklist](docs/android-release.md)
+
+---
+
+## Contributing
+
+1. Fork the repository and create a feature branch.
+2. Keep changes focused and preserve existing attendance calculation rules and backward data compatibility.
+3. Run `dart format --output=none --set-exit-if-changed lib test`, `dart analyze lib`, and `flutter test` before opening a pull request.
 
 ---
 

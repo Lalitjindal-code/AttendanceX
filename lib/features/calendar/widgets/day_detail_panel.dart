@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_spacing.dart';
+import '../../../core/widgets/app_dialog.dart';
 import '../../../core/enums/attendance_status.dart';
 import '../../../core/enums/exam_type.dart';
 import '../../../core/utils/haptics.dart';
@@ -413,14 +414,10 @@ class _MarkDaySheetState extends ConsumerState<_MarkDaySheet> {
       builder: (dialogContext) {
         final c = Theme.of(dialogContext).colorScheme;
         return AlertDialog(
-          backgroundColor: c.surfaceContainerHigh,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(20),
-          ),
-          title: Text(
-            'Clear attendance for ${DateFormat.yMMMd().format(date)}?',
-            style: TextStyle(color: c.onSurface),
-          ),
+          title: appDialogTitle(dialogContext,
+              icon: Icons.cleaning_services_outlined,
+              title: 'Clear attendance for ${DateFormat.yMMMd().format(date)}?',
+              destructive: true),
           content: Text(
             'This will erase all attendance entries marked for this day.',
             style: TextStyle(color: c.onSurfaceVariant),

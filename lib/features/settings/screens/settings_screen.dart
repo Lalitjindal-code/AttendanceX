@@ -2,6 +2,7 @@ import 'package:local_auth/local_auth.dart';
 import 'package:attendify/features/settings/models/app_settings.dart';
 import 'package:attendify/services/notification_service.dart';
 import 'package:flutter/material.dart';
+import '../../../core/widgets/app_dialog.dart';
 import '../../../core/widgets/scene_card.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -1033,8 +1034,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                                       final replace = await showDialog<bool>(
                                         context: context,
                                         builder: (ctx) => AlertDialog(
-                                          title:
-                                              const Text('Cloud copy differs'),
+                                          title: appDialogTitle(ctx,
+                                              icon: Icons.cloud_sync_outlined,
+                                              title: 'Cloud copy differs',
+                                              destructive: true),
                                           content: const Text(
                                             'Replacing the cloud copy removes changes from other devices. Cancel to keep both copies and review your local export first.',
                                           ),
@@ -1107,7 +1110,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                                   final confirmed = await showDialog<bool>(
                                     context: context,
                                     builder: (ctx) => AlertDialog(
-                                      title: const Text('Replace local data?'),
+                                      title: appDialogTitle(ctx,
+                                          icon: Icons.restore_rounded,
+                                          title: 'Replace local data?',
+                                          destructive: true),
                                       content: const Text(
                                         'This replaces all local profiles and attendance with the cloud copy, which may be older. Export a backup first.',
                                       ),
@@ -1232,7 +1238,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     showDialog<void>(
                         context: context,
                         builder: (c) => AlertDialog(
-                                title: const Text('Open in your browser'),
+                                title: appDialogTitle(c,
+                                    icon: Icons.open_in_new_rounded,
+                                    title: 'Open in your browser'),
                                 content: SelectableText(url.toString()),
                                 actions: [
                                   TextButton(
@@ -1523,8 +1531,8 @@ class _SemesterNameDialogState extends State<_SemesterNameDialog> {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     return AlertDialog(
-      backgroundColor: scheme.surfaceContainerHigh,
-      title: Text(widget.title, style: TextStyle(color: scheme.onSurface)),
+      title: appDialogTitle(context,
+          icon: Icons.edit_calendar_rounded, title: widget.title),
       content: TextField(
         controller: _controller,
         autofocus: true,
@@ -1647,7 +1655,10 @@ class _SemesterManagementDialogState extends State<_SemesterManagementDialog> {
     final confirm = await showDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
-        title: Text('Delete ${sem.name}?'),
+        title: appDialogTitle(c,
+            icon: Icons.delete_outline_rounded,
+            title: 'Delete ${sem.name}?',
+            destructive: true),
         content: const Text(
           'This will delete all subjects, schedules, tasks, and attendance records associated with this semester. This cannot be undone.',
         ),
@@ -2001,7 +2012,8 @@ class _IncludedSubjectsDialogState
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: const Text('Overall % Inclusion'),
+      title: appDialogTitle(context,
+          icon: Icons.pie_chart_outline_rounded, title: 'Overall % inclusion'),
       content: SizedBox(
         width: double.maxFinite,
         child: _isLoading

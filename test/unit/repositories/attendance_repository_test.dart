@@ -1,16 +1,18 @@
 import 'package:attendify/core/enums/attendance_status.dart';
+import 'package:attendify/core/errors/app_exception.dart';
 import 'package:attendify/database/collections/attendance_collection.dart';
 import 'package:attendify/database/collections/attendance_history_collection.dart';
 import 'package:attendify/database/repositories/attendance_repository.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:isar/isar.dart';
+import 'package:isar_community/isar.dart';
+import '../../helpers/isar_test_core.dart';
 
 void main() {
   late Isar isar;
   late AttendanceRepository repository;
 
   setUpAll(() async {
-    await Isar.initializeIsarCore(download: true);
+    await initializeTestIsar();
     isar = await Isar.open(
       [AttendanceSchema, AttendanceHistorySchema],
       directory: '',
@@ -172,5 +174,123 @@ void main() {
     await repository.markWithUndo(mark(AttendanceStatus.absent));
     await repository.markWithUndo(mark(AttendanceStatus.present));
     expect(await repository.undoMark(first!), isFalse);
+  });
+
+  group('Manual Attendance & Duplicate Prevention', () {
+    test('addManualAttendance creates record and history entry', () async {
+      final manual = Attendance()
+        ..semesterId = 1
+        ..subjectId = 10
+        ..date = DateTime(2026, 2, 10)
+        ..status = AttendanceStatus.present;
+
+      await repository.addManualAttendance(manual);
+
+      final saved = await repository.getById(manual.id);
+      expect(saved, isNotNull);
+      expect(saved!.scheduleId, isNull);
+      expect(saved.status, AttendanceStatus.present);
+      expect(AttendanceRepository.isExtraClass(saved), isFalse);
+      expect(await isar.attendanceHistorys.count(), 1);
+    });
+
+    test(
+        'prevents duplicate manual attendance on same calendar day (local vs UTC)',
+        () async {
+      final first = Attendance()
+        ..semesterId = 1
+        ..subjectId = 10
+        ..date = DateTime(2026, 2, 10)
+        ..status = AttendanceStatus.present;
+      await repository.addManualAttendance(first);
+
+      final duplicate = Attendance()
+        ..semesterId = 1
+        ..subjectId = 10
+        ..date = DateTime.utc(2026, 2, 10)
+        ..status = AttendanceStatus.absent;
+
+      expect(
+        () => repository.addManualAttendance(duplicate),
+        throwsA(isA<DuplicateException>()),
+      );
+      expect(await isar.attendances.count(), 1);
+    });
+
+    test('prevents duplicate extra class attendance and tags extra class',
+        () async {
+      final extra = Attendance()
+        ..semesterId = 1
+        ..subjectId = 20
+        ..date = DateTime(2026, 2, 12)
+        ..status = AttendanceStatus.present;
+
+      await repository.addManualAttendance(extra, isExtraClass: true);
+
+      final saved = await repository.getById(extra.id);
+      expect(saved, isNotNull);
+      expect(AttendanceRepository.isExtraClass(saved!), isTrue);
+
+      final duplicateExtra = Attendance()
+        ..semesterId = 1
+        ..subjectId = 20
+        ..date = DateTime(2026, 2, 12)
+        ..status = AttendanceStatus.present;
+
+      expect(
+        () =>
+            repository.addManualAttendance(duplicateExtra, isExtraClass: true),
+        throwsA(isA<DuplicateException>()),
+      );
+    });
+
+    test('upsertAttendance prevents duplicate new manual record', () async {
+      final scheduled = Attendance()
+        ..semesterId = 1
+        ..subjectId = 30
+        ..scheduleId = 5
+        ..date = DateTime(2026, 2, 14)
+        ..status = AttendanceStatus.present;
+      await repository.upsertAttendance(scheduled);
+
+      final duplicateManual = Attendance()
+        ..semesterId = 1
+        ..subjectId = 30
+        ..scheduleId = null
+        ..date = DateTime(2026, 2, 14)
+        ..status = AttendanceStatus.absent;
+
+      expect(
+        () => repository.upsertAttendance(duplicateManual),
+        throwsA(isA<DuplicateException>()),
+      );
+    });
+
+    test('findExistingForSubjectOnDate ignores pending records by default',
+        () async {
+      final pending = Attendance()
+        ..semesterId = 1
+        ..subjectId = 40
+        ..scheduleId = 7
+        ..date = DateTime(2026, 2, 15)
+        ..status = AttendanceStatus.pending;
+      await repository.upsertAttendance(pending);
+
+      final foundDefault = await repository.findExistingForSubjectOnDate(
+        semesterId: 1,
+        subjectId: 40,
+        date: DateTime(2026, 2, 15),
+      );
+      expect(foundDefault, isNull);
+
+      final foundIncludingPending =
+          await repository.findExistingForSubjectOnDate(
+        semesterId: 1,
+        subjectId: 40,
+        date: DateTime(2026, 2, 15),
+        includePending: true,
+      );
+      expect(foundIncludingPending, isNotNull);
+    });
   });
 }
