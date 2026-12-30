@@ -11,6 +11,7 @@ import '../../attendance/providers/attendance_providers.dart';
 import '../../planner/widgets/task_card.dart';
 import '../../settings/providers/semester_provider.dart';
 import '../models/calendar_state.dart';
+import '../models/daily_attendance_item.dart';
 import '../providers/calendar_provider.dart';
 import 'daily_attendance_card.dart';
 
@@ -124,10 +125,7 @@ class DayDetailPanel extends ConsumerWidget {
               FilledButton.tonalIcon(
                 onPressed: () => _showMarkDaySheet(context, ref, state),
                 icon: const Icon(Icons.edit_calendar_rounded, size: 17),
-                label: const Text(
-                  'Mark Day',
-                  style: TextStyle(fontFamily: 'Inter'),
-                ),
+                label: const Text('Mark Day'),
                 style: FilledButton.styleFrom(
                   padding: const EdgeInsets.symmetric(
                     horizontal: 14,
@@ -227,8 +225,29 @@ class _MarkDaySheetState extends ConsumerState<_MarkDaySheet> {
 
   AttendanceStatus? _selectedStatus;
   ExamType _selectedExamType = ExamType.midSem1;
+  final Set<String> _selectedKeys = {};
+  DateTime? _initializedForDate;
   bool _saving = false;
   String? _error;
+
+  String _keyFor(DailyAttendanceItem item) => item.schedule != null
+      ? 's_${item.schedule!.id}'
+      : (item.attendance != null
+          ? 'a_${item.attendance!.id}'
+          : 'm_${item.subject.id}');
+
+  void _syncSelectionForDate(DateTime date, List<DailyAttendanceItem> classes) {
+    final normalized = DateTime(date.year, date.month, date.day);
+    final validKeys = classes.map(_keyFor).toSet();
+    if (_initializedForDate != normalized) {
+      _initializedForDate = normalized;
+      _selectedKeys
+        ..clear()
+        ..addAll(validKeys);
+    } else {
+      _selectedKeys.retainAll(validKeys);
+    }
+  }
 
   static const _statusOptions = [
     (
@@ -293,15 +312,25 @@ class _MarkDaySheetState extends ConsumerState<_MarkDaySheet> {
     setState(() => _error = null);
   }
 
-  Future<void> _applyStatus(DateTime date, int classCount) async {
+  Future<void> _applyStatus(
+    DateTime date,
+    List<DailyAttendanceItem> allClasses,
+  ) async {
     if (_saving) return;
     final status = _selectedStatus;
     if (status == null) {
       setState(() => _error = 'Select a status to apply.');
       return;
     }
-    if (classCount == 0) {
+    if (allClasses.isEmpty) {
       setState(() => _error = 'No classes scheduled for this date.');
+      return;
+    }
+    final selectedClasses = allClasses
+        .where((item) => _selectedKeys.contains(_keyFor(item)))
+        .toList();
+    if (selectedClasses.isEmpty) {
+      setState(() => _error = 'Select at least one class to apply.');
       return;
     }
     final semester = ref.read(semesterStateProvider);
@@ -315,16 +344,39 @@ class _MarkDaySheetState extends ConsumerState<_MarkDaySheet> {
     });
     try {
       final repo = ref.read(attendanceRepositoryProvider);
-      await repo.markFullDayStatus(
-        date,
-        semester.id,
-        status,
-        examType: status == AttendanceStatus.exam ? _selectedExamType : null,
-      );
+      final isFullDay = selectedClasses.length == allClasses.length;
+      final examType =
+          status == AttendanceStatus.exam ? _selectedExamType : null;
+      if (isFullDay) {
+        await repo.markFullDayStatus(
+          date,
+          semester.id,
+          status,
+          examType: examType,
+        );
+      } else {
+        await repo.markSelectedClassesStatus(
+          date: date,
+          semesterId: semester.id,
+          status: status,
+          examType: examType,
+          items: selectedClasses
+              .map((item) => (
+                    subjectId: item.subject.id,
+                    scheduleId: item.schedule?.id,
+                    attendanceId: item.attendance?.id,
+                  ))
+              .toList(),
+        );
+      }
       Haptics.light();
-      final msg = status == AttendanceStatus.exam
-          ? 'Marked entire day as Exam (${_selectedExamType.displayName})'
-          : 'Marked entire day as ${status.name.toUpperCase()}';
+      final statusLabel = status == AttendanceStatus.exam
+          ? 'Exam (${_selectedExamType.displayName})'
+          : status.name.toUpperCase();
+      final count = selectedClasses.length;
+      final msg = isFullDay
+          ? 'Marked entire day as $statusLabel'
+          : 'Marked $count ${count == 1 ? 'class' : 'classes'} as $statusLabel';
       if (mounted) {
         Navigator.of(context).pop();
       }
@@ -418,6 +470,10 @@ class _MarkDaySheetState extends ConsumerState<_MarkDaySheet> {
         ref.watch(calendarNotifierProvider).valueOrNull ?? widget.initialState;
     final date = liveState.selectedDate;
     final classes = liveState.selectedDayDetails.items;
+    _syncSelectionForDate(date, classes);
+    final selectedCount =
+        classes.where((item) => _selectedKeys.contains(_keyFor(item))).length;
+    final allSelected = classes.isNotEmpty && selectedCount == classes.length;
 
     return Container(
       constraints: BoxConstraints(
@@ -520,13 +576,47 @@ class _MarkDaySheetState extends ConsumerState<_MarkDaySheet> {
                     ),
                   ),
                   const SizedBox(height: AppSpacing.sm),
-                  // Classes preview for the selected day
-                  Text(
-                    'Classes on this day (${classes.length})',
-                    style: theme.textTheme.labelMedium?.copyWith(
-                      color: colorScheme.onSurfaceVariant,
-                      fontWeight: FontWeight.w600,
-                    ),
+                  // Classes selector for the selected day
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          classes.isEmpty
+                              ? 'Classes on this day (0)'
+                              : 'Select classes ($selectedCount/${classes.length})',
+                          style: theme.textTheme.labelMedium?.copyWith(
+                            color: colorScheme.onSurfaceVariant,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                      if (classes.isNotEmpty)
+                        TextButton(
+                          onPressed: _saving
+                              ? null
+                              : () {
+                                  setState(() {
+                                    _error = null;
+                                    if (allSelected) {
+                                      _selectedKeys.clear();
+                                    } else {
+                                      _selectedKeys
+                                        ..clear()
+                                        ..addAll(classes.map(_keyFor));
+                                    }
+                                  });
+                                },
+                          style: TextButton.styleFrom(
+                            padding: const EdgeInsets.symmetric(horizontal: 8),
+                            minimumSize: const Size(0, 28),
+                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                          ),
+                          child: Text(
+                            allSelected ? 'Clear selection' : 'Select all',
+                            style: const TextStyle(fontSize: 12),
+                          ),
+                        ),
+                    ],
                   ),
                   const SizedBox(height: AppSpacing.xs),
                   if (classes.isEmpty)
@@ -566,43 +656,65 @@ class _MarkDaySheetState extends ConsumerState<_MarkDaySheet> {
                         spacing: 6,
                         runSpacing: 6,
                         children: classes.map((item) {
+                          final key = _keyFor(item);
+                          final isSelected = _selectedKeys.contains(key);
                           final color = Color(item.subject.colorValue);
-                          return Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 8,
-                              vertical: 4,
-                            ),
-                            decoration: BoxDecoration(
-                              color: color.withValues(alpha: 0.12),
-                              borderRadius: BorderRadius.circular(20),
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Container(
-                                  width: 6,
-                                  height: 6,
-                                  decoration: BoxDecoration(
-                                    color: color,
-                                    shape: BoxShape.circle,
-                                  ),
-                                ),
-                                const SizedBox(width: 6),
-                                Flexible(
-                                  child: Text(
-                                    item.schedule != null
-                                        ? '${item.subject.name} · ${item.schedule!.startTime}'
-                                        : item.subject.name,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: theme.textTheme.labelSmall?.copyWith(
-                                      color: colorScheme.onSurface,
-                                      fontWeight: FontWeight.w600,
+                          return FilterChip(
+                            selected: isSelected,
+                            showCheckmark: true,
+                            checkmarkColor: color,
+                            avatar: isSelected
+                                ? null
+                                : Container(
+                                    width: 7,
+                                    height: 7,
+                                    decoration: BoxDecoration(
+                                      color: color.withValues(alpha: 0.45),
+                                      shape: BoxShape.circle,
                                     ),
                                   ),
-                                ),
-                              ],
+                            label: Text(
+                              item.schedule != null
+                                  ? '${item.subject.name} · ${item.schedule!.startTime}'
+                                  : item.subject.name,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: theme.textTheme.labelSmall?.copyWith(
+                                color: isSelected
+                                    ? colorScheme.onSurface
+                                    : colorScheme.onSurfaceVariant,
+                                fontWeight: isSelected
+                                    ? FontWeight.w700
+                                    : FontWeight.w500,
+                              ),
                             ),
+                            backgroundColor: colorScheme.surface,
+                            selectedColor: color.withValues(alpha: 0.16),
+                            side: BorderSide(
+                              color: isSelected
+                                  ? color
+                                  : colorScheme.outlineVariant
+                                      .withValues(alpha: 0.6),
+                              width: isSelected ? 1.4 : 1,
+                            ),
+                            materialTapTargetSize:
+                                MaterialTapTargetSize.shrinkWrap,
+                            visualDensity: VisualDensity.compact,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(20),
+                            ),
+                            onSelected: _saving
+                                ? null
+                                : (selected) {
+                                    setState(() {
+                                      _error = null;
+                                      if (selected) {
+                                        _selectedKeys.add(key);
+                                      } else {
+                                        _selectedKeys.remove(key);
+                                      }
+                                    });
+                                  },
                           );
                         }).toList(),
                       ),
@@ -702,7 +814,7 @@ class _MarkDaySheetState extends ConsumerState<_MarkDaySheet> {
                                         style: theme.textTheme.labelSmall
                                             ?.copyWith(
                                           color: colorScheme.onSurfaceVariant,
-                                          fontSize: 10,
+                                          fontSize: 11,
                                         ),
                                       ),
                                     ],
@@ -749,8 +861,8 @@ class _MarkDaySheetState extends ConsumerState<_MarkDaySheet> {
                     ),
                     onPressed: (!_saving &&
                             _selectedStatus != null &&
-                            classes.isNotEmpty)
-                        ? () => _applyStatus(date, classes.length)
+                            selectedCount > 0)
+                        ? () => _applyStatus(date, classes)
                         : null,
                     child: _saving
                         ? const SizedBox.square(
@@ -760,7 +872,11 @@ class _MarkDaySheetState extends ConsumerState<_MarkDaySheet> {
                         : Text(
                             _selectedStatus == null
                                 ? 'Select a Status'
-                                : 'Apply to ${classes.length} ${classes.length == 1 ? 'class' : 'classes'}',
+                                : (selectedCount == 0
+                                    ? 'Select at least 1 class'
+                                    : (allSelected
+                                        ? 'Apply to all ${classes.length} ${classes.length == 1 ? 'class' : 'classes'}'
+                                        : 'Apply to $selectedCount of ${classes.length} classes')),
                           ),
                   ),
                   const SizedBox(height: AppSpacing.xs),

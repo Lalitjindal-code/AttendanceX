@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../core/constants/app_durations.dart';
 import '../../../core/widgets/scene_card.dart';
 import '../../../core/enums/day_of_week.dart';
 import '../../../core/widgets/motion.dart';
@@ -19,7 +20,7 @@ class DaySelectorPills extends StatelessWidget {
     final max = counts.reduce((a, b) => a > b ? a : b);
     final duration = MediaQuery.disableAnimationsOf(context)
         ? Duration.zero
-        : const Duration(milliseconds: 260);
+        : AppDurations.medium;
     return SwipeSteps(
         onStep: (d) => onDaySelected(selectedDayIndex + d),
         child: SceneCard(

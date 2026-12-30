@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../models/dashboard_state.dart';
 import '../../../core/constants/app_durations.dart';
+import '../../../core/constants/app_radius.dart';
 
 class TodayHeading extends StatelessWidget {
   const TodayHeading(
@@ -57,7 +58,7 @@ class QuickStatsRow extends StatelessWidget {
                   ?.copyWith(fontWeight: FontWeight.w700)),
           const SizedBox(height: 12),
           Material(
-              borderRadius: BorderRadius.circular(20),
+              borderRadius: BorderRadius.circular(AppRadius.card),
               color: theme.cardTheme.color,
               child: Padding(
                   padding: const EdgeInsets.all(16),
@@ -69,7 +70,11 @@ class QuickStatsRow extends StatelessWidget {
                             child:
                                 Text(label, style: theme.textTheme.bodyMedium)),
                         Text(d == 0 ? '—' : '$n / $d',
-                            style: theme.textTheme.labelLarge)
+                            style: theme.textTheme.labelLarge?.copyWith(
+                              fontFeatures: const [
+                                FontFeature.tabularFigures()
+                              ],
+                            ))
                       ]),
                       const SizedBox(height: 7),
                       TweenAnimationBuilder<double>(
@@ -81,7 +86,8 @@ class QuickStatsRow extends StatelessWidget {
                           builder: (context, v, _) => LinearProgressIndicator(
                               value: v,
                               minHeight: 6,
-                              borderRadius: BorderRadius.circular(10),
+                              borderRadius:
+                                  BorderRadius.circular(AppRadius.circular),
                               color: c.primary,
                               backgroundColor: c.surfaceContainerHighest,
                               semanticsLabel:

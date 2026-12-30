@@ -24,6 +24,32 @@ abstract final class AppTheme {
   /// Uses [AppColorScheme.amoled] which has a pure #000000 surface.
   static ThemeData get amoled => _build(AppColorScheme.amoled, Brightness.dark);
 
+  /// Reusable compact tonal button style for inline/trailing actions.
+  ///
+  /// Keeps a compact visual height (40dp) while preserving an accessible
+  /// padded tap target and consistent [AppRadius.md] corner shape.
+  static ButtonStyle compactTonalButton(
+    ColorScheme scheme, {
+    Color? accent,
+  }) {
+    final color = accent ?? scheme.primary;
+    return TextButton.styleFrom(
+      backgroundColor: color.withValues(alpha: 0.14),
+      foregroundColor: color,
+      minimumSize: const Size(0, 40),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+      tapTargetSize: MaterialTapTargetSize.padded,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppRadius.md),
+      ),
+      textStyle: const TextStyle(
+        fontFamily: 'Inter',
+        fontSize: 13,
+        fontWeight: FontWeight.w700,
+      ),
+    );
+  }
+
   // ── Builder ───────────────────────────────────────────────────────────────────
 
   static ThemeData _build(ColorScheme scheme, Brightness brightness) {

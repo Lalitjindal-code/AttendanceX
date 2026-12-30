@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import '../../../core/constants/app_durations.dart';
 
 class BunkHeatmapChart extends StatefulWidget {
   const BunkHeatmapChart({super.key, required this.heatmapData, this.today});
@@ -80,8 +81,7 @@ class _HeatmapState extends State<BunkHeatmapChart> {
     final t = Theme.of(context);
     final c = t.colorScheme;
     final reduced = MediaQuery.disableAnimationsOf(context);
-    final duration =
-        reduced ? Duration.zero : const Duration(milliseconds: 220);
+    final duration = reduced ? Duration.zero : AppDurations.normal;
 
     final daysInMonth = DateTime(_month.year, _month.month + 1, 0).day;
     final startOffset = _month.weekday - 1;

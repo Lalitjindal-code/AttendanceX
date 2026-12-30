@@ -1,42 +1,36 @@
 import 'package:flutter/material.dart';
+import '../constants/app_colors.dart';
+import '../constants/app_icons.dart';
 import '../enums/attendance_status.dart';
 
 extension AttendanceStatusUI on AttendanceStatus {
-  Color get color {
-    switch (this) {
-      case AttendanceStatus.present:
-        return Colors.green;
-      case AttendanceStatus.absent:
-        return Colors.red;
-      case AttendanceStatus.medical:
-        return Colors.orange;
-      case AttendanceStatus.gt:
-        return Colors.blue;
-      case AttendanceStatus.holiday:
-        return Colors.purple;
-      case AttendanceStatus.exam:
-        return Colors.amber.shade700;
-      case AttendanceStatus.pending:
-        return Colors.grey;
-    }
-  }
+  /// Default light-mode ink color (use [inkColor] for brightness-aware rendering).
+  Color get color => AppColors.statusInk(this, Brightness.light);
+
+  /// Brightness-aware AA-contrast foreground ink color.
+  Color inkColor(Brightness brightness) =>
+      AppColors.statusInk(this, brightness);
+
+  /// Brightness-aware tinted container color.
+  Color containerColor(Brightness brightness) =>
+      AppColors.statusContainer(this, brightness);
 
   IconData get icon {
     switch (this) {
       case AttendanceStatus.present:
-        return Icons.check_circle;
+        return AppIcons.present;
       case AttendanceStatus.absent:
-        return Icons.cancel;
+        return AppIcons.absent;
       case AttendanceStatus.medical:
-        return Icons.local_hospital;
+        return AppIcons.medical;
       case AttendanceStatus.gt:
-        return Icons.directions_walk;
+        return AppIcons.gt;
       case AttendanceStatus.holiday:
-        return Icons.celebration;
+        return AppIcons.holiday;
       case AttendanceStatus.exam:
-        return Icons.assignment_rounded;
+        return AppIcons.exam;
       case AttendanceStatus.pending:
-        return Icons.help_outline;
+        return AppIcons.pending;
     }
   }
 

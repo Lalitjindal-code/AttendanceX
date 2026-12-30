@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import '../../../core/constants/app_radius.dart';
 import '../../../core/enums/attendance_status.dart';
 import 'attendance_swipe.dart';
 import '../models/dashboard_state.dart';
@@ -132,7 +133,7 @@ class _PendingClassesState extends State<PendingClasses>
     final theme = Theme.of(context);
     final c = theme.colorScheme;
     final remaining = widget.classes.where((l) => l != item).toList();
-    final shape = BorderRadius.circular(20);
+    final shape = BorderRadius.circular(AppRadius.card);
     final summary = item.summary;
     return Column(children: [
       Padding(
@@ -224,8 +225,6 @@ class _PendingClassesState extends State<PendingClasses>
                                                   foregroundColor: c.error),
                                               child: const Text('Absent',
                                                   style: TextStyle(
-                                                      fontFamily:
-                                                          'PlusJakartaSans',
                                                       fontWeight:
                                                           FontWeight.w700)))),
                                       SizedBox(
@@ -237,8 +236,6 @@ class _PendingClassesState extends State<PendingClasses>
                                                       AttendanceStatus.present),
                                               child: const Text('Present',
                                                   style: TextStyle(
-                                                      fontFamily:
-                                                          'PlusJakartaSans',
                                                       fontWeight:
                                                           FontWeight.w700)))),
                                     ]);

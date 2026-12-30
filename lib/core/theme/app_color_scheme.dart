@@ -25,7 +25,7 @@ abstract final class AppColorScheme {
     primaryContainer: const Color(0xFFCBECEF),
     onPrimaryContainer: const Color(0xFF002F35),
     secondary: const Color(0xFFD97706),
-    onSecondary: Colors.white,
+    onSecondary: const Color(0xFF2B1700),
     secondaryContainer: const Color(0xFFFEF3C7),
     onSecondaryContainer: const Color(0xFF78350F),
     tertiary: const Color(0xFFBE123C),

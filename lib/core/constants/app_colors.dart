@@ -1,70 +1,108 @@
 import 'package:flutter/material.dart';
+import '../enums/attendance_status.dart';
 
 /// Semantic color tokens for attendance status, risk levels, and task priority.
 ///
-/// These are fixed semantic colors independent of the theme seed generation.
-/// Theme-adaptive surface/background colors come from [Theme.of(context).colorScheme].
-///
-/// All values are aligned with [AppColorScheme]'s Ocean Slate design language.
+/// Separate **ink** (foreground text/icon) and **container** (tinted fill)
+/// tokens ensure Light, Dark, and AMOLED status badges pass WCAG 2.2 AA
+/// (≥ 4.5:1) normal-text contrast.
 abstract final class AppColors {
   AppColors._();
 
-  // ── Attendance Status — Light ────────────────────────────────────────────────
+  // ── Attendance Status — Base / Solid ────────────────────────────────────────
 
-  /// ✓ Present — Emerald (#10B981)
-  static const Color present = Color(0xFF10B981);
-  static const Color presentContainer = Color(0xFFD1FAE5);
-  static const Color presentContainerDark = Color(0xFF064E3B);
+  /// Present — Forest Leaf Green.
+  static const Color present = Color(0xFF166534);
+  static const Color presentDark = Color(0xFF6EE7A0);
+  static const Color presentContainer = Color(0xFFE6F4EA);
+  static const Color presentContainerDark = Color(0xFF16291D);
 
-  /// ✗ Absent — Rose red (#EF4444)
-  static const Color absent = Color(0xFFEF4444);
-  static const Color absentContainer = Color(0xFFFEE2E2);
-  static const Color absentContainerDark = Color(0xFF7F1D1D);
+  /// Absent — Brick Red.
+  static const Color absent = Color(0xFFB42318);
+  static const Color absentDark = Color(0xFFF98B83);
+  static const Color absentContainer = Color(0xFFFDECEC);
+  static const Color absentContainerDark = Color(0xFF2D1918);
 
-  /// 🏥 Medical — Amber (#F59E0B)
-  static const Color medical = Color(0xFFF59E0B);
-  static const Color medicalContainer = Color(0xFFFEF3C7);
-  static const Color medicalContainerDark = Color(0xFF78350F);
+  /// Medical — Warm Ochre.
+  static const Color medical = Color(0xFF9A5100);
+  static const Color medicalDark = Color(0xFFF6C26B);
+  static const Color medicalContainer = Color(0xFFFDF2E0);
+  static const Color medicalContainerDark = Color(0xFF2B2214);
 
-  /// 🎖 GT / Duty — Sky Blue (#0284C7)
-  static const Color gt = Color(0xFF0284C7);
-  static const Color gtContainer = Color(0xFFE0F2FE);
-  static const Color gtContainerDark = Color(0xFF0C4A6E);
+  /// GT / Duty Leave — Steel Cobalt.
+  static const Color gt = Color(0xFF1D4ED8);
+  static const Color gtDark = Color(0xFF8AB4F8);
+  static const Color gtContainer = Color(0xFFEAF1FD);
+  static const Color gtContainerDark = Color(0xFF162235);
 
-  /// 🏖 Holiday — Teal (#0D9488)
-  static const Color holiday = Color(0xFF0D9488);
-  static const Color holidayContainer = Color(0xFFCCFBF1);
-  static const Color holidayContainerDark = Color(0xFF134E4A);
+  /// Holiday — Neutral Slate (distinct from brand primary).
+  static const Color holiday = Color(0xFF4B5563);
+  static const Color holidayDark = Color(0xFFB7BFC6);
+  static const Color holidayContainer = Color(0xFFECEEF0);
+  static const Color holidayContainerDark = Color(0xFF1F2427);
 
-  /// ⏳ Pending — Slate (#64748B)
-  static const Color pending = Color(0xFF64748B);
-  static const Color pendingContainer = Color(0xFFF1F5F9);
-  static const Color pendingContainerDark = Color(0xFF1E293B);
+  /// Exam — Espresso Clay (distinct from ochre Medical).
+  static const Color exam = Color(0xFF7C3A0B);
+  static const Color examDark = Color(0xFFE3B08E);
+  static const Color examContainer = Color(0xFFF9EFE6);
+  static const Color examContainerDark = Color(0xFF2A1F18);
 
-  // ── Attendance Status — Dark (lighter variants) ──────────────────────────────
+  /// Pending / Unmarked — Muted Slate.
+  static const Color pending = Color(0xFF4D5550);
+  static const Color pendingDark = Color(0xFFAAB3AD);
+  static const Color pendingContainer = Color(0xFFEDEFEC);
+  static const Color pendingContainerDark = Color(0xFF1F2421);
 
-  static const Color presentDark = Color(0xFF34D399);
-  static const Color absentDark = Color(0xFFF87171);
-  static const Color medicalDark = Color(0xFFFCD34D);
-  static const Color gtDark = Color(0xFF38BDF8);
-  static const Color holidayDark = Color(0xFF2DD4BF);
-  static const Color pendingDark = Color(0xFF94A3B8);
+  /// Returns the AA-contrast foreground ink color for [status].
+  static Color statusInk(AttendanceStatus status, Brightness brightness) {
+    final isDark = brightness == Brightness.dark;
+    return switch (status) {
+      AttendanceStatus.present => isDark ? presentDark : present,
+      AttendanceStatus.absent => isDark ? absentDark : absent,
+      AttendanceStatus.medical => isDark ? medicalDark : medical,
+      AttendanceStatus.gt => isDark ? gtDark : gt,
+      AttendanceStatus.holiday => isDark ? holidayDark : holiday,
+      AttendanceStatus.exam => isDark ? examDark : exam,
+      AttendanceStatus.pending => isDark ? pendingDark : pending,
+    };
+  }
 
-  // ── Risk Levels ───────────────────────────────────────────────────────────────
+  /// Returns the tinted container fill color for [status].
+  static Color statusContainer(AttendanceStatus status, Brightness brightness) {
+    final isDark = brightness == Brightness.dark;
+    return switch (status) {
+      AttendanceStatus.present =>
+        isDark ? presentContainerDark : presentContainer,
+      AttendanceStatus.absent => isDark ? absentContainerDark : absentContainer,
+      AttendanceStatus.medical =>
+        isDark ? medicalContainerDark : medicalContainer,
+      AttendanceStatus.gt => isDark ? gtContainerDark : gtContainer,
+      AttendanceStatus.holiday =>
+        isDark ? holidayContainerDark : holidayContainer,
+      AttendanceStatus.exam => isDark ? examContainerDark : examContainer,
+      AttendanceStatus.pending =>
+        isDark ? pendingContainerDark : pendingContainer,
+    };
+  }
 
-  /// Attendance at or above goal. (≥ goal%)
-  static const Color safe = Color(0xFF10B981);
+  // ── Risk Levels ─────────────────────────────────────────────────────────────
 
-  /// Attendance below goal but above 75%. (goal% > x ≥ 75%)
-  static const Color atRisk = Color(0xFFF59E0B);
+  /// Attendance at or above target goal.
+  static const Color safe = present;
+  static const Color safeDark = presentDark;
 
-  /// Attendance below 75%.
-  static const Color danger = Color(0xFFEF4444);
+  /// Attendance below goal / approaching minimum threshold.
+  static const Color atRisk = medical;
+  static const Color atRiskDark = medicalDark;
 
-  // ── Task Priority ─────────────────────────────────────────────────────────────
+  /// Attendance below critical threshold.
+  static const Color danger = absent;
+  static const Color dangerDark = absentDark;
 
-  static const Color taskCritical = Color(0xFFEF4444);
-  static const Color taskHigh = Color(0xFFF97316);
-  static const Color taskMedium = Color(0xFF0284C7);
-  static const Color taskLow = Color(0xFF10B981);
+  // ── Task Priority ───────────────────────────────────────────────────────────
+
+  static const Color taskCritical = absent;
+  static const Color taskHigh = Color(0xFFB4532A);
+  static const Color taskMedium = gt;
+  static const Color taskLow = present;
 }

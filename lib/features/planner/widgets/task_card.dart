@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import '../../../core/constants/app_durations.dart';
+import '../../../core/constants/app_radius.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import '../../../core/enums/task_priority.dart';
@@ -70,7 +72,7 @@ class TaskCard extends ConsumerWidget {
     return Material(
         color: t.cardTheme.color,
         shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(20),
+            borderRadius: BorderRadius.circular(AppRadius.card),
             side: BorderSide(color: c.outlineVariant.withValues(alpha: .55))),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
@@ -89,7 +91,7 @@ class TaskCard extends ConsumerWidget {
                           icon: AnimatedSwitcher(
                               duration: MediaQuery.disableAnimationsOf(context)
                                   ? Duration.zero
-                                  : const Duration(milliseconds: 180),
+                                  : AppDurations.fast,
                               child: Icon(
                                   done
                                       ? Icons.check_circle_rounded

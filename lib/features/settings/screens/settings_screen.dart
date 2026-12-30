@@ -6,7 +6,12 @@ import '../../../core/widgets/scene_card.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
+import '../../../core/constants/app_colors.dart';
+import '../../../core/constants/app_durations.dart';
+import '../../../core/constants/app_radius.dart';
 import '../../../core/constants/app_strings.dart';
+import '../../../core/enums/attendance_status.dart';
+import '../../../core/theme/app_theme.dart';
 import '../../../navigation/app_routes.dart';
 import '../providers/settings_provider.dart';
 import '../../sync/services/firebase_sync_service.dart';
@@ -95,101 +100,114 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     final ended = SemesterState.isSemesterEnded(semester);
     return Scaffold(
         appBar: AppBar(title: const Text(AppStrings.settingsTitle)),
-        body: ListView(
-            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-            padding: const EdgeInsets.fromLTRB(16, 6, 16, 48),
-            children: [
-              Showcase(
-                  key: _searchKey,
-                  description:
-                      'Search for a setting or tap your semester to manage semesters.',
-                  child: TextField(
-                      controller: _search,
-                      onChanged: (text) =>
-                          setState(() => _query = text.trim().toLowerCase()),
-                      decoration: InputDecoration(
-                          hintText: 'Search settings',
-                          prefixIcon: const Icon(Icons.search_rounded),
-                          suffixIcon: _search.text.isEmpty
-                              ? null
-                              : IconButton(
-                                  tooltip: 'Clear search',
-                                  icon: const Icon(Icons.close),
-                                  onPressed: () {
-                                    _search.clear();
-                                    setState(() => _query = '');
-                                    FocusScope.of(context).unfocus();
-                                  })))),
-              const SizedBox(height: 16),
-              if (_query.isEmpty) ...[
-                Material(
-                    clipBehavior: Clip.antiAlias,
-                    borderRadius: BorderRadius.circular(24),
-                    child: SceneCard(
-                        scene: CardScene.orbit,
-                        decoration: const BoxDecoration(
-                            gradient: LinearGradient(
-                                begin: Alignment.topLeft,
-                                end: Alignment.bottomRight,
-                                colors: [
-                              Color(0xff0d2b3e),
-                              Color(0xff0f6e7a)
-                            ])),
-                        child: InkWell(
-                            onTap: () =>
-                                _showSemesterManagementDialog(context, ref),
-                            child: Padding(
-                                padding: const EdgeInsets.all(18),
-                                child: Row(children: [
-                                  Expanded(
-                                      child: Column(
-                                          crossAxisAlignment:
-                                              CrossAxisAlignment.start,
-                                          children: [
-                                        Text(
-                                            ended
-                                                ? 'SEMESTER ENDED'
-                                                : 'ACADEMIC PROFILE',
-                                            style: const TextStyle(
-                                                color: Color(0xff82f2d9),
-                                                fontSize: 11,
-                                                letterSpacing: 1.4,
-                                                fontWeight: FontWeight.w800)),
-                                        const SizedBox(height: 5),
-                                        Text(
-                                            semester?.name ?? 'Set up semester',
-                                            style: t.textTheme.headlineSmall
-                                                ?.copyWith(
-                                                    color: Colors.white,
-                                                    fontWeight:
-                                                        FontWeight.w800)),
-                                        const SizedBox(height: 10),
-                                        Text(
-                                            'Goal ${NumberFormat("0.##").format(settings.defaultGoalPercentage)}%   ·   Alerts ${settings.notificationsEnabled ? "on" : "off"}',
-                                            style: const TextStyle(
-                                                color: Color(0xffe0e7ff),
-                                                fontWeight: FontWeight.w600)),
-                                        if (ended)
-                                          const Text(
-                                              'Tap to switch or add a semester',
-                                              style: TextStyle(
-                                                  color: Colors.white))
-                                      ])),
-                                  const Icon(Icons.swap_horiz_rounded,
-                                      color: Colors.white, size: 30)
-                                ]))))),
-                const SizedBox(height: 22)
-              ],
-              if (matches.isEmpty)
-                const Padding(
-                    padding: EdgeInsets.all(20),
-                    child: Text(
-                        'No matching settings. Try “theme”, “goal” or “backup”.')),
-              for (final section in matches) ...[
-                KeyedSubtree(key: ValueKey(section.key), child: section.value),
-                const SizedBox(height: 22)
-              ]
-            ]));
+        body: Align(
+            alignment: Alignment.topCenter,
+            child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 640),
+                child: ListView(
+                    keyboardDismissBehavior:
+                        ScrollViewKeyboardDismissBehavior.onDrag,
+                    padding: const EdgeInsets.fromLTRB(16, 6, 16, 48),
+                    children: [
+                      Showcase(
+                          key: _searchKey,
+                          description:
+                              'Search for a setting or tap your semester to manage semesters.',
+                          child: TextField(
+                              controller: _search,
+                              onChanged: (text) => setState(
+                                  () => _query = text.trim().toLowerCase()),
+                              decoration: InputDecoration(
+                                  hintText: 'Search settings',
+                                  prefixIcon: const Icon(Icons.search_rounded),
+                                  suffixIcon: _search.text.isEmpty
+                                      ? null
+                                      : IconButton(
+                                          tooltip: 'Clear search',
+                                          icon: const Icon(Icons.close),
+                                          onPressed: () {
+                                            _search.clear();
+                                            setState(() => _query = '');
+                                            FocusScope.of(context).unfocus();
+                                          })))),
+                      const SizedBox(height: 16),
+                      if (_query.isEmpty) ...[
+                        Material(
+                            clipBehavior: Clip.antiAlias,
+                            borderRadius: BorderRadius.circular(24),
+                            child: SceneCard(
+                                scene: CardScene.orbit,
+                                decoration: const BoxDecoration(
+                                    gradient: LinearGradient(
+                                        begin: Alignment.topLeft,
+                                        end: Alignment.bottomRight,
+                                        colors: [
+                                      Color(0xff0d2b3e),
+                                      Color(0xff0f6e7a)
+                                    ])),
+                                child: InkWell(
+                                    onTap: () => _showSemesterManagementDialog(
+                                        context, ref),
+                                    child: Padding(
+                                        padding: const EdgeInsets.all(18),
+                                        child: Row(children: [
+                                          Expanded(
+                                              child: Column(
+                                                  crossAxisAlignment:
+                                                      CrossAxisAlignment.start,
+                                                  children: [
+                                                Text(
+                                                    ended
+                                                        ? 'SEMESTER ENDED'
+                                                        : 'ACADEMIC PROFILE',
+                                                    style: const TextStyle(
+                                                        color:
+                                                            Color(0xff82f2d9),
+                                                        fontSize: 11,
+                                                        letterSpacing: 1.4,
+                                                        fontWeight:
+                                                            FontWeight.w800)),
+                                                const SizedBox(height: 5),
+                                                Text(
+                                                    semester?.name ??
+                                                        'Set up semester',
+                                                    style: t
+                                                        .textTheme.headlineSmall
+                                                        ?.copyWith(
+                                                            color: Colors.white,
+                                                            fontWeight:
+                                                                FontWeight
+                                                                    .w800)),
+                                                const SizedBox(height: 10),
+                                                Text(
+                                                    'Goal ${NumberFormat("0.##").format(settings.defaultGoalPercentage)}%   ·   Alerts ${settings.notificationsEnabled ? "on" : "off"}',
+                                                    style: const TextStyle(
+                                                        color:
+                                                            Color(0xffe0e7ff),
+                                                        fontWeight:
+                                                            FontWeight.w600)),
+                                                if (ended)
+                                                  const Text(
+                                                      'Tap to switch or add a semester',
+                                                      style: TextStyle(
+                                                          color: Colors.white))
+                                              ])),
+                                          const Icon(Icons.swap_horiz_rounded,
+                                              color: Colors.white, size: 30)
+                                        ]))))),
+                        const SizedBox(height: 22)
+                      ],
+                      if (matches.isEmpty)
+                        const Padding(
+                            padding: EdgeInsets.all(20),
+                            child: Text(
+                                'No matching settings. Try “theme”, “goal” or “backup”.')),
+                      for (final section in matches) ...[
+                        KeyedSubtree(
+                            key: ValueKey(section.key), child: section.value),
+                        const SizedBox(height: 22)
+                      ]
+                    ]))));
   }
 
   final _search = TextEditingController();
@@ -217,7 +235,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             child: AnimatedContainer(
                 duration: MediaQuery.disableAnimationsOf(context)
                     ? Duration.zero
-                    : const Duration(milliseconds: 190),
+                    : AppDurations.normal,
                 padding: const EdgeInsets.all(7),
                 decoration: BoxDecoration(
                     color:
@@ -315,7 +333,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       padding: const EdgeInsets.all(8),
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.2),
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(AppRadius.sm),
       ),
       child: Icon(icon, color: color, size: 20),
     );
@@ -881,27 +899,91 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     );
   }
 
+  Widget _buildResponsiveActionTile({
+    required BuildContext context,
+    required Widget leading,
+    required String title,
+    required String subtitle,
+    required Widget action,
+  }) {
+    final width = MediaQuery.sizeOf(context).width;
+    final textScale = MediaQuery.textScalerOf(context).scale(14) / 14;
+    final stackAction = width < 380 || textScale > 1.3;
+
+    if (!stackAction) {
+      return ListTile(
+        leading: leading,
+        title: Text(title),
+        subtitle: Text(subtitle),
+        trailing: action,
+      );
+    }
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              leading,
+              const SizedBox(width: 16),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: Theme.of(context)
+                          .textTheme
+                          .titleSmall
+                          ?.copyWith(fontWeight: FontWeight.w700),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      subtitle,
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                            color:
+                                Theme.of(context).colorScheme.onSurfaceVariant,
+                          ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Align(alignment: Alignment.centerRight, child: action),
+        ],
+      ),
+    );
+  }
+
   Widget _buildStorageBackupSection(BuildContext context, WidgetRef ref,
       AppSettings settings, Settings notifier) {
+    final scheme = Theme.of(context).colorScheme;
+    final restoreAccent = AppColors.statusInk(
+      AttendanceStatus.gt,
+      Theme.of(context).brightness,
+    );
+    final syncTime = PreferencesService.instance.getStringNullable('sync_time');
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         _buildSectionHeader(context, 'Storage & Backup'),
         _buildSettingCard(
           children: [
-            ListTile(
+            _buildResponsiveActionTile(
+              context: context,
               leading:
                   _buildIcon(Icons.cloud_done_rounded, const Color(0xFF26A69A)),
-              title: const Text(
-                'Auto-Sync Status',
-              ),
-              subtitle: Text(
-                PreferencesService.instance.getStringNullable('sync_time') ==
-                        null
-                    ? 'No confirmed sync on this device. Restore an existing backup before syncing.'
-                    : 'Last confirmed sync: ${PreferencesService.instance.getStringNullable("sync_time")}',
-              ),
-              trailing: TextButton(
+              title: 'Auto-Sync Status',
+              subtitle: syncTime == null
+                  ? 'No confirmed sync on this device. Restore an existing backup before syncing.'
+                  : 'Last confirmed sync: $syncTime',
+              action: TextButton(
                 onPressed: _isSyncing || _isRestoring
                     ? null
                     : () async {
@@ -947,36 +1029,24 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                           if (mounted) setState(() => _isSyncing = false);
                         }
                       },
-                style: TextButton.styleFrom(
-                  backgroundColor: Theme.of(context)
-                      .colorScheme
-                      .primary
-                      .withValues(alpha: 0.14),
-                  foregroundColor: Theme.of(context).colorScheme.primary,
-                  shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(10)),
-                ),
+                style: AppTheme.compactTonalButton(scheme),
                 child: _isSyncing
                     ? const SizedBox.square(
                         dimension: 16,
                         child: CircularProgressIndicator(strokeWidth: 2),
                       )
-                    : const Text('Sync Now',
-                        style: TextStyle(fontWeight: FontWeight.bold)),
+                    : const Text('Sync Now'),
               ),
             ),
             Divider(
                 color: Theme.of(context).colorScheme.outlineVariant, height: 1),
-            ListTile(
+            _buildResponsiveActionTile(
+              context: context,
               leading: _buildIcon(
                   Icons.cloud_download_rounded, const Color(0xFF42A5F5)),
-              title: const Text(
-                'Restore from Cloud',
-              ),
-              subtitle: const Text(
-                'Fetch old data from Firebase',
-              ),
-              trailing: TextButton(
+              title: 'Restore from Cloud',
+              subtitle: 'Fetch old data from Firebase',
+              action: TextButton(
                 onPressed: _isSyncing || _isRestoring
                     ? null
                     : () async {
@@ -1011,20 +1081,14 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                           if (mounted) setState(() => _isRestoring = false);
                         }
                       },
-                style: TextButton.styleFrom(
-                  backgroundColor:
-                      const Color(0xFF0284C7).withValues(alpha: 0.14),
-                  foregroundColor: const Color(0xFF0284C7),
-                  shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(10)),
-                ),
+                style:
+                    AppTheme.compactTonalButton(scheme, accent: restoreAccent),
                 child: _isRestoring
                     ? const SizedBox.square(
                         dimension: 16,
                         child: CircularProgressIndicator(strokeWidth: 2),
                       )
-                    : const Text('Restore',
-                        style: TextStyle(fontWeight: FontWeight.bold)),
+                    : const Text('Restore'),
               ),
             ),
             Divider(
@@ -1659,7 +1723,8 @@ class _SemesterManagementDialogState extends State<_SemesterManagementDialog> {
                                                 decoration: BoxDecoration(
                                                   color: colorScheme.primary,
                                                   borderRadius:
-                                                      BorderRadius.circular(10),
+                                                      BorderRadius.circular(
+                                                          AppRadius.circular),
                                                 ),
                                                 child: Text(
                                                   'ACTIVE',
@@ -1668,7 +1733,7 @@ class _SemesterManagementDialogState extends State<_SemesterManagementDialog> {
                                                       ?.copyWith(
                                                     color:
                                                         colorScheme.onPrimary,
-                                                    fontSize: 9,
+                                                    fontSize: 11,
                                                     fontWeight: FontWeight.w800,
                                                     letterSpacing: 0.5,
                                                   ),
@@ -1684,7 +1749,8 @@ class _SemesterManagementDialogState extends State<_SemesterManagementDialog> {
                                                   color: colorScheme
                                                       .surfaceContainerHighest,
                                                   borderRadius:
-                                                      BorderRadius.circular(10),
+                                                      BorderRadius.circular(
+                                                          AppRadius.circular),
                                                 ),
                                                 child: Text(
                                                   'ENDED',
@@ -1693,7 +1759,7 @@ class _SemesterManagementDialogState extends State<_SemesterManagementDialog> {
                                                       ?.copyWith(
                                                     color: colorScheme
                                                         .onSurfaceVariant,
-                                                    fontSize: 9,
+                                                    fontSize: 11,
                                                     fontWeight: FontWeight.w700,
                                                     letterSpacing: 0.5,
                                                   ),

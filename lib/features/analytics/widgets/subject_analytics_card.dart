@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../core/constants/app_radius.dart';
 import '../../../core/constants/app_spacing.dart';
 import '../models/subject_statistics.dart';
 
@@ -19,19 +20,14 @@ class SubjectAnalyticsCard extends StatelessWidget {
     return Container(
       margin: const EdgeInsets.only(bottom: AppSpacing.md),
       decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surfaceContainerHigh,
-        borderRadius: BorderRadius.circular(16),
+        color: Theme.of(context).colorScheme.surfaceContainerLow,
+        borderRadius: BorderRadius.circular(AppRadius.card),
         border: Border.all(
-          color:
-              Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.05),
+          color: Theme.of(context)
+              .colorScheme
+              .outlineVariant
+              .withValues(alpha: 0.6),
         ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.2),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
-          ),
-        ],
       ),
       child: Padding(
         padding: const EdgeInsets.all(AppSpacing.md),
@@ -41,17 +37,11 @@ class SubjectAnalyticsCard extends StatelessWidget {
             Row(
               children: [
                 Container(
-                  width: 6,
+                  width: 5,
                   height: 48,
                   decoration: BoxDecoration(
                     color: Color(subject.colorValue),
-                    borderRadius: BorderRadius.circular(6),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Color(subject.colorValue).withValues(alpha: 0.6),
-                        blurRadius: 6,
-                      ),
-                    ],
+                    borderRadius: BorderRadius.circular(AppRadius.circular),
                   ),
                 ),
                 const SizedBox(width: AppSpacing.md),

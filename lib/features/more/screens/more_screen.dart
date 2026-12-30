@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import '../../../core/constants/app_durations.dart';
+import '../../../core/constants/app_radius.dart';
 import '../../../core/widgets/scene_card.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -219,7 +221,7 @@ class MoreMenu extends StatelessWidget {
                   ?.copyWith(fontWeight: FontWeight.w800)),
           const SizedBox(height: 10),
           Material(
-              borderRadius: BorderRadius.circular(20),
+              borderRadius: BorderRadius.circular(AppRadius.card),
               clipBehavior: Clip.antiAlias,
               color: t.cardTheme.color,
               child: Column(children: [
@@ -236,7 +238,7 @@ class MoreMenu extends StatelessWidget {
         ]));
     Widget shortcut(IconData icon, String title, String path, Color accent) =>
         Material(
-            borderRadius: BorderRadius.circular(20),
+            borderRadius: BorderRadius.circular(AppRadius.card),
             color: Color.alphaBlend(
                 accent.withValues(alpha: .11), t.cardTheme.color ?? c.surface),
             clipBehavior: Clip.antiAlias,
@@ -318,7 +320,7 @@ class MoreMenu extends StatelessWidget {
           TweenAnimationBuilder<double>(
               duration: MediaQuery.disableAnimationsOf(context)
                   ? Duration.zero
-                  : const Duration(milliseconds: 340),
+                  : AppDurations.medium,
               tween: Tween(begin: 0, end: 1),
               curve: Curves.easeOutCubic,
               builder: (_, v, child) => Transform.translate(

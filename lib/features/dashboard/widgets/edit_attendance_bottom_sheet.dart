@@ -75,29 +75,31 @@ class EditAttendanceBottomSheet extends StatelessWidget {
 
   Widget _buildStatusButton(BuildContext context, AttendanceStatus status,
       AttendanceStatus? currentStatus) {
+    final brightness = Theme.of(context).brightness;
     final isSelected = currentStatus == status;
-    final color = status.color;
-
-    final foreground =
-        ThemeData.estimateBrightnessForColor(color) == Brightness.dark
+    final ink = status.inkColor(brightness);
+    final tint = status.containerColor(brightness);
+    final selectedFg =
+        ThemeData.estimateBrightnessForColor(ink) == Brightness.dark
             ? Colors.white
             : Colors.black;
+
     return ActionChip(
-      label: Text(status.displayName,
-          style: TextStyle(
-              fontFamily: 'Inter',
-              color: isSelected
-                  ? foreground
-                  : Theme.of(context).colorScheme.onSurface)),
-      avatar:
-          Icon(status.icon, size: 18, color: isSelected ? foreground : color),
-      backgroundColor: isSelected ? color : color.withValues(alpha: 0.1),
-      labelStyle: TextStyle(
-        color: isSelected ? foreground : color,
-        fontWeight: FontWeight.bold,
+      label: Text(
+        status.displayName,
+        style: Theme.of(context).textTheme.labelMedium?.copyWith(
+              color: isSelected ? selectedFg : ink,
+              fontWeight: FontWeight.w700,
+            ),
       ),
+      avatar: Icon(
+        isSelected ? Icons.check_rounded : status.icon,
+        size: 16,
+        color: isSelected ? selectedFg : ink,
+      ),
+      backgroundColor: isSelected ? ink : tint,
       side: BorderSide(
-        color: isSelected ? Colors.transparent : color.withValues(alpha: 0.5),
+        color: isSelected ? ink : ink.withValues(alpha: 0.35),
       ),
       onPressed: () {
         HapticFeedback.lightImpact();

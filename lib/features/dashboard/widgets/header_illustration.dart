@@ -14,17 +14,21 @@ class _SkyState extends State<HeaderIllustration>
     with SingleTickerProviderStateMixin {
   late final clock =
       AnimationController(vsync: this, duration: AppDurations.skyEntrance);
-  bool? reduced;
+  bool? _shouldPlay;
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    final next = MediaQuery.disableAnimationsOf(context);
-    if (reduced != next) {
-      reduced = next;
-      if (next) {
-        clock.value = 1;
+    final play = !MediaQuery.disableAnimationsOf(context) &&
+        TickerMode.valuesOf(context).enabled;
+    if (_shouldPlay != play) {
+      _shouldPlay = play;
+      if (play) {
+        clock.forward(from: clock.value >= 1 ? 0 : clock.value);
       } else {
-        clock.forward(from: 0);
+        clock.stop();
+        if (MediaQuery.disableAnimationsOf(context)) {
+          clock.value = 1;
+        }
       }
     }
   }
@@ -32,7 +36,7 @@ class _SkyState extends State<HeaderIllustration>
   @override
   void didUpdateWidget(HeaderIllustration oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.replay != widget.replay && reduced == false) {
+    if (oldWidget.replay != widget.replay && _shouldPlay == true) {
       clock.forward(from: 0);
     }
   }

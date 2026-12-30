@@ -1,6 +1,8 @@
 import '../../../core/widgets/account_widgets.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
+import 'package:attendify/core/constants/app_colors.dart';
+import 'package:attendify/core/enums/attendance_status.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:intl/intl.dart';
@@ -133,13 +135,14 @@ class _AdminFeedbackCardState extends ConsumerState<_AdminFeedbackCard> {
   }
 
   Color _getStatusColor(String status) {
+    final brightness = widget.theme.brightness;
     switch (status) {
       case 'resolved':
-        return Colors.green;
+        return AppColors.statusInk(AttendanceStatus.present, brightness);
       case 'new':
-        return Colors.orange;
+        return AppColors.statusInk(AttendanceStatus.medical, brightness);
       default:
-        return Colors.blue;
+        return AppColors.statusInk(AttendanceStatus.gt, brightness);
     }
   }
 
@@ -242,7 +245,7 @@ class _AdminFeedbackCardState extends ConsumerState<_AdminFeedbackCard> {
                           Text(
                             isAdmin ? 'You' : 'User',
                             style: TextStyle(
-                              fontSize: 10,
+                              fontSize: 11,
                               fontWeight: FontWeight.bold,
                               color: isAdmin
                                   ? theme.colorScheme.onPrimaryContainer

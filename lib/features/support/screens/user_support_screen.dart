@@ -1,6 +1,8 @@
 import '../../../core/widgets/account_widgets.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
+import 'package:attendify/core/constants/app_colors.dart';
+import 'package:attendify/core/enums/attendance_status.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
@@ -137,13 +139,20 @@ class UserSupportScreen extends ConsumerWidget {
               final messages = data['messages'] as List<dynamic>? ?? [];
               final replyCount = messages.length;
 
-              Color statusColor = Colors.blue;
+              final brightness = theme.brightness;
+              Color statusColor =
+                  AppColors.statusInk(AttendanceStatus.gt, brightness);
               if (status == 'resolved' || status == 'approved') {
-                statusColor = Colors.green;
+                statusColor =
+                    AppColors.statusInk(AttendanceStatus.present, brightness);
               }
-              if (status == 'rejected') statusColor = Colors.red;
+              if (status == 'rejected') {
+                statusColor =
+                    AppColors.statusInk(AttendanceStatus.absent, brightness);
+              }
               if (status == 'new' || status == 'pending') {
-                statusColor = Colors.orange;
+                statusColor =
+                    AppColors.statusInk(AttendanceStatus.medical, brightness);
               }
 
               return Card(

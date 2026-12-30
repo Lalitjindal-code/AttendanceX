@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:attendify/core/constants/app_colors.dart';
+import 'package:attendify/core/enums/attendance_status.dart';
 import 'package:attendify/features/analytics/models/subject_statistics.dart';
 import 'package:attendify/features/analytics/models/analytics_trend.dart';
 
@@ -10,30 +12,51 @@ class SubjectStatisticsCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final brightness = theme.brightness;
+    final presentInk =
+        AppColors.statusInk(AttendanceStatus.present, brightness);
+    final presentTint =
+        AppColors.statusContainer(AttendanceStatus.present, brightness);
+    final absentInk = AppColors.statusInk(AttendanceStatus.absent, brightness);
+    final warningInk =
+        AppColors.statusInk(AttendanceStatus.medical, brightness);
+    final warningTint =
+        AppColors.statusContainer(AttendanceStatus.medical, brightness);
+    final infoInk = AppColors.statusInk(AttendanceStatus.gt, brightness);
+    final infoTint = AppColors.statusContainer(AttendanceStatus.gt, brightness);
+    final neutralInk =
+        AppColors.statusInk(AttendanceStatus.pending, brightness);
+    final neutralTint =
+        AppColors.statusContainer(AttendanceStatus.pending, brightness);
 
     IconData trendIcon;
     Color trendColor;
+    Color trendTint;
     String trendText;
 
     switch (stats.trend) {
       case AnalyticsTrend.improving:
-        trendIcon = Icons.trending_up;
-        trendColor = Colors.green;
+        trendIcon = Icons.trending_up_rounded;
+        trendColor = presentInk;
+        trendTint = presentTint;
         trendText = 'Improving';
         break;
       case AnalyticsTrend.declining:
-        trendIcon = Icons.trending_down;
-        trendColor = Colors.orange;
+        trendIcon = Icons.trending_down_rounded;
+        trendColor = warningInk;
+        trendTint = warningTint;
         trendText = 'Declining';
         break;
       case AnalyticsTrend.stable:
-        trendIcon = Icons.trending_flat;
-        trendColor = Colors.blue;
+        trendIcon = Icons.trending_flat_rounded;
+        trendColor = infoInk;
+        trendTint = infoTint;
         trendText = 'Stable';
         break;
       case AnalyticsTrend.insufficientData:
-        trendIcon = Icons.remove;
-        trendColor = Colors.grey;
+        trendIcon = Icons.remove_rounded;
+        trendColor = neutralInk;
+        trendTint = neutralTint;
         trendText = 'No data';
         break;
     }
@@ -65,18 +88,19 @@ class SubjectStatisticsCard extends StatelessWidget {
                   padding:
                       const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                   decoration: BoxDecoration(
-                    color: trendColor.withValues(alpha: 0.1),
-                    borderRadius: BorderRadius.circular(8),
+                    color: trendTint,
+                    borderRadius: BorderRadius.circular(999),
                   ),
                   child: Row(
+                    mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(trendIcon, size: 16, color: trendColor),
+                      Icon(trendIcon, size: 15, color: trendColor),
                       const SizedBox(width: 4),
                       Text(
                         trendText,
                         style: theme.textTheme.labelSmall?.copyWith(
                           color: trendColor,
-                          fontWeight: FontWeight.bold,
+                          fontWeight: FontWeight.w700,
                         ),
                       ),
                     ],
@@ -92,19 +116,19 @@ class SubjectStatisticsCard extends StatelessWidget {
                   'Present',
                   '${stats.summary.effectivePresent}',
                   theme,
-                  Colors.green,
+                  presentInk,
                 ),
                 _buildStatColumn(
                   'Absent',
                   '${stats.summary.effectiveTotal - stats.summary.effectivePresent}',
                   theme,
-                  Colors.orange,
+                  absentInk,
                 ),
                 _buildStatColumn(
                   'Total',
                   '${stats.summary.effectiveTotal}',
                   theme,
-                  Colors.blue,
+                  infoInk,
                 ),
                 _buildStatColumn(
                   'Current %',
@@ -139,7 +163,7 @@ class SubjectStatisticsCard extends StatelessWidget {
             else if (stats.forecast.classesNeededToReachGoal == -1)
               Text(
                 'Impossible to reach your goal of ${stats.subject.goalPercentage}%.',
-                style: theme.textTheme.bodyMedium?.copyWith(color: Colors.red),
+                style: theme.textTheme.bodyMedium?.copyWith(color: absentInk),
               )
             else
               Text(
@@ -154,7 +178,8 @@ class SubjectStatisticsCard extends StatelessWidget {
                     'If you attend next',
                     '${(stats.forecast.projectedPercentageIfAttendNext * 100).toStringAsFixed(1)}%',
                     theme,
-                    Colors.green,
+                    presentInk,
+                    presentTint,
                   ),
                 ),
                 const SizedBox(width: 8),
@@ -163,7 +188,8 @@ class SubjectStatisticsCard extends StatelessWidget {
                     'If you bunk next',
                     '${(stats.forecast.projectedPercentageIfBunkNext * 100).toStringAsFixed(1)}%',
                     theme,
-                    Colors.orange,
+                    warningInk,
+                    warningTint,
                   ),
                 ),
               ],
@@ -183,6 +209,7 @@ class SubjectStatisticsCard extends StatelessWidget {
           style: theme.textTheme.titleMedium?.copyWith(
             fontWeight: FontWeight.bold,
             color: color,
+            fontFeatures: const [FontFeature.tabularFigures()],
           ),
         ),
         Text(
@@ -196,13 +223,17 @@ class SubjectStatisticsCard extends StatelessWidget {
   }
 
   Widget _buildForecastBox(
-      String label, String value, ThemeData theme, Color color) {
+    String label,
+    String value,
+    ThemeData theme,
+    Color color,
+    Color tint,
+  ) {
     return Container(
-      padding: const EdgeInsets.all(8),
+      padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.05),
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: color.withValues(alpha: 0.2)),
+        color: tint,
+        borderRadius: BorderRadius.circular(10),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -219,6 +250,7 @@ class SubjectStatisticsCard extends StatelessWidget {
             style: theme.textTheme.titleMedium?.copyWith(
               fontWeight: FontWeight.bold,
               color: color,
+              fontFeatures: const [FontFeature.tabularFigures()],
             ),
           ),
         ],

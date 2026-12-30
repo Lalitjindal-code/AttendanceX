@@ -1,6 +1,9 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_durations.dart';
+import '../../../core/constants/app_radius.dart';
+import '../../../core/enums/attendance_status.dart';
 import '../models/dashboard_state.dart';
 
 class HeroHealthCard extends StatelessWidget {
@@ -25,8 +28,15 @@ class HeroHealthCard extends StatelessWidget {
     final accent = !hasData
         ? c.primary
         : safe
-            ? (dark ? const Color(0xff50e1bc) : const Color(0xff047857))
-            : c.error;
+            ? AppColors.statusInk(AttendanceStatus.present, theme.brightness)
+            : AppColors.statusInk(AttendanceStatus.absent, theme.brightness);
+    final accentTint = !hasData
+        ? c.primaryContainer.withValues(alpha: dark ? 0.35 : 0.45)
+        : safe
+            ? AppColors.statusContainer(
+                AttendanceStatus.present, theme.brightness)
+            : AppColors.statusContainer(
+                AttendanceStatus.absent, theme.brightness);
     final status = !hasData
         ? 'No records'
         : safe
@@ -39,7 +49,7 @@ class HeroHealthCard extends StatelessWidget {
     final duration = MediaQuery.disableAnimationsOf(context)
         ? Duration.zero
         : AppDurations.attendance;
-    final radius = BorderRadius.circular(24);
+    final radius = BorderRadius.circular(AppRadius.largeCard);
     return Padding(
         padding: const EdgeInsets.symmetric(horizontal: 16),
         child: Material(
@@ -81,13 +91,15 @@ class HeroHealthCard extends StatelessWidget {
                                               hasData
                                                   ? '${v.toStringAsFixed(1)}%'
                                                   : '—',
-                                              style: TextStyle(
-                                                  fontSize: 38,
-                                                  fontFamily: 'Inter',
-                                                  letterSpacing: -1.6,
-                                                  fontWeight: FontWeight.w700,
-                                                  color: c.onSurface,
-                                                  fontFeatures: const [
+                                              style: theme
+                                                  .textTheme.displayMedium
+                                                  ?.copyWith(
+                                                      fontSize: 38,
+                                                      letterSpacing: -1.4,
+                                                      fontWeight:
+                                                          FontWeight.w700,
+                                                      color: c.onSurface,
+                                                      fontFeatures: const [
                                                     FontFeature.tabularFigures()
                                                   ]))),
                                       const SizedBox(height: 6),
@@ -165,8 +177,9 @@ class HeroHealthCard extends StatelessWidget {
                             Container(
                                 padding: const EdgeInsets.all(12),
                                 decoration: BoxDecoration(
-                                    borderRadius: BorderRadius.circular(14),
-                                    color: accent.withValues(alpha: .09)),
+                                    borderRadius:
+                                        BorderRadius.circular(AppRadius.button),
+                                    color: accentTint),
                                 child: Row(children: [
                                   Icon(
                                       hasData && safe

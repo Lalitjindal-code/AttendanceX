@@ -38,6 +38,7 @@ abstract final class AppIcons {
   static const IconData medical = Icons.local_hospital_rounded;
   static const IconData gt = Icons.verified_rounded;
   static const IconData holiday = Icons.beach_access_rounded;
+  static const IconData exam = Icons.assignment_rounded;
   static const IconData pending = Icons.radio_button_unchecked_rounded;
 
   // ── Subject & Schedule ────────────────────────────────────────────────────────

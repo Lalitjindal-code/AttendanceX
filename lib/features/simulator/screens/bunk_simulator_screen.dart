@@ -231,9 +231,14 @@ class _ClassScenarioState extends State<ClassScenario> {
   final values = [0, 0, 0, 0];
   void preset(int present, int absent) =>
       setState(() => values.setAll(0, [present, absent, 0, 0]));
+
+  double _pct(int present, int total) =>
+      total <= 0 ? 0.0 : (present / total) * 100;
+
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context), c = t.colorScheme;
+    final isDark = t.brightness == Brightness.dark;
     final result = projectClasses(
         present: widget.present,
         total: widget.total,
@@ -241,15 +246,65 @@ class _ClassScenarioState extends State<ClassScenario> {
         miss: values[1],
         medical: values[2],
         gt: values[3]);
-    final labels = ['Present', 'Absent', 'Medical', 'GT / Duty'];
-    final palette = [
-      t.brightness == Brightness.dark
-          ? const Color(0xff62e2c4)
-          : const Color(0xff00765d),
-      c.error,
-      c.primary,
-      c.onSurfaceVariant
+
+    final beforePct = _pct(widget.present, widget.total);
+    final afterPct = _pct(result.present, result.total);
+    final delta = afterPct - beforePct;
+    final nextSkipPct = _pct(result.present, result.total + 1);
+    final nextSkipDrop = nextSkipPct - afterPct;
+    final totalPlanned = values[0] + values[1] + values[2] + values[3];
+
+    final suggestion = AttendanceEngine.calculateSmartSuggestion(
+      effectivePresent: result.present,
+      effectiveTotal: result.total,
+      goalPercentage: widget.goal,
+    );
+
+    final isSafe = result.total > 0 && afterPct >= widget.goal;
+    final isCritical =
+        result.total > 0 && afterPct < (widget.goal - 10).clamp(0, 100);
+    final statusColor = result.total == 0
+        ? c.onSurfaceVariant
+        : isSafe
+            ? (isDark ? const Color(0xff62e2c4) : const Color(0xff00765d))
+            : isCritical
+                ? c.error
+                : (isDark ? Colors.amber.shade300 : Colors.orange.shade800);
+    final statusLabel = result.total == 0
+        ? 'No data'
+        : isSafe
+            ? 'Safe Zone'
+            : isCritical
+                ? 'High Risk'
+                : 'Below Goal';
+
+    final categories = [
+      (
+        label: 'Present',
+        subtitle: 'Increases attended & total',
+        icon: Icons.check_circle_rounded,
+        color: isDark ? const Color(0xff62e2c4) : const Color(0xff00765d),
+      ),
+      (
+        label: 'Absent',
+        subtitle: 'Lowers projected percentage',
+        icon: Icons.cancel_rounded,
+        color: c.error,
+      ),
+      (
+        label: 'Medical',
+        subtitle: 'Counts as present',
+        icon: Icons.local_hospital_rounded,
+        color: c.primary,
+      ),
+      (
+        label: 'GT / Duty',
+        subtitle: 'Excluded from attendance',
+        icon: Icons.verified_user_rounded,
+        color: c.onSurfaceVariant,
+      ),
     ];
+
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       AttendanceOverview(
           present: result.present,
@@ -258,82 +313,328 @@ class _ClassScenarioState extends State<ClassScenario> {
           beforeTotal: widget.total,
           goal: widget.goal),
       const SizedBox(height: 12),
-      Wrap(spacing: 8, runSpacing: 4, children: [
-        for (final (label, p, a) in [
-          ('Attend 5', 5, 0),
-          ('Miss 1', 0, 1),
-          ('Miss 3', 0, 3),
-          ('Clear', 0, 0)
+
+      // Risk & Safe Bunk Projection Card
+      Container(
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: statusColor.withValues(alpha: isDark ? 0.14 : 0.08),
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(
+            color: statusColor.withValues(alpha: isDark ? 0.35 : 0.25),
+          ),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Wrap(
+              spacing: 8,
+              runSpacing: 6,
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: statusColor.withValues(alpha: 0.18),
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        isSafe
+                            ? Icons.shield_outlined
+                            : isCritical
+                                ? Icons.warning_amber_rounded
+                                : Icons.trending_down_rounded,
+                        size: 14,
+                        color: statusColor,
+                      ),
+                      const SizedBox(width: 5),
+                      Text(
+                        statusLabel,
+                        style: t.textTheme.labelSmall?.copyWith(
+                          color: statusColor,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                if (totalPlanned > 0 && widget.total > 0)
+                  Text(
+                    '${beforePct.toStringAsFixed(1)}% → ${afterPct.toStringAsFixed(1)}% (${delta >= 0 ? '+' : ''}${delta.toStringAsFixed(1)}%)',
+                    style: t.textTheme.labelMedium?.copyWith(
+                      color: statusColor,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Text(
+              suggestion.message,
+              style: t.textTheme.bodyMedium?.copyWith(
+                fontWeight: FontWeight.w700,
+                color: c.onSurface,
+              ),
+            ),
+            if (result.total > 0) ...[
+              const SizedBox(height: 4),
+              Text(
+                'Skipping 1 more class would move you to ${nextSkipPct.toStringAsFixed(1)}% (${nextSkipDrop.toStringAsFixed(1)}%).',
+                style: t.textTheme.bodySmall?.copyWith(
+                  color: c.onSurfaceVariant,
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
+      const SizedBox(height: 14),
+
+      // Quick Scenario Presets
+      Wrap(spacing: 8, runSpacing: 6, children: [
+        for (final (label, p, a, icon) in [
+          ('Attend 5', 5, 0, Icons.trending_up_rounded),
+          ('Miss 1', 0, 1, Icons.remove_circle_outline_rounded),
+          ('Miss 3', 0, 3, Icons.warning_amber_rounded),
+          ('Clear', 0, 0, Icons.refresh_rounded)
         ])
           ActionChip(
-              label: Text(label,
-                  style: const TextStyle(
-                      fontFamily: 'PlusJakartaSans',
-                      fontWeight: FontWeight.w700)),
-              onPressed: () => preset(p, a))
+            avatar: Icon(icon, size: 16),
+            label: Text(
+              label,
+              style: const TextStyle(
+                fontFamily: 'PlusJakartaSans',
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            onPressed: () => preset(p, a),
+          )
       ]),
-      const SizedBox(height: 14),
-      Text('Future classes',
-          style: t.textTheme.titleLarge
-              ?.copyWith(fontWeight: FontWeight.w800, fontSize: 19)),
-      const SizedBox(height: 4),
-      Text('Preview only. Your attendance stays unchanged.',
-          style: t.textTheme.bodySmall),
+      const SizedBox(height: 18),
+
+      // Future Classes Header
+      Wrap(
+        alignment: WrapAlignment.spaceBetween,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        spacing: 8,
+        runSpacing: 4,
+        children: [
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Future classes',
+                style: t.textTheme.titleLarge?.copyWith(
+                  fontWeight: FontWeight.w800,
+                  fontSize: 19,
+                ),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                'Preview only. Your attendance stays unchanged.',
+                style: t.textTheme.bodySmall?.copyWith(
+                  color: c.onSurfaceVariant,
+                ),
+              ),
+            ],
+          ),
+          if (totalPlanned > 0)
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+              decoration: BoxDecoration(
+                color: c.primaryContainer,
+                borderRadius: BorderRadius.circular(16),
+              ),
+              child: Text(
+                '$totalPlanned planned',
+                style: t.textTheme.labelSmall?.copyWith(
+                  color: c.onPrimaryContainer,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            ),
+        ],
+      ),
       const SizedBox(height: 12),
-      Material(
-          color: t.cardTheme.color,
-          borderRadius: BorderRadius.circular(22),
-          child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-              child: Column(children: [
-                for (int i = 0; i < 4; i++) ...[
-                  if (i > 0) const Divider(height: 12),
-                  Row(children: [
-                    CircleAvatar(radius: 5, backgroundColor: palette[i]),
-                    const SizedBox(width: 9),
-                    Expanded(
-                        child: Text(labels[i],
-                            style: t.textTheme.titleSmall
-                                ?.copyWith(fontWeight: FontWeight.w800))),
-                    IconButton(
-                        tooltip: 'Decrease ${labels[i]}',
-                        onPressed: values[i] == 0
-                            ? null
-                            : () => setState(() => values[i]--),
-                        icon: const Icon(Icons.remove_circle_outline_rounded)),
-                    Text('${values[i]}',
-                        style: t.textTheme.titleMedium
-                            ?.copyWith(fontWeight: FontWeight.w800)),
-                    IconButton(
-                        tooltip: 'Increase ${labels[i]}',
-                        onPressed: values[i] == 30
-                            ? null
-                            : () => setState(() => values[i]++),
-                        icon: const Icon(Icons.add_circle_outline_rounded))
-                  ]),
-                  if (i >= 2)
-                    Align(
-                        alignment: Alignment.centerLeft,
-                        child: Text(
-                            i == 2
-                                ? 'Counts as present'
-                                : 'Excluded from attendance',
-                            style: t.textTheme.bodySmall)),
-                  Semantics(
-                      label: labels[i],
-                      child: Slider(
-                          activeColor: palette[i],
-                          value: values[i].toDouble(),
-                          max: 30,
-                          divisions: 30,
-                          label: '${values[i]}',
-                          onChanged: (value) {
-                            if (values[i] != value.round()) {
-                              setState(() => values[i] = value.round());
-                            }
-                          }))
-                ]
-              ])))
+
+      // Individual Class Scenario Cards
+      for (int i = 0; i < categories.length; i++) ...[
+        _buildScenarioCard(
+          context,
+          index: i,
+          label: categories[i].label,
+          subtitle: categories[i].subtitle,
+          icon: categories[i].icon,
+          color: categories[i].color,
+          count: values[i],
+          beforePct: beforePct,
+        ),
+        if (i < categories.length - 1) const SizedBox(height: 10),
+      ],
     ]);
+  }
+
+  Widget _buildScenarioCard(
+    BuildContext context, {
+    required int index,
+    required String label,
+    required String subtitle,
+    required IconData icon,
+    required Color color,
+    required int count,
+    required double beforePct,
+  }) {
+    final t = Theme.of(context), c = t.colorScheme;
+    final hasValue = count > 0;
+
+    // Isolated impact preview for this category alone
+    String? impactText;
+    if (hasValue && widget.total > 0) {
+      if (index == 3) {
+        impactText = '0.0% impact';
+      } else {
+        final isolated = projectClasses(
+          present: widget.present,
+          total: widget.total,
+          attend: index == 0 ? count : 0,
+          miss: index == 1 ? count : 0,
+          medical: index == 2 ? count : 0,
+          gt: index == 3 ? count : 0,
+        );
+        final diff = _pct(isolated.present, isolated.total) - beforePct;
+        impactText = '${diff >= 0 ? '+' : ''}${diff.toStringAsFixed(1)}%';
+      }
+    }
+
+    return Container(
+      padding: const EdgeInsets.fromLTRB(12, 12, 10, 6),
+      decoration: BoxDecoration(
+        color: t.cardTheme.color ?? c.surfaceContainerHigh,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(
+          color: hasValue
+              ? color.withValues(alpha: 0.45)
+              : c.outlineVariant.withValues(alpha: 0.35),
+          width: hasValue ? 1.2 : 1,
+        ),
+      ),
+      child: Column(
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 36,
+                height: 36,
+                decoration: BoxDecoration(
+                  color: color.withValues(alpha: 0.14),
+                  borderRadius: BorderRadius.circular(11),
+                ),
+                child: Icon(icon, size: 19, color: color),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Wrap(
+                      spacing: 6,
+                      runSpacing: 2,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        Text(
+                          label,
+                          style: t.textTheme.titleSmall?.copyWith(
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                        if (impactText != null)
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 6, vertical: 1),
+                            decoration: BoxDecoration(
+                              color: color.withValues(alpha: 0.14),
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: Text(
+                              impactText,
+                              style: t.textTheme.labelSmall?.copyWith(
+                                color: color,
+                                fontWeight: FontWeight.w700,
+                                fontSize: 11,
+                                fontFeatures: const [
+                                  FontFeature.tabularFigures()
+                                ],
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                    Text(
+                      subtitle,
+                      style: t.textTheme.bodySmall?.copyWith(
+                        color: c.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              IconButton(
+                tooltip: 'Decrease $label',
+                visualDensity: VisualDensity.compact,
+                onPressed:
+                    count == 0 ? null : () => setState(() => values[index]--),
+                icon: const Icon(Icons.remove_circle_outline_rounded),
+              ),
+              SizedBox(
+                width: 24,
+                child: Text(
+                  '$count',
+                  textAlign: TextAlign.center,
+                  style: t.textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w800,
+                    color: hasValue ? color : c.onSurface,
+                  ),
+                ),
+              ),
+              IconButton(
+                tooltip: 'Increase $label',
+                visualDensity: VisualDensity.compact,
+                onPressed:
+                    count == 30 ? null : () => setState(() => values[index]++),
+                icon: const Icon(Icons.add_circle_outline_rounded),
+              ),
+            ],
+          ),
+          Semantics(
+            label: label,
+            child: SliderTheme(
+              data: SliderTheme.of(context).copyWith(
+                trackHeight: 4,
+                thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 7),
+                overlayShape: const RoundSliderOverlayShape(overlayRadius: 16),
+              ),
+              child: Slider(
+                activeColor: color,
+                inactiveColor: color.withValues(alpha: 0.16),
+                value: count.toDouble(),
+                max: 30,
+                divisions: 30,
+                label: '$count',
+                onChanged: (value) {
+                  if (values[index] != value.round()) {
+                    setState(() => values[index] = value.round());
+                  }
+                },
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
   }
 }

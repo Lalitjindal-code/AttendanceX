@@ -76,7 +76,7 @@ class MonthlyTrendChart extends StatelessWidget {
                         axisSide: meta.axisSide,
                         child: Text(
                           DateFormat('MMM').format(date),
-                          style: const TextStyle(fontSize: 10),
+                          style: const TextStyle(fontSize: 11),
                         ),
                       );
                     },
@@ -88,7 +88,10 @@ class MonthlyTrendChart extends StatelessWidget {
                     interval: 20,
                     getTitlesWidget: (value, meta) {
                       return Text('${value.toInt()}%',
-                          style: const TextStyle(fontSize: 10));
+                          style: const TextStyle(
+                            fontSize: 11,
+                            fontFeatures: [FontFeature.tabularFigures()],
+                          ));
                     },
                     reservedSize: 42,
                   ),

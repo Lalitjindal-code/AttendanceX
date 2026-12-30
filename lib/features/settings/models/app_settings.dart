@@ -126,8 +126,8 @@ class AppSettings {
   factory AppSettings.fromMap(Map<String, dynamic> map) {
     return AppSettings(
       themeMode: ThemeMode.values.firstWhere((e) => e.name == map['themeMode'],
-          orElse: () => ThemeMode.system),
-      isAmoled: map['isAmoled'] ?? false,
+          orElse: () => ThemeMode.dark),
+      isAmoled: map['isAmoled'] ?? true,
       defaultGoalPercentage:
           map['defaultGoalPercentage'] ?? AppConfig.defaultGoalPercentage,
       medicalCountsAsPresent: map['medicalCountsAsPresent'] ?? false,

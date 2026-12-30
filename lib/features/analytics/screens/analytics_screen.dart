@@ -10,6 +10,7 @@ import 'package:printing/printing.dart';
 import '../models/analytics_state.dart';
 import '../providers/analytics_provider.dart';
 import '../services/pdf_report_service.dart';
+import '../widgets/attendance_activity_heatmap.dart';
 import '../widgets/bunk_heatmap_chart.dart';
 import '../../../core/widgets/banner_ad_widget.dart';
 import '../../settings/providers/semester_provider.dart';
@@ -219,9 +220,7 @@ class AnalyticsReport extends StatelessWidget {
               onPressed: onSimulate,
               icon: const Icon(Icons.tune_rounded),
               label: const Text('Try a bunk scenario',
-                  style: TextStyle(
-                      fontFamily: 'PlusJakartaSans',
-                      fontWeight: FontWeight.w700))),
+                  style: TextStyle(fontWeight: FontWeight.w700))),
           heading('Attendance trends'),
           AttendancePatterns(data: data, goal: goal),
           heading('Subjects'),
@@ -283,6 +282,8 @@ class AnalyticsReport extends StatelessWidget {
                                   s.subject.goalPercentage),
                               style: t.textTheme.labelLarge)
                         ]))),
+          heading('Activity heatmap'),
+          AttendanceActivityHeatmap(attendances: data.allAttendances),
           heading('Absence calendar'),
           BunkHeatmapChart(heatmapData: data.bunkHeatmap),
           if (planner != null && planner.totalTasks > 0) ...[

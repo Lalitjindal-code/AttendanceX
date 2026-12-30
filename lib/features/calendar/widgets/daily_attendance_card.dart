@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import '../../../core/constants/app_colors.dart';
+import '../../../core/constants/app_radius.dart';
 import '../../../core/constants/app_spacing.dart';
 import '../../../core/enums/attendance_status.dart';
 import '../../../core/enums/exam_type.dart';
@@ -195,7 +196,8 @@ class DailyAttendanceCard extends ConsumerWidget {
                                 color: badgeColor.withValues(
                                   alpha: isDark ? 0.2 : 0.12,
                                 ),
-                                borderRadius: BorderRadius.circular(20),
+                                borderRadius:
+                                    BorderRadius.circular(AppRadius.circular),
                                 border: Border.all(
                                   color: badgeColor.withValues(alpha: 0.28),
                                 ),
@@ -349,14 +351,14 @@ class _TypeChip extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(6),
+        borderRadius: BorderRadius.circular(AppRadius.sm),
       ),
       child: Text(
         label,
         style: Theme.of(context).textTheme.labelSmall?.copyWith(
               color: color,
               fontWeight: FontWeight.w600,
-              fontSize: 10.5,
+              fontSize: 11,
             ),
       ),
     );

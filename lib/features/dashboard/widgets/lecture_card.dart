@@ -1,9 +1,12 @@
-import 'attendance_swipe.dart';
 import 'package:flutter/material.dart';
+import '../../../core/constants/app_durations.dart';
+import '../../../core/constants/app_radius.dart';
+import '../../../core/constants/app_spacing.dart';
 import '../../../core/enums/attendance_status.dart';
 import '../../../core/extensions/attendance_status_extension.dart';
 import '../../../core/utils/haptics.dart';
 import '../models/dashboard_state.dart';
+import 'attendance_swipe.dart';
 import 'edit_attendance_bottom_sheet.dart';
 
 class LectureCard extends StatefulWidget {
@@ -23,6 +26,7 @@ class LectureCard extends StatefulWidget {
 class _LectureCardState extends State<LectureCard> {
   LectureCardModel get model => widget.model;
   bool _saving = false;
+
   Future<void> onMarkAttendance(AttendanceStatus status) async {
     if (_saving || !mounted) return;
     setState(() => _saving = true);
@@ -35,89 +39,90 @@ class _LectureCardState extends State<LectureCard> {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    final brightness = theme.brightness;
     final subject = model.subject;
     final attendance = model.attendance;
     final subjectColor = Color(subject.colorValue);
 
     final status = attendance?.status ?? AttendanceStatus.pending;
     final isMarked = status != AttendanceStatus.pending;
-
-    // Use subject color for pending, but use the specific status color for marked.
-    final accentColor = isMarked ? status.color : subjectColor;
+    final accentColor = isMarked ? status.inkColor(brightness) : subjectColor;
+    final reduced = MediaQuery.disableAnimationsOf(context);
 
     return Semantics(
-        label: isMarked
-            ? '${subject.name} attendance marked ${status.displayName}. Double tap to edit attendance.'
-            : '${subject.name} pending attendance. Double tap to mark.',
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-          child: AttendanceSwipe(
-            key: ValueKey('lecture_${model.schedule.id}'),
-            radius: 12,
-            enabled: !isMarked && !_saving,
-            onMark: onMarkAttendance,
-            child: AnimatedContainer(
-              duration: MediaQuery.disableAnimationsOf(context)
-                  ? Duration.zero
-                  : const Duration(milliseconds: 220),
-              curve: Curves.easeInOut,
-              decoration: BoxDecoration(
-                color: Theme.of(context).cardColor,
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(
-                  color: isMarked
-                      ? accentColor.withValues(alpha: 0.5)
-                      : Colors.transparent,
-                  width: isMarked ? 1.5 : 0,
-                ),
-                boxShadow: isMarked
-                    ? []
-                    : [
-                        BoxShadow(
-                          color: Colors.black.withValues(alpha: 0.05),
-                          blurRadius: 10,
-                          offset: const Offset(0, 4),
-                        ),
-                      ],
+      label: isMarked
+          ? '${subject.name} attendance marked ${status.displayName}. Double tap to edit attendance.'
+          : '${subject.name} pending attendance. Double tap to mark.',
+      child: Padding(
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.lg,
+          vertical: AppSpacing.sm,
+        ),
+        child: AttendanceSwipe(
+          key: ValueKey('lecture_${model.schedule.id}'),
+          radius: AppRadius.card,
+          enabled: !isMarked && !_saving,
+          onMark: onMarkAttendance,
+          child: AnimatedContainer(
+            duration: reduced ? Duration.zero : AppDurations.normal,
+            curve: Curves.easeOutCubic,
+            decoration: BoxDecoration(
+              color: theme.cardTheme.color ?? colorScheme.surface,
+              borderRadius: BorderRadius.circular(AppRadius.card),
+              border: Border.all(
+                color: isMarked
+                    ? accentColor.withValues(alpha: 0.45)
+                    : colorScheme.outlineVariant.withValues(alpha: 0.6),
+                width: isMarked ? 1.5 : 1,
               ),
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(12),
-                child: Container(
-                  decoration: BoxDecoration(
-                    border:
-                        Border(left: BorderSide(color: accentColor, width: 4)),
-                  ),
-                  child: Padding(
-                    padding: const EdgeInsets.all(16.0),
-                    child: AnimatedSwitcher(
-                      duration: MediaQuery.disableAnimationsOf(context)
-                          ? Duration.zero
-                          : const Duration(milliseconds: 300),
-                      child: isMarked
-                          ? _buildMarkedContent(context, accentColor, status)
-                          : _buildPendingContent(context, accentColor),
+            ),
+            clipBehavior: Clip.antiAlias,
+            child: IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Container(width: 4, color: accentColor),
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.all(AppSpacing.lg),
+                      child: AnimatedSwitcher(
+                        duration: reduced ? Duration.zero : AppDurations.medium,
+                        child: isMarked
+                            ? _buildMarkedContent(
+                                context, accentColor, status, brightness)
+                            : _buildPendingContent(
+                                context, accentColor, brightness),
+                      ),
                     ),
                   ),
-                ),
+                ],
               ),
             ),
           ),
-        ));
+        ),
+      ),
+    );
   }
 
-  Widget _buildPendingContent(BuildContext context, Color accentColor) {
+  Widget _buildPendingContent(
+    BuildContext context,
+    Color accentColor,
+    Brightness brightness,
+  ) {
     return Column(
       key: const ValueKey('pending'),
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         _buildHeader(context, accentColor),
-        const SizedBox(height: 16),
+        const SizedBox(height: AppSpacing.lg),
         Wrap(
-          spacing: 8,
-          runSpacing: 8,
+          spacing: AppSpacing.sm,
+          runSpacing: AppSpacing.sm,
           children: AttendanceStatus.values
               .where((s) => s != AttendanceStatus.pending)
-              .map((s) => _buildActionButton(context, s, null))
+              .map((s) => _buildActionButton(context, s, brightness))
               .toList(),
         ),
       ],
@@ -125,49 +130,45 @@ class _LectureCardState extends State<LectureCard> {
   }
 
   Widget _buildMarkedContent(
-      BuildContext context, Color accentColor, AttendanceStatus status) {
+    BuildContext context,
+    Color accentColor,
+    AttendanceStatus status,
+    Brightness brightness,
+  ) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+
     return Column(
       key: const ValueKey('marked'),
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(
-          children: [
-            Icon(Icons.check, color: accentColor, size: 16),
-            const SizedBox(width: 4),
-            Text(
-              'MARKED',
-              style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                    color: accentColor,
-                    fontWeight: FontWeight.bold,
-                    letterSpacing: 1.2,
-                  ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 8),
-        _buildHeader(context, accentColor),
-        const SizedBox(height: 12),
-        Text(
-          'Status:',
-          style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
+        Container(
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.sm,
+            vertical: AppSpacing.xs,
+          ),
+          decoration: BoxDecoration(
+            color: status.containerColor(brightness),
+            borderRadius: BorderRadius.circular(AppRadius.circular),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(status.icon, color: accentColor, size: 14),
+              const SizedBox(width: AppSpacing.xs),
+              Text(
+                status.displayName,
+                style: theme.textTheme.labelMedium?.copyWith(
+                  color: accentColor,
+                  fontWeight: FontWeight.w700,
+                ),
               ),
+            ],
+          ),
         ),
-        const SizedBox(height: 4),
-        Row(
-          children: [
-            Icon(status.icon, color: accentColor, size: 16),
-            const SizedBox(width: 8),
-            Text(
-              status.displayName,
-              style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                    color: accentColor,
-                    fontWeight: FontWeight.bold,
-                  ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 16),
+        const SizedBox(height: AppSpacing.md),
+        _buildHeader(context, accentColor),
+        const SizedBox(height: AppSpacing.lg),
         SizedBox(
           width: double.infinity,
           child: OutlinedButton.icon(
@@ -178,12 +179,11 @@ class _LectureCardState extends State<LectureCard> {
                 onStatusSelected: onMarkAttendance,
               );
             },
-            icon: const Icon(Icons.edit, size: 16),
+            icon: const Icon(Icons.edit_rounded, size: 16),
             label: const Text('Edit Attendance'),
             style: OutlinedButton.styleFrom(
-              foregroundColor: Theme.of(context).colorScheme.onSurfaceVariant,
-              side: BorderSide(
-                  color: Theme.of(context).colorScheme.outlineVariant),
+              foregroundColor: colorScheme.onSurfaceVariant,
+              side: BorderSide(color: colorScheme.outlineVariant),
             ),
           ),
         ),
@@ -192,86 +192,102 @@ class _LectureCardState extends State<LectureCard> {
   }
 
   Widget _buildHeader(BuildContext context, Color accentColor) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
     final schedule = model.schedule;
     final subject = model.subject;
+    final faculty = schedule.facultyOverride?.trim().isNotEmpty == true
+        ? schedule.facultyOverride!.trim()
+        : (subject.facultyName?.trim().isNotEmpty == true
+            ? subject.facultyName!.trim()
+            : null);
+    final room =
+        schedule.room?.trim().isNotEmpty == true ? schedule.room!.trim() : null;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Expanded(
               child: Text(
                 subject.name,
-                style: Theme.of(context)
-                    .textTheme
-                    .titleLarge
-                    ?.copyWith(fontWeight: FontWeight.bold),
-                maxLines: 1,
+                style: theme.textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.w700,
+                ),
+                maxLines: 2,
                 overflow: TextOverflow.ellipsis,
               ),
             ),
+            const SizedBox(width: AppSpacing.sm),
             Text(
-              '${schedule.startTime} - ${schedule.endTime}',
-              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
-                  ),
+              '${schedule.startTime} – ${schedule.endTime}',
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: colorScheme.onSurfaceVariant,
+                fontFeatures: const [FontFeature.tabularFigures()],
+              ),
             ),
           ],
         ),
-        const SizedBox(height: 4),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        const SizedBox(height: AppSpacing.xs),
+        Wrap(
+          spacing: AppSpacing.md,
+          runSpacing: AppSpacing.xs,
+          crossAxisAlignment: WrapCrossAlignment.center,
           children: [
             Text(
               schedule.type.name.toUpperCase(),
-              style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                    color: accentColor,
-                    fontWeight: FontWeight.bold,
-                  ),
+              style: theme.textTheme.labelSmall?.copyWith(
+                color: accentColor,
+                fontWeight: FontWeight.w700,
+                letterSpacing: 0.4,
+              ),
             ),
-            if (schedule.room != null)
+            if (room != null)
               Text(
-                'Room: ${schedule.room}',
-                style: Theme.of(context).textTheme.bodySmall,
+                'Room: $room',
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: colorScheme.onSurfaceVariant,
+                ),
               ),
           ],
         ),
-        const SizedBox(height: 2),
-        Text(
-          'Faculty: ${subject.facultyName}',
-          style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
-              ),
-        ),
+        if (faculty != null) ...[
+          const SizedBox(height: 2),
+          Text(
+            faculty,
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: colorScheme.onSurfaceVariant,
+            ),
+          ),
+        ],
       ],
     );
   }
 
-  Widget _buildActionButton(BuildContext context, AttendanceStatus status,
-      AttendanceStatus? currentStatus) {
-    final isSelected = currentStatus == status;
-    final color = status.color;
+  Widget _buildActionButton(
+    BuildContext context,
+    AttendanceStatus status,
+    Brightness brightness,
+  ) {
+    final ink = status.inkColor(brightness);
+    final tint = status.containerColor(brightness);
 
     return ChoiceChip(
+      avatar: Icon(status.icon, size: 15, color: ink),
       label: Text(status.displayName),
-      selected: isSelected,
+      selected: false,
       showCheckmark: false,
-      selectedColor: color,
-      backgroundColor: color.withValues(alpha: 0.1),
-      labelStyle: TextStyle(
-        color: isSelected ? Theme.of(context).colorScheme.onPrimary : color,
-        fontWeight: FontWeight.bold,
-      ),
-      side: BorderSide(
-          color:
-              isSelected ? Colors.transparent : color.withValues(alpha: 0.5)),
-      onSelected: (selected) {
-        if (!isSelected) {
-          onMarkAttendance(status);
-          Haptics.light();
-        }
+      backgroundColor: tint,
+      labelStyle: Theme.of(context).textTheme.labelMedium?.copyWith(
+            color: ink,
+            fontWeight: FontWeight.w700,
+          ),
+      side: BorderSide(color: ink.withValues(alpha: 0.3)),
+      onSelected: (_) {
+        onMarkAttendance(status);
+        Haptics.light();
       },
     );
   }

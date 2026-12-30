@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import '../../../core/enums/attendance_status.dart';
+import '../../../core/extensions/attendance_status_extension.dart';
 import '../../../core/widgets/account_widgets.dart';
 import '../../../database/collections/attendance_history_collection.dart';
 import '../../attendance/providers/attendance_providers.dart';
@@ -93,24 +94,52 @@ class _HistoryState extends ConsumerState<AttendanceHistoryView> {
                                 leading: const Icon(Icons.history_rounded,
                                     color: Colors.white)),
                             const SizedBox(height: 14),
-                            Wrap(spacing: 8, children: [
+                            Wrap(spacing: 8, runSpacing: 6, children: [
                               for (final value in <AttendanceStatus?>{
                                 null,
                                 ...records.map((e) => e.newStatus),
                                 selected
                               })
-                                ChoiceChip(
-                                    showCheckmark: false,
-                                    selectedColor: t.colorScheme.primary,
-                                    label: Text(label(value),
-                                        style: t.textTheme.labelMedium
-                                            ?.copyWith(
-                                                color: selected == value
-                                                    ? t.colorScheme.onPrimary
-                                                    : t.colorScheme.onSurface)),
-                                    selected: selected == value,
-                                    onSelected: (on) => setState(
-                                        () => selected = on ? value : null)),
+                                Builder(builder: (context) {
+                                  final isSel = selected == value;
+                                  final ink = value?.inkColor(t.brightness) ??
+                                      t.colorScheme.primary;
+                                  final tint =
+                                      value?.containerColor(t.brightness) ??
+                                          t.colorScheme.surfaceContainerLow;
+                                  final selFg =
+                                      ThemeData.estimateBrightnessForColor(
+                                                  ink) ==
+                                              Brightness.dark
+                                          ? Colors.white
+                                          : Colors.black;
+                                  return ChoiceChip(
+                                      showCheckmark: false,
+                                      avatar: value == null
+                                          ? null
+                                          : Icon(value.icon,
+                                              size: 15,
+                                              color: isSel ? selFg : ink),
+                                      backgroundColor: tint,
+                                      selectedColor: ink,
+                                      side: BorderSide(
+                                        color: isSel
+                                            ? ink
+                                            : ink.withValues(alpha: 0.3),
+                                      ),
+                                      label: Text(label(value),
+                                          style: t.textTheme.labelMedium
+                                              ?.copyWith(
+                                                  color: isSel
+                                                      ? selFg
+                                                      : value == null
+                                                          ? t.colorScheme
+                                                              .onSurface
+                                                          : ink)),
+                                      selected: isSel,
+                                      onSelected: (on) => setState(
+                                          () => selected = on ? value : null));
+                                }),
                               if (range != null)
                                 InputChip(
                                     label: Text(
@@ -140,16 +169,33 @@ class _HistoryState extends ConsumerState<AttendanceHistoryView> {
                                     DateFormat('EEE, d MMM yyyy')
                                         .format(r.date),
                                     style: t.textTheme.titleSmall)),
-                          Card(
-                              child: ListTile(
-                                  leading: Icon(Icons.swap_horiz_rounded,
-                                      color: t.colorScheme.primary),
-                                  title: Text(
-                                      '${label(r.previousStatus)} → ${label(r.newStatus)}',
-                                      style: t.textTheme.titleSmall),
-                                  subtitle: Text(
-                                      'Changed ${DateFormat.yMMMd().add_jm().format(r.changedAt.toLocal())}',
-                                      style: t.textTheme.bodySmall)))
+                          Builder(builder: (context) {
+                            final ink = r.newStatus.inkColor(t.brightness);
+                            final tint =
+                                r.newStatus.containerColor(t.brightness);
+                            return Card(
+                                child: ListTile(
+                                    leading: Container(
+                                      width: 38,
+                                      height: 38,
+                                      decoration: BoxDecoration(
+                                        color: tint,
+                                        borderRadius: BorderRadius.circular(10),
+                                      ),
+                                      child: Icon(r.newStatus.icon,
+                                          size: 20, color: ink),
+                                    ),
+                                    title: Text(
+                                        '${label(r.previousStatus)} → ${label(r.newStatus)}',
+                                        style: t.textTheme.titleSmall),
+                                    subtitle: Text(
+                                        'Changed ${DateFormat.yMMMd().add_jm().format(r.changedAt.toLocal())}',
+                                        style: t.textTheme.bodySmall?.copyWith(
+                                          fontFeatures: const [
+                                            FontFeature.tabularFigures()
+                                          ],
+                                        ))));
+                          })
                         ]);
                   });
             }));

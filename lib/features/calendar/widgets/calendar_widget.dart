@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import '../../../core/constants/app_durations.dart';
+import '../../../core/constants/app_radius.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:table_calendar/table_calendar.dart';
@@ -174,8 +176,7 @@ class _CalendarWidgetState extends ConsumerState<CalendarWidget> {
       'Other': Colors.orange.shade700,
       'Task': c.primary,
     };
-    final duration =
-        reduced ? Duration.zero : const Duration(milliseconds: 220);
+    final duration = reduced ? Duration.zero : AppDurations.normal;
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(14, 6, 14, 0),
@@ -276,10 +277,7 @@ class _CalendarWidgetState extends ConsumerState<CalendarWidget> {
                       Expanded(
                         child: TextButton(
                           onPressed: () => _select(DateTime.now()),
-                          child: const Text(
-                            'Today',
-                            style: TextStyle(fontFamily: 'Inter'),
-                          ),
+                          child: const Text('Today'),
                         ),
                       ),
                       Flexible(
@@ -328,9 +326,8 @@ class _CalendarWidgetState extends ConsumerState<CalendarWidget> {
                     rowHeight: 48,
                     daysOfWeekHeight: 28,
                     pageAnimationEnabled: !reduced,
-                    pageAnimationDuration: reduced
-                        ? Duration.zero
-                        : const Duration(milliseconds: 260),
+                    pageAnimationDuration:
+                        reduced ? Duration.zero : AppDurations.medium,
                     pageAnimationCurve: Curves.easeOutCubic,
                     formatAnimationDuration: duration,
                     headerStyle: HeaderStyle(
@@ -384,7 +381,7 @@ class _CalendarWidgetState extends ConsumerState<CalendarWidget> {
                       ),
                       selectedDecoration: BoxDecoration(
                         color: c.primary,
-                        borderRadius: BorderRadius.circular(13),
+                        borderRadius: BorderRadius.circular(AppRadius.md),
                       ),
                       selectedTextStyle: TextStyle(
                         color: c.onPrimary,
@@ -393,7 +390,7 @@ class _CalendarWidgetState extends ConsumerState<CalendarWidget> {
                       ),
                       todayDecoration: BoxDecoration(
                         border: Border.all(color: c.primary),
-                        borderRadius: BorderRadius.circular(13),
+                        borderRadius: BorderRadius.circular(AppRadius.md),
                       ),
                       todayTextStyle: TextStyle(
                         color: c.primary,

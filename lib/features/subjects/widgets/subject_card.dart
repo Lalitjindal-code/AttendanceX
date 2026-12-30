@@ -1,151 +1,199 @@
 import 'package:flutter/material.dart';
+import '../../../core/constants/app_colors.dart';
+import '../../../core/constants/app_durations.dart';
+import '../../../core/constants/app_radius.dart';
+import '../../../core/enums/attendance_status.dart';
 import '../../../database/collections/subject_collection.dart';
 import '../../dashboard/models/attendance_summary.dart';
 
 class SubjectCard extends StatelessWidget {
-  const SubjectCard(
-      {super.key, required this.subject, required this.summary, this.onOpen});
+  const SubjectCard({
+    super.key,
+    required this.subject,
+    required this.summary,
+    this.onOpen,
+  });
+
   final Subject subject;
   final SubjectAttendanceSummary summary;
   final VoidCallback? onOpen;
+
   @override
   Widget build(BuildContext context) {
-    final t = Theme.of(context), c = t.colorScheme;
+    final t = Theme.of(context);
+    final c = t.colorScheme;
     final color = Color(subject.colorValue);
     final has = summary.effectiveTotal > 0;
     final percent = summary.attendancePercentage;
     final safe = percent >= subject.goalPercentage;
     final ink = !has
         ? c.onSurfaceVariant
-        : !safe
-            ? c.error
-            : t.brightness == Brightness.dark
-                ? const Color(0xff5de4bf)
-                : const Color(0xff007358);
+        : safe
+            ? AppColors.statusInk(AttendanceStatus.present, t.brightness)
+            : AppColors.statusInk(AttendanceStatus.absent, t.brightness);
     final detail = [
-      if (subject.facultyName?.isNotEmpty == true) subject.facultyName!,
+      if (subject.facultyName?.trim().isNotEmpty == true)
+        subject.facultyName!.trim(),
       '${subject.credits} credits',
-      if (!subject.isIncludedInOverall) 'Excluded from overall'
+      if (!subject.isIncludedInOverall) 'Excluded from overall',
     ].join('  ·  ');
     final goal = subject.goalPercentage
         .toStringAsFixed(subject.goalPercentage % 1 == 0 ? 0 : 1);
+
     return Material(
-        color: t.cardTheme.color,
-        clipBehavior: Clip.antiAlias,
-        shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(22),
-            side: BorderSide(color: c.outlineVariant.withValues(alpha: .55))),
-        child: InkWell(
-            onTap: onOpen,
-            child: Padding(
-                padding: const EdgeInsets.all(17),
-                child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(children: [
-                        Container(
-                            width: 42,
-                            height: 46,
-                            alignment: Alignment.center,
-                            decoration: BoxDecoration(
-                                color: color,
-                                borderRadius: BorderRadius.circular(12)),
-                            child: Text(
-                                subject.name
-                                    .trim()
-                                    .characters
-                                    .take(1)
-                                    .toString()
-                                    .toUpperCase(),
-                                style: TextStyle(
-                                    color: color.computeLuminance() < .18
-                                        ? Colors.white
-                                        : Colors.black,
-                                    fontSize: 21,
-                                    fontWeight: FontWeight.w800))),
-                        const SizedBox(width: 12),
-                        Expanded(
-                            child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                              Text(subject.name,
-                                  style: t.textTheme.titleMedium
-                                      ?.copyWith(fontWeight: FontWeight.w800),
-                                  maxLines: onOpen == null ? null : 2,
-                                  overflow: onOpen == null
-                                      ? null
-                                      : TextOverflow.ellipsis),
-                              Text(detail,
-                                  style: t.textTheme.bodySmall
-                                      ?.copyWith(color: c.onSurfaceVariant))
-                            ])),
-                        if (onOpen != null)
-                          Icon(Icons.chevron_right_rounded,
-                              color: c.onSurfaceVariant)
-                      ]),
-                      const SizedBox(height: 14),
-                      Wrap(
-                          spacing: 10,
-                          runSpacing: 2,
-                          crossAxisAlignment: WrapCrossAlignment.center,
-                          children: [
-                            Text(
-                                has
-                                    ? '${percent.toStringAsFixed(1)}%'
-                                    : 'No records',
-                                style: t.textTheme.titleLarge?.copyWith(
-                                    fontWeight: FontWeight.w800,
-                                    fontSize: has ? 25 : 16,
-                                    color: ink)),
-                            if (has)
-                              Text(safe ? 'On target' : 'Below goal',
-                                  style: t.textTheme.labelMedium
-                                      ?.copyWith(color: ink))
-                          ]),
-                      const SizedBox(height: 8),
-                      SizedBox(
-                          height: 14,
-                          child: Stack(alignment: Alignment.center, children: [
-                            TweenAnimationBuilder<double>(
-                                duration:
-                                    MediaQuery.disableAnimationsOf(context)
-                                        ? Duration.zero
-                                        : const Duration(milliseconds: 460),
-                                curve: Curves.easeOutCubic,
-                                tween: Tween(begin: 0, end: percent / 100),
-                                builder: (_, v, child) =>
-                                    LinearProgressIndicator(
-                                        value: v,
-                                        color: ink,
-                                        minHeight: 7,
-                                        backgroundColor:
-                                            c.surfaceContainerHighest,
-                                        borderRadius:
-                                            BorderRadius.circular(8))),
-                            Align(
-                                alignment: Alignment(
-                                    subject.goalPercentage.clamp(0, 100) / 50 -
-                                        1,
-                                    0),
-                                child: Container(
-                                    width: 3,
-                                    decoration: BoxDecoration(
-                                        color: c.onSurface,
-                                        borderRadius:
-                                            BorderRadius.circular(2))))
-                          ])),
-                      const SizedBox(height: 6),
-                      Row(children: [
-                        Expanded(
-                            child: Text(
-                                '${summary.effectivePresent} / ${summary.effectiveTotal} attended',
-                                style: t.textTheme.bodySmall)),
-                        Flexible(
-                            fit: FlexFit.tight,
-                            child: Text('Goal $goal%',
-                                textAlign: TextAlign.end,
-                                style: t.textTheme.labelMedium))
-                      ])
-                    ]))));
+      color: t.cardTheme.color,
+      clipBehavior: Clip.antiAlias,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppRadius.card),
+        side: BorderSide(color: c.outlineVariant.withValues(alpha: .55)),
+      ),
+      child: InkWell(
+        onTap: onOpen,
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Container(
+                    width: 44,
+                    height: 44,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: color,
+                      borderRadius: BorderRadius.circular(AppRadius.md),
+                    ),
+                    child: Text(
+                      subject.name
+                          .trim()
+                          .characters
+                          .take(1)
+                          .toString()
+                          .toUpperCase(),
+                      style: TextStyle(
+                        color: color.computeLuminance() < .18
+                            ? Colors.white
+                            : Colors.black,
+                        fontSize: 20,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          subject.name,
+                          style: t.textTheme.titleMedium
+                              ?.copyWith(fontWeight: FontWeight.w700),
+                          maxLines: onOpen == null ? null : 2,
+                          overflow:
+                              onOpen == null ? null : TextOverflow.ellipsis,
+                        ),
+                        Text(
+                          detail,
+                          style: t.textTheme.bodySmall
+                              ?.copyWith(color: c.onSurfaceVariant),
+                        ),
+                      ],
+                    ),
+                  ),
+                  if (onOpen != null)
+                    Icon(
+                      Icons.chevron_right_rounded,
+                      color: c.onSurfaceVariant,
+                    ),
+                ],
+              ),
+              const SizedBox(height: 14),
+              Wrap(
+                spacing: 10,
+                runSpacing: 2,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  Text(
+                    has ? '${percent.toStringAsFixed(1)}%' : 'No records',
+                    style: t.textTheme.titleLarge?.copyWith(
+                      fontWeight: FontWeight.w800,
+                      fontSize: has ? 24 : 16,
+                      color: ink,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    ),
+                  ),
+                  if (has)
+                    Text(
+                      safe ? 'On target' : 'Below goal',
+                      style: t.textTheme.labelMedium?.copyWith(color: ink),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              SizedBox(
+                height: 14,
+                child: Stack(
+                  alignment: Alignment.center,
+                  children: [
+                    TweenAnimationBuilder<double>(
+                      duration: MediaQuery.disableAnimationsOf(context)
+                          ? Duration.zero
+                          : AppDurations.slow,
+                      curve: Curves.easeOutCubic,
+                      tween: Tween(begin: 0, end: percent / 100),
+                      builder: (_, v, child) => LinearProgressIndicator(
+                        value: v,
+                        color: ink,
+                        minHeight: 7,
+                        backgroundColor: c.surfaceContainerHighest,
+                        borderRadius: BorderRadius.circular(AppRadius.sm),
+                      ),
+                    ),
+                    Align(
+                      alignment: Alignment(
+                        subject.goalPercentage.clamp(0, 100) / 50 - 1,
+                        0,
+                      ),
+                      child: Container(
+                        width: 3,
+                        decoration: BoxDecoration(
+                          color: c.onSurface,
+                          borderRadius: BorderRadius.circular(2),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 6),
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      '${summary.effectivePresent} / ${summary.effectiveTotal} attended',
+                      style: t.textTheme.bodySmall?.copyWith(
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                      ),
+                    ),
+                  ),
+                  Flexible(
+                    fit: FlexFit.tight,
+                    child: Text(
+                      'Goal $goal%',
+                      textAlign: TextAlign.end,
+                      style: t.textTheme.labelMedium?.copyWith(
+                        color: c.onSurfaceVariant,
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 }

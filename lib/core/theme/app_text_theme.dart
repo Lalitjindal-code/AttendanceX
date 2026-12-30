@@ -34,7 +34,7 @@ abstract final class AppTextTheme {
       ),
       displaySmall: t.displaySmall?.copyWith(
         fontSize: 36,
-        fontWeight: FontWeight.w400,
+        fontWeight: FontWeight.w600,
         letterSpacing: -0.25,
         height: 1.22,
       ),
@@ -96,10 +96,10 @@ abstract final class AppTextTheme {
         height: 1.43,
       ),
       bodySmall: t.bodySmall?.copyWith(
-        fontSize: 12,
+        fontSize: 13,
         fontWeight: FontWeight.w400,
-        letterSpacing: 0.2,
-        height: 1.33,
+        letterSpacing: 0.15,
+        height: 1.4,
       ),
 
       // ── Label ────────────────────────────────────────────────────────────────
@@ -113,14 +113,14 @@ abstract final class AppTextTheme {
       labelMedium: t.labelMedium?.copyWith(
         fontSize: 12,
         fontWeight: FontWeight.w600,
-        letterSpacing: 0.4,
-        height: 1.33,
+        letterSpacing: 0.25,
+        height: 1.3,
       ),
       labelSmall: t.labelSmall?.copyWith(
-        fontSize: 12,
+        fontSize: 11,
         fontWeight: FontWeight.w600,
-        letterSpacing: 0.5,
-        height: 1.45,
+        letterSpacing: 0.4,
+        height: 1.25,
       ),
     );
   }
