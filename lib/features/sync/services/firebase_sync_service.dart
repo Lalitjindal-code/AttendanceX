@@ -308,7 +308,7 @@ class FirebaseSyncService {
               obsolete != remote?['revision'] &&
               RegExp(r'^[a-f0-9]{64}$').hasMatch(obsolete) &&
               obsoleteCount is int &&
-              obsoleteCount <= 16) {
+              obsoleteCount <= 64) {
             for (var i = 0; i < obsoleteCount; i++) {
               tx.delete(chunks.doc('$obsolete-$i'));
             }
@@ -325,7 +325,9 @@ class FirebaseSyncService {
           tx.set(
               latest.parent.parent!,
               {
-                'name': profile['name'] ?? 'Unknown',
+                'name': (profile['name']?.toString().trim().isNotEmpty ?? false)
+                    ? profile['name'].toString().trim()
+                    : 'Unknown',
                 'email': _auth!.currentUser?.email,
                 'branch': profile['branch'],
                 'semester': profile['currentSemester'],

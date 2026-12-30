@@ -8,8 +8,8 @@ abstract final class AppConfig {
   // ── Identity ────────────────────────────────────────────────────────────────
   static const String appName = 'Attendify';
   static const String packageName = 'com.lalitjindal.attendify';
-  static const String version = '1.1.2';
-  static const int buildNumber = 5;
+  static const String version = '1.2.0';
+  static const int buildNumber = 6;
 
   // ── Attendance Defaults ──────────────────────────────────────────────────────
   /// Default attendance goal percentage (75%).

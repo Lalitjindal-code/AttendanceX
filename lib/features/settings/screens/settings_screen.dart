@@ -1389,8 +1389,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                       .onSurface
                       .withValues(alpha: 0.3)),
               onTap: () async {
-                final url = Uri.parse(
-                    'https://www.freeprivacypolicy.com/live/f06cdb75-10eb-4043-a6cd-567f13db79c2');
+                final url =
+                    Uri.parse('https://attendify-official.vercel.app/privacy');
                 try {
                   if (await canLaunchUrl(url)) {
                     await launchUrl(url, mode: LaunchMode.externalApplication);

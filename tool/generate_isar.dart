@@ -25,8 +25,9 @@ Future<void> main(List<String> args) async {
       final p = await Process.start(Platform.resolvedExecutable, command,
           workingDirectory: dir ?? work.path,
           mode: ProcessStartMode.inheritStdio);
-      if (await p.exitCode != 0)
+      if (await p.exitCode != 0) {
         throw StateError('Code generation failed: $command');
+      }
     }
 
     await run(['pub', 'get', '--enforce-lockfile']);
@@ -41,10 +42,14 @@ Future<void> main(List<String> args) async {
         .whereType<File>()
         .where((f) => f.path.endsWith('_collection.dart'))
         .length;
-    if (outputs.isEmpty || outputs.length != expected)
+    if (outputs.isEmpty || outputs.length != expected) {
       throw StateError('Incomplete schema generation');
-    await run(['format', ...outputs.map((f) => f.absolute.path)],
-        dir: root.path);
+    }
+    await run([
+      'format',
+      '--language-version=3.3',
+      ...outputs.map((f) => f.absolute.path)
+    ], dir: root.path);
     for (final f in outputs) {
       final target = File('$collections/${f.uri.pathSegments.last}');
       if (args.contains('--check')) {
