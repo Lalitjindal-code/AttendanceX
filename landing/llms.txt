@@ -2,15 +2,15 @@
 
 > Free, offline-first Android attendance tracker, timetable manager, and academic planner for college students. Built with Flutter, Riverpod, Isar Community NoSQL, Jetpack Glance, and Firebase.
 
-- Website: https://attendify-official.vercel.app/
-- GitHub Repository: https://github.com/Lalitjindal-code/Attendify
-- Releases: https://github.com/Lalitjindal-code/Attendify/releases
-- Privacy Policy: https://attendify-official.vercel.app/privacy
-- Terms of Use: https://attendify-official.vercel.app/terms
-- License: MIT
-- Platform: Android (`com.lalitjindal.attendify`)
-- Current Version: 1.2.0+6
-- Developer: Lalit Jindal (lalitjindal519@gmail.com)
+## Links
+
+- [Attendify Website](https://attendify-official.vercel.app/): Official landing page, screenshots, FAQ, and download links.
+- [GitHub Repository](https://github.com/Lalitjindal-code/Attendify): Source code, issue tracker, and MIT license.
+- [Android Releases](https://github.com/Lalitjindal-code/Attendify/releases): Official APK and release notes (`com.lalitjindal.attendify`, version `1.2.0+6`).
+- [Privacy Policy](https://attendify-official.vercel.app/privacy): Data handling, offline-first storage, Firebase, and advertising disclosures.
+- [Terms of Use](https://attendify-official.vercel.app/terms): Terms governing the Attendify app and website.
+- [Delete Account & Data](https://attendify-official.vercel.app/delete-account): Instructions for requesting account and cloud data deletion.
+- [Contact Developer](mailto:lalitjindal519@gmail.com): Direct email support from Lalit Jindal.
 
 ## Core Features
 
@@ -28,12 +28,12 @@
 - Core attendance tracking works completely offline on-device.
 - Gallery imports use the **Android System Photo Picker** (no `READ_MEDIA_IMAGES` / `READ_EXTERNAL_STORAGE` requested).
 - Optional cloud sync, authentication, push notifications (FCM), and crash diagnostics use Firebase.
-- Free tier is supported by Google Mobile Ads (AdMob) and Unity Ads (with an optional rewarded ad-free window).
+- Free tier is supported by Google Mobile Ads (AdMob) and Unity Ads (with an optional rewarded ad-free window). The website displays no third-party display ads.
 
 ## Frequently Asked Questions
 
-- **Is Attendify free?** Yes. Attendify is free for Android students and supported by optional ads.
+- **Is Attendify free?** Yes. Attendify is free for Android students and supported by optional in-app ads.
 - **Does Attendify work offline?** Yes. All subjects, timetables, attendance records, and tasks are stored locally in Isar first; cloud backup is optional.
 - **How are Medical leave and GT/Duty Leave counted?** Medical counts as Present; GT/Duty Leave and Exam days are excluded from regular attendance calculations as configured.
 - **Does Attendify access all my photos?** No. It uses the Android System Photo Picker and only accesses the single image you choose.
-- **Where is the source code?** https://github.com/Lalitjindal-code/Attendify
+- **Where is the source code?** Available on [GitHub](https://github.com/Lalitjindal-code/Attendify).
