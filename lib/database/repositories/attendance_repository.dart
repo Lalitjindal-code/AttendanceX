@@ -355,8 +355,13 @@ class AttendanceRepository {
     WidgetService.instance.updateWidget();
   }
 
-  /// Deletes all attendances that have a scheduleId, but the schedule no longer exists.
-  /// Useful for cleaning up duplicates when a user recreates their timetable.
+  /// Removes orphaned *pending* attendances whose schedule no longer
+  /// exists (e.g. after recreating a timetable).
+  ///
+  /// Safety: marked records (present/absent/medical/GT/holiday/exam) and
+  /// manual/extra-class records are user data and are NEVER deleted or
+  /// rewritten here, even when their schedule is gone. Only pending
+  /// placeholders, which carry no user-entered outcome, are cleaned up.
   Future<int> deleteOrphanedAttendances(int semesterId) async {
     int deletedCount = 0;
     await _isar.writeTxn(() async {
@@ -374,100 +379,20 @@ class AttendanceRepository {
 
       final validScheduleIds = allSchedules.map((s) => s.id).toSet();
 
-      final orphanedIds = allAttendances
-          .where((a) => !validScheduleIds.contains(a.scheduleId))
+      final orphanedPendingIds = allAttendances
+          .where((a) =>
+              !validScheduleIds.contains(a.scheduleId) &&
+              a.status == AttendanceStatus.pending)
           .map((a) => a.id)
           .toList();
 
-      if (orphanedIds.isNotEmpty) {
+      if (orphanedPendingIds.isNotEmpty) {
         await _isar.attendanceHistorys
             .filter()
-            .anyOf(orphanedIds, (q, int id) => q.attendanceIdEqualTo(id))
+            .anyOf(orphanedPendingIds, (q, int id) => q.attendanceIdEqualTo(id))
             .deleteAll();
-        await _isar.attendances.deleteAll(orphanedIds);
-        deletedCount += orphanedIds.length;
-      }
-
-      // 2. Fix manual attendances (scheduleId == null)
-      final manualAttendances = await _isar.attendances
-          .filter()
-          .semesterIdEqualTo(semesterId)
-          .and()
-          .scheduleIdIsNull()
-          .findAll();
-
-      for (final manual in manualAttendances) {
-        final dayOfWeek = manual.date.weekday;
-
-        // Find matching schedules for this subject on this day
-        final matchingSchedules = allSchedules
-            .where((s) =>
-                s.subjectId == manual.subjectId && s.dayOfWeek == dayOfWeek)
-            .toList();
-
-        if (matchingSchedules.isNotEmpty) {
-          // Check if there are scheduled attendances already on this date for these schedules
-          final existingScheduled = await _isar.attendances
-              .filter()
-              .semesterIdEqualTo(semesterId)
-              .and()
-              .dateEqualTo(manual.date)
-              .and()
-              .subjectIdEqualTo(manual.subjectId)
-              .and()
-              .scheduleIdIsNotNull()
-              .findAll();
-
-          // Find a schedule that doesn't have an attendance yet, or just use the first one
-          int? targetScheduleId;
-          for (final schedule in matchingSchedules) {
-            if (!existingScheduled.any((a) => a.scheduleId == schedule.id)) {
-              targetScheduleId = schedule.id;
-              break;
-            }
-          }
-
-          if (targetScheduleId != null) {
-            // We found a schedule slot that doesn't have attendance yet. Convert manual to this schedule.
-            manual.scheduleId = targetScheduleId;
-            manual.updatedAt = DateTime.now();
-            await _isar.attendances.put(manual);
-            deletedCount++; // Count as modified/cleaned
-          } else {
-            // All scheduled slots for this subject on this day ALREADY have attendance.
-            // Find a scheduled attendance that is currently 'pending' to receive this manual status.
-            Attendance? targetAttendance;
-            for (var a in existingScheduled) {
-              if (a.status == AttendanceStatus.pending) {
-                targetAttendance = a;
-                break;
-              }
-            }
-            targetAttendance ??= existingScheduled.first;
-
-            if (targetAttendance.status == AttendanceStatus.pending &&
-                manual.status != AttendanceStatus.pending) {
-              targetAttendance.status = manual.status;
-              targetAttendance.updatedAt = DateTime.now();
-              await _isar.attendances.put(targetAttendance);
-            }
-
-            // Delete the duplicate manual attendance
-            await _isar.attendanceHistorys
-                .filter()
-                .attendanceIdEqualTo(manual.id)
-                .deleteAll();
-            await _isar.attendances.delete(manual.id);
-            deletedCount++;
-          }
-        } else {
-          await _isar.attendanceHistorys
-              .filter()
-              .attendanceIdEqualTo(manual.id)
-              .deleteAll();
-          await _isar.attendances.delete(manual.id);
-          deletedCount++;
-        }
+        await _isar.attendances.deleteAll(orphanedPendingIds);
+        deletedCount += orphanedPendingIds.length;
       }
     });
     if (deletedCount > 0) {

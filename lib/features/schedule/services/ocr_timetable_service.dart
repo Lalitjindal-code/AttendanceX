@@ -111,7 +111,8 @@ class OcrTimetableService {
   static const _dayNames = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
   static final _timePattern = RegExp(
-    r'(\d{1,2}[:\.]\d{2})\s*(?:AM|PM|am|pm)?\s*[-–—to]+\s*(\d{1,2}[:\.]\d{2})\s*(?:AM|PM|am|pm)?',
+    r'(\d{1,2}[:\.]\d{2})\s*(AM|PM)?\s*[-–—to]+\s*(\d{1,2}[:\.]\d{2})\s*(AM|PM)?',
+    caseSensitive: false,
   );
   static final _courseCodePattern =
       RegExp(r'\b([A-Za-z]{2,5})[-\s]?(\d{2,4})\b');
@@ -174,7 +175,9 @@ class OcrTimetableService {
       if (timeMatch != null) {
         final normalized = _normalizeTimeRange(
           timeMatch.group(1)!,
-          timeMatch.group(2)!,
+          timeMatch.group(3)!,
+          startMeridiem: timeMatch.group(2),
+          endMeridiem: timeMatch.group(4),
         );
         timeColumns.add(_TimeColumn(
           start: normalized.$1,
@@ -493,17 +496,36 @@ class OcrTimetableService {
     return RegExp(r'^[A-Z]{2,5}$').hasMatch(text.trim());
   }
 
-  /// Normalizes college daytime ranges like "12:30-01:30" -> ("12:30", "13:30")
-  /// and "02:30-03:30" -> ("14:30", "15:30").
-  static (String, String) _normalizeTimeRange(String rawStart, String rawEnd) {
-    var startHour = _parseHour(rawStart);
+  /// Normalizes a time range to 24-hour "HH:MM".
+  ///
+  /// Explicit AM/PM always wins ("07:00 AM" stays 07:00, "08:00 PM"
+  /// becomes 20:00, "12:00 AM" is 00:00). A meridiem written on only one
+  /// endpoint is inherited by the other when that keeps end after start.
+  /// With no meridiem at all, college daytime is assumed: hours 1-7 are
+  /// PM ("12:30-01:30" -> 12:30-13:30, "02:30-03:30" -> 14:30-15:30).
+  static (String, String) _normalizeTimeRange(String rawStart, String rawEnd,
+      {String? startMeridiem, String? endMeridiem}) {
     final startMin = _parseMinute(rawStart);
-    var endHour = _parseHour(rawEnd);
     final endMin = _parseMinute(rawEnd);
+    var startHour = _applyMeridiem(_parseHour(rawStart), startMeridiem);
+    var endHour = _applyMeridiem(_parseHour(rawEnd), endMeridiem);
 
-    // College schedules run ~08:00 to 19:00; 1..7 represent PM hours.
-    if (startHour >= 1 && startHour <= 7) startHour += 12;
-    if (endHour >= 1 && endHour <= 7) endHour += 12;
+    if (startMeridiem == null && endMeridiem != null) {
+      final inherited = _applyMeridiem(_parseHour(rawStart), endMeridiem);
+      if (inherited * 60 + startMin < endHour * 60 + endMin) {
+        startHour = inherited;
+      }
+    }
+    if (endMeridiem == null && startMeridiem != null) {
+      final inherited = _applyMeridiem(_parseHour(rawEnd), startMeridiem);
+      if (inherited * 60 + endMin > startHour * 60 + startMin) {
+        endHour = inherited;
+      }
+    }
+    if (startMeridiem == null && endMeridiem == null) {
+      if (startHour >= 1 && startHour <= 7) startHour += 12;
+      if (endHour >= 1 && endHour <= 7) endHour += 12;
+    }
     if (endHour * 60 + endMin <= startHour * 60 + startMin && endHour < 12) {
       endHour += 12;
     }
@@ -513,6 +535,13 @@ class OcrTimetableService {
     final end =
         '${endHour.toString().padLeft(2, '0')}:${endMin.toString().padLeft(2, '0')}';
     return (start, end);
+  }
+
+  static int _applyMeridiem(int hour, String? meridiem) {
+    if (meridiem == null) return hour;
+    final isPm = meridiem.toUpperCase() == 'PM';
+    if (isPm) return hour == 12 ? 12 : hour + 12;
+    return hour == 12 ? 0 : hour;
   }
 
   static int _parseHour(String raw) {
@@ -556,7 +585,9 @@ class OcrTimetableService {
       if (timeMatch != null && currentDay != null) {
         final range = _normalizeTimeRange(
           timeMatch.group(1)!,
-          timeMatch.group(2)!,
+          timeMatch.group(3)!,
+          startMeridiem: timeMatch.group(2),
+          endMeridiem: timeMatch.group(4),
         );
 
         var subjectPart = line.substring(0, timeMatch.start).trim();
@@ -622,7 +653,9 @@ class OcrTimetableService {
       if (timeMatch != null) {
         final range = _normalizeTimeRange(
           timeMatch.group(1)!,
-          timeMatch.group(2)!,
+          timeMatch.group(3)!,
+          startMeridiem: timeMatch.group(2),
+          endMeridiem: timeMatch.group(4),
         );
         var subjectPart = line.replaceAll(timeMatch.group(0)!, '').trim();
         for (final dayKey in _dayMap.keys) {

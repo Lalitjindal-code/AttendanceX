@@ -158,5 +158,28 @@ void main() {
       expect(summary.effectivePresent, 1);
       expect(summary.attendancePercentage, 50.0);
     });
+
+    test('future-dated marks do not inflate today\'s percentage', () {
+      final past = Attendance()
+        ..subjectId = 1
+        ..date = DateTime(2026, 1, 5)
+        ..status = AttendanceStatus.absent;
+      final future = Attendance()
+        ..subjectId = 1
+        ..date = DateTime(2026, 1, 20)
+        ..status = AttendanceStatus.present;
+      final summary = AttendanceEngine.calculateSubjectSummary(
+          1, [past, future], baseSettings, dummySemester,
+          today: DateTime(2026, 1, 10));
+      expect(summary.effectiveTotal, 1);
+      expect(summary.effectivePresent, 0);
+      expect(summary.attendancePercentage, 0.0);
+
+      final overall = AttendanceEngine.calculateOverallSummary(
+          [past, future], baseSettings, dummySemester,
+          today: DateTime(2026, 1, 10));
+      expect(overall.effectiveTotal, 1);
+      expect(overall.effectivePresent, 0);
+    });
   });
 }

@@ -98,4 +98,37 @@ void main() {
     expect(result.recovery, day(5));
     expect(result.horizon, DateTime(2027, 1, 4));
   });
+
+  group('saved-mark dedup', () {
+    Attendance row(int subject, int date, AttendanceStatus status,
+            {int? scheduleId}) =>
+        Attendance()
+          ..semesterId = 1
+          ..subjectId = subject
+          ..scheduleId = scheduleId
+          ..date = day(date)
+          ..status = status;
+
+    test('manual future mark covers its slot instead of double-counting', () {
+      // Monday Jan 5 slot (subject 11) pre-marked manually present.
+      final result = simulate(
+          from: 6, to: 6, rows: [row(11, 5, AttendanceStatus.present)],
+          p: 3, t: 4);
+      // Jan 5 manual present counted once (slot covered, not double);
+      // Jan 6 leave slot missed.
+      expect(result.present, 4);
+      expect(result.total, 6);
+      expect(result.missedBySubject, {12: 1});
+    });
+
+    test('duplicate rows for one slot count once', () {
+      final result = simulate(from: 6, to: 6, rows: [
+        row(11, 5, AttendanceStatus.present, scheduleId: 1),
+        row(11, 5, AttendanceStatus.present, scheduleId: 1),
+      ], p: 3, t: 4);
+      expect(result.present, 4);
+      expect(result.total, 6);
+    });
+  });
+
 }

@@ -75,8 +75,16 @@ LeaveProjection projectLeave({
   var available = 0;
   void countDay(DateTime day) {
     final marked = <int>{};
+    final manualBySubject = <int, int>{};
     for (final row in saved[day] ?? const <Attendance>[]) {
-      if (row.scheduleId != null) marked.add(row.scheduleId!);
+      if (row.scheduleId != null) {
+        // Duplicate rows for the same slot count once.
+        if (!marked.add(row.scheduleId!)) continue;
+      } else {
+        // A manual mark covers one timetable slot of that subject today.
+        manualBySubject.update(row.subjectId, (v) => v + 1,
+            ifAbsent: () => 1);
+      }
       if (row.status == AttendanceStatus.present ||
           row.status == AttendanceStatus.medical) {
         p++;
@@ -87,6 +95,11 @@ LeaveProjection projectLeave({
     }
     for (final slot in byDay[day.weekday] ?? const <Schedule>[]) {
       if (marked.contains(slot.id)) continue;
+      final manualCover = manualBySubject[slot.subjectId] ?? 0;
+      if (manualCover > 0) {
+        manualBySubject[slot.subjectId] = manualCover - 1;
+        continue;
+      }
       available++;
       t++;
       if (from != null && !day.isBefore(from) && !day.isAfter(until)) {

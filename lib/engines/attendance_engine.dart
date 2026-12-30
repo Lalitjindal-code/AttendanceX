@@ -8,8 +8,11 @@ import '../features/settings/models/app_settings.dart';
 
 import '../database/collections/semester_collection.dart';
 
+DateTime _calendarDay(DateTime d) => DateTime(d.year, d.month, d.day);
+
 /// Pure business logic engine for calculating attendance percentages.
 /// Never stores anything in the database.
+
 class AttendanceEngine {
   /// Filters attendances based on semester boundaries (local calendar dates).
   static bool isWithinSemester(DateTime date, Semester semester) {
@@ -33,8 +36,10 @@ class AttendanceEngine {
     int subjectId,
     List<Attendance> attendances,
     AppSettings settings,
-    Semester semester,
-  ) {
+    Semester semester, {
+    DateTime? today,
+  }) {
+    final todayDay = _calendarDay(today ?? DateTime.now());
     int effectivePresent = 0;
     int effectiveTotal = 0;
 
@@ -49,6 +54,9 @@ class AttendanceEngine {
     for (final attendance in attendances) {
       if (attendance.subjectId != subjectId) continue;
       if (!isWithinSemester(attendance.date, semester)) continue;
+      // Future-dated marks have not happened yet; they must not inflate
+      // today's percentage or safe bunks.
+      if (_calendarDay(attendance.date).isAfter(todayDay)) continue;
 
       switch (attendance.status) {
         case AttendanceStatus.present:
@@ -126,8 +134,10 @@ class AttendanceEngine {
   static OverallAttendanceSummary calculateOverallSummary(
     List<Attendance> allAttendances,
     AppSettings settings,
-    Semester semester,
-  ) {
+    Semester semester, {
+    DateTime? today,
+  }) {
+    final todayDay = _calendarDay(today ?? DateTime.now());
     int effectivePresent = 0;
     int effectiveTotal = 0;
 
@@ -141,6 +151,9 @@ class AttendanceEngine {
 
     for (final attendance in allAttendances) {
       if (!isWithinSemester(attendance.date, semester)) continue;
+      // Future-dated marks have not happened yet; they must not inflate
+      // today's percentage or safe bunks.
+      if (_calendarDay(attendance.date).isAfter(todayDay)) continue;
 
       switch (attendance.status) {
         case AttendanceStatus.present:

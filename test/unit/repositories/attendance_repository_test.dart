@@ -2,6 +2,7 @@ import 'package:attendify/core/enums/attendance_status.dart';
 import 'package:attendify/core/errors/app_exception.dart';
 import 'package:attendify/database/collections/attendance_collection.dart';
 import 'package:attendify/database/collections/attendance_history_collection.dart';
+import 'package:attendify/database/collections/schedule_collection.dart';
 import 'package:attendify/database/repositories/attendance_repository.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:isar_community/isar.dart';
@@ -14,7 +15,7 @@ void main() {
   setUpAll(() async {
     await initializeTestIsar();
     isar = await Isar.open(
-      [AttendanceSchema, AttendanceHistorySchema],
+      [AttendanceSchema, AttendanceHistorySchema, ScheduleSchema],
       directory: '',
       name: 'attendance_test_db',
     );
@@ -293,4 +294,39 @@ void main() {
       expect(foundIncludingPending, isNotNull);
     });
   });
+
+  group('deleteOrphanedAttendances safety', () {
+    test('never deletes manual or marked records, only orphaned pending',
+        () async {
+      final manual = Attendance()
+        ..semesterId = 1
+        ..subjectId = 1
+        ..scheduleId = null
+        ..date = DateTime(2026, 1, 5)
+        ..status = AttendanceStatus.present;
+      final markedOrphan = Attendance()
+        ..semesterId = 1
+        ..subjectId = 1
+        ..scheduleId = 999
+        ..date = DateTime(2026, 1, 5)
+        ..status = AttendanceStatus.absent;
+      final pendingOrphan = Attendance()
+        ..semesterId = 1
+        ..subjectId = 1
+        ..scheduleId = 998
+        ..date = DateTime(2026, 1, 6)
+        ..status = AttendanceStatus.pending;
+      await isar.writeTxn(() async {
+        await isar.attendances.putAll([manual, markedOrphan, pendingOrphan]);
+      });
+
+      final deleted = await repository.deleteOrphanedAttendances(1);
+
+      expect(deleted, 1);
+      expect(await repository.getById(manual.id), isNotNull);
+      expect(await repository.getById(markedOrphan.id), isNotNull);
+      expect(await repository.getById(pendingOrphan.id), isNull);
+    });
+  });
+
 }

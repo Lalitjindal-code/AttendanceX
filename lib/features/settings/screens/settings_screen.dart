@@ -1682,23 +1682,39 @@ class _SemesterManagementDialogState extends State<_SemesterManagementDialog> {
     if (confirm != true || !mounted) return;
     setState(() => _switching = true);
 
-    final repo = widget.ref.read(semesterRepositoryProvider);
-    await repo.deleteSemester(sem.id);
-    final activeProfileId = PreferencesService.instance
-        .getInt('active_profile_id', defaultValue: 1);
-    if (isCurrent) {
-      final rem = await repo.getSemestersByProfile(activeProfileId);
-      if (rem.isNotEmpty) {
+    try {
+      final repo = widget.ref.read(semesterRepositoryProvider);
+      await repo.deleteSemester(sem.id);
+      final activeProfileId = PreferencesService.instance
+          .getInt('active_profile_id', defaultValue: 1);
+      if (isCurrent) {
+        final rem = await repo.getSemestersByProfile(activeProfileId);
+        if (rem.isNotEmpty) {
+          await widget.ref
+              .read(semesterStateProvider.notifier)
+              .setActiveSemester(rem.first.id);
+        } else {
+          // No semester remains: stop running on the deleted one.
+          await widget.ref
+              .read(semesterStateProvider.notifier)
+              .clearActiveSemester();
+        }
+      } else {
+        final currentId = PreferencesService.instance
+            .getInt('active_semester_id', defaultValue: 1);
         await widget.ref
             .read(semesterStateProvider.notifier)
-            .setActiveSemester(rem.first.id);
+            .setActiveSemester(currentId);
       }
-    } else {
-      final currentId = PreferencesService.instance
-          .getInt('active_semester_id', defaultValue: 1);
-      await widget.ref
-          .read(semesterStateProvider.notifier)
-          .setActiveSemester(currentId);
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+              content: Text('Could not delete the semester. Try again.')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _switching = false);
     }
     if (!mounted) return;
     Navigator.pop(context);

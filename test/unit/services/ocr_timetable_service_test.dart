@@ -144,4 +144,26 @@ void main() {
       expect(wedLab.type, LectureType.lab);
     });
   });
+
+  group('AM/PM handling', () {
+    test('explicit AM stays morning, explicit PM becomes evening', () {
+      final morning = OcrTimetableService.parseText(
+          'Monday\nMaths 07:00 AM - 08:00 AM');
+      expect(morning.single.startTime, '07:00');
+      expect(morning.single.endTime, '08:00');
+
+      final evening = OcrTimetableService.parseText(
+          'Monday\nMaths 08:00 PM - 09:00 PM');
+      expect(evening.single.startTime, '20:00');
+      expect(evening.single.endTime, '21:00');
+    });
+
+    test('single meridiem is inherited by the other endpoint', () {
+      final entries =
+          OcrTimetableService.parseText('Monday\nMaths 07:00 - 08:00 AM');
+      expect(entries.single.startTime, '07:00');
+      expect(entries.single.endTime, '08:00');
+    });
+  });
+
 }

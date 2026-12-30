@@ -199,6 +199,14 @@ class SemesterState extends _$SemesterState {
     return sem;
   }
 
+  /// Clears the active semester (e.g. the last semester was deleted) so
+  /// the app stops running on a deleted semester and orphaning new data.
+  Future<void> clearActiveSemester() async {
+    await PreferencesService.instance.remove('active_semester_id');
+    state = null;
+    WidgetService.instance.updateWidget();
+  }
+
   Future<void> setActiveSemester(int id) async {
     final prefs = PreferencesService.instance;
     final selected = await ref.read(semesterRepositoryProvider).getSemester(id);
