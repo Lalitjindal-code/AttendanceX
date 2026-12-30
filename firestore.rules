@@ -23,7 +23,7 @@ service cloud.firestore {
       return !(key in data) || data[key] == null || (data[key] is string && data[key].size() <= maxLen);
     }
     function validCloudinaryOrNull(val) {
-      return val == null || (val is string && val.size() <= 1024 && val.matches('^https://res\\.cloudinary\\.com/.+'));
+      return val == null || (val is string && val.size() <= 1024 && val.matches('^https://res\\.cloudinary\\.com/ygcexv3a/.+'));
     }
     function validSha256(val) {
       return val is string && val.matches('^[a-f0-9]{64}$');
@@ -54,6 +54,7 @@ service cloud.firestore {
         && !resource.data.get('isChatClosed', false)
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['messages', 'updatedAt'])
         && next is list
+        && old.size() < 200
         && next.size() == old.size() + 1
         && next == old.concat([item])
         && item is map
@@ -145,6 +146,10 @@ service cloud.firestore {
         && request.resource.data.status == 'new'
         && validString(request.resource.data.name, 1, 120)
         && validString(request.resource.data.email, 1, 254)
+        && (
+          request.auth.token.get('email', '') == ''
+          || request.resource.data.email == request.auth.token.email
+        )
         && validString(request.resource.data.message, 1, 5000)
         && (!('imageUrl' in request.resource.data) || validCloudinaryOrNull(request.resource.data.imageUrl))
         && (!('createdAt' in request.resource.data) || request.resource.data.createdAt is timestamp);

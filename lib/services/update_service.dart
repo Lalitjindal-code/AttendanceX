@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'package:crypto/crypto.dart';
 import 'package:dio/dio.dart';
 import 'package:firebase_remote_config/firebase_remote_config.dart';
 import 'package:flutter/material.dart';
@@ -14,6 +15,7 @@ class UpdateInfo {
   final String apkUrl;
   final String releaseNotes;
   final bool isMandatory;
+  final String apkSha256;
 
   UpdateInfo({
     required this.isUpdateAvailable,
@@ -21,6 +23,7 @@ class UpdateInfo {
     required this.apkUrl,
     required this.releaseNotes,
     this.isMandatory = false,
+    this.apkSha256 = '',
   });
 }
 
@@ -40,6 +43,7 @@ class UpdateService {
       'latest_apk_url': '',
       'update_release_notes': '',
       'is_update_mandatory': false,
+      'latest_apk_sha256': '',
     });
 
     try {
@@ -58,6 +62,7 @@ class UpdateService {
     final apkUrl = _remoteConfig.getString('latest_apk_url');
     final releaseNotes = _remoteConfig.getString('update_release_notes');
     final isMandatory = _remoteConfig.getBool('is_update_mandatory');
+    final apkSha256 = _remoteConfig.getString('latest_apk_sha256').trim();
 
     final isAvailable = Platform.isAndroid &&
         isNewerVersion(remoteVersion, currentVersion) &&
@@ -68,16 +73,28 @@ class UpdateService {
       apkUrl: apkUrl,
       releaseNotes: releaseNotes,
       isMandatory: isMandatory,
+      apkSha256: apkSha256,
     );
   }
+
+  /// Only GitHub release hosts may serve update APKs. A compromised or
+  /// mistyped Remote Config value must not point installs elsewhere.
+  static const allowedUpdateHosts = {
+    'github.com',
+    'objects.githubusercontent.com',
+    'release-assets.githubusercontent.com',
+  };
 
   static bool validUpdateUrl(String url) {
     final uri = Uri.tryParse(url);
     return uri != null &&
         uri.scheme == 'https' &&
-        uri.host.isNotEmpty &&
+        allowedUpdateHosts.contains(uri.host) &&
         uri.userInfo.isEmpty;
   }
+
+  static bool validSha256(String value) =>
+      RegExp(r'^[a-f0-9]{64}$').hasMatch(value.trim().toLowerCase());
 
   static bool isNewerVersion(String remote, String local) {
     final version = RegExp(r'^\d+\.\d+\.\d+(?:\+\d+)?$');
@@ -98,6 +115,7 @@ class UpdateService {
     required ValueChanged<double> onProgress,
     required VoidCallback onComplete,
     required ValueChanged<String> onError,
+    String expectedSha256 = '',
   }) async {
     if (!Platform.isAndroid ||
         !validUpdateUrl(url) ||
@@ -114,6 +132,20 @@ class UpdateService {
       await dio.download(url, savePath, onReceiveProgress: (received, total) {
         if (total > 0) onProgress((received / total).clamp(0.0, 1.0));
       });
+      if (expectedSha256.trim().isNotEmpty) {
+        if (!validSha256(expectedSha256)) {
+          onError('Update verification is misconfigured. Try again later.');
+          return;
+        }
+        final digest =
+            await sha256.bind(File(savePath).openRead()).first;
+        if (digest.toString() != expectedSha256.trim().toLowerCase()) {
+          await File(savePath).delete().catchError((_) => File(savePath));
+          onError(
+              'The downloaded update failed verification and was discarded.');
+          return;
+        }
+      }
       final installPermission = await Permission.requestInstallPackages.status;
       if (!installPermission.isGranted) {
         final requested = await Permission.requestInstallPackages.request();

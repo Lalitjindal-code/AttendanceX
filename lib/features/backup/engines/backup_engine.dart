@@ -311,7 +311,14 @@ Map<String, dynamic> _decompressBackup(List<int> compressedBytes) {
   final compressionType = metadata['compressionType'] as String? ?? 'gzip';
   final storedChecksum = metadata['checksum'] as String? ?? '';
 
-  if (binary && (compressionType != 'gzip' || storedChecksum.isEmpty)) {
+  if (storedChecksum.isEmpty) {
+    // Every current backup format writes a checksum; a missing one means
+    // the file was tampered with or hand-crafted. Reject instead of
+    // restoring unverified data.
+    throw const FormatException(
+        'Missing backup checksum. This backup cannot be verified.');
+  }
+  if (binary && compressionType != 'gzip') {
     throw const FormatException('Missing backup checksum');
   }
   if (storedChecksum.isNotEmpty) {
