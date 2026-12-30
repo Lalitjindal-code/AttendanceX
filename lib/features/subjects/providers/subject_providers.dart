@@ -32,7 +32,9 @@ Future<Subject?> subject(SubjectRef ref, int id) {
 
 @riverpod
 Stream<SubjectAttendanceSummary> subjectSummary(
-    SubjectSummaryRef ref, int subjectId) async* {
+  SubjectSummaryRef ref,
+  int subjectId,
+) async* {
   final attendanceRepo = ref.watch(attendanceRepositoryProvider);
   final settings = ref.watch(settingsProvider);
   final semester = ref.watch(semesterStateProvider);
@@ -56,6 +58,10 @@ Stream<SubjectAttendanceSummary> subjectSummary(
 
   await for (final attendances in stream) {
     yield AttendanceEngine.calculateSubjectSummary(
-        subjectId, attendances, settings, semester);
+      subjectId,
+      attendances,
+      settings,
+      semester,
+    );
   }
 }

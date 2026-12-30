@@ -21,9 +21,7 @@ class WhatsNewDialog extends StatelessWidget {
 
     return AlertDialog(
       scrollable: true,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(24),
-      ),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
       titlePadding: const EdgeInsets.fromLTRB(22, 22, 22, 10),
       contentPadding: const EdgeInsets.fromLTRB(22, 4, 22, 16),
       actionsPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
@@ -55,8 +53,10 @@ class WhatsNewDialog extends StatelessWidget {
                 ),
                 const SizedBox(height: 4),
                 Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 2,
+                  ),
                   decoration: BoxDecoration(
                     color: c.primaryContainer.withValues(alpha: .7),
                     borderRadius: BorderRadius.circular(999),
@@ -81,9 +81,7 @@ class WhatsNewDialog extends StatelessWidget {
         decoration: BoxDecoration(
           color: c.surfaceContainerLow,
           borderRadius: BorderRadius.circular(AppRadius.button),
-          border: Border.all(
-            color: c.outlineVariant.withValues(alpha: .55),
-          ),
+          border: Border.all(color: c.outlineVariant.withValues(alpha: .55)),
         ),
         child: Text(
           notes,

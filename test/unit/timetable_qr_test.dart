@@ -13,10 +13,22 @@ import 'package:attendify/features/schedule/screens/timetable_qr_screen.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-  const row =
-      SharedClass('Physics', 1, '09:00', '10:00', LectureType.lab, 'B2');
-  const second =
-      SharedClass('गणित', 7, '11:00', '12:00', LectureType.lecture, '');
+  const row = SharedClass(
+    'Physics',
+    1,
+    '09:00',
+    '10:00',
+    LectureType.lab,
+    'B2',
+  );
+  const second = SharedClass(
+    'गणित',
+    7,
+    '11:00',
+    '12:00',
+    LectureType.lecture,
+    '',
+  );
   final rows = [row, second];
   test('round trip and split large timetables', () {
     final pages = TimetableQr.pages(List.generate(180, (i) => rows[i % 2]));
@@ -39,91 +51,131 @@ void main() {
       ..startTime = '09:00'
       ..endTime = '10:00'
       ..facultyOverride = 'private';
-    final data =
-        TimetableQr.pages(TimetableQr.exportRows([sub], [slot], 1)).single;
+    final data = TimetableQr.pages(
+      TimetableQr.exportRows([sub], [slot], 1),
+    ).single;
     expect(
-        utf8.decode(zlib.decode(
-            base64Url.decode(data.substring(TimetableQr.prefix.length)))),
-        isNot(contains('private')));
+      utf8.decode(
+        zlib.decode(
+          base64Url.decode(data.substring(TimetableQr.prefix.length)),
+        ),
+      ),
+      isNot(contains('private')),
+    );
   });
   test('reject invalid scans, oversized content and times', () {
     for (final raw in [
       'https://example.org',
       'ATTENDIFY:TT1:bad',
-      TimetableQr.prefix + base64Url.encode(zlib.encode(List.filled(70000, 65)))
+      TimetableQr.prefix +
+          base64Url.encode(zlib.encode(List.filled(70000, 65))),
     ]) {
       expect(() => TimetableQr.decode(raw), throwsFormatException);
     }
-    expect(() => SharedClass.parse(['A', 2, '24:10', '25:00', 'lab', '']),
-        throwsFormatException);
-    expect(() => SharedClass.parse(['A', 2, '11:00', '10:00', 'lab', '']),
-        throwsFormatException);
+    expect(
+      () => SharedClass.parse(['A', 2, '24:10', '25:00', 'lab', '']),
+      throwsFormatException,
+    );
+    expect(
+      () => SharedClass.parse(['A', 2, '11:00', '10:00', 'lab', '']),
+      throwsFormatException,
+    );
   });
   test('overlap, repeat and archived subject are skipped', () {
-    final result = TimetablePreview.plan(1, [
-      row,
-      row,
-      const SharedClass('A', 1, '09:15', '10:15', LectureType.lab, ''),
-      second
-    ], [
-      Subject()
-        ..semesterId = 1
-        ..name = 'गणित'
-        ..isActive = false
-    ], []);
+    final result = TimetablePreview.plan(
+      1,
+      [
+        row,
+        row,
+        const SharedClass('A', 1, '09:15', '10:15', LectureType.lab, ''),
+        second,
+      ],
+      [
+        Subject()
+          ..semesterId = 1
+          ..name = 'गणित'
+          ..isActive = false,
+      ],
+      [],
+    );
     expect(result.items.map((i) => i.decision), [
       SlotDecision.add,
       SlotDecision.duplicate,
       SlotDecision.conflict,
-      SlotDecision.archived
+      SlotDecision.archived,
     ]);
   });
   test('Isar preview, rollback, merge and repeated scan', () async {
     await initializeTestIsar();
-    final db = await Isar.open([SubjectSchema, SemesterSchema, ScheduleSchema],
-        directory: '', name: 'qr_test_db');
+    final db = await Isar.open(
+      [SubjectSchema, SemesterSchema, ScheduleSchema],
+      directory: '',
+      name: 'qr_test_db',
+    );
     addTearDown(() => db.close(deleteFromDisk: true));
     await db.writeTxn(() async {
-      await db.semesters.put(Semester()
-        ..id = 1
-        ..name = 'Semester'
-        ..startDate = DateTime(2026));
-      await db.subjects.put(Subject()
-        ..name = 'physics'
-        ..semesterId = 1
-        ..goalPercentage = 90);
+      await db.semesters.put(
+        Semester()
+          ..id = 1
+          ..name = 'Semester'
+          ..startDate = DateTime(2026),
+      );
+      await db.subjects.put(
+        Subject()
+          ..name = 'physics'
+          ..semesterId = 1
+          ..goalPercentage = 90,
+      );
     });
     final plan = TimetablePreview.load(
-        db, 1, TimetableQr.decode(TimetableQr.pages(rows).single));
+      db,
+      1,
+      TimetableQr.decode(TimetableQr.pages(rows).single),
+    );
     expect(plan.newSubjects.length, 1);
     expect(await db.schedules.count(), 0);
     var n = 0;
     await expectLater(
-        plan.save(db, goal: 80, stillActive: () => ++n == 1), throwsStateError);
+      plan.save(db, goal: 80, stillActive: () => ++n == 1),
+      throwsStateError,
+    );
     expect(await db.schedules.count(), 0);
     expect(await db.subjects.count(), 1);
     expect(await plan.save(db, goal: 80, stillActive: () => true), 2);
     expect(await db.subjects.count(), 2);
-    expect((await db.subjects.where().findAll()).map((s) => s.goalPercentage),
-        unorderedEquals([90, 80]));
+    expect(
+      (await db.subjects.where().findAll()).map((s) => s.goalPercentage),
+      unorderedEquals([90, 80]),
+    );
     expect(TimetablePreview.load(db, 1, rows).added, 0);
     await expectLater(
-        plan.save(db, goal: 80, stillActive: () => true), throwsStateError);
+      plan.save(db, goal: 80, stillActive: () => true),
+      throwsStateError,
+    );
     expect(await db.schedules.count(), 2);
   });
   test('render a shareable full-week PNG', () async {
-    final payload = TimetableQr.pages(List.generate(
+    final payload = TimetableQr.pages(
+      List.generate(
         35,
         (i) => SharedClass(
-            'Course ${i % 7}',
-            i ~/ 7 + 1,
-            '${(9 + i % 7).toString().padLeft(2, '0')}:00',
-            '${10 + i % 7}:00',
-            LectureType.lecture,
-            'Room ${i % 5}'))).single;
-    final bytes = await TimetablePainter(QrImage(QrCode.fromData(
-            data: payload, errorCorrectLevel: QrErrorCorrectLevel.M)))
-        .png();
+          'Course ${i % 7}',
+          i ~/ 7 + 1,
+          '${(9 + i % 7).toString().padLeft(2, '0')}:00',
+          '${10 + i % 7}:00',
+          LectureType.lecture,
+          'Room ${i % 5}',
+        ),
+      ),
+    ).single;
+    final bytes = await TimetablePainter(
+      QrImage(
+        QrCode.fromData(
+          data: payload,
+          errorCorrectLevel: QrErrorCorrectLevel.M,
+        ),
+      ),
+    ).png();
     expect(bytes.take(4), [137, 80, 78, 71]);
     if (Platform.environment['ATTENDIFY_QR_FIXTURE'] == '1') {
       await File('qr_verify/sample.png').writeAsBytes(bytes);

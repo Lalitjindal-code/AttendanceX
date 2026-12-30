@@ -15,11 +15,7 @@ class ScheduleFormSheet extends ConsumerStatefulWidget {
   final int? scheduleId;
   final int? dayOfWeek;
 
-  const ScheduleFormSheet({
-    super.key,
-    this.scheduleId,
-    this.dayOfWeek,
-  });
+  const ScheduleFormSheet({super.key, this.scheduleId, this.dayOfWeek});
 
   @override
   ConsumerState<ScheduleFormSheet> createState() => _ScheduleFormSheetState();
@@ -78,7 +74,8 @@ class _ScheduleFormSheetState extends ConsumerState<ScheduleFormSheet> {
     } catch (e) {
       if (mounted) {
         _showError(
-            e is AppException ? e.message : 'Unable to open this class.');
+          e is AppException ? e.message : 'Unable to open this class.',
+        );
         Navigator.of(context).pop();
       }
     }
@@ -202,7 +199,8 @@ class _ScheduleFormSheetState extends ConsumerState<ScheduleFormSheet> {
                   ?.any((s) => s.id == schedule.subjectId) !=
               true) {
         throw const ValidationException(
-            'Select an active subject in this semester.');
+          'Select an active subject in this semester.',
+        );
       }
       schedule.semesterId = _semesterId!;
       if (widget.scheduleId == null) {
@@ -226,9 +224,9 @@ class _ScheduleFormSheetState extends ConsumerState<ScheduleFormSheet> {
       setState(() => _error = message);
       return;
     }
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(message)),
-    );
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(message)));
   }
 
   Future<void> _delete() async {
@@ -236,19 +234,24 @@ class _ScheduleFormSheetState extends ConsumerState<ScheduleFormSheet> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (dialog) => AlertDialog(
-        title: appDialogTitle(dialog,
-            icon: Icons.event_busy_outlined,
-            title: 'Remove recurring class?',
-            destructive: true),
+        title: appDialogTitle(
+          dialog,
+          icon: Icons.event_busy_outlined,
+          title: 'Remove recurring class?',
+          destructive: true,
+        ),
         content: const Text(
-            'This removes the weekly time slot. Recorded attendance will be kept.'),
+          'This removes the weekly time slot. Recorded attendance will be kept.',
+        ),
         actions: [
           TextButton(
-              onPressed: () => Navigator.pop(dialog, false),
-              child: const Text('Cancel')),
+            onPressed: () => Navigator.pop(dialog, false),
+            child: const Text('Cancel'),
+          ),
           FilledButton(
-              onPressed: () => Navigator.pop(dialog, true),
-              child: const Text('Remove'))
+            onPressed: () => Navigator.pop(dialog, true),
+            child: const Text('Remove'),
+          ),
         ],
       ),
     );
@@ -289,7 +292,8 @@ class _ScheduleFormSheetState extends ConsumerState<ScheduleFormSheet> {
     final theme = Theme.of(context);
     final c = theme.colorScheme;
     final isEditing = widget.scheduleId != null;
-    final stack = MediaQuery.sizeOf(context).width < 370 ||
+    final stack =
+        MediaQuery.sizeOf(context).width < 370 ||
         MediaQuery.textScalerOf(context).scale(16) > 18;
     final bottomInset = MediaQuery.of(context).viewInsets.bottom;
     final subjectsAsync = ref.watch(subjectsProvider);
@@ -381,8 +385,10 @@ class _ScheduleFormSheetState extends ConsumerState<ScheduleFormSheet> {
             if (_error != null)
               Container(
                 margin: const EdgeInsets.fromLTRB(20, 12, 20, 0),
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 10,
+                ),
                 decoration: BoxDecoration(
                   color: c.errorContainer,
                   borderRadius: BorderRadius.circular(12),
@@ -439,44 +445,49 @@ class _ScheduleFormSheetState extends ConsumerState<ScheduleFormSheet> {
                                       return DropdownButtonFormField<int>(
                                         decoration: const InputDecoration(
                                           labelText: 'Subject *',
-                                          prefixIcon:
-                                              Icon(Icons.auto_stories_outlined),
+                                          prefixIcon: Icon(
+                                            Icons.auto_stories_outlined,
+                                          ),
                                         ),
-                                        initialValue: subjects.any((s) =>
-                                                s.id == _selectedSubjectId)
+                                        initialValue:
+                                            subjects.any(
+                                              (s) => s.id == _selectedSubjectId,
+                                            )
                                             ? _selectedSubjectId
                                             : null,
                                         isExpanded: true,
                                         items: subjects
-                                            .map((s) => DropdownMenuItem<int>(
-                                                  value: s.id,
-                                                  child: Row(
-                                                    children: [
-                                                      Container(
-                                                        width: 10,
-                                                        height: 10,
-                                                        decoration:
-                                                            BoxDecoration(
-                                                          shape:
-                                                              BoxShape.circle,
-                                                          color: Color(
-                                                              s.colorValue),
+                                            .map(
+                                              (s) => DropdownMenuItem<int>(
+                                                value: s.id,
+                                                child: Row(
+                                                  children: [
+                                                    Container(
+                                                      width: 10,
+                                                      height: 10,
+                                                      decoration: BoxDecoration(
+                                                        shape: BoxShape.circle,
+                                                        color: Color(
+                                                          s.colorValue,
                                                         ),
                                                       ),
-                                                      const SizedBox(width: 10),
-                                                      Expanded(
-                                                        child: Text(
-                                                          s.name,
-                                                          overflow: TextOverflow
-                                                              .ellipsis,
-                                                        ),
+                                                    ),
+                                                    const SizedBox(width: 10),
+                                                    Expanded(
+                                                      child: Text(
+                                                        s.name,
+                                                        overflow: TextOverflow
+                                                            .ellipsis,
                                                       ),
-                                                    ],
-                                                  ),
-                                                ))
+                                                    ),
+                                                  ],
+                                                ),
+                                              ),
+                                            )
                                             .toList(),
                                         onChanged: (val) => setState(
-                                            () => _selectedSubjectId = val),
+                                          () => _selectedSubjectId = val,
+                                        ),
                                         validator: (val) =>
                                             val == null ? 'Required' : null,
                                       );
@@ -489,11 +500,11 @@ class _ScheduleFormSheetState extends ConsumerState<ScheduleFormSheet> {
                                   const SizedBox(height: 14),
                                   Text(
                                     'Day of Week',
-                                    style:
-                                        theme.textTheme.labelMedium?.copyWith(
-                                      color: c.onSurfaceVariant,
-                                      fontWeight: FontWeight.w600,
-                                    ),
+                                    style: theme.textTheme.labelMedium
+                                        ?.copyWith(
+                                          color: c.onSurfaceVariant,
+                                          fontWeight: FontWeight.w600,
+                                        ),
                                   ),
                                   const SizedBox(height: 8),
                                   Row(
@@ -502,20 +513,22 @@ class _ScheduleFormSheetState extends ConsumerState<ScheduleFormSheet> {
                                         Expanded(
                                           child: Padding(
                                             padding: const EdgeInsets.symmetric(
-                                                horizontal: 2),
+                                              horizontal: 2,
+                                            ),
                                             child: ChoiceChip(
                                               label: Text(
                                                 d.shortLabel.substring(0, 1),
                                                 style: const TextStyle(
-                                                    fontWeight:
-                                                        FontWeight.w700),
+                                                  fontWeight: FontWeight.w700,
+                                                ),
                                               ),
                                               tooltip: d.label,
                                               showCheckmark: false,
                                               padding: EdgeInsets.zero,
                                               selected: _dayOfWeek == d.value,
                                               onSelected: (_) => setState(
-                                                  () => _dayOfWeek = d.value),
+                                                () => _dayOfWeek = d.value,
+                                              ),
                                             ),
                                           ),
                                         ),
@@ -524,11 +537,11 @@ class _ScheduleFormSheetState extends ConsumerState<ScheduleFormSheet> {
                                   const SizedBox(height: 14),
                                   Text(
                                     'Class Type',
-                                    style:
-                                        theme.textTheme.labelMedium?.copyWith(
-                                      color: c.onSurfaceVariant,
-                                      fontWeight: FontWeight.w600,
-                                    ),
+                                    style: theme.textTheme.labelMedium
+                                        ?.copyWith(
+                                          color: c.onSurfaceVariant,
+                                          fontWeight: FontWeight.w600,
+                                        ),
                                   ),
                                   const SizedBox(height: 8),
                                   Wrap(
@@ -536,8 +549,10 @@ class _ScheduleFormSheetState extends ConsumerState<ScheduleFormSheet> {
                                     children: [
                                       for (final t in LectureType.values)
                                         ChoiceChip(
-                                          label: Text(t.name[0].toUpperCase() +
-                                              t.name.substring(1)),
+                                          label: Text(
+                                            t.name[0].toUpperCase() +
+                                                t.name.substring(1),
+                                          ),
                                           selected: _selectedType == t,
                                           onSelected: (_) =>
                                               setState(() => _selectedType = t),
@@ -560,9 +575,9 @@ class _ScheduleFormSheetState extends ConsumerState<ScheduleFormSheet> {
                                           'Time Slot',
                                           style: theme.textTheme.labelLarge
                                               ?.copyWith(
-                                            color: c.primary,
-                                            fontWeight: FontWeight.w700,
-                                          ),
+                                                color: c.primary,
+                                                fontWeight: FontWeight.w700,
+                                              ),
                                         ),
                                       ),
                                       if (durationMinutes != null)
@@ -570,22 +585,23 @@ class _ScheduleFormSheetState extends ConsumerState<ScheduleFormSheet> {
                                           invalidRange
                                               ? 'Invalid range'
                                               : durationMinutes < 60
-                                                  ? '${durationMinutes}m'
-                                                  : '${durationMinutes ~/ 60}h${durationMinutes % 60 == 0 ? '' : ' ${durationMinutes % 60}m'}',
+                                              ? '${durationMinutes}m'
+                                              : '${durationMinutes ~/ 60}h${durationMinutes % 60 == 0 ? '' : ' ${durationMinutes % 60}m'}',
                                           style: theme.textTheme.labelMedium
                                               ?.copyWith(
-                                            color: invalidRange
-                                                ? c.error
-                                                : c.onSurfaceVariant,
-                                            fontWeight: FontWeight.w700,
-                                          ),
+                                                color: invalidRange
+                                                    ? c.error
+                                                    : c.onSurfaceVariant,
+                                                fontWeight: FontWeight.w700,
+                                              ),
                                         ),
                                     ],
                                   ),
                                   const SizedBox(height: 12),
                                   Flex(
-                                    direction:
-                                        stack ? Axis.vertical : Axis.horizontal,
+                                    direction: stack
+                                        ? Axis.vertical
+                                        : Axis.horizontal,
                                     mainAxisSize: MainAxisSize.min,
                                     children: [
                                       Flexible(
@@ -596,17 +612,21 @@ class _ScheduleFormSheetState extends ConsumerState<ScheduleFormSheet> {
                                         child: InkWell(
                                           onTap: () =>
                                               _selectTime(context, true),
-                                          borderRadius:
-                                              BorderRadius.circular(12),
+                                          borderRadius: BorderRadius.circular(
+                                            12,
+                                          ),
                                           child: InputDecorator(
                                             decoration: const InputDecoration(
                                               labelText: 'Start Time *',
                                               suffixIcon: Icon(
-                                                  Icons.access_time_outlined),
+                                                Icons.access_time_outlined,
+                                              ),
                                             ),
-                                            child: Text(_startTime != null
-                                                ? _formatTime(_startTime!)
-                                                : 'Select Time'),
+                                            child: Text(
+                                              _startTime != null
+                                                  ? _formatTime(_startTime!)
+                                                  : 'Select Time',
+                                            ),
                                           ),
                                         ),
                                       ),
@@ -622,8 +642,9 @@ class _ScheduleFormSheetState extends ConsumerState<ScheduleFormSheet> {
                                         child: InkWell(
                                           onTap: () =>
                                               _selectTime(context, false),
-                                          borderRadius:
-                                              BorderRadius.circular(12),
+                                          borderRadius: BorderRadius.circular(
+                                            12,
+                                          ),
                                           child: InputDecorator(
                                             decoration: InputDecoration(
                                               labelText: 'End Time *',
@@ -631,11 +652,14 @@ class _ScheduleFormSheetState extends ConsumerState<ScheduleFormSheet> {
                                                   ? 'Must be after start'
                                                   : null,
                                               suffixIcon: const Icon(
-                                                  Icons.access_time_outlined),
+                                                Icons.access_time_outlined,
+                                              ),
                                             ),
-                                            child: Text(_endTime != null
-                                                ? _formatTime(_endTime!)
-                                                : 'Select Time'),
+                                            child: Text(
+                                              _endTime != null
+                                                  ? _formatTime(_endTime!)
+                                                  : 'Select Time',
+                                            ),
                                           ),
                                         ),
                                       ),
@@ -679,8 +703,9 @@ class _ScheduleFormSheetState extends ConsumerState<ScheduleFormSheet> {
                                     decoration: const InputDecoration(
                                       labelText: 'Room / Lab',
                                       hintText: 'e.g. Room 209 or CSE Lab',
-                                      prefixIcon:
-                                          Icon(Icons.location_on_outlined),
+                                      prefixIcon: Icon(
+                                        Icons.location_on_outlined,
+                                      ),
                                     ),
                                     textInputAction: TextInputAction.next,
                                   ),
@@ -709,7 +734,8 @@ class _ScheduleFormSheetState extends ConsumerState<ScheduleFormSheet> {
                 color: c.surface,
                 border: Border(
                   top: BorderSide(
-                      color: c.outlineVariant.withValues(alpha: 0.6)),
+                    color: c.outlineVariant.withValues(alpha: 0.6),
+                  ),
                 ),
               ),
               child: SafeArea(
@@ -718,8 +744,9 @@ class _ScheduleFormSheetState extends ConsumerState<ScheduleFormSheet> {
                   children: [
                     Expanded(
                       child: OutlinedButton(
-                        onPressed:
-                            _saving ? null : () => Navigator.of(context).pop(),
+                        onPressed: _saving
+                            ? null
+                            : () => Navigator.of(context).pop(),
                         child: const Text('Cancel'),
                       ),
                     ),
@@ -743,16 +770,17 @@ class _ScheduleFormSheetState extends ConsumerState<ScheduleFormSheet> {
 }
 
 /// Helper function to show the schedule form as a bottom sheet
-Future<void> showScheduleFormSheet(BuildContext context,
-    {int? scheduleId, int? dayOfWeek}) {
+Future<void> showScheduleFormSheet(
+  BuildContext context, {
+  int? scheduleId,
+  int? dayOfWeek,
+}) {
   return showModalBottomSheet(
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
     backgroundColor: Colors.transparent,
-    builder: (context) => ScheduleFormSheet(
-      scheduleId: scheduleId,
-      dayOfWeek: dayOfWeek,
-    ),
+    builder: (context) =>
+        ScheduleFormSheet(scheduleId: scheduleId, dayOfWeek: dayOfWeek),
   );
 }

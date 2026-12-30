@@ -102,71 +102,135 @@ class ImportAids1stSem {
 
       // MONDAY (1)
       await addSchedule(
-          subjectCode: 'DS26101P',
-          day: 1,
-          startTime: '11:30',
-          endTime: '13:30',
-          type: LectureType.lab,
-          roomOverride: 'VNCC Z-2');
+        subjectCode: 'DS26101P',
+        day: 1,
+        startTime: '11:30',
+        endTime: '13:30',
+        type: LectureType.lab,
+        roomOverride: 'VNCC Z-2',
+      );
       await addSchedule(
-          subjectCode: 'EI26101', day: 1, startTime: '14:30', endTime: '15:30');
+        subjectCode: 'EI26101',
+        day: 1,
+        startTime: '14:30',
+        endTime: '15:30',
+      );
       await addSchedule(
-          subjectCode: 'CH26101', day: 1, startTime: '15:30', endTime: '16:30');
+        subjectCode: 'CH26101',
+        day: 1,
+        startTime: '15:30',
+        endTime: '16:30',
+      );
       await addSchedule(
-          subjectCode: 'CS26101', day: 1, startTime: '16:30', endTime: '17:30');
+        subjectCode: 'CS26101',
+        day: 1,
+        startTime: '16:30',
+        endTime: '17:30',
+      );
 
       // TUESDAY (2)
       await addSchedule(
-          subjectCode: 'CS26101', day: 2, startTime: '14:30', endTime: '15:30');
+        subjectCode: 'CS26101',
+        day: 2,
+        startTime: '14:30',
+        endTime: '15:30',
+      );
       await addSchedule(
-          subjectCode: 'MA26101', day: 2, startTime: '15:30', endTime: '16:30');
+        subjectCode: 'MA26101',
+        day: 2,
+        startTime: '15:30',
+        endTime: '16:30',
+      );
       await addSchedule(
-          subjectCode: 'ME26101', day: 2, startTime: '16:30', endTime: '17:30');
+        subjectCode: 'ME26101',
+        day: 2,
+        startTime: '16:30',
+        endTime: '17:30',
+      );
 
       // WEDNESDAY (3)
       await addSchedule(
-          subjectCode: 'CH26101',
-          day: 3,
-          startTime: '10:30',
-          endTime: '12:30',
-          type: LectureType.lab,
-          roomOverride: 'Chemistry Lab');
+        subjectCode: 'CH26101',
+        day: 3,
+        startTime: '10:30',
+        endTime: '12:30',
+        type: LectureType.lab,
+        roomOverride: 'Chemistry Lab',
+      );
       await addSchedule(
-          subjectCode: 'MA26101', day: 3, startTime: '14:30', endTime: '15:30');
+        subjectCode: 'MA26101',
+        day: 3,
+        startTime: '14:30',
+        endTime: '15:30',
+      );
       await addSchedule(
-          subjectCode: 'CH26101', day: 3, startTime: '15:30', endTime: '16:30');
+        subjectCode: 'CH26101',
+        day: 3,
+        startTime: '15:30',
+        endTime: '16:30',
+      );
       await addSchedule(
-          subjectCode: 'EI26101', day: 3, startTime: '16:30', endTime: '17:30');
+        subjectCode: 'EI26101',
+        day: 3,
+        startTime: '16:30',
+        endTime: '17:30',
+      );
 
       // THURSDAY (4)
       await addSchedule(
-          subjectCode: 'CS26101',
-          day: 4,
-          startTime: '11:30',
-          endTime: '13:30',
-          type: LectureType.lab,
-          roomOverride: 'VNCC Z-1');
+        subjectCode: 'CS26101',
+        day: 4,
+        startTime: '11:30',
+        endTime: '13:30',
+        type: LectureType.lab,
+        roomOverride: 'VNCC Z-1',
+      );
       await addSchedule(
-          subjectCode: 'ME26101', day: 4, startTime: '14:30', endTime: '15:30');
+        subjectCode: 'ME26101',
+        day: 4,
+        startTime: '14:30',
+        endTime: '15:30',
+      );
       await addSchedule(
-          subjectCode: 'CH26101', day: 4, startTime: '15:30', endTime: '16:30');
+        subjectCode: 'CH26101',
+        day: 4,
+        startTime: '15:30',
+        endTime: '16:30',
+      );
       await addSchedule(
-          subjectCode: 'CS26101', day: 4, startTime: '16:30', endTime: '17:30');
+        subjectCode: 'CS26101',
+        day: 4,
+        startTime: '16:30',
+        endTime: '17:30',
+      );
 
       // FRIDAY (5)
       await addSchedule(
-          subjectCode: 'ME26102P',
-          day: 5,
-          startTime: '10:00',
-          endTime: '14:00',
-          type: LectureType.lab,
-          roomOverride: 'Workshop');
+        subjectCode: 'ME26102P',
+        day: 5,
+        startTime: '10:00',
+        endTime: '14:00',
+        type: LectureType.lab,
+        roomOverride: 'Workshop',
+      );
       await addSchedule(
-          subjectCode: 'ME26101', day: 5, startTime: '14:30', endTime: '15:30');
+        subjectCode: 'ME26101',
+        day: 5,
+        startTime: '14:30',
+        endTime: '15:30',
+      );
       await addSchedule(
-          subjectCode: 'MA26101', day: 5, startTime: '15:30', endTime: '16:30');
+        subjectCode: 'MA26101',
+        day: 5,
+        startTime: '15:30',
+        endTime: '16:30',
+      );
       await addSchedule(
-          subjectCode: 'EI26101', day: 5, startTime: '16:30', endTime: '17:30');
+        subjectCode: 'EI26101',
+        day: 5,
+        startTime: '16:30',
+        endTime: '17:30',
+      );
     });
 
     await prefs.setString(PreferencesService.keySemesterStart, '2026-08-17');

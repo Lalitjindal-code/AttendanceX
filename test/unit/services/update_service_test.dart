@@ -9,21 +9,26 @@ void main() {
     }
   });
   test('Update links require HTTPS without embedded credentials', () {
-    expect(UpdateService.validUpdateUrl(
-        'https://github.com/Lalitjindal-code/AttendanceX/releases/download/v1.2.0/app.apk'),
-        isTrue);
     expect(
-        UpdateService.validUpdateUrl('https://example.com/app.apk'), isFalse);
+      UpdateService.validUpdateUrl(
+        'https://github.com/Lalitjindal-code/AttendanceX/releases/download/v1.2.0/app.apk',
+      ),
+      isTrue,
+    );
     expect(
-        UpdateService.validUpdateUrl(
-            'https://github.com.evil.example/app.apk'),
-        isFalse);
+      UpdateService.validUpdateUrl('https://example.com/app.apk'),
+      isFalse,
+    );
+    expect(
+      UpdateService.validUpdateUrl('https://github.com.evil.example/app.apk'),
+      isFalse,
+    );
     for (final url in [
       '',
       'https:///file',
       'http://example.com',
       'file:///file',
-      'https://user@example.com'
+      'https://user@example.com',
     ]) {
       expect(UpdateService.validUpdateUrl(url), isFalse);
     }

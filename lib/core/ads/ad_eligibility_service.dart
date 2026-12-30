@@ -19,8 +19,9 @@ class AdEligibilityService {
   static bool get isAdFree {
     if (_isAdmin) return true;
 
-    final adFreeUntilStr = PreferencesService.instance
-        .getStringNullable(PreferencesService.keyAdFreeUntil);
+    final adFreeUntilStr = PreferencesService.instance.getStringNullable(
+      PreferencesService.keyAdFreeUntil,
+    );
     if (adFreeUntilStr == null) return false;
 
     final adFreeUntil = DateTime.tryParse(adFreeUntilStr);

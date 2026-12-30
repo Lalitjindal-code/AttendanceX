@@ -33,8 +33,9 @@ class _UpdateDialogState extends ConsumerState<UpdateDialog> {
       _error = null;
     });
 
-    final saved =
-        await ref.read(backupControllerProvider.notifier).createAutoBackup();
+    final saved = await ref
+        .read(backupControllerProvider.notifier)
+        .createAutoBackup();
     if (!mounted) return;
     _backupReady = saved;
     if (!saved) {
@@ -87,9 +88,7 @@ class _UpdateDialogState extends ConsumerState<UpdateDialog> {
       canPop: !info.isMandatory && !_isDownloading,
       child: AlertDialog(
         scrollable: true,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(24),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
         titlePadding: const EdgeInsets.fromLTRB(22, 22, 22, 10),
         contentPadding: const EdgeInsets.fromLTRB(22, 4, 22, 16),
         actionsPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
@@ -126,7 +125,9 @@ class _UpdateDialogState extends ConsumerState<UpdateDialog> {
                     children: [
                       Container(
                         padding: const EdgeInsets.symmetric(
-                            horizontal: 8, vertical: 2),
+                          horizontal: 8,
+                          vertical: 2,
+                        ),
                         decoration: BoxDecoration(
                           color: c.primaryContainer.withValues(alpha: .7),
                           borderRadius: BorderRadius.circular(999),
@@ -143,7 +144,9 @@ class _UpdateDialogState extends ConsumerState<UpdateDialog> {
                       if (info.isMandatory)
                         Container(
                           padding: const EdgeInsets.symmetric(
-                              horizontal: 8, vertical: 2),
+                            horizontal: 8,
+                            vertical: 2,
+                          ),
                           decoration: BoxDecoration(
                             color: c.errorContainer,
                             borderRadius: BorderRadius.circular(999),
@@ -202,8 +205,10 @@ class _UpdateDialogState extends ConsumerState<UpdateDialog> {
             ],
             if (_error != null) ...[
               Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 10,
+                ),
                 decoration: BoxDecoration(
                   color: c.errorContainer,
                   borderRadius: BorderRadius.circular(12),
@@ -211,8 +216,11 @@ class _UpdateDialogState extends ConsumerState<UpdateDialog> {
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Icon(Icons.error_outline_rounded,
-                        size: 18, color: c.onErrorContainer),
+                    Icon(
+                      Icons.error_outline_rounded,
+                      size: 18,
+                      color: c.onErrorContainer,
+                    ),
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
@@ -301,8 +309,9 @@ class _UpdateDialogState extends ConsumerState<UpdateDialog> {
           if (_error != null && !_isDownloading && _backupReady)
             TextButton(
               onPressed: () async {
-                final opened =
-                    await widget.updateService.openInBrowser(info.apkUrl);
+                final opened = await widget.updateService.openInBrowser(
+                  info.apkUrl,
+                );
                 if (mounted && !opened) {
                   setState(() => _error = 'Could not open the browser.');
                 }

@@ -79,8 +79,9 @@ class _TicketChatScreenState extends ConsumerState<TicketChatScreen> {
 
   Stream<DocumentSnapshot<Map<String, dynamic>>> _getStream() {
     final firestore = FirebaseFirestore.instance;
-    final collection =
-        widget.ticketType == 'feedback' ? 'feedbacks' : 'schedule_requests';
+    final collection = widget.ticketType == 'feedback'
+        ? 'feedbacks'
+        : 'schedule_requests';
     return firestore.collection(collection).doc(widget.ticketId).snapshots();
   }
 
@@ -108,7 +109,8 @@ class _TicketChatScreenState extends ConsumerState<TicketChatScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
             content: Text(
-                'Message not sent. Please check your connection and try again.'),
+              'Message not sent. Please check your connection and try again.',
+            ),
             behavior: SnackBarBehavior.floating,
           ),
         );
@@ -196,8 +198,9 @@ class _TicketChatScreenState extends ConsumerState<TicketChatScreen> {
                     Container(
                       padding: const EdgeInsets.all(16),
                       decoration: BoxDecoration(
-                        color:
-                            colorScheme.errorContainer.withValues(alpha: 0.5),
+                        color: colorScheme.errorContainer.withValues(
+                          alpha: 0.5,
+                        ),
                         shape: BoxShape.circle,
                       ),
                       child: Icon(
@@ -245,8 +248,9 @@ class _TicketChatScreenState extends ConsumerState<TicketChatScreen> {
                     Icon(
                       Icons.forum_outlined,
                       size: 48,
-                      color:
-                          colorScheme.onSurfaceVariant.withValues(alpha: 0.5),
+                      color: colorScheme.onSurfaceVariant.withValues(
+                        alpha: 0.5,
+                      ),
                     ),
                     const SizedBox(height: AppSpacing.md),
                     Text(
@@ -282,14 +286,14 @@ class _TicketChatScreenState extends ConsumerState<TicketChatScreen> {
             messages.add({
               'sender': 'admin',
               'text': adminMessage,
-              'timestamp': timestamp
+              'timestamp': timestamp,
             });
           }
           if (userMessage.isNotEmpty) {
             messages.add({
               'sender': 'user',
               'text': userMessage,
-              'timestamp': timestamp
+              'timestamp': timestamp,
             });
           }
 
@@ -301,9 +305,11 @@ class _TicketChatScreenState extends ConsumerState<TicketChatScreen> {
 
           // Sort messages by timestamp
           messages.sort((a, b) {
-            final ta = (a['timestamp'] as Timestamp?)?.toDate() ??
+            final ta =
+                (a['timestamp'] as Timestamp?)?.toDate() ??
                 DateTime.fromMillisecondsSinceEpoch(0);
-            final tb = (b['timestamp'] as Timestamp?)?.toDate() ??
+            final tb =
+                (b['timestamp'] as Timestamp?)?.toDate() ??
                 DateTime.fromMillisecondsSinceEpoch(0);
             return ta.compareTo(tb);
           });
@@ -325,8 +331,10 @@ class _TicketChatScreenState extends ConsumerState<TicketChatScreen> {
               // Status header strip
               Container(
                 width: double.infinity,
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 10,
+                ),
                 decoration: BoxDecoration(
                   color: isChatClosed
                       ? colorScheme.errorContainer.withValues(alpha: 0.35)
@@ -384,7 +392,9 @@ class _TicketChatScreenState extends ConsumerState<TicketChatScreen> {
                     ),
                     Container(
                       padding: const EdgeInsets.symmetric(
-                          horizontal: 10, vertical: 4),
+                        horizontal: 10,
+                        vertical: 4,
+                      ),
                       decoration: BoxDecoration(
                         color: isChatClosed
                             ? colorScheme.error.withValues(alpha: 0.12)
@@ -457,16 +467,18 @@ class _TicketChatScreenState extends ConsumerState<TicketChatScreen> {
                             itemBuilder: (context, index) {
                               final m = messages[index];
                               final isUser = m['sender'] == 'user';
-                              final time =
-                                  (m['timestamp'] as Timestamp?)?.toDate();
+                              final time = (m['timestamp'] as Timestamp?)
+                                  ?.toDate();
                               final prevTime = index > 0
                                   ? (messages[index - 1]['timestamp']
-                                          as Timestamp?)
-                                      ?.toDate()
+                                            as Timestamp?)
+                                        ?.toDate()
                                   : null;
-                              final showDateHeader = time != null &&
+                              final showDateHeader =
+                                  time != null &&
                                   (index == 0 || !_isSameDay(time, prevTime));
-                              final isPrevSameSender = index > 0 &&
+                              final isPrevSameSender =
+                                  index > 0 &&
                                   (messages[index - 1]['sender'] == 'user') ==
                                       isUser &&
                                   !showDateHeader;
@@ -480,26 +492,30 @@ class _TicketChatScreenState extends ConsumerState<TicketChatScreen> {
                                   if (showDateHeader)
                                     Padding(
                                       padding: const EdgeInsets.symmetric(
-                                          vertical: 12),
+                                        vertical: 12,
+                                      ),
                                       child: Center(
                                         child: Container(
                                           padding: const EdgeInsets.symmetric(
-                                              horizontal: 12, vertical: 4),
+                                            horizontal: 12,
+                                            vertical: 4,
+                                          ),
                                           decoration: BoxDecoration(
                                             color: colorScheme
                                                 .surfaceContainerHighest
                                                 .withValues(alpha: 0.7),
-                                            borderRadius:
-                                                BorderRadius.circular(14),
+                                            borderRadius: BorderRadius.circular(
+                                              14,
+                                            ),
                                           ),
                                           child: Text(
                                             _formatDateDivider(time),
                                             style: theme.textTheme.labelSmall
                                                 ?.copyWith(
-                                              color:
-                                                  colorScheme.onSurfaceVariant,
-                                              fontWeight: FontWeight.w600,
-                                            ),
+                                                  color: colorScheme
+                                                      .onSurfaceVariant,
+                                                  fontWeight: FontWeight.w600,
+                                                ),
                                           ),
                                         ),
                                       ),
@@ -536,35 +552,43 @@ class _TicketChatScreenState extends ConsumerState<TicketChatScreen> {
                                         Flexible(
                                           child: Container(
                                             constraints: BoxConstraints(
-                                              maxWidth: MediaQuery.of(context)
-                                                      .size
-                                                      .width *
+                                              maxWidth:
+                                                  MediaQuery.of(
+                                                    context,
+                                                  ).size.width *
                                                   0.74,
                                             ),
                                             padding: const EdgeInsets.symmetric(
-                                                horizontal: 14, vertical: 10),
+                                              horizontal: 14,
+                                              vertical: 10,
+                                            ),
                                             decoration: BoxDecoration(
                                               color: isUser
                                                   ? colorScheme.primary
                                                   : colorScheme
-                                                      .surfaceContainerHigh,
+                                                        .surfaceContainerHigh,
                                               border: isUser
                                                   ? null
                                                   : Border.all(
                                                       color: colorScheme
                                                           .outlineVariant
                                                           .withValues(
-                                                              alpha: 0.45),
+                                                            alpha: 0.45,
+                                                          ),
                                                     ),
                                               borderRadius: BorderRadius.only(
-                                                topLeft:
-                                                    const Radius.circular(18),
-                                                topRight:
-                                                    const Radius.circular(18),
+                                                topLeft: const Radius.circular(
+                                                  18,
+                                                ),
+                                                topRight: const Radius.circular(
+                                                  18,
+                                                ),
                                                 bottomLeft: Radius.circular(
-                                                    isUser ? 18 : 4),
+                                                  isUser ? 18 : 4,
+                                                ),
                                                 bottomRight: Radius.circular(
-                                                    isUser ? 4 : 18),
+                                                  isUser ? 4 : 18,
+                                                ),
                                               ),
                                               boxShadow: [
                                                 BoxShadow(
@@ -586,50 +610,57 @@ class _TicketChatScreenState extends ConsumerState<TicketChatScreen> {
                                                   Padding(
                                                     padding:
                                                         const EdgeInsets.only(
-                                                            bottom: 3),
+                                                          bottom: 3,
+                                                        ),
                                                     child: Text(
                                                       'Attendify Support',
                                                       style: theme
-                                                          .textTheme.labelSmall
+                                                          .textTheme
+                                                          .labelSmall
                                                           ?.copyWith(
-                                                        color:
-                                                            colorScheme.primary,
-                                                        fontWeight:
-                                                            FontWeight.w700,
-                                                      ),
+                                                            color: colorScheme
+                                                                .primary,
+                                                            fontWeight:
+                                                                FontWeight.w700,
+                                                          ),
                                                     ),
                                                   ),
                                                 SelectableText(
                                                   m['text']?.toString() ?? '',
                                                   style: theme
-                                                      .textTheme.bodyMedium
+                                                      .textTheme
+                                                      .bodyMedium
                                                       ?.copyWith(
-                                                    height: 1.35,
-                                                    color: isUser
-                                                        ? colorScheme.onPrimary
-                                                        : colorScheme.onSurface,
-                                                  ),
+                                                        height: 1.35,
+                                                        color: isUser
+                                                            ? colorScheme
+                                                                  .onPrimary
+                                                            : colorScheme
+                                                                  .onSurface,
+                                                      ),
                                                 ),
                                                 if (timeStr.isNotEmpty) ...[
                                                   const SizedBox(height: 4),
                                                   Text(
                                                     timeStr,
                                                     style: theme
-                                                        .textTheme.labelSmall
+                                                        .textTheme
+                                                        .labelSmall
                                                         ?.copyWith(
-                                                      fontSize: 11,
-                                                      fontFeatures: const [
-                                                        FontFeature
-                                                            .tabularFigures()
-                                                      ],
-                                                      color: isUser
-                                                          ? colorScheme
-                                                              .onPrimary
-                                                              .withValues(
-                                                                  alpha: 0.78)
-                                                          : colorScheme
-                                                              .onSurfaceVariant,
-                                                    ),
+                                                          fontSize: 11,
+                                                          fontFeatures: const [
+                                                            FontFeature.tabularFigures(),
+                                                          ],
+                                                          color: isUser
+                                                              ? colorScheme
+                                                                    .onPrimary
+                                                                    .withValues(
+                                                                      alpha:
+                                                                          0.78,
+                                                                    )
+                                                              : colorScheme
+                                                                    .onSurfaceVariant,
+                                                        ),
                                                   ),
                                                 ],
                                               ],
@@ -652,7 +683,8 @@ class _TicketChatScreenState extends ConsumerState<TicketChatScreen> {
                                 tooltip: 'Jump to latest message',
                                 onPressed: _scrollToBottom,
                                 child: const Icon(
-                                    Icons.keyboard_arrow_down_rounded),
+                                  Icons.keyboard_arrow_down_rounded,
+                                ),
                               ),
                             ),
                         ],
@@ -668,8 +700,9 @@ class _TicketChatScreenState extends ConsumerState<TicketChatScreen> {
                     color: colorScheme.surface,
                     border: Border(
                       top: BorderSide(
-                        color:
-                            colorScheme.outlineVariant.withValues(alpha: 0.4),
+                        color: colorScheme.outlineVariant.withValues(
+                          alpha: 0.4,
+                        ),
                       ),
                     ),
                   ),
@@ -677,17 +710,23 @@ class _TicketChatScreenState extends ConsumerState<TicketChatScreen> {
                       ? Container(
                           width: double.infinity,
                           padding: const EdgeInsets.symmetric(
-                              horizontal: 14, vertical: 10),
+                            horizontal: 14,
+                            vertical: 10,
+                          ),
                           decoration: BoxDecoration(
-                            color: colorScheme.errorContainer
-                                .withValues(alpha: 0.4),
+                            color: colorScheme.errorContainer.withValues(
+                              alpha: 0.4,
+                            ),
                             borderRadius: BorderRadius.circular(14),
                           ),
                           child: Row(
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
-                              Icon(Icons.lock_outline_rounded,
-                                  size: 16, color: colorScheme.error),
+                              Icon(
+                                Icons.lock_outline_rounded,
+                                size: 16,
+                                color: colorScheme.error,
+                              ),
                               const SizedBox(width: 8),
                               Flexible(
                                 child: Text(
@@ -723,13 +762,16 @@ class _TicketChatScreenState extends ConsumerState<TicketChatScreen> {
                                   focusedBorder: OutlineInputBorder(
                                     borderRadius: BorderRadius.circular(24),
                                     borderSide: BorderSide(
-                                      color: colorScheme.primary
-                                          .withValues(alpha: 0.5),
+                                      color: colorScheme.primary.withValues(
+                                        alpha: 0.5,
+                                      ),
                                       width: 1.2,
                                     ),
                                   ),
                                   contentPadding: const EdgeInsets.symmetric(
-                                      horizontal: 18, vertical: 12),
+                                    horizontal: 18,
+                                    vertical: 12,
+                                  ),
                                 ),
                                 textInputAction: TextInputAction.send,
                                 onSubmitted: (_) => _sendMessage(),

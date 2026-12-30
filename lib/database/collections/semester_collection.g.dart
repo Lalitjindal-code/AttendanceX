@@ -425,7 +425,7 @@ extension SemesterQueryFilter
   }
 
   QueryBuilder<Semester, Semester, QAfterFilterCondition>
-      descriptionIsNotNull() {
+  descriptionIsNotNull() {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         const FilterCondition.isNotNull(property: r'description'),
@@ -449,7 +449,7 @@ extension SemesterQueryFilter
   }
 
   QueryBuilder<Semester, Semester, QAfterFilterCondition>
-      descriptionGreaterThan(
+  descriptionGreaterThan(
     String? value, {
     bool include = false,
     bool caseSensitive = true,
@@ -573,7 +573,7 @@ extension SemesterQueryFilter
   }
 
   QueryBuilder<Semester, Semester, QAfterFilterCondition>
-      descriptionIsNotEmpty() {
+  descriptionIsNotEmpty() {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         FilterCondition.greaterThan(property: r'description', value: ''),

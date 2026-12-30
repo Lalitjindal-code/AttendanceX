@@ -43,16 +43,20 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
           return CustomScrollView(
             slivers: [
               SliverAppBar(
-                title: Text('Calendar',
-                    style: TextStyle(
-                        color: Theme.of(context).colorScheme.onSurface,
-                        fontWeight: FontWeight.bold)),
+                title: Text(
+                  'Calendar',
+                  style: TextStyle(
+                    color: Theme.of(context).colorScheme.onSurface,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
                 floating: true,
                 pinned: true,
                 backgroundColor: Theme.of(context).colorScheme.surface,
                 surfaceTintColor: Colors.transparent,
                 iconTheme: IconThemeData(
-                    color: Theme.of(context).colorScheme.onSurface),
+                  color: Theme.of(context).colorScheme.onSurface,
+                ),
               ),
               SliverToBoxAdapter(
                 child: Showcase(
@@ -64,13 +68,14 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
               ),
               SliverToBoxAdapter(
                 child: Padding(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.md,
+                  ),
                   child: Divider(
-                      color: Theme.of(context)
-                          .colorScheme
-                          .onSurface
-                          .withValues(alpha: 0.1)),
+                    color: Theme.of(
+                      context,
+                    ).colorScheme.onSurface.withValues(alpha: 0.1),
+                  ),
                 ),
               ),
               DayDetailPanel(state: state),
@@ -80,18 +85,18 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                   child: BannerAdWidget(),
                 ),
               ),
-              const SliverToBoxAdapter(
-                child: SizedBox(height: 80),
-              ),
+              const SliverToBoxAdapter(child: SizedBox(height: 80)),
             ],
           );
         },
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (err, stack) => Center(
-            child: FilledButton.icon(
-                onPressed: () => ref.invalidate(calendarNotifierProvider),
-                icon: const Icon(Icons.refresh),
-                label: const Text('Retry calendar'))),
+          child: FilledButton.icon(
+            onPressed: () => ref.invalidate(calendarNotifierProvider),
+            icon: const Icon(Icons.refresh),
+            label: const Text('Retry calendar'),
+          ),
+        ),
       ),
     );
   }

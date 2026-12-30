@@ -38,10 +38,20 @@ class NotificationOrchestrator extends _$NotificationOrchestrator {
       scheduleRepo.watchAll(semester.id),
       attendanceRepo.watchAll(semester.id),
       plannerRepo.watchAllTasks(semester.id),
-      (List<Subject> subjects, List<Schedule> schedules,
-          List<Attendance> attendances, List<AcademicTask> tasks) {
+      (
+        List<Subject> subjects,
+        List<Schedule> schedules,
+        List<Attendance> attendances,
+        List<AcademicTask> tasks,
+      ) {
         return () => _syncNotifications(
-            subjects, schedules, attendances, tasks, settings, semester);
+          subjects,
+          schedules,
+          attendances,
+          tasks,
+          settings,
+          semester,
+        );
       },
     ).asyncMap((sync) => sync());
   }

@@ -42,7 +42,7 @@ void main() {
         ScheduleSchema,
         AttendanceSchema,
         AttendanceHistorySchema,
-        AcademicTaskSchema
+        AcademicTaskSchema,
       ],
       directory: '',
       name: 'calendar_test_db_${DateTime.now().microsecondsSinceEpoch}',
@@ -59,9 +59,7 @@ void main() {
     });
 
     container = ProviderContainer(
-      overrides: [
-        isarProvider.overrideWithValue(isar),
-      ],
+      overrides: [isarProvider.overrideWithValue(isar)],
     );
   });
 
@@ -90,7 +88,7 @@ void main() {
             ..title = 'Practice'
             ..type = TaskType.values.first
             ..dueDate = day
-            ..status = status
+            ..status = status,
       ]);
     });
     final ready = Completer<void>();
@@ -114,8 +112,9 @@ void main() {
   test('Semester edits validate bounds and refresh visible records', () async {
     final notifier = container.read(semesterStateProvider.notifier);
     await expectLater(
-        notifier.updateSemesterDates(DateTime(2026), DateTime(2025)),
-        throwsArgumentError);
+      notifier.updateSemesterDates(DateTime(2026), DateTime(2025)),
+      throwsArgumentError,
+    );
     expect(container.read(semesterStateProvider)!.startDate.year, 2023);
     final sub = Subject()
       ..semesterId = 1
@@ -123,21 +122,23 @@ void main() {
     await container.read(subjectRepositoryProvider).create(sub);
     await container
         .read(attendanceRepositoryProvider)
-        .upsertAttendance(Attendance()
-          ..semesterId = 1
-          ..subjectId = sub.id
-          ..date = DateTime(2026, 1, 15)
-          ..status = AttendanceStatus.present);
+        .upsertAttendance(
+          Attendance()
+            ..semesterId = 1
+            ..subjectId = sub.id
+            ..date = DateTime(2026, 1, 15)
+            ..status = AttendanceStatus.present,
+        );
     final subscription = container.listen(calendarNotifierProvider, (_, __) {});
     expect(
-        (await container.read(calendarNotifierProvider.future))
-            .attendanceMarkers,
-        isNotEmpty);
+      (await container.read(calendarNotifierProvider.future)).attendanceMarkers,
+      isNotEmpty,
+    );
     await notifier.updateSemesterDates(DateTime(2026, 1, 16), null);
     expect(
-        (await container.read(calendarNotifierProvider.future))
-            .attendanceMarkers,
-        isEmpty);
+      (await container.read(calendarNotifierProvider.future)).attendanceMarkers,
+      isEmpty,
+    );
     subscription.close();
   });
   test('CalendarNotifier updates selected date and focused date', () async {
@@ -211,8 +212,10 @@ void main() {
     // Assert daily details
     expect(state.selectedDayDetails.items.length, 1);
     expect(state.selectedDayDetails.items.first.subject.name, 'Math');
-    expect(state.selectedDayDetails.items.first.attendance?.status,
-        AttendanceStatus.present);
+    expect(
+      state.selectedDayDetails.items.first.attendance?.status,
+      AttendanceStatus.present,
+    );
     expect(state.selectedDayDetails.items.first.isManual, false);
 
     sub1.close();

@@ -10,11 +10,13 @@ class ConsentManager {
   /// Gathers consent using the UMP SDK.
   /// Returns true if MobileAds can be initialized, false otherwise.
   Future<void> gatherConsent(
-      void Function() onConsentGatheringCompleteListener) async {
+    void Function() onConsentGatheringCompleteListener,
+  ) async {
     final params = ConsentRequestParameters(
       consentDebugSettings: kDebugMode
           ? ConsentDebugSettings(
-              debugGeography: DebugGeography.debugGeographyEea)
+              debugGeography: DebugGeography.debugGeographyEea,
+            )
           : null,
     );
 
@@ -41,15 +43,13 @@ class ConsentManager {
       (ConsentForm consentForm) async {
         final status = await ConsentInformation.instance.getConsentStatus();
         if (status == ConsentStatus.required) {
-          consentForm.show(
-            (FormError? formError) {
-              if (formError != null) {
-                debugPrint('Consent form show failed: ${formError.message}');
-              }
-              // Try loading again if required, but usually we just proceed to init
-              _loadConsentForm(onConsentGatheringCompleteListener);
-            },
-          );
+          consentForm.show((FormError? formError) {
+            if (formError != null) {
+              debugPrint('Consent form show failed: ${formError.message}');
+            }
+            // Try loading again if required, but usually we just proceed to init
+            _loadConsentForm(onConsentGatheringCompleteListener);
+          });
         } else {
           _initializeIfReady(onConsentGatheringCompleteListener);
         }
@@ -62,7 +62,8 @@ class ConsentManager {
   }
 
   Future<void> _initializeIfReady(
-      void Function() onConsentGatheringCompleteListener) async {
+    void Function() onConsentGatheringCompleteListener,
+  ) async {
     // According to Google Mobile Ads docs, we can initialize if consent is obtained or not required.
     // However, the standard implementation is to just call the completion listener
     // and let the caller initialize the SDK, because UMP caches consent state.

@@ -8,8 +8,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  testWidgets('leave preview shows subject impact and can be cleared',
-      (tester) async {
+  testWidgets('leave preview shows subject impact and can be cleared', (
+    tester,
+  ) async {
     final now = DateTime.now();
     final tomorrow = DateTime(now.year, now.month, now.day + 1);
     final semester = Semester()
@@ -24,26 +25,31 @@ void main() {
       ..subjectId = 2
       ..dayOfWeek = tomorrow.weekday;
     DateTimeRange? range = DateTimeRange(start: tomorrow, end: tomorrow);
-    await tester.pumpWidget(ProviderScope(
-      overrides: [
-        allSchedulesProvider.overrideWith((ref) => Stream.value([slot]))
-      ],
-      child: MaterialApp(
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          allSchedulesProvider.overrideWith((ref) => Stream.value([slot])),
+        ],
+        child: MaterialApp(
           home: Scaffold(
-              body: SingleChildScrollView(
-                  child: StatefulBuilder(
-        builder: (context, setState) => LeavePlanner(
-          semester: semester,
-          subjects: [subject],
-          records: const [],
-          present: 3,
-          total: 4,
-          goal: 75,
-          range: range,
-          onPick: (value) => setState(() => range = value),
+            body: SingleChildScrollView(
+              child: StatefulBuilder(
+                builder: (context, setState) => LeavePlanner(
+                  semester: semester,
+                  subjects: [subject],
+                  records: const [],
+                  present: 3,
+                  total: 4,
+                  goal: 75,
+                  range: range,
+                  onPick: (value) => setState(() => range = value),
+                ),
+              ),
+            ),
+          ),
         ),
-      )))),
-    ));
+      ),
+    );
     await tester.pumpAndSettle();
     expect(find.text('60.00%'), findsOneWidget);
     expect(find.text('Mathematics  ·  1'), findsOneWidget);

@@ -29,16 +29,17 @@ class SubjectCard extends StatelessWidget {
     final ink = !has
         ? c.onSurfaceVariant
         : safe
-            ? AppColors.statusInk(AttendanceStatus.present, t.brightness)
-            : AppColors.statusInk(AttendanceStatus.absent, t.brightness);
+        ? AppColors.statusInk(AttendanceStatus.present, t.brightness)
+        : AppColors.statusInk(AttendanceStatus.absent, t.brightness);
     final detail = [
       if (subject.facultyName?.trim().isNotEmpty == true)
         subject.facultyName!.trim(),
       '${subject.credits} credits',
       if (!subject.isIncludedInOverall) 'Excluded from overall',
     ].join('  ·  ');
-    final goal = subject.goalPercentage
-        .toStringAsFixed(subject.goalPercentage % 1 == 0 ? 0 : 1);
+    final goal = subject.goalPercentage.toStringAsFixed(
+      subject.goalPercentage % 1 == 0 ? 0 : 1,
+    );
 
     return Material(
       color: t.cardTheme.color,
@@ -87,16 +88,19 @@ class SubjectCard extends StatelessWidget {
                       children: [
                         Text(
                           subject.name,
-                          style: t.textTheme.titleMedium
-                              ?.copyWith(fontWeight: FontWeight.w700),
+                          style: t.textTheme.titleMedium?.copyWith(
+                            fontWeight: FontWeight.w700,
+                          ),
                           maxLines: onOpen == null ? null : 2,
-                          overflow:
-                              onOpen == null ? null : TextOverflow.ellipsis,
+                          overflow: onOpen == null
+                              ? null
+                              : TextOverflow.ellipsis,
                         ),
                         Text(
                           detail,
-                          style: t.textTheme.bodySmall
-                              ?.copyWith(color: c.onSurfaceVariant),
+                          style: t.textTheme.bodySmall?.copyWith(
+                            color: c.onSurfaceVariant,
+                          ),
                         ),
                       ],
                     ),
@@ -126,7 +130,9 @@ class SubjectCard extends StatelessWidget {
                   if (has)
                     Container(
                       padding: const EdgeInsets.symmetric(
-                          horizontal: 9, vertical: 3),
+                        horizontal: 9,
+                        vertical: 3,
+                      ),
                       decoration: BoxDecoration(
                         color: AppColors.statusContainer(
                           safe

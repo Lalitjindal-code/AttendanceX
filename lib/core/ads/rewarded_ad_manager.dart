@@ -130,9 +130,10 @@ class RewardedAdManager {
     );
 
     _rewardedAd!.show(
-        onUserEarnedReward: (AdWithoutView ad, RewardItem reward) {
-      onRewardEarned();
-    });
+      onUserEarnedReward: (AdWithoutView ad, RewardItem reward) {
+        onRewardEarned();
+      },
+    );
   }
 
   void _showUnityAd(VoidCallback onRewardEarned, VoidCallback onCompletion) {

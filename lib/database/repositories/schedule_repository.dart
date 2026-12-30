@@ -17,7 +17,9 @@ class ScheduleRepository {
   /// Returns a stream of all schedules for a specific day, sorted by order.
   /// This is specifically for the Schedule editing screen (drag-and-drop).
   Stream<List<Schedule>> watchByDaySortedByOrder(
-      int semesterId, int dayOfWeek) {
+    int semesterId,
+    int dayOfWeek,
+  ) {
     return _isar.schedules
         .filter()
         .semesterIdEqualTo(semesterId)
@@ -82,7 +84,8 @@ class ScheduleRepository {
         !subject.isActive ||
         subject.semesterId != schedule.semesterId) {
       throw const ValidationException(
-          'Choose an active subject in this semester.');
+        'Choose an active subject in this semester.',
+      );
     }
     final previous = schedule.id == Isar.autoIncrement
         ? null
@@ -100,8 +103,10 @@ class ScheduleRepository {
       schedule.createdAt = DateTime.now();
     }
     if (create || previous?.dayOfWeek != schedule.dayOfWeek) {
-      schedule.order =
-          day.fold<int>(0, (next, e) => e.order >= next ? e.order + 1 : next);
+      schedule.order = day.fold<int>(
+        0,
+        (next, e) => e.order >= next ? e.order + 1 : next,
+      );
     }
     if (previous != null && previous.subjectId != schedule.subjectId) {
       await _detachRecords(schedule.id);
@@ -111,8 +116,10 @@ class ScheduleRepository {
 
   // Preserve past attendance as manual entries when the recurring slot disappears.
   Future<void> _detachRecords(int id) async {
-    final records =
-        await _isar.attendances.filter().scheduleIdEqualTo(id).findAll();
+    final records = await _isar.attendances
+        .filter()
+        .scheduleIdEqualTo(id)
+        .findAll();
     for (final entry in records) {
       entry.scheduleId = null;
     }

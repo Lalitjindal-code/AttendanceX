@@ -114,9 +114,11 @@ class BackupModel {
 
     if (data.containsKey('profiles') && data.containsKey('semesters')) {
       profiles = List<Profile>.from(
-          (data['profiles'] ?? []).map((x) => Profile.fromMap(x)));
+        (data['profiles'] ?? []).map((x) => Profile.fromMap(x)),
+      );
       semesters = List<Semester>.from(
-          (data['semesters'] ?? []).map((x) => Semester.fromMap(x)));
+        (data['semesters'] ?? []).map((x) => Semester.fromMap(x)),
+      );
     } else {
       // Legacy V1 import: Create default profile and semester
       final p = Profile()
@@ -144,16 +146,22 @@ class BackupModel {
     }
 
     final subjects = List<Subject>.from(
-        (data['subjects'] ?? []).map((x) => Subject.fromMap(x)));
+      (data['subjects'] ?? []).map((x) => Subject.fromMap(x)),
+    );
     final schedules = List<Schedule>.from(
-        (data['schedules'] ?? []).map((x) => Schedule.fromMap(x)));
+      (data['schedules'] ?? []).map((x) => Schedule.fromMap(x)),
+    );
     final attendanceRecords = List<Attendance>.from(
-        (data['attendanceRecords'] ?? []).map((x) => Attendance.fromMap(x)));
+      (data['attendanceRecords'] ?? []).map((x) => Attendance.fromMap(x)),
+    );
     final attendanceHistory = List<AttendanceHistory>.from(
-        (data['attendanceHistory'] ?? [])
-            .map((x) => AttendanceHistory.fromMap(x)));
+      (data['attendanceHistory'] ?? []).map(
+        (x) => AttendanceHistory.fromMap(x),
+      ),
+    );
     final tasks = List<AcademicTask>.from(
-        (data['tasks'] ?? []).map((x) => AcademicTask.fromMap(x)));
+      (data['tasks'] ?? []).map((x) => AcademicTask.fromMap(x)),
+    );
 
     // Ensure all imported records belong to the default semester if not set
     if (!data.containsKey('semesters')) {

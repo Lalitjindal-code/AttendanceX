@@ -55,17 +55,14 @@ class _AppLockWrapperState extends ConsumerState<AppLockWrapper>
     return Stack(
       children: [
         ExcludeFocus(
+          excluding: _isLocked,
+          child: ExcludeSemantics(
             excluding: _isLocked,
-            child: ExcludeSemantics(
-                excluding: _isLocked,
-                child:
-                    IgnorePointer(ignoring: _isLocked, child: widget.child))),
-        if (_isLocked)
-          Positioned.fill(
-            child: AppLockScreen(
-              onUnlocked: _handleUnlock,
-            ),
+            child: IgnorePointer(ignoring: _isLocked, child: widget.child),
           ),
+        ),
+        if (_isLocked)
+          Positioned.fill(child: AppLockScreen(onUnlocked: _handleUnlock)),
       ],
     );
   }

@@ -28,9 +28,7 @@ void main() {
       overrides: [
         feedbackServiceProvider.overrideWithValue(mockFeedbackService),
       ],
-      child: const MaterialApp(
-        home: FeedbackScreen(),
-      ),
+      child: const MaterialApp(home: FeedbackScreen()),
     );
   }
 

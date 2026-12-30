@@ -59,88 +59,93 @@ void main() {
     });
 
     test(
-        'upserting existing attendance with same status does NOT create duplicate history',
-        () async {
-      final date = DateTime.now();
-      final attendance = Attendance()
-        ..subjectId = 1
-        ..scheduleId = 1
-        ..date = date
-        ..status = AttendanceStatus.present;
+      'upserting existing attendance with same status does NOT create duplicate history',
+      () async {
+        final date = DateTime.now();
+        final attendance = Attendance()
+          ..subjectId = 1
+          ..scheduleId = 1
+          ..date = date
+          ..status = AttendanceStatus.present;
 
-      // First insert
-      await repository.upsertAttendance(attendance);
+        // First insert
+        await repository.upsertAttendance(attendance);
 
-      // Update with SAME status
-      final toUpdate = await repository.getById(attendance.id);
-      toUpdate!.notes = 'Same status update';
-      await repository.upsertAttendance(toUpdate);
+        // Update with SAME status
+        final toUpdate = await repository.getById(attendance.id);
+        toUpdate!.notes = 'Same status update';
+        await repository.upsertAttendance(toUpdate);
 
-      // History should still only have 1 entry from the first insert
-      final histories = await isar.attendanceHistorys.where().findAll();
-      expect(histories.length, 1);
-    });
-
-    test(
-        'upserting existing attendance with DIFFERENT status creates new history',
-        () async {
-      final date = DateTime.now();
-      final attendance = Attendance()
-        ..subjectId = 1
-        ..scheduleId = 1
-        ..date = date
-        ..status = AttendanceStatus.present;
-
-      // First insert
-      await repository.upsertAttendance(attendance);
-
-      // Update with DIFFERENT status
-      final toUpdate = await repository.getById(attendance.id);
-      toUpdate!.status = AttendanceStatus.absent;
-      await repository.upsertAttendance(toUpdate);
-
-      // History should now have 2 entries
-      final histories =
-          await isar.attendanceHistorys.where().sortByChangedAt().findAll();
-      expect(histories.length, 2);
-
-      expect(histories[0].previousStatus, AttendanceStatus.pending);
-      expect(histories[0].newStatus, AttendanceStatus.present);
-
-      expect(histories[1].previousStatus, AttendanceStatus.present);
-      expect(histories[1].newStatus, AttendanceStatus.absent);
-    });
+        // History should still only have 1 entry from the first insert
+        final histories = await isar.attendanceHistorys.where().findAll();
+        expect(histories.length, 1);
+      },
+    );
 
     test(
-        'upserting new attendance matching unique constraints updates existing and logs history',
-        () async {
-      final date = DateTime.utc(2023, 1, 1);
-      final a1 = Attendance()
-        ..subjectId = 1
-        ..scheduleId = 2
-        ..date = date
-        ..status = AttendanceStatus.present;
+      'upserting existing attendance with DIFFERENT status creates new history',
+      () async {
+        final date = DateTime.now();
+        final attendance = Attendance()
+          ..subjectId = 1
+          ..scheduleId = 1
+          ..date = date
+          ..status = AttendanceStatus.present;
 
-      await repository.upsertAttendance(a1);
+        // First insert
+        await repository.upsertAttendance(attendance);
 
-      // Create new instance with SAME composite key but different status
-      final a2 = Attendance()
-        ..subjectId = 1
-        ..scheduleId = 2
-        ..date = date
-        ..status = AttendanceStatus.absent;
+        // Update with DIFFERENT status
+        final toUpdate = await repository.getById(attendance.id);
+        toUpdate!.status = AttendanceStatus.absent;
+        await repository.upsertAttendance(toUpdate);
 
-      await repository.upsertAttendance(a2);
+        // History should now have 2 entries
+        final histories = await isar.attendanceHistorys
+            .where()
+            .sortByChangedAt()
+            .findAll();
+        expect(histories.length, 2);
 
-      // Should be 1 record total
-      final records = await isar.attendances.where().findAll();
-      expect(records.length, 1);
-      expect(records.first.status, AttendanceStatus.absent);
+        expect(histories[0].previousStatus, AttendanceStatus.pending);
+        expect(histories[0].newStatus, AttendanceStatus.present);
 
-      // Should be 2 histories
-      final histories = await isar.attendanceHistorys.where().findAll();
-      expect(histories.length, 2);
-    });
+        expect(histories[1].previousStatus, AttendanceStatus.present);
+        expect(histories[1].newStatus, AttendanceStatus.absent);
+      },
+    );
+
+    test(
+      'upserting new attendance matching unique constraints updates existing and logs history',
+      () async {
+        final date = DateTime.utc(2023, 1, 1);
+        final a1 = Attendance()
+          ..subjectId = 1
+          ..scheduleId = 2
+          ..date = date
+          ..status = AttendanceStatus.present;
+
+        await repository.upsertAttendance(a1);
+
+        // Create new instance with SAME composite key but different status
+        final a2 = Attendance()
+          ..subjectId = 1
+          ..scheduleId = 2
+          ..date = date
+          ..status = AttendanceStatus.absent;
+
+        await repository.upsertAttendance(a2);
+
+        // Should be 1 record total
+        final records = await isar.attendances.where().findAll();
+        expect(records.length, 1);
+        expect(records.first.status, AttendanceStatus.absent);
+
+        // Should be 2 histories
+        final histories = await isar.attendanceHistorys.where().findAll();
+        expect(histories.length, 2);
+      },
+    );
   });
 
   Attendance mark(AttendanceStatus status) => Attendance()
@@ -154,7 +159,9 @@ void main() {
     final change = await repository.markWithUndo(row);
     expect(await repository.undoMark(change!), isTrue);
     expect(
-        (await repository.getById(row.id))!.status, AttendanceStatus.pending);
+      (await repository.getById(row.id))!.status,
+      AttendanceStatus.pending,
+    );
     expect(await repository.undoMark(change), isFalse);
     expect(await isar.attendanceHistorys.count(), 2);
   });
@@ -196,54 +203,59 @@ void main() {
     });
 
     test(
-        'prevents duplicate manual attendance on same calendar day (local vs UTC)',
-        () async {
-      final first = Attendance()
-        ..semesterId = 1
-        ..subjectId = 10
-        ..date = DateTime(2026, 2, 10)
-        ..status = AttendanceStatus.present;
-      await repository.addManualAttendance(first);
+      'prevents duplicate manual attendance on same calendar day (local vs UTC)',
+      () async {
+        final first = Attendance()
+          ..semesterId = 1
+          ..subjectId = 10
+          ..date = DateTime(2026, 2, 10)
+          ..status = AttendanceStatus.present;
+        await repository.addManualAttendance(first);
 
-      final duplicate = Attendance()
-        ..semesterId = 1
-        ..subjectId = 10
-        ..date = DateTime.utc(2026, 2, 10)
-        ..status = AttendanceStatus.absent;
+        final duplicate = Attendance()
+          ..semesterId = 1
+          ..subjectId = 10
+          ..date = DateTime.utc(2026, 2, 10)
+          ..status = AttendanceStatus.absent;
 
-      expect(
-        () => repository.addManualAttendance(duplicate),
-        throwsA(isA<DuplicateException>()),
-      );
-      expect(await isar.attendances.count(), 1);
-    });
+        expect(
+          () => repository.addManualAttendance(duplicate),
+          throwsA(isA<DuplicateException>()),
+        );
+        expect(await isar.attendances.count(), 1);
+      },
+    );
 
-    test('prevents duplicate extra class attendance and tags extra class',
-        () async {
-      final extra = Attendance()
-        ..semesterId = 1
-        ..subjectId = 20
-        ..date = DateTime(2026, 2, 12)
-        ..status = AttendanceStatus.present;
+    test(
+      'prevents duplicate extra class attendance and tags extra class',
+      () async {
+        final extra = Attendance()
+          ..semesterId = 1
+          ..subjectId = 20
+          ..date = DateTime(2026, 2, 12)
+          ..status = AttendanceStatus.present;
 
-      await repository.addManualAttendance(extra, isExtraClass: true);
+        await repository.addManualAttendance(extra, isExtraClass: true);
 
-      final saved = await repository.getById(extra.id);
-      expect(saved, isNotNull);
-      expect(AttendanceRepository.isExtraClass(saved!), isTrue);
+        final saved = await repository.getById(extra.id);
+        expect(saved, isNotNull);
+        expect(AttendanceRepository.isExtraClass(saved!), isTrue);
 
-      final duplicateExtra = Attendance()
-        ..semesterId = 1
-        ..subjectId = 20
-        ..date = DateTime(2026, 2, 12)
-        ..status = AttendanceStatus.present;
+        final duplicateExtra = Attendance()
+          ..semesterId = 1
+          ..subjectId = 20
+          ..date = DateTime(2026, 2, 12)
+          ..status = AttendanceStatus.present;
 
-      expect(
-        () =>
-            repository.addManualAttendance(duplicateExtra, isExtraClass: true),
-        throwsA(isA<DuplicateException>()),
-      );
-    });
+        expect(
+          () => repository.addManualAttendance(
+            duplicateExtra,
+            isExtraClass: true,
+          ),
+          throwsA(isA<DuplicateException>()),
+        );
+      },
+    );
 
     test('upsertAttendance prevents duplicate new manual record', () async {
       final scheduled = Attendance()
@@ -267,66 +279,69 @@ void main() {
       );
     });
 
-    test('findExistingForSubjectOnDate ignores pending records by default',
-        () async {
-      final pending = Attendance()
-        ..semesterId = 1
-        ..subjectId = 40
-        ..scheduleId = 7
-        ..date = DateTime(2026, 2, 15)
-        ..status = AttendanceStatus.pending;
-      await repository.upsertAttendance(pending);
+    test(
+      'findExistingForSubjectOnDate ignores pending records by default',
+      () async {
+        final pending = Attendance()
+          ..semesterId = 1
+          ..subjectId = 40
+          ..scheduleId = 7
+          ..date = DateTime(2026, 2, 15)
+          ..status = AttendanceStatus.pending;
+        await repository.upsertAttendance(pending);
 
-      final foundDefault = await repository.findExistingForSubjectOnDate(
-        semesterId: 1,
-        subjectId: 40,
-        date: DateTime(2026, 2, 15),
-      );
-      expect(foundDefault, isNull);
+        final foundDefault = await repository.findExistingForSubjectOnDate(
+          semesterId: 1,
+          subjectId: 40,
+          date: DateTime(2026, 2, 15),
+        );
+        expect(foundDefault, isNull);
 
-      final foundIncludingPending =
-          await repository.findExistingForSubjectOnDate(
-        semesterId: 1,
-        subjectId: 40,
-        date: DateTime(2026, 2, 15),
-        includePending: true,
-      );
-      expect(foundIncludingPending, isNotNull);
-    });
+        final foundIncludingPending = await repository
+            .findExistingForSubjectOnDate(
+              semesterId: 1,
+              subjectId: 40,
+              date: DateTime(2026, 2, 15),
+              includePending: true,
+            );
+        expect(foundIncludingPending, isNotNull);
+      },
+    );
   });
 
   group('deleteOrphanedAttendances safety', () {
-    test('never deletes manual or marked records, only orphaned pending',
-        () async {
-      final manual = Attendance()
-        ..semesterId = 1
-        ..subjectId = 1
-        ..scheduleId = null
-        ..date = DateTime(2026, 1, 5)
-        ..status = AttendanceStatus.present;
-      final markedOrphan = Attendance()
-        ..semesterId = 1
-        ..subjectId = 1
-        ..scheduleId = 999
-        ..date = DateTime(2026, 1, 5)
-        ..status = AttendanceStatus.absent;
-      final pendingOrphan = Attendance()
-        ..semesterId = 1
-        ..subjectId = 1
-        ..scheduleId = 998
-        ..date = DateTime(2026, 1, 6)
-        ..status = AttendanceStatus.pending;
-      await isar.writeTxn(() async {
-        await isar.attendances.putAll([manual, markedOrphan, pendingOrphan]);
-      });
+    test(
+      'never deletes manual or marked records, only orphaned pending',
+      () async {
+        final manual = Attendance()
+          ..semesterId = 1
+          ..subjectId = 1
+          ..scheduleId = null
+          ..date = DateTime(2026, 1, 5)
+          ..status = AttendanceStatus.present;
+        final markedOrphan = Attendance()
+          ..semesterId = 1
+          ..subjectId = 1
+          ..scheduleId = 999
+          ..date = DateTime(2026, 1, 5)
+          ..status = AttendanceStatus.absent;
+        final pendingOrphan = Attendance()
+          ..semesterId = 1
+          ..subjectId = 1
+          ..scheduleId = 998
+          ..date = DateTime(2026, 1, 6)
+          ..status = AttendanceStatus.pending;
+        await isar.writeTxn(() async {
+          await isar.attendances.putAll([manual, markedOrphan, pendingOrphan]);
+        });
 
-      final deleted = await repository.deleteOrphanedAttendances(1);
+        final deleted = await repository.deleteOrphanedAttendances(1);
 
-      expect(deleted, 1);
-      expect(await repository.getById(manual.id), isNotNull);
-      expect(await repository.getById(markedOrphan.id), isNotNull);
-      expect(await repository.getById(pendingOrphan.id), isNull);
-    });
+        expect(deleted, 1);
+        expect(await repository.getById(manual.id), isNotNull);
+        expect(await repository.getById(markedOrphan.id), isNotNull);
+        expect(await repository.getById(pendingOrphan.id), isNull);
+      },
+    );
   });
-
 }

@@ -28,10 +28,7 @@ abstract final class AppTheme {
   ///
   /// Keeps a compact visual height (40dp) while preserving an accessible
   /// padded tap target and consistent [AppRadius.md] corner shape.
-  static ButtonStyle compactTonalButton(
-    ColorScheme scheme, {
-    Color? accent,
-  }) {
+  static ButtonStyle compactTonalButton(ColorScheme scheme, {Color? accent}) {
     final color = accent ?? scheme.primary;
     return TextButton.styleFrom(
       backgroundColor: color.withValues(alpha: 0.14),
@@ -248,10 +245,7 @@ abstract final class AppTheme {
       ),
       floatingLabelStyle: WidgetStateTextStyle.resolveWith((states) {
         if (states.contains(WidgetState.focused)) {
-          return TextStyle(
-            color: scheme.primary,
-            fontWeight: FontWeight.w600,
-          );
+          return TextStyle(color: scheme.primary, fontWeight: FontWeight.w600);
         }
         return TextStyle(
           color: scheme.onSurfaceVariant,
@@ -275,15 +269,9 @@ abstract final class AppTheme {
       labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
       iconTheme: WidgetStateProperty.resolveWith((states) {
         if (states.contains(WidgetState.selected)) {
-          return IconThemeData(
-            color: scheme.onPrimaryContainer,
-            size: 22,
-          );
+          return IconThemeData(color: scheme.onPrimaryContainer, size: 22);
         }
-        return IconThemeData(
-          color: scheme.onSurfaceVariant,
-          size: 22,
-        );
+        return IconThemeData(color: scheme.onSurfaceVariant, size: 22);
       }),
       labelTextStyle: WidgetStateProperty.resolveWith((states) {
         if (states.contains(WidgetState.selected)) {
@@ -476,7 +464,10 @@ abstract final class AppTheme {
       smallSize: 6,
       largeSize: 16,
       textStyle: const TextStyle(
-          fontFamily: 'Inter', fontSize: 10, fontWeight: FontWeight.w700),
+        fontFamily: 'Inter',
+        fontSize: 10,
+        fontWeight: FontWeight.w700,
+      ),
     );
   }
 

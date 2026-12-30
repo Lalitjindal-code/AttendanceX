@@ -104,8 +104,10 @@ class InterstitialAdManager {
   }
 
   /// Shows the Interstitial Ad if available, then executes the navigation callback.
-  void showAdIfAvailable(
-      {required String feature, required VoidCallback onNavigation}) {
+  void showAdIfAvailable({
+    required String feature,
+    required VoidCallback onNavigation,
+  }) {
     if (AdEligibilityService.isAdFree ||
         !canShowBasedOnFrequencyCapping(feature) ||
         !isLoaded ||

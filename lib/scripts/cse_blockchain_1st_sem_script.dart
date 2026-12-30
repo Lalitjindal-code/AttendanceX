@@ -109,146 +109,165 @@ class ImportTimetableCseBlockchain1stSem {
 
       // MONDAY (Day 1)
       await addSchedule(
-          subjectKey: 'CH26101',
-          day: 1,
-          startTime: '10:30',
-          endTime: '11:30',
-          room: 'Room No. 206',
-          type: LectureType.lecture);
+        subjectKey: 'CH26101',
+        day: 1,
+        startTime: '10:30',
+        endTime: '11:30',
+        room: 'Room No. 206',
+        type: LectureType.lecture,
+      );
       await addSchedule(
-          subjectKey: 'MA26101',
-          day: 1,
-          startTime: '11:30',
-          endTime: '12:30',
-          room: 'Room No. 206',
-          type: LectureType.lecture);
+        subjectKey: 'MA26101',
+        day: 1,
+        startTime: '11:30',
+        endTime: '12:30',
+        room: 'Room No. 206',
+        type: LectureType.lecture,
+      );
       await addSchedule(
-          subjectKey: 'ME26101',
-          day: 1,
-          startTime: '12:30',
-          endTime: '13:30',
-          room: 'Room No. 206',
-          type: LectureType.lecture);
+        subjectKey: 'ME26101',
+        day: 1,
+        startTime: '12:30',
+        endTime: '13:30',
+        room: 'Room No. 206',
+        type: LectureType.lecture,
+      );
       await addSchedule(
-          subjectKey: 'DS26101P',
-          day: 1,
-          startTime: '15:30',
-          endTime: '17:30',
-          room: 'VNCC Z-2',
-          type: LectureType.lab);
+        subjectKey: 'DS26101P',
+        day: 1,
+        startTime: '15:30',
+        endTime: '17:30',
+        room: 'VNCC Z-2',
+        type: LectureType.lab,
+      );
 
       // TUESDAY (Day 2)
       await addSchedule(
-          subjectKey: 'CH26101',
-          day: 2,
-          startTime: '10:30',
-          endTime: '11:30',
-          room: 'Room No. 206',
-          type: LectureType.lecture);
+        subjectKey: 'CH26101',
+        day: 2,
+        startTime: '10:30',
+        endTime: '11:30',
+        room: 'Room No. 206',
+        type: LectureType.lecture,
+      );
       await addSchedule(
-          subjectKey: 'MA26101',
-          day: 2,
-          startTime: '11:30',
-          endTime: '12:30',
-          room: 'Room No. 206',
-          type: LectureType.lecture);
+        subjectKey: 'MA26101',
+        day: 2,
+        startTime: '11:30',
+        endTime: '12:30',
+        room: 'Room No. 206',
+        type: LectureType.lecture,
+      );
       await addSchedule(
-          subjectKey: 'CS26101',
-          day: 2,
-          startTime: '12:30',
-          endTime: '13:30',
-          room: 'Room No. 206',
-          type: LectureType.lecture);
+        subjectKey: 'CS26101',
+        day: 2,
+        startTime: '12:30',
+        endTime: '13:30',
+        room: 'Room No. 206',
+        type: LectureType.lecture,
+      );
 
       // WEDNESDAY (Day 3)
       await addSchedule(
-          subjectKey: 'CS26101',
-          day: 3,
-          startTime: '10:30',
-          endTime: '11:30',
-          room: 'Room No. 206',
-          type: LectureType.lecture);
+        subjectKey: 'CS26101',
+        day: 3,
+        startTime: '10:30',
+        endTime: '11:30',
+        room: 'Room No. 206',
+        type: LectureType.lecture,
+      );
       await addSchedule(
-          subjectKey: 'EI26101',
-          day: 3,
-          startTime: '11:30',
-          endTime: '12:30',
-          room: 'Room No. 206',
-          type: LectureType.lecture);
+        subjectKey: 'EI26101',
+        day: 3,
+        startTime: '11:30',
+        endTime: '12:30',
+        room: 'Room No. 206',
+        type: LectureType.lecture,
+      );
       await addSchedule(
-          subjectKey: 'CH26101',
-          day: 3,
-          startTime: '12:30',
-          endTime: '13:30',
-          room: 'Room No. 206',
-          type: LectureType.lecture);
+        subjectKey: 'CH26101',
+        day: 3,
+        startTime: '12:30',
+        endTime: '13:30',
+        room: 'Room No. 206',
+        type: LectureType.lecture,
+      );
       await addSchedule(
-          subjectKey: 'ME26102P',
-          day: 3,
-          startTime: '14:00',
-          endTime: '18:00',
-          room: 'Workshop',
-          type: LectureType.lab);
+        subjectKey: 'ME26102P',
+        day: 3,
+        startTime: '14:00',
+        endTime: '18:00',
+        room: 'Workshop',
+        type: LectureType.lab,
+      );
 
       // THURSDAY (Day 4)
       await addSchedule(
-          subjectKey: 'CS26101',
-          day: 4,
-          startTime: '10:30',
-          endTime: '11:30',
-          room: 'Room No. 206',
-          type: LectureType.lecture);
+        subjectKey: 'CS26101',
+        day: 4,
+        startTime: '10:30',
+        endTime: '11:30',
+        room: 'Room No. 206',
+        type: LectureType.lecture,
+      );
       await addSchedule(
-          subjectKey: 'ME26101',
-          day: 4,
-          startTime: '11:30',
-          endTime: '12:30',
-          room: 'Room No. 206',
-          type: LectureType.lecture);
+        subjectKey: 'ME26101',
+        day: 4,
+        startTime: '11:30',
+        endTime: '12:30',
+        room: 'Room No. 206',
+        type: LectureType.lecture,
+      );
       await addSchedule(
-          subjectKey: 'EI26101',
-          day: 4,
-          startTime: '12:30',
-          endTime: '13:30',
-          room: 'Room No. 206',
-          type: LectureType.lecture);
+        subjectKey: 'EI26101',
+        day: 4,
+        startTime: '12:30',
+        endTime: '13:30',
+        room: 'Room No. 206',
+        type: LectureType.lecture,
+      );
       await addSchedule(
-          subjectKey: 'CS26101',
-          day: 4,
-          startTime: '14:30',
-          endTime: '16:30',
-          room: 'VNCC Z-1',
-          type: LectureType.lab);
+        subjectKey: 'CS26101',
+        day: 4,
+        startTime: '14:30',
+        endTime: '16:30',
+        room: 'VNCC Z-1',
+        type: LectureType.lab,
+      );
 
       // FRIDAY (Day 5)
       await addSchedule(
-          subjectKey: 'ME26101',
-          day: 5,
-          startTime: '10:30',
-          endTime: '11:30',
-          room: 'Room No. 206',
-          type: LectureType.lecture);
+        subjectKey: 'ME26101',
+        day: 5,
+        startTime: '10:30',
+        endTime: '11:30',
+        room: 'Room No. 206',
+        type: LectureType.lecture,
+      );
       await addSchedule(
-          subjectKey: 'EI26101',
-          day: 5,
-          startTime: '11:30',
-          endTime: '12:30',
-          room: 'Room No. 206',
-          type: LectureType.lecture);
+        subjectKey: 'EI26101',
+        day: 5,
+        startTime: '11:30',
+        endTime: '12:30',
+        room: 'Room No. 206',
+        type: LectureType.lecture,
+      );
       await addSchedule(
-          subjectKey: 'MA26101',
-          day: 5,
-          startTime: '12:30',
-          endTime: '13:30',
-          room: 'Room No. 206',
-          type: LectureType.lecture);
+        subjectKey: 'MA26101',
+        day: 5,
+        startTime: '12:30',
+        endTime: '13:30',
+        room: 'Room No. 206',
+        type: LectureType.lecture,
+      );
       await addSchedule(
-          subjectKey: 'CH26101',
-          day: 5,
-          startTime: '14:30',
-          endTime: '17:30',
-          room: 'Chemistry Lab',
-          type: LectureType.lab);
+        subjectKey: 'CH26101',
+        day: 5,
+        startTime: '14:30',
+        endTime: '17:30',
+        room: 'Chemistry Lab',
+        type: LectureType.lab,
+      );
     });
 
     await prefs.setString(PreferencesService.keySemesterStart, '2026-08-17');

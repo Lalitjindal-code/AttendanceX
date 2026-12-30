@@ -28,24 +28,29 @@ class NotificationEngine {
     }
 
     final notifications = <ScheduledNotification>[];
-    final activeIds =
-        subjects.where((s) => s.isActive).map((s) => s.id).toSet();
-    schedules =
-        schedules.where((s) => activeIds.contains(s.subjectId)).toList();
+    final activeIds = subjects
+        .where((s) => s.isActive)
+        .map((s) => s.id)
+        .toSet();
+    schedules = schedules
+        .where((s) => activeIds.contains(s.subjectId))
+        .toList();
 
     for (int i = 0; i < _schedulingWindowDays; i++) {
       final targetDate = DateTime(now.year, now.month, now.day + i);
 
       // 1. Generate Lecture Reminders
-      notifications.addAll(_generateLectureAlertsForDate(
-        targetDate: targetDate,
-        subjects: subjects,
-        schedules: schedules,
-        attendances: attendances,
-        settings: settings,
-        semester: semester,
-        now: now,
-      ));
+      notifications.addAll(
+        _generateLectureAlertsForDate(
+          targetDate: targetDate,
+          subjects: subjects,
+          schedules: schedules,
+          attendances: attendances,
+          settings: settings,
+          semester: semester,
+          now: now,
+        ),
+      );
 
       // 2. Generate Daily Missed Attendance Reminder
       if (settings.dailyReminderEnabled) {
@@ -90,15 +95,18 @@ class NotificationEngine {
     }
 
     final dayOfWeek = DayOfWeek.fromInt(targetDate.weekday).value;
-    final todaysSchedules =
-        schedules.where((s) => s.dayOfWeek == dayOfWeek).toList();
-    final todaysAttendances =
-        attendances.where((a) => _normalizeDate(a.date) == targetDate).toList();
+    final todaysSchedules = schedules
+        .where((s) => s.dayOfWeek == dayOfWeek)
+        .toList();
+    final todaysAttendances = attendances
+        .where((a) => _normalizeDate(a.date) == targetDate)
+        .toList();
 
     for (final schedule in todaysSchedules) {
       // Find subject
-      final subject =
-          subjects.where((s) => s.id == schedule.subjectId).firstOrNull;
+      final subject = subjects
+          .where((s) => s.id == schedule.subjectId)
+          .firstOrNull;
       if (subject == null) continue;
 
       // Skip if class notifications are disabled for this subject
@@ -119,9 +127,15 @@ class NotificationEngine {
       final minute = int.tryParse(timeParts[1]) ?? 0;
 
       final lectureTime = DateTime(
-          targetDate.year, targetDate.month, targetDate.day, hour, minute);
-      final alertTime = lectureTime
-          .subtract(Duration(minutes: settings.lectureReminderMinutes));
+        targetDate.year,
+        targetDate.month,
+        targetDate.day,
+        hour,
+        minute,
+      );
+      final alertTime = lectureTime.subtract(
+        Duration(minutes: settings.lectureReminderMinutes),
+      );
 
       if (alertTime.isAfter(now)) {
         final id = _generateLectureId(schedule.id, targetDate);
@@ -133,13 +147,15 @@ class NotificationEngine {
               '${targetDate.year.toString().padLeft(4, '0')}-${targetDate.month.toString().padLeft(2, '0')}-${targetDate.day.toString().padLeft(2, '0')}',
         });
 
-        alerts.add(ScheduledNotification(
-          id: id,
-          title: 'Upcoming Class: ${subject.name}',
-          body: 'Starts at ${schedule.startTime} in ${schedule.room}',
-          scheduledDate: alertTime,
-          payload: payload,
-        ));
+        alerts.add(
+          ScheduledNotification(
+            id: id,
+            title: 'Upcoming Class: ${subject.name}',
+            body: 'Starts at ${schedule.startTime} in ${schedule.room}',
+            scheduledDate: alertTime,
+            payload: payload,
+          ),
+        );
       }
     }
 
@@ -171,17 +187,24 @@ class NotificationEngine {
     final minute = int.tryParse(timeParts[1]) ?? 0;
 
     final reminderTime = DateTime(
-        targetDate.year, targetDate.month, targetDate.day, hour, minute);
+      targetDate.year,
+      targetDate.month,
+      targetDate.day,
+      hour,
+      minute,
+    );
 
     if (!reminderTime.isAfter(now)) {
       return null; // Already passed
     }
 
     final dayOfWeek = DayOfWeek.fromInt(targetDate.weekday).value;
-    final todaysSchedules =
-        schedules.where((s) => s.dayOfWeek == dayOfWeek).toList();
-    final todaysAttendances =
-        attendances.where((a) => _normalizeDate(a.date) == targetDate).toList();
+    final todaysSchedules = schedules
+        .where((s) => s.dayOfWeek == dayOfWeek)
+        .toList();
+    final todaysAttendances = attendances
+        .where((a) => _normalizeDate(a.date) == targetDate)
+        .toList();
 
     int missedCount = 0;
 
@@ -191,8 +214,13 @@ class NotificationEngine {
       final endHour = int.tryParse(endTimeParts[0]) ?? 0;
       final endMinute = int.tryParse(endTimeParts[1]) ?? 0;
 
-      final endTime = DateTime(targetDate.year, targetDate.month,
-          targetDate.day, endHour, endMinute);
+      final endTime = DateTime(
+        targetDate.year,
+        targetDate.month,
+        targetDate.day,
+        endHour,
+        endMinute,
+      );
 
       // If the lecture ends before or exactly at the reminder time
       if (endTime.isBefore(reminderTime) ||
@@ -210,8 +238,11 @@ class NotificationEngine {
 
     // Include all unmarked classes over the rolling seven calendar days.
     for (int i = 1; i <= 6; i++) {
-      final checkDate =
-          DateTime(targetDate.year, targetDate.month, targetDate.day - i);
+      final checkDate = DateTime(
+        targetDate.year,
+        targetDate.month,
+        targetDate.day - i,
+      );
 
       // We only care if `checkDate` is on or after the semester start date?
       if (semester != null &&

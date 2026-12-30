@@ -20,18 +20,19 @@ void main() {
               ? (deficit + 99 - goal) ~/ (100 - goal)
               : (100 * present) ~/ goal - total;
           final forecast = AnalyticsEngine.calculateForecast(
-              SubjectAttendanceSummary(
-                subjectId: 1,
-                effectivePresent: present,
-                effectiveTotal: total,
-                totalPresentRecords: present,
-                totalAbsentRecords: total - present,
-                totalHolidayRecords: 0,
-                totalMedicalRecords: 0,
-                totalGTRecords: 0,
-                totalPendingRecords: 0,
-              ),
-              goal / 100);
+            SubjectAttendanceSummary(
+              subjectId: 1,
+              effectivePresent: present,
+              effectiveTotal: total,
+              totalPresentRecords: present,
+              totalAbsentRecords: total - present,
+              totalHolidayRecords: 0,
+              totalMedicalRecords: 0,
+              totalGTRecords: 0,
+              totalPendingRecords: 0,
+            ),
+            goal / 100,
+          );
           if (actual != expected ||
               forecast.safeBunksRemaining != (deficit <= 0 ? expected : 0) ||
               forecast.classesNeededToReachGoal !=

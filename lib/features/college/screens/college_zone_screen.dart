@@ -31,97 +31,129 @@ class _CollegeZoneScreenState extends ConsumerState<CollegeZoneScreen> {
   @override
   Widget build(BuildContext context) {
     return PopScope(
-        canPop: _selectedSemester == null,
-        onPopInvokedWithResult: (popped, _) {
-          if (!popped && _selectedSemester != null) {
-            setState(() => _selectedSemester = null);
-          }
-        },
-        child: Scaffold(
-            appBar: AppBar(
-              backgroundColor: Theme.of(context).colorScheme.surface,
-              surfaceTintColor: Colors.transparent,
-              iconTheme:
-                  IconThemeData(color: Theme.of(context).colorScheme.onSurface),
-              title: Text(
-                _selectedSemester == null ? 'Select Semester' : 'Select Branch',
-                style: TextStyle(
-                    color: Theme.of(context).colorScheme.onSurface,
-                    fontWeight: FontWeight.bold),
-              ),
-              leading: _selectedSemester != null
-                  ? IconButton(
-                      icon: Icon(Icons.arrow_back,
-                          color: Theme.of(context).colorScheme.onSurface),
-                      onPressed: () => setState(() => _selectedSemester = null),
-                    )
-                  : IconButton(
-                      icon: Icon(Icons.close,
-                          color: Theme.of(context).colorScheme.onSurface),
-                      onPressed: () => context.pop(),
-                    ),
+      canPop: _selectedSemester == null,
+      onPopInvokedWithResult: (popped, _) {
+        if (!popped && _selectedSemester != null) {
+          setState(() => _selectedSemester = null);
+        }
+      },
+      child: Scaffold(
+        appBar: AppBar(
+          backgroundColor: Theme.of(context).colorScheme.surface,
+          surfaceTintColor: Colors.transparent,
+          iconTheme: IconThemeData(
+            color: Theme.of(context).colorScheme.onSurface,
+          ),
+          title: Text(
+            _selectedSemester == null ? 'Select Semester' : 'Select Branch',
+            style: TextStyle(
+              color: Theme.of(context).colorScheme.onSurface,
+              fontWeight: FontWeight.bold,
             ),
-            body: AnimatedSwitcher(
-                duration: MediaQuery.disableAnimationsOf(context)
-                    ? Duration.zero
-                    : const Duration(milliseconds: 220),
-                child: KeyedSubtree(
-                    key: ValueKey(_selectedSemester),
-                    child: _selectedSemester == null
-                        ? _buildSemesterList()
-                        : _buildBranchList()))));
+          ),
+          leading: _selectedSemester != null
+              ? IconButton(
+                  icon: Icon(
+                    Icons.arrow_back,
+                    color: Theme.of(context).colorScheme.onSurface,
+                  ),
+                  onPressed: () => setState(() => _selectedSemester = null),
+                )
+              : IconButton(
+                  icon: Icon(
+                    Icons.close,
+                    color: Theme.of(context).colorScheme.onSurface,
+                  ),
+                  onPressed: () => context.pop(),
+                ),
+        ),
+        body: AnimatedSwitcher(
+          duration: MediaQuery.disableAnimationsOf(context)
+              ? Duration.zero
+              : const Duration(milliseconds: 220),
+          child: KeyedSubtree(
+            key: ValueKey(_selectedSemester),
+            child: _selectedSemester == null
+                ? _buildSemesterList()
+                : _buildBranchList(),
+          ),
+        ),
+      ),
+    );
   }
 
   Widget _buildSemesterList() {
     final t = Theme.of(context);
-    return ListView(padding: const EdgeInsets.all(16), children: [
-      const AccountBanner(
+    return ListView(
+      padding: const EdgeInsets.all(16),
+      children: [
+        const AccountBanner(
           scene: CardScene.campus,
           label: 'College zone',
           title: 'Choose a semester',
           detail: 'Find a timetable for your branch or request one.',
-          leading: Icon(Icons.school_outlined, color: Colors.white)),
-      const SizedBox(height: 16),
-      LayoutBuilder(builder: (context, box) {
-        final columns = box.maxWidth > 600
-            ? 3
-            : box.maxWidth < 300 ||
-                    MediaQuery.textScalerOf(context).scale(14) > 20
+          leading: Icon(Icons.school_outlined, color: Colors.white),
+        ),
+        const SizedBox(height: 16),
+        LayoutBuilder(
+          builder: (context, box) {
+            final columns = box.maxWidth > 600
+                ? 3
+                : box.maxWidth < 300 ||
+                      MediaQuery.textScalerOf(context).scale(14) > 20
                 ? 1
                 : 2;
-        return Wrap(spacing: 12, runSpacing: 12, children: [
-          for (final sem in CollegeData.semesters)
-            SizedBox(
-                width: (box.maxWidth - 12 * (columns - 1)) / columns,
-                child: Material(
-                    color: t.brightness == Brightness.light
-                        ? t.colorScheme.surface
-                        : t.colorScheme.surfaceContainerLow,
-                    borderRadius: BorderRadius.circular(20),
-                    clipBehavior: Clip.antiAlias,
-                    child: InkWell(
+            return Wrap(
+              spacing: 12,
+              runSpacing: 12,
+              children: [
+                for (final sem in CollegeData.semesters)
+                  SizedBox(
+                    width: (box.maxWidth - 12 * (columns - 1)) / columns,
+                    child: Material(
+                      color: t.brightness == Brightness.light
+                          ? t.colorScheme.surface
+                          : t.colorScheme.surfaceContainerLow,
+                      borderRadius: BorderRadius.circular(20),
+                      clipBehavior: Clip.antiAlias,
+                      child: InkWell(
                         onTap: () => setState(() => _selectedSemester = sem),
                         child: Padding(
-                            padding: const EdgeInsets.all(16),
-                            child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
+                          padding: const EdgeInsets.all(16),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                sem.toString().padLeft(2, '0'),
+                                style: t.textTheme.headlineSmall?.copyWith(
+                                  color: t.colorScheme.primary,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                              const SizedBox(height: 8),
+                              Row(
                                 children: [
-                                  Text(sem.toString().padLeft(2, '0'),
-                                      style: t.textTheme.headlineSmall
-                                          ?.copyWith(
-                                              color: t.colorScheme.primary,
-                                              fontWeight: FontWeight.w800)),
-                                  const SizedBox(height: 8),
-                                  Row(children: [
-                                    Expanded(
-                                        child: Text('Semester $sem',
-                                            style: t.textTheme.titleSmall)),
-                                    const Icon(Icons.chevron_right, size: 18)
-                                  ])
-                                ])))))
-        ]);
-      })
-    ]);
+                                  Expanded(
+                                    child: Text(
+                                      'Semester $sem',
+                                      style: t.textTheme.titleSmall,
+                                    ),
+                                  ),
+                                  const Icon(Icons.chevron_right, size: 18),
+                                ],
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            );
+          },
+        ),
+      ],
+    );
   }
 
   Widget _buildBranchList() {
@@ -131,13 +163,14 @@ class _CollegeZoneScreenState extends ConsumerState<CollegeZoneScreen> {
       itemBuilder: (context, index) {
         if (index == 0) {
           return Padding(
-              padding: const EdgeInsets.only(bottom: 16),
-              child: AccountBanner(
-                  scene: CardScene.campus,
-                  label: 'Semester $_selectedSemester',
-                  title: 'Choose your branch',
-                  detail:
-                      'Available timetables can replace the active schedule.'));
+            padding: const EdgeInsets.only(bottom: 16),
+            child: AccountBanner(
+              scene: CardScene.campus,
+              label: 'Semester $_selectedSemester',
+              title: 'Choose your branch',
+              detail: 'Available timetables can replace the active schedule.',
+            ),
+          );
         }
         final branch = CollegeData.branches[index - 1];
         final available = _isAvailable(_selectedSemester, branch);
@@ -151,19 +184,25 @@ class _CollegeZoneScreenState extends ConsumerState<CollegeZoneScreen> {
               : c.surfaceContainerLow,
           margin: const EdgeInsets.only(bottom: AppSpacing.sm),
           shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(16),
-              side: BorderSide(color: c.outlineVariant.withValues(alpha: .55))),
+            borderRadius: BorderRadius.circular(16),
+            side: BorderSide(color: c.outlineVariant.withValues(alpha: .55)),
+          ),
           clipBehavior: Clip.antiAlias,
           child: ListTile(
             contentPadding: const EdgeInsets.symmetric(
-                horizontal: AppSpacing.lg, vertical: AppSpacing.xs),
-            title: Text(branch,
-                style: t.textTheme.titleSmall
-                    ?.copyWith(fontWeight: FontWeight.w700)),
+              horizontal: AppSpacing.lg,
+              vertical: AppSpacing.xs,
+            ),
+            title: Text(
+              branch,
+              style: t.textTheme.titleSmall?.copyWith(
+                fontWeight: FontWeight.w700,
+              ),
+            ),
             subtitle: Text(
-                available ? 'Timetable ready to import' : 'Request a timetable',
-                style:
-                    t.textTheme.bodySmall?.copyWith(color: c.onSurfaceVariant)),
+              available ? 'Timetable ready to import' : 'Request a timetable',
+              style: t.textTheme.bodySmall?.copyWith(color: c.onSurfaceVariant),
+            ),
             trailing: Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
               decoration: BoxDecoration(
@@ -180,16 +219,18 @@ class _CollegeZoneScreenState extends ConsumerState<CollegeZoneScreen> {
                         ? Icons.download_rounded
                         : Icons.add_photo_alternate_outlined,
                     size: 15,
-                    color:
-                        available ? c.onPrimaryContainer : c.onSurfaceVariant,
+                    color: available
+                        ? c.onPrimaryContainer
+                        : c.onSurfaceVariant,
                   ),
                   const SizedBox(width: 4),
                   Text(
                     available ? 'Ready' : 'Request',
                     style: t.textTheme.labelSmall?.copyWith(
                       fontWeight: FontWeight.w700,
-                      color:
-                          available ? c.onPrimaryContainer : c.onSurfaceVariant,
+                      color: available
+                          ? c.onPrimaryContainer
+                          : c.onSurfaceVariant,
                     ),
                   ),
                 ],
@@ -199,22 +240,29 @@ class _CollegeZoneScreenState extends ConsumerState<CollegeZoneScreen> {
               if (available) {
                 final active = ref.read(semesterStateProvider);
                 final approved = await showDialog<bool>(
-                    context: context,
-                    builder: (c) => AlertDialog(
-                            scrollable: true,
-                            title: appDialogTitle(c,
-                                icon: Icons.download_rounded,
-                                title: 'Import timetable?'),
-                            content: Text(
-                                'Semester $_selectedSemester · $branch\n\nThis replaces all weekly classes in ${active?.name ?? "your active semester"} and updates its name and start date. Create a backup first if you need the old schedule.'),
-                            actions: [
-                              TextButton(
-                                  onPressed: () => Navigator.pop(c, false),
-                                  child: const Text('Cancel')),
-                              FilledButton(
-                                  onPressed: () => Navigator.pop(c, true),
-                                  child: const Text('Import'))
-                            ]));
+                  context: context,
+                  builder: (c) => AlertDialog(
+                    scrollable: true,
+                    title: appDialogTitle(
+                      c,
+                      icon: Icons.download_rounded,
+                      title: 'Import timetable?',
+                    ),
+                    content: Text(
+                      'Semester $_selectedSemester · $branch\n\nThis replaces all weekly classes in ${active?.name ?? "your active semester"} and updates its name and start date. Create a backup first if you need the old schedule.',
+                    ),
+                    actions: [
+                      TextButton(
+                        onPressed: () => Navigator.pop(c, false),
+                        child: const Text('Cancel'),
+                      ),
+                      FilledButton(
+                        onPressed: () => Navigator.pop(c, true),
+                        child: const Text('Import'),
+                      ),
+                    ],
+                  ),
+                );
                 if (approved != true ||
                     !context.mounted ||
                     ref.read(semesterStateProvider)?.id != active?.id) {
@@ -225,8 +273,9 @@ class _CollegeZoneScreenState extends ConsumerState<CollegeZoneScreen> {
                     context: context,
                     barrierDismissible: false,
                     builder: (context) => const PopScope(
-                        canPop: false,
-                        child: Center(child: CircularProgressIndicator())),
+                      canPop: false,
+                      child: Center(child: CircularProgressIndicator()),
+                    ),
                   );
 
                   final semOrdinal = switch (_selectedSemester) {
@@ -235,7 +284,9 @@ class _CollegeZoneScreenState extends ConsumerState<CollegeZoneScreen> {
                     3 => '3rd',
                     _ => '${_selectedSemester}th',
                   };
-                  await ref.read(semesterStateProvider.notifier).updateSemester(
+                  await ref
+                      .read(semesterStateProvider.notifier)
+                      .updateSemester(
                         'B.Tech $branch $semOrdinal Sem',
                         _selectedSemester == 3
                             ? DateTime(2026, 7, 13)
@@ -258,9 +309,13 @@ class _CollegeZoneScreenState extends ConsumerState<CollegeZoneScreen> {
                 } catch (_) {
                   if (context.mounted) {
                     Navigator.of(context, rootNavigator: true).pop();
-                    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
                         content: Text(
-                            'Import failed. Check your active semester and schedule.')));
+                          'Import failed. Check your active semester and schedule.',
+                        ),
+                      ),
+                    );
                   }
                 }
               } else {
@@ -281,9 +336,11 @@ class _CollegeZoneScreenState extends ConsumerState<CollegeZoneScreen> {
       builder: (context) => AlertDialog(
         scrollable: true,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-        title: appDialogTitle(context,
-            icon: Icons.add_photo_alternate_outlined,
-            title: 'Request timetable'),
+        title: appDialogTitle(
+          context,
+          icon: Icons.add_photo_alternate_outlined,
+          title: 'Request timetable',
+        ),
         content: Text(
           'Timetable for Semester $_selectedSemester · $branch is not uploaded yet. Check back later!',
           style: t.textTheme.bodyMedium?.copyWith(color: c.onSurfaceVariant),
@@ -296,10 +353,13 @@ class _CollegeZoneScreenState extends ConsumerState<CollegeZoneScreen> {
           FilledButton(
             onPressed: () {
               Navigator.pop(context); // Close dialog
-              context.push(AppRoutes.requestTimetable, extra: {
-                'branch': branch,
-                'semester': _selectedSemester.toString(),
-              });
+              context.push(
+                AppRoutes.requestTimetable,
+                extra: {
+                  'branch': branch,
+                  'semester': _selectedSemester.toString(),
+                },
+              );
             },
             child: const Text('Upload Timetable'),
           ),

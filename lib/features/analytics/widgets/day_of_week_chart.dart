@@ -13,9 +13,7 @@ class DayOfWeekChart extends StatelessWidget {
     if (trends.isEmpty) {
       return const SizedBox(
         height: 200,
-        child: Center(
-          child: Text('No data available.'),
-        ),
+        child: Center(child: Text('No data available.')),
       );
     }
 
@@ -31,10 +29,11 @@ class DayOfWeekChart extends StatelessWidget {
     return Container(
       height: 220,
       padding: const EdgeInsets.only(
-          right: AppSpacing.md,
-          left: AppSpacing.sm,
-          top: AppSpacing.lg,
-          bottom: AppSpacing.sm),
+        right: AppSpacing.md,
+        left: AppSpacing.sm,
+        top: AppSpacing.lg,
+        bottom: AppSpacing.sm,
+      ),
       child: BarChart(
         BarChartData(
           alignment: BarChartAlignment.spaceAround,
@@ -50,8 +49,9 @@ class DayOfWeekChart extends StatelessWidget {
                 return BarTooltipItem(
                   '$dayName\n',
                   theme.textTheme.labelLarge!.copyWith(
-                      fontWeight: FontWeight.bold,
-                      color: theme.colorScheme.onSurface),
+                    fontWeight: FontWeight.bold,
+                    color: theme.colorScheme.onSurface,
+                  ),
                   children: [
                     if (trend.totalCount == 0)
                       TextSpan(
@@ -107,10 +107,12 @@ class DayOfWeekChart extends StatelessWidget {
                 },
               ),
             ),
-            topTitles:
-                const AxisTitles(sideTitles: SideTitles(showTitles: false)),
-            rightTitles:
-                const AxisTitles(sideTitles: SideTitles(showTitles: false)),
+            topTitles: const AxisTitles(
+              sideTitles: SideTitles(showTitles: false),
+            ),
+            rightTitles: const AxisTitles(
+              sideTitles: SideTitles(showTitles: false),
+            ),
           ),
           gridData: FlGridData(
             show: true,

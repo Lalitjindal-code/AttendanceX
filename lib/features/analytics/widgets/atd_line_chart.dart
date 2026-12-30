@@ -14,9 +14,7 @@ class AtdLineChart extends StatelessWidget {
     if (trends.isEmpty) {
       return const SizedBox(
         height: 200,
-        child: Center(
-          child: Text('No trend data available.'),
-        ),
+        child: Center(child: Text('No trend data available.')),
       );
     }
 
@@ -31,10 +29,12 @@ class AtdLineChart extends StatelessWidget {
 
     final firstTrend = displayTrends.first;
     final lastTrend = displayTrends.last;
-    final firstMonthStr = DateFormat('MMM yyyy')
-        .format(DateTime(firstTrend.year, firstTrend.month));
-    final lastMonthStr = DateFormat('MMM yyyy')
-        .format(DateTime(lastTrend.year, lastTrend.month));
+    final firstMonthStr = DateFormat(
+      'MMM yyyy',
+    ).format(DateTime(firstTrend.year, firstTrend.month));
+    final lastMonthStr = DateFormat(
+      'MMM yyyy',
+    ).format(DateTime(lastTrend.year, lastTrend.month));
     final semanticLabel =
         'Attendance trend over ${displayTrends.length} months. '
         'From $firstMonthStr at ${(firstTrend.percentage * 100).toStringAsFixed(1)}% '
@@ -47,10 +47,11 @@ class AtdLineChart extends StatelessWidget {
       child: Container(
         height: 220,
         padding: const EdgeInsets.only(
-            right: AppSpacing.md,
-            left: AppSpacing.sm,
-            top: AppSpacing.lg,
-            bottom: AppSpacing.sm),
+          right: AppSpacing.md,
+          left: AppSpacing.sm,
+          top: AppSpacing.lg,
+          bottom: AppSpacing.sm,
+        ),
         child: LineChart(
           LineChartData(
             gridData: FlGridData(
@@ -58,20 +59,21 @@ class AtdLineChart extends StatelessWidget {
               drawVerticalLine: false,
               horizontalInterval: 25,
               getDrawingHorizontalLine: (value) => FlLine(
-                color: Theme.of(context)
-                    .colorScheme
-                    .onSurface
-                    .withValues(alpha: 0.1),
+                color: Theme.of(
+                  context,
+                ).colorScheme.onSurface.withValues(alpha: 0.1),
                 strokeWidth: 1,
                 dashArray: [5, 5],
               ),
             ),
             titlesData: FlTitlesData(
               show: true,
-              rightTitles:
-                  const AxisTitles(sideTitles: SideTitles(showTitles: false)),
-              topTitles:
-                  const AxisTitles(sideTitles: SideTitles(showTitles: false)),
+              rightTitles: const AxisTitles(
+                sideTitles: SideTitles(showTitles: false),
+              ),
+              topTitles: const AxisTitles(
+                sideTitles: SideTitles(showTitles: false),
+              ),
               bottomTitles: AxisTitles(
                 sideTitles: SideTitles(
                   showTitles: true,
@@ -122,13 +124,15 @@ class AtdLineChart extends StatelessWidget {
                     final index = spot.x.toInt();
                     if (index < 0 || index >= displayTrends.length) return null;
                     final trend = displayTrends[index];
-                    final dateStr = DateFormat('MMM yyyy')
-                        .format(DateTime(trend.year, trend.month));
+                    final dateStr = DateFormat(
+                      'MMM yyyy',
+                    ).format(DateTime(trend.year, trend.month));
                     return LineTooltipItem(
                       '${spot.y.toStringAsFixed(1)}%\n',
                       theme.textTheme.labelLarge!.copyWith(
-                          fontWeight: FontWeight.bold,
-                          color: theme.colorScheme.onSurface),
+                        fontWeight: FontWeight.bold,
+                        color: theme.colorScheme.onSurface,
+                      ),
                       children: [
                         TextSpan(
                           text: dateStr,
@@ -176,14 +180,12 @@ class AtdLineChart extends StatelessWidget {
                     begin: Alignment.topCenter,
                     end: Alignment.bottomCenter,
                     colors: [
-                      Theme.of(context)
-                          .colorScheme
-                          .primary
-                          .withValues(alpha: 0.28),
-                      Theme.of(context)
-                          .colorScheme
-                          .primary
-                          .withValues(alpha: 0.0),
+                      Theme.of(
+                        context,
+                      ).colorScheme.primary.withValues(alpha: 0.28),
+                      Theme.of(
+                        context,
+                      ).colorScheme.primary.withValues(alpha: 0.0),
                     ],
                   ),
                 ),

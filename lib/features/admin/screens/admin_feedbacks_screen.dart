@@ -17,9 +17,7 @@ class AdminFeedbacksScreen extends ConsumerWidget {
     final theme = Theme.of(context);
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('User feedback'),
-      ),
+      appBar: AppBar(title: const Text('User feedback')),
       body: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
         stream: ref.read(feedbackServiceProvider).watchAllFeedbacks(),
         builder: (context, snapshot) {
@@ -29,17 +27,19 @@ class AdminFeedbacksScreen extends ConsumerWidget {
 
           if (snapshot.hasError) {
             return const Center(
-                child:
-                    Text('Could not load submissions. Check your connection.'));
+              child: Text('Could not load submissions. Check your connection.'),
+            );
           }
 
           final docs = snapshot.data?.docs.toList() ?? [];
 
           // Local sorting to avoid missing index errors
           docs.sort((a, b) {
-            final ta = (a.data()['createdAt'] as Timestamp?)?.toDate() ??
+            final ta =
+                (a.data()['createdAt'] as Timestamp?)?.toDate() ??
                 DateTime.fromMillisecondsSinceEpoch(0);
-            final tb = (b.data()['createdAt'] as Timestamp?)?.toDate() ??
+            final tb =
+                (b.data()['createdAt'] as Timestamp?)?.toDate() ??
                 DateTime.fromMillisecondsSinceEpoch(0);
             return tb.compareTo(ta); // Descending
           });
@@ -61,15 +61,20 @@ class AdminFeedbacksScreen extends ConsumerWidget {
             itemBuilder: (context, index) {
               if (index == 0) {
                 return AccountBanner(
-                    scene: CardScene.flight,
-                    label: 'Feedback',
-                    title: '${docs.length} submissions',
-                    detail: 'Open feedback to review attachments and reply.');
+                  scene: CardScene.flight,
+                  label: 'Feedback',
+                  title: '${docs.length} submissions',
+                  detail: 'Open feedback to review attachments and reply.',
+                );
               }
               final doc = docs[index - 1];
               final data = doc.data();
               return _AdminFeedbackCard(
-                  key: ValueKey(doc.id), doc: doc, data: data, theme: theme);
+                key: ValueKey(doc.id),
+                doc: doc,
+                data: data,
+                theme: theme,
+              );
             },
           );
         },
@@ -83,8 +88,12 @@ class _AdminFeedbackCard extends ConsumerStatefulWidget {
   final Map<String, dynamic> data;
   final ThemeData theme;
 
-  const _AdminFeedbackCard(
-      {super.key, required this.doc, required this.data, required this.theme});
+  const _AdminFeedbackCard({
+    super.key,
+    required this.doc,
+    required this.data,
+    required this.theme,
+  });
 
   @override
   ConsumerState<_AdminFeedbackCard> createState() => _AdminFeedbackCardState();
@@ -106,8 +115,11 @@ class _AdminFeedbackCardState extends ConsumerState<_AdminFeedbackCard> {
       }
     } catch (_) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-            content: Text('Reply failed. Your draft is saved here.')));
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Reply failed. Your draft is saved here.'),
+          ),
+        );
       }
     } finally {
       if (mounted) {
@@ -161,9 +173,11 @@ class _AdminFeedbackCardState extends ConsumerState<_AdminFeedbackCard> {
 
     // Sort messages by timestamp
     messages.sort((a, b) {
-      final ta = (a['timestamp'] as Timestamp?)?.toDate() ??
+      final ta =
+          (a['timestamp'] as Timestamp?)?.toDate() ??
           DateTime.fromMillisecondsSinceEpoch(0);
-      final tb = (b['timestamp'] as Timestamp?)?.toDate() ??
+      final tb =
+          (b['timestamp'] as Timestamp?)?.toDate() ??
           DateTime.fromMillisecondsSinceEpoch(0);
       return ta.compareTo(tb);
     });
@@ -184,13 +198,18 @@ class _AdminFeedbackCardState extends ConsumerState<_AdminFeedbackCard> {
       elevation: 0,
       clipBehavior: Clip.antiAlias,
       shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(20),
-          side: BorderSide(
-              color: theme.colorScheme.outlineVariant.withValues(alpha: .55))),
+        borderRadius: BorderRadius.circular(20),
+        side: BorderSide(
+          color: theme.colorScheme.outlineVariant.withValues(alpha: .55),
+        ),
+      ),
       child: ExpansionTile(
-        title: Text(name,
-            style: theme.textTheme.titleSmall
-                ?.copyWith(fontWeight: FontWeight.w700)),
+        title: Text(
+          name,
+          style: theme.textTheme.titleSmall?.copyWith(
+            fontWeight: FontWeight.w700,
+          ),
+        ),
         subtitle: Padding(
           padding: const EdgeInsets.only(top: 6),
           child: Column(
@@ -202,8 +221,10 @@ class _AdminFeedbackCardState extends ConsumerState<_AdminFeedbackCard> {
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
                   Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 2,
+                    ),
                     decoration: BoxDecoration(
                       color: statusBg,
                       borderRadius: BorderRadius.circular(999),
@@ -216,16 +237,22 @@ class _AdminFeedbackCardState extends ConsumerState<_AdminFeedbackCard> {
                       ),
                     ),
                   ),
-                  Text(email,
-                      style: theme.textTheme.bodySmall?.copyWith(
-                          color: theme.colorScheme.onSurfaceVariant)),
+                  Text(
+                    email,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
                 ],
               ),
               if (dateStr.isNotEmpty) ...[
                 const SizedBox(height: 3),
-                Text(dateStr,
-                    style: theme.textTheme.labelSmall
-                        ?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+                Text(
+                  dateStr,
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
               ],
             ],
           ),
@@ -235,10 +262,7 @@ class _AdminFeedbackCardState extends ConsumerState<_AdminFeedbackCard> {
             padding: const EdgeInsets.all(AppSpacing.md),
             child: Align(
               alignment: Alignment.centerLeft,
-              child: Text(
-                message,
-                style: const TextStyle(fontSize: 14),
-              ),
+              child: Text(message, style: const TextStyle(fontSize: 14)),
             ),
           ),
           if (imageUrl.isNotEmpty)
@@ -257,12 +281,15 @@ class _AdminFeedbackCardState extends ConsumerState<_AdminFeedbackCard> {
                 children: messages.map((m) {
                   final isAdmin = m['sender'] == 'admin';
                   return Align(
-                    alignment:
-                        isAdmin ? Alignment.centerRight : Alignment.centerLeft,
+                    alignment: isAdmin
+                        ? Alignment.centerRight
+                        : Alignment.centerLeft,
                     child: Container(
                       margin: const EdgeInsets.only(bottom: 8),
                       padding: const EdgeInsets.symmetric(
-                          horizontal: 12, vertical: 8),
+                        horizontal: 12,
+                        vertical: 8,
+                      ),
                       decoration: BoxDecoration(
                         color: isAdmin
                             ? theme.colorScheme.primaryContainer
@@ -286,9 +313,9 @@ class _AdminFeedbackCardState extends ConsumerState<_AdminFeedbackCard> {
                               fontWeight: FontWeight.bold,
                               color: isAdmin
                                   ? theme.colorScheme.onPrimaryContainer
-                                      .withValues(alpha: 0.6)
+                                        .withValues(alpha: 0.6)
                                   : theme.colorScheme.onSecondaryContainer
-                                      .withValues(alpha: 0.6),
+                                        .withValues(alpha: 0.6),
                             ),
                           ),
                           const SizedBox(height: 2),
@@ -356,10 +383,13 @@ class _AdminFeedbackCardState extends ConsumerState<_AdminFeedbackCard> {
                 children: [
                   Icon(Icons.lock, color: theme.colorScheme.error),
                   const SizedBox(width: 8),
-                  Text('Session Closed',
-                      style: TextStyle(
-                          color: theme.colorScheme.error,
-                          fontWeight: FontWeight.bold)),
+                  Text(
+                    'Session Closed',
+                    style: TextStyle(
+                      color: theme.colorScheme.error,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
                 ],
               ),
             ),

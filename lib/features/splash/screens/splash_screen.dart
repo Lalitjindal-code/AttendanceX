@@ -119,8 +119,9 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
         if (mounted) ref.read(adFreeProvider.notifier).refresh();
         return true;
       }
-      final token =
-          await user.getIdTokenResult().timeout(const Duration(seconds: 3));
+      final token = await user.getIdTokenResult().timeout(
+        const Duration(seconds: 3),
+      );
       final isAdmin = hasAdminClaims(token.claims);
       if (isAdmin) {
         AdEligibilityService.setAdmin(true);
@@ -190,8 +191,10 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
     final prefs = PreferencesService.instance;
     final uid = prefs.prefs.getString('session_uid');
     if (uid != null &&
-        !prefs.getBool(PreferencesService.keyIsOnboardingComplete,
-            defaultValue: false) &&
+        !prefs.getBool(
+          PreferencesService.keyIsOnboardingComplete,
+          defaultValue: false,
+        ) &&
         !prefs.getBool('restore_offered', defaultValue: false)) {
       try {
         final doc = await FirebaseFirestore.instance
@@ -205,43 +208,57 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
         if (doc.exists) {
           LaunchHost.ready.value = true;
           final restore = await showDialog<bool>(
-              context: context,
-              builder: (ctx) => AlertDialog(
-                    title: appDialogTitle(ctx,
-                        icon: Icons.cloud_download_outlined,
-                        title: 'Restore your saved attendance?'),
-                    content: const Text(
-                        'Use your cloud backup on this device? This replaces any local setup for this account.'),
-                    actions: [
-                      TextButton(
-                          onPressed: () => Navigator.pop(ctx, false),
-                          child: const Text('Set up manually')),
-                      TextButton(
-                          onPressed: () => Navigator.pop(ctx, true),
-                          child: const Text('Restore')),
-                    ],
-                  ));
+            context: context,
+            builder: (ctx) => AlertDialog(
+              title: appDialogTitle(
+                ctx,
+                icon: Icons.cloud_download_outlined,
+                title: 'Restore your saved attendance?',
+              ),
+              content: const Text(
+                'Use your cloud backup on this device? This replaces any local setup for this account.',
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(ctx, false),
+                  child: const Text('Set up manually'),
+                ),
+                TextButton(
+                  onPressed: () => Navigator.pop(ctx, true),
+                  child: const Text('Restore'),
+                ),
+              ],
+            ),
+          );
           if (!mounted) return;
           if (restore == true) {
-            final result =
-                await ref.read(firebaseSyncServiceProvider).restoreData();
+            final result = await ref
+                .read(firebaseSyncServiceProvider)
+                .restoreData();
             if (!mounted) return;
             if (result.startsWith('Restore complete')) {
               await prefs.setBool(
-                  PreferencesService.keyIsOnboardingComplete, true);
+                PreferencesService.keyIsOnboardingComplete,
+                true,
+              );
               ref.invalidate(settingsProvider);
             } else {
-              ScaffoldMessenger.of(context)
-                  .showSnackBar(SnackBar(content: Text(result)));
+              ScaffoldMessenger.of(
+                context,
+              ).showSnackBar(SnackBar(content: Text(result)));
             }
           }
           if (mounted) await prefs.setBool('restore_offered', true);
         }
       } catch (_) {
         if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-              content:
-                  Text('Cloud check unavailable. Restore later in Settings.')));
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text(
+                'Cloud check unavailable. Restore later in Settings.',
+              ),
+            ),
+          );
         }
       }
     }
@@ -251,6 +268,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
 
   @override
   Widget build(BuildContext context) => SplashArtwork(
-      dark: Theme.of(context).brightness == Brightness.dark,
-      amoled: Theme.of(context).colorScheme.surface == Colors.black);
+    dark: Theme.of(context).brightness == Brightness.dark,
+    amoled: Theme.of(context).colorScheme.surface == Colors.black,
+  );
 }

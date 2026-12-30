@@ -28,7 +28,7 @@ jobs:
         uses: subosito/flutter-action@835556bdbcaad4a6dc140fd68af2662b10a53df4 # v2
         with:
           channel: 'stable'
-          flutter-version: '3.41.9'
+          flutter-version: '3.50.4'
           cache: true
 
       - name: Install dependencies
@@ -85,11 +85,18 @@ jobs:
         uses: subosito/flutter-action@835556bdbcaad4a6dc140fd68af2662b10a53df4 # v2
         with:
           channel: 'stable'
-          flutter-version: '3.41.9'
+          flutter-version: '3.50.4'
           cache: true
 
       - name: Install dependencies
         run: flutter pub get --enforce-lockfile
+
+      - name: Restore Gradle wrapper jar if missing
+        run: |
+          if [ ! -f android/gradle/wrapper/gradle-wrapper.jar ]; then
+            curl -fsSL -o android/gradle/wrapper/gradle-wrapper.jar \
+              https://raw.githubusercontent.com/gradle/gradle/v9.5.1/gradle/wrapper/gradle-wrapper.jar
+          fi
 
       - name: Configure protected Android build
         env:
@@ -148,7 +155,7 @@ jobs:
         uses: subosito/flutter-action@835556bdbcaad4a6dc140fd68af2662b10a53df4 # v2
         with:
           channel: 'stable'
-          flutter-version: '3.41.9'
+          flutter-version: '3.50.4'
           cache: true
 
       - name: Install dependencies

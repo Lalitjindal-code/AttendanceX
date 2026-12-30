@@ -23,8 +23,11 @@ class _ManagerState extends ConsumerState<NotificationManagerScreen> {
     } catch (_) {
       if (mounted) {
         ref.invalidate(settingsProvider);
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-            content: Text('Could not update reminders. Try again.')));
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Could not update reminders. Try again.'),
+          ),
+        );
       }
     } finally {
       if (mounted) {
@@ -38,9 +41,13 @@ class _ManagerState extends ConsumerState<NotificationManagerScreen> {
       final granted = await NotificationService.instance.requestPermissions();
       if (!mounted) return;
       if (granted != true) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
             content: Text(
-                'Allow notifications in device settings to enable reminders.')));
+              'Allow notifications in device settings to enable reminders.',
+            ),
+          ),
+        );
         return;
       }
     }
@@ -61,188 +68,209 @@ class _ManagerState extends ConsumerState<NotificationManagerScreen> {
     final types = settings.enabledTaskTypes;
     final minutes = settings.lectureReminderMinutes;
     return Scaffold(
-        appBar: AppBar(
-            title: const FittedBox(
-                fit: BoxFit.scaleDown, child: Text('Reminder settings'))),
-        body: ListView(
-            padding: const EdgeInsets.fromLTRB(16, 6, 16, 40),
-            children: [
-              AccountBanner(
-                  scene: CardScene.beacon,
-                  label: 'Notifications',
-                  title: enabled ? 'Reminders on' : 'Reminders off',
-                  detail: enabled
-                      ? 'Class alerts, missed attendance and deadlines.'
-                      : 'Your preferences are saved while alerts are off.',
-                  action: Semantics(
-                      label: 'Enable reminders',
-                      child: Switch(
-                          value: enabled,
-                          onChanged:
-                              saving ? null : (v) => change(() => toggle(v)),
-                          activeTrackColor:
-                              Theme.of(context).colorScheme.primary,
-                          activeThumbColor:
-                              Theme.of(context).colorScheme.onPrimary))),
-              AccountSection('Timing', [
-                ListTile(
-                    enabled: edit,
-                    leading: const Icon(Icons.schedule),
-                    title: const Text('Before class'),
-                    trailing: DropdownButton<int>(
-                        value: minutes,
-                        items: [
-                          for (final n in {5, 10, 15, 30, minutes})
-                            DropdownMenuItem(
-                                value: n,
-                                child: Text('$n min',
-                                    style:
-                                        Theme.of(context).textTheme.labelLarge))
-                        ],
-                        onChanged: edit
-                            ? (v) {
-                                if (v != null) {
-                                  change(() =>
-                                      notifier.updateLectureReminderMinutes(v));
+      appBar: AppBar(
+        title: const FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text('Reminder settings'),
+        ),
+      ),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(16, 6, 16, 40),
+        children: [
+          AccountBanner(
+            scene: CardScene.beacon,
+            label: 'Notifications',
+            title: enabled ? 'Reminders on' : 'Reminders off',
+            detail: enabled
+                ? 'Class alerts, missed attendance and deadlines.'
+                : 'Your preferences are saved while alerts are off.',
+            action: Semantics(
+              label: 'Enable reminders',
+              child: Switch(
+                value: enabled,
+                onChanged: saving ? null : (v) => change(() => toggle(v)),
+                activeTrackColor: Theme.of(context).colorScheme.primary,
+                activeThumbColor: Theme.of(context).colorScheme.onPrimary,
+              ),
+            ),
+          ),
+          AccountSection('Timing', [
+            ListTile(
+              enabled: edit,
+              leading: const Icon(Icons.schedule),
+              title: const Text('Before class'),
+              trailing: DropdownButton<int>(
+                value: minutes,
+                items: [
+                  for (final n in {5, 10, 15, 30, minutes})
+                    DropdownMenuItem(
+                      value: n,
+                      child: Text(
+                        '$n min',
+                        style: Theme.of(context).textTheme.labelLarge,
+                      ),
+                    ),
+                ],
+                onChanged: edit
+                    ? (v) {
+                        if (v != null) {
+                          change(
+                            () => notifier.updateLectureReminderMinutes(v),
+                          );
+                        }
+                      }
+                    : null,
+              ),
+            ),
+            SwitchListTile(
+              secondary: const Icon(Icons.fact_check_outlined),
+              title: const Text('Missed attendance'),
+              subtitle: const Text(
+                'Daily check for unmarked classes over the last 7 days',
+              ),
+              value: settings.dailyReminderEnabled,
+              onChanged: edit
+                  ? (v) => change(() => notifier.updateDailyReminderEnabled(v))
+                  : null,
+            ),
+            if (settings.dailyReminderEnabled)
+              ListTile(
+                enabled: edit,
+                leading: const Icon(Icons.alarm),
+                title: const Text('Daily check time'),
+                subtitle: Text(
+                  time == null ? 'Choose a valid time' : daily.format(context),
+                ),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () async {
+                  final value = await showTimePicker(
+                    context: context,
+                    initialTime: daily,
+                  );
+                  if (mounted && value != null) {
+                    await change(
+                      () => notifier.updateDailyReminderTime(
+                        '${value.hour.toString().padLeft(2, "0")}:${value.minute.toString().padLeft(2, "0")}',
+                      ),
+                    );
+                  }
+                },
+              ),
+          ]),
+          AccountSection('Planner reminders', [
+            Padding(
+              padding: const EdgeInsets.all(14),
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: Wrap(
+                  spacing: 8,
+                  runSpacing: 4,
+                  children: [
+                    for (final type in TaskType.values)
+                      FilterChip(
+                        label: Text(
+                          taskLabel(type.name),
+                          style: Theme.of(context).textTheme.labelMedium
+                              ?.copyWith(
+                                color: types.contains(type.name)
+                                    ? Theme.of(context).colorScheme.onPrimary
+                                    : Theme.of(context).colorScheme.onSurface,
+                              ),
+                        ),
+                        selectedColor: Theme.of(context).colorScheme.primary,
+                        checkmarkColor: Theme.of(context).colorScheme.onPrimary,
+                        selected: types.contains(type.name),
+                        onSelected: edit
+                            ? (on) {
+                                final next = types.toSet();
+                                if (on) {
+                                  next.add(type.name);
+                                } else {
+                                  next.remove(type.name);
                                 }
+                                change(
+                                  () => notifier.updateEnabledTaskTypes(
+                                    next.toList(),
+                                  ),
+                                );
                               }
-                            : null)),
-                SwitchListTile(
-                    secondary: const Icon(Icons.fact_check_outlined),
-                    title: const Text('Missed attendance'),
-                    subtitle: const Text(
-                        'Daily check for unmarked classes over the last 7 days'),
-                    value: settings.dailyReminderEnabled,
-                    onChanged: edit
-                        ? (v) =>
-                            change(() => notifier.updateDailyReminderEnabled(v))
-                        : null),
-                if (settings.dailyReminderEnabled)
-                  ListTile(
-                      enabled: edit,
-                      leading: const Icon(Icons.alarm),
-                      title: const Text('Daily check time'),
-                      subtitle: Text(time == null
-                          ? 'Choose a valid time'
-                          : daily.format(context)),
-                      trailing: const Icon(Icons.chevron_right),
-                      onTap: () async {
-                        final value = await showTimePicker(
-                            context: context, initialTime: daily);
-                        if (mounted && value != null) {
-                          await change(() => notifier.updateDailyReminderTime(
-                              '${value.hour.toString().padLeft(2, "0")}:${value.minute.toString().padLeft(2, "0")}'));
-                        }
-                      })
-              ]),
-              AccountSection('Planner reminders', [
-                Padding(
-                    padding: const EdgeInsets.all(14),
-                    child: Align(
-                        alignment: Alignment.centerLeft,
-                        child: Wrap(spacing: 8, runSpacing: 4, children: [
-                          for (final type in TaskType.values)
-                            FilterChip(
-                                label: Text(taskLabel(type.name),
-                                    style: Theme.of(context)
-                                        .textTheme
-                                        .labelMedium
-                                        ?.copyWith(
-                                            color: types.contains(type.name)
-                                                ? Theme.of(context)
-                                                    .colorScheme
-                                                    .onPrimary
-                                                : Theme.of(context)
-                                                    .colorScheme
-                                                    .onSurface)),
-                                selectedColor:
-                                    Theme.of(context).colorScheme.primary,
-                                checkmarkColor:
-                                    Theme.of(context).colorScheme.onPrimary,
-                                selected: types.contains(type.name),
-                                onSelected: edit
-                                    ? (on) {
-                                        final next = types.toSet();
-                                        if (on) {
-                                          next.add(type.name);
-                                        } else {
-                                          next.remove(type.name);
-                                        }
-                                        change(() =>
-                                            notifier.updateEnabledTaskTypes(
-                                                next.toList()));
-                                      }
-                                    : null)
-                        ])))
-              ]),
-              AccountSection(
-                  'By subject',
-                  subjects.when<List<Widget>>(
-                      loading: () => [const LinearProgressIndicator()],
-                      error: (_, __) => [
-                            TextButton(
-                                onPressed: () =>
-                                    ref.invalidate(subjectsProvider),
-                                child: const Text('Retry subjects'))
-                          ],
-                      data: (all) {
-                        final active = all.where((s) => s.isActive);
-                        if (active.isEmpty) {
-                          return [
-                            const ListTile(title: Text('No active subjects'))
-                          ];
-                        }
-                        return [
-                          for (final s in active)
-                            ExpansionTile(
-                                key: PageStorageKey(s.id),
-                                leading: Icon(Icons.circle,
-                                    color: Color(s.colorValue), size: 14),
-                                title: Text(s.name,
-                                    style:
-                                        Theme.of(context).textTheme.titleSmall),
-                                subtitle: Text(
-                                    [
-                                      if (s.classNotificationsEnabled)
-                                        'Classes',
-                                      if (s.plannerNotificationsEnabled)
-                                        'Planner',
-                                      if (!s.classNotificationsEnabled &&
-                                          !s.plannerNotificationsEnabled)
-                                        'Off'
-                                    ].join(' · '),
-                                    style:
-                                        Theme.of(context).textTheme.bodySmall),
-                                children: [
-                                  for (final planner in [false, true])
-                                    SwitchListTile(
-                                        title: Text(planner
-                                            ? 'Planner reminders'
-                                            : 'Class alerts'),
-                                        value: planner
-                                            ? s.plannerNotificationsEnabled
-                                            : s.classNotificationsEnabled,
-                                        onChanged: edit
-                                            ? (v) => change(() async {
-                                                  final copy = Subject.fromMap(
-                                                      s.toMap());
-                                                  if (planner) {
-                                                    copy.plannerNotificationsEnabled =
-                                                        v;
-                                                  } else {
-                                                    copy.classNotificationsEnabled =
-                                                        v;
-                                                  }
-                                                  await ref
-                                                      .read(
-                                                          subjectRepositoryProvider)
-                                                      .update(copy);
-                                                })
-                                            : null)
-                                ])
-                        ];
-                      }))
-            ]));
+                            : null,
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          ]),
+          AccountSection(
+            'By subject',
+            subjects.when<List<Widget>>(
+              loading: () => [const LinearProgressIndicator()],
+              error: (_, __) => [
+                TextButton(
+                  onPressed: () => ref.invalidate(subjectsProvider),
+                  child: const Text('Retry subjects'),
+                ),
+              ],
+              data: (all) {
+                final active = all.where((s) => s.isActive);
+                if (active.isEmpty) {
+                  return [const ListTile(title: Text('No active subjects'))];
+                }
+                return [
+                  for (final s in active)
+                    ExpansionTile(
+                      key: PageStorageKey(s.id),
+                      leading: Icon(
+                        Icons.circle,
+                        color: Color(s.colorValue),
+                        size: 14,
+                      ),
+                      title: Text(
+                        s.name,
+                        style: Theme.of(context).textTheme.titleSmall,
+                      ),
+                      subtitle: Text(
+                        [
+                          if (s.classNotificationsEnabled) 'Classes',
+                          if (s.plannerNotificationsEnabled) 'Planner',
+                          if (!s.classNotificationsEnabled &&
+                              !s.plannerNotificationsEnabled)
+                            'Off',
+                        ].join(' · '),
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
+                      children: [
+                        for (final planner in [false, true])
+                          SwitchListTile(
+                            title: Text(
+                              planner ? 'Planner reminders' : 'Class alerts',
+                            ),
+                            value: planner
+                                ? s.plannerNotificationsEnabled
+                                : s.classNotificationsEnabled,
+                            onChanged: edit
+                                ? (v) => change(() async {
+                                    final copy = Subject.fromMap(s.toMap());
+                                    if (planner) {
+                                      copy.plannerNotificationsEnabled = v;
+                                    } else {
+                                      copy.classNotificationsEnabled = v;
+                                    }
+                                    await ref
+                                        .read(subjectRepositoryProvider)
+                                        .update(copy);
+                                  })
+                                : null,
+                          ),
+                      ],
+                    ),
+                ];
+              },
+            ),
+          ),
+        ],
+      ),
+    );
   }
 
   String taskLabel(String name) =>

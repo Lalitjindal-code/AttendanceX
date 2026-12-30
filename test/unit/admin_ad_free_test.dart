@@ -38,16 +38,10 @@ void main() {
         isFalse,
       );
       expect(
-        isAuthorizedAdminEmail(
-          'student@example.com',
-          emailVerified: true,
-        ),
+        isAuthorizedAdminEmail('student@example.com', emailVerified: true),
         isFalse,
       );
-      expect(
-        isAuthorizedAdminEmail(null, emailVerified: true),
-        isFalse,
-      );
+      expect(isAuthorizedAdminEmail(null, emailVerified: true), isFalse);
     });
   });
 
@@ -77,46 +71,50 @@ void main() {
   });
 
   group('adFreeProvider admin sync', () {
-    test('updates reactively when adminAccessProvider resolves to true',
-        () async {
-      final adminController = Completer<bool>();
-      final container = ProviderContainer(
-        overrides: [
-          adminAccessProvider.overrideWith((ref) => adminController.future),
-        ],
-      );
-      addTearDown(container.dispose);
+    test(
+      'updates reactively when adminAccessProvider resolves to true',
+      () async {
+        final adminController = Completer<bool>();
+        final container = ProviderContainer(
+          overrides: [
+            adminAccessProvider.overrideWith((ref) => adminController.future),
+          ],
+        );
+        addTearDown(container.dispose);
 
-      expect(container.read(adFreeProvider), isFalse);
+        expect(container.read(adFreeProvider), isFalse);
 
-      adminController.complete(true);
-      await container.read(adminAccessProvider.future);
-      await pumpEventQueue();
+        adminController.complete(true);
+        await container.read(adminAccessProvider.future);
+        await pumpEventQueue();
 
-      expect(AdEligibilityService.isAdmin, isTrue);
-      expect(container.read(adFreeProvider), isTrue);
-    });
+        expect(AdEligibilityService.isAdmin, isTrue);
+        expect(container.read(adFreeProvider), isTrue);
+      },
+    );
 
-    test('resets admin exemption when adminAccessProvider emits false',
-        () async {
-      AdEligibilityService.setAdmin(true);
-      final adminController = Completer<bool>();
-      final container = ProviderContainer(
-        overrides: [
-          adminAccessProvider.overrideWith((ref) => adminController.future),
-        ],
-      );
-      addTearDown(container.dispose);
+    test(
+      'resets admin exemption when adminAccessProvider emits false',
+      () async {
+        AdEligibilityService.setAdmin(true);
+        final adminController = Completer<bool>();
+        final container = ProviderContainer(
+          overrides: [
+            adminAccessProvider.overrideWith((ref) => adminController.future),
+          ],
+        );
+        addTearDown(container.dispose);
 
-      expect(container.read(adFreeProvider), isTrue);
+        expect(container.read(adFreeProvider), isTrue);
 
-      adminController.complete(false);
-      await container.read(adminAccessProvider.future);
-      await pumpEventQueue();
+        adminController.complete(false);
+        await container.read(adminAccessProvider.future);
+        await pumpEventQueue();
 
-      expect(AdEligibilityService.isAdmin, isFalse);
-      expect(container.read(adFreeProvider), isFalse);
-    });
+        expect(AdEligibilityService.isAdmin, isFalse);
+        expect(container.read(adFreeProvider), isFalse);
+      },
+    );
   });
 
   group('Ad managers skip ads for admin', () {
@@ -130,17 +128,19 @@ void main() {
       expect(navigated, isTrue);
     });
 
-    test('RewardedAdManager completes immediately without reward for admin',
-        () {
-      AdEligibilityService.setAdmin(true);
-      var rewarded = false;
-      var completed = false;
-      RewardedAdManager.instance.showAdIfAvailable(
-        onRewardEarned: () => rewarded = true,
-        onCompletion: () => completed = true,
-      );
-      expect(rewarded, isFalse);
-      expect(completed, isTrue);
-    });
+    test(
+      'RewardedAdManager completes immediately without reward for admin',
+      () {
+        AdEligibilityService.setAdmin(true);
+        var rewarded = false;
+        var completed = false;
+        RewardedAdManager.instance.showAdIfAvailable(
+          onRewardEarned: () => rewarded = true,
+          onCompletion: () => completed = true,
+        );
+        expect(rewarded, isFalse);
+        expect(completed, isTrue);
+      },
+    );
   });
 }

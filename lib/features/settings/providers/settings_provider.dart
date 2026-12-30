@@ -31,16 +31,19 @@ class Settings extends _$Settings {
   AppSettings get currentSettings => state;
 
   AppSettings _loadSettings() {
-    final themeStr = _prefs.getString(PreferencesService.keyThemeMode,
-        defaultValue: 'system');
+    final themeStr = _prefs.getString(
+      PreferencesService.keyThemeMode,
+      defaultValue: 'system',
+    );
     final ThemeMode themeMode = switch (themeStr) {
       'light' => ThemeMode.light,
       'dark' => ThemeMode.dark,
       _ => ThemeMode.system,
     };
 
-    final lastBackupStr =
-        _prefs.getStringNullable(PreferencesService.keyLastBackupDate);
+    final lastBackupStr = _prefs.getStringNullable(
+      PreferencesService.keyLastBackupDate,
+    );
     final activeProfileId = _activeProfileId;
 
     final existing = _isar.profiles.getSync(activeProfileId);
@@ -83,8 +86,9 @@ class Settings extends _$Settings {
       defaultGoalPercentage: _activeProfile.defaultGoalPercentage,
       medicalCountsAsPresent: _activeProfile.medicalCountsAsPresent,
       isOnboardingComplete: _prefs.getBool(
-          PreferencesService.keyIsOnboardingComplete,
-          defaultValue: false),
+        PreferencesService.keyIsOnboardingComplete,
+        defaultValue: false,
+      ),
       gtMode: _activeProfile.gtMode,
       semesterStartDate: null, // Removed from AppSettings (now in Semester)
       semesterEndDate: null, // Removed from AppSettings (now in Semester)
@@ -98,8 +102,9 @@ class Settings extends _$Settings {
         PreferencesService.keyIsAmoled,
         defaultValue: false,
       ),
-      lastBackupDate:
-          lastBackupStr != null ? DateTime.tryParse(lastBackupStr) : null,
+      lastBackupDate: lastBackupStr != null
+          ? DateTime.tryParse(lastBackupStr)
+          : null,
       isAppLockEnabled: _prefs.getBool(
         PreferencesService.keyIsAppLockEnabled,
         defaultValue: false,
@@ -139,8 +144,9 @@ class Settings extends _$Settings {
         ..dailyReminderEnabled = _activeProfile.dailyReminderEnabled
         ..dailyReminderTime = _activeProfile.dailyReminderTime
         ..lectureReminderMinutes = _activeProfile.lectureReminderMinutes
-        ..defaultTaskReminderOffsets =
-            List<int>.from(_activeProfile.defaultTaskReminderOffsets)
+        ..defaultTaskReminderOffsets = List<int>.from(
+          _activeProfile.defaultTaskReminderOffsets,
+        )
         ..branch = _activeProfile.branch
         ..currentSemester = _activeProfile.currentSemester;
     }
@@ -149,8 +155,9 @@ class Settings extends _$Settings {
   }
 
   Future<int> _saveActiveProfile(Profile profile) async {
-    final savedId =
-        await ref.read(profileRepositoryProvider).upsertProfile(profile);
+    final savedId = await ref
+        .read(profileRepositoryProvider)
+        .upsertProfile(profile);
     profile.id = savedId;
     _activeProfile = profile;
     await _prefs.setInt('active_profile_id', savedId);
@@ -254,7 +261,9 @@ class Settings extends _$Settings {
   Future<void> updateLastBackupDate(DateTime date) async {
     state = state.copyWith(lastBackupDate: date);
     await _prefs.setString(
-        PreferencesService.keyLastBackupDate, date.toIso8601String());
+      PreferencesService.keyLastBackupDate,
+      date.toIso8601String(),
+    );
   }
 
   Future<void> completeOnboarding() async {
@@ -270,11 +279,16 @@ class Settings extends _$Settings {
   Future<void> setOnboardingStatus(bool isComplete) async {
     state = state.copyWith(isOnboardingComplete: isComplete);
     await _prefs.setBool(
-        PreferencesService.keyIsOnboardingComplete, isComplete);
+      PreferencesService.keyIsOnboardingComplete,
+      isComplete,
+    );
   }
 
-  Future<void> updateProfile(
-      {String? name, String? branch, String? currentSemester}) async {
+  Future<void> updateProfile({
+    String? name,
+    String? branch,
+    String? currentSemester,
+  }) async {
     final profile = await _loadOrCreateActiveProfile();
     if (name != null) profile.name = name;
     if (branch != null) profile.branch = branch;

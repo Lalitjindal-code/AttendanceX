@@ -33,8 +33,10 @@ class AppOpenAdManager {
   }
 
   /// Load an AppOpenAd with optional callbacks.
-  void loadAdWithCallback(
-      {VoidCallback? onAdLoaded, VoidCallback? onAdFailedToLoad}) {
+  void loadAdWithCallback({
+    VoidCallback? onAdLoaded,
+    VoidCallback? onAdFailedToLoad,
+  }) {
     if (AdEligibilityService.isAdFree) {
       debugPrint('Ad-Free is active. Skipping AppOpenAd load.');
       onAdFailedToLoad?.call();
@@ -50,7 +52,8 @@ class AppOpenAdManager {
     try {
       if (FirebaseAuth.instance.currentUser == null || isPaused) {
         debugPrint(
-            'User not logged in or ads paused. Skipping AppOpenAd load.');
+          'User not logged in or ads paused. Skipping AppOpenAd load.',
+        );
         onAdFailedToLoad?.call();
         return;
       }
@@ -102,7 +105,8 @@ class AppOpenAdManager {
     try {
       if (FirebaseAuth.instance.currentUser == null || isPaused) {
         debugPrint(
-            'User not logged in or ads paused. Skipping AppOpenAd show.');
+          'User not logged in or ads paused. Skipping AppOpenAd show.',
+        );
         onAdDismissed?.call();
         return;
       }

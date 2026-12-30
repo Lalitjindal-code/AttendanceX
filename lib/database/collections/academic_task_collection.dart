@@ -97,13 +97,18 @@ class AcademicTask {
       ..description = map['description']
       ..subjectId = map['subjectId'] ?? 0
       ..facultyId = map['facultyId']
-      ..type = TaskType.values.firstWhere((e) => e.name == map['type'],
-          orElse: () => TaskType.assignment)
+      ..type = TaskType.values.firstWhere(
+        (e) => e.name == map['type'],
+        orElse: () => TaskType.assignment,
+      )
       ..priority = TaskPriority.values.firstWhere(
-          (e) => e.name == map['priority'],
-          orElse: () => TaskPriority.medium)
-      ..status = TaskStatus.values.firstWhere((e) => e.name == map['status'],
-          orElse: () => TaskStatus.pending)
+        (e) => e.name == map['priority'],
+        orElse: () => TaskPriority.medium,
+      )
+      ..status = TaskStatus.values.firstWhere(
+        (e) => e.name == map['status'],
+        orElse: () => TaskStatus.pending,
+      )
       ..dueDate = map['dueDate'] != null
           ? DateTime.fromMillisecondsSinceEpoch(map['dueDate'])
           : DateTime.now()

@@ -9,22 +9,25 @@ String _cap(String raw) =>
     raw.isEmpty ? raw : '${raw[0].toUpperCase()}${raw.substring(1)}';
 
 String _statusLabel(TaskStatus s) => switch (s) {
-      TaskStatus.pending => 'Pending',
-      TaskStatus.inProgress => 'In Progress',
-      TaskStatus.completed => 'Completed',
-      TaskStatus.cancelled => 'Cancelled',
-      TaskStatus.overdue => 'Overdue',
-    };
+  TaskStatus.pending => 'Pending',
+  TaskStatus.inProgress => 'In Progress',
+  TaskStatus.completed => 'Completed',
+  TaskStatus.cancelled => 'Cancelled',
+  TaskStatus.overdue => 'Overdue',
+};
 
 String _typeLabel(TaskType t) => switch (t) {
-      TaskType.labFile => 'Lab File',
-      TaskType.midSem => 'Mid Sem',
-      TaskType.endSem => 'End Sem',
-      _ => _cap(t.name),
-    };
+  TaskType.labFile => 'Lab File',
+  TaskType.midSem => 'Mid Sem',
+  TaskType.endSem => 'End Sem',
+  _ => _cap(t.name),
+};
 
 Future<PlannerFilter?> showTaskFilters(
-    BuildContext context, PlannerFilter filter, List<Subject> subjects) {
+  BuildContext context,
+  PlannerFilter filter,
+  List<Subject> subjects,
+) {
   var draft = filter;
   return showModalBottomSheet<PlannerFilter>(
     context: context,
@@ -77,46 +80,50 @@ Future<PlannerFilter?> showTaskFilters(
                     ),
                     const SizedBox(width: 12),
                     Expanded(
-                      child: Builder(builder: (context) {
-                        final count = [
-                          draft.subjectId != null,
-                          draft.status != null,
-                          draft.priority != null,
-                          draft.type != null,
-                          draft.dueFilter != null,
-                        ].where((e) => e).length;
-                        return Row(
-                          children: [
-                            Flexible(
-                              child: Text(
-                                'Filter Tasks',
-                                overflow: TextOverflow.ellipsis,
-                                style: theme.textTheme.titleLarge?.copyWith(
-                                  fontWeight: FontWeight.w800,
-                                ),
-                              ),
-                            ),
-                            if (count > 0) ...[
-                              const SizedBox(width: 8),
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                    horizontal: 8, vertical: 2),
-                                decoration: BoxDecoration(
-                                  color: c.primaryContainer,
-                                  borderRadius: BorderRadius.circular(999),
-                                ),
+                      child: Builder(
+                        builder: (context) {
+                          final count = [
+                            draft.subjectId != null,
+                            draft.status != null,
+                            draft.priority != null,
+                            draft.type != null,
+                            draft.dueFilter != null,
+                          ].where((e) => e).length;
+                          return Row(
+                            children: [
+                              Flexible(
                                 child: Text(
-                                  '$count',
-                                  style: theme.textTheme.labelSmall?.copyWith(
-                                    color: c.onPrimaryContainer,
+                                  'Filter Tasks',
+                                  overflow: TextOverflow.ellipsis,
+                                  style: theme.textTheme.titleLarge?.copyWith(
                                     fontWeight: FontWeight.w800,
                                   ),
                                 ),
                               ),
+                              if (count > 0) ...[
+                                const SizedBox(width: 8),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 8,
+                                    vertical: 2,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: c.primaryContainer,
+                                    borderRadius: BorderRadius.circular(999),
+                                  ),
+                                  child: Text(
+                                    '$count',
+                                    style: theme.textTheme.labelSmall?.copyWith(
+                                      color: c.onPrimaryContainer,
+                                      fontWeight: FontWeight.w800,
+                                    ),
+                                  ),
+                                ),
+                              ],
                             ],
-                          ],
-                        );
-                      }),
+                          );
+                        },
+                      ),
                     ),
                     TextButton(
                       onPressed: () =>
@@ -132,7 +139,9 @@ Future<PlannerFilter?> showTaskFilters(
                 ),
               ),
               Divider(
-                  height: 1, color: c.outlineVariant.withValues(alpha: 0.6)),
+                height: 1,
+                color: c.outlineVariant.withValues(alpha: 0.6),
+              ),
               Flexible(
                 child: SingleChildScrollView(
                   padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
@@ -147,8 +156,8 @@ Future<PlannerFilter?> showTaskFilters(
                         ),
                         initialValue:
                             subjects.any((s) => s.id == draft.subjectId)
-                                ? draft.subjectId
-                                : 0,
+                            ? draft.subjectId
+                            : 0,
                         items: [
                           const DropdownMenuItem(
                             value: 0,
@@ -202,8 +211,12 @@ Future<PlannerFilter?> showTaskFilters(
                             ChoiceChip(
                               label: Text(_statusLabel(s)),
                               selected: draft.status == s,
-                              onSelected: (v) => update(() => draft =
-                                  draft.copyWith(status: s, clearStatus: !v)),
+                              onSelected: (v) => update(
+                                () => draft = draft.copyWith(
+                                  status: s,
+                                  clearStatus: !v,
+                                ),
+                              ),
                             ),
                         ],
                       ),
@@ -224,8 +237,12 @@ Future<PlannerFilter?> showTaskFilters(
                             ChoiceChip(
                               label: Text(_cap(p.name)),
                               selected: draft.priority == p,
-                              onSelected: (v) => update(() => draft = draft
-                                  .copyWith(priority: p, clearPriority: !v)),
+                              onSelected: (v) => update(
+                                () => draft = draft.copyWith(
+                                  priority: p,
+                                  clearPriority: !v,
+                                ),
+                              ),
                             ),
                         ],
                       ),
@@ -246,8 +263,12 @@ Future<PlannerFilter?> showTaskFilters(
                             ChoiceChip(
                               label: Text(d.label),
                               selected: draft.dueFilter == d,
-                              onSelected: (v) => update(() => draft = draft
-                                  .copyWith(dueFilter: d, clearDueFilter: !v)),
+                              onSelected: (v) => update(
+                                () => draft = draft.copyWith(
+                                  dueFilter: d,
+                                  clearDueFilter: !v,
+                                ),
+                              ),
                             ),
                         ],
                       ),
@@ -268,8 +289,12 @@ Future<PlannerFilter?> showTaskFilters(
                             ChoiceChip(
                               label: Text(_typeLabel(t)),
                               selected: draft.type == t,
-                              onSelected: (v) => update(() => draft =
-                                  draft.copyWith(type: t, clearType: !v)),
+                              onSelected: (v) => update(
+                                () => draft = draft.copyWith(
+                                  type: t,
+                                  clearType: !v,
+                                ),
+                              ),
                             ),
                         ],
                       ),

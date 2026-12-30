@@ -92,8 +92,8 @@ class AttendanceRepository {
         attendance.notes = rawNote.isEmpty
             ? extraClassNoteTag
             : (rawNote.startsWith(extraClassNoteTag)
-                ? rawNote
-                : '$extraClassNoteTag $rawNote');
+                  ? rawNote
+                  : '$extraClassNoteTag $rawNote');
       }
 
       attendance.scheduleId = null;
@@ -132,8 +132,10 @@ class AttendanceRepository {
   Future<AttendanceChange?> markWithUndo(Attendance attendance) =>
       _save(attendance, dashboardMark: true);
 
-  Future<AttendanceChange?> _save(Attendance attendance,
-      {required bool dashboardMark}) async {
+  Future<AttendanceChange?> _save(
+    Attendance attendance, {
+    required bool dashboardMark,
+  }) async {
     final change = await _isar.writeTxn<AttendanceChange?>(() async {
       Attendance? existing;
 
@@ -213,11 +215,18 @@ class AttendanceRepository {
 
       final historyId = await _isar.attendanceHistorys.put(history);
       if (!dashboardMark) return null;
-      final before = existing ??
+      final before =
+          existing ??
           (Attendance.fromMap(attendance.toMap())
             ..status = AttendanceStatus.pending);
-      return AttendanceChange._(_isar, before, attendance.id, attendance.status,
-          attendance.updatedAt.microsecondsSinceEpoch, historyId);
+      return AttendanceChange._(
+        _isar,
+        before,
+        attendance.id,
+        attendance.status,
+        attendance.updatedAt.microsecondsSinceEpoch,
+        historyId,
+      );
     });
     WidgetService.instance.updateWidget();
     return change;
@@ -246,14 +255,16 @@ class AttendanceRepository {
       final before = change._before;
       before.updatedAt = DateTime.now();
       await _isar.attendances.put(before);
-      await _isar.attendanceHistorys.put(AttendanceHistory()
-        ..semesterId = before.semesterId
-        ..attendanceId = before.id
-        ..subjectId = before.subjectId
-        ..date = before.date
-        ..previousStatus = current.status
-        ..newStatus = before.status
-        ..changedAt = before.updatedAt);
+      await _isar.attendanceHistorys.put(
+        AttendanceHistory()
+          ..semesterId = before.semesterId
+          ..attendanceId = before.id
+          ..subjectId = before.subjectId
+          ..date = before.date
+          ..previousStatus = current.status
+          ..newStatus = before.status
+          ..changedAt = before.updatedAt,
+      );
       return true;
     });
     if (restored) WidgetService.instance.updateWidget();
@@ -282,7 +293,10 @@ class AttendanceRepository {
 
   /// Returns a stream of all attendance records across a date range for a semester.
   Stream<List<Attendance>> watchByDateRange(
-      int semesterId, DateTime start, DateTime end) {
+    int semesterId,
+    DateTime start,
+    DateTime end,
+  ) {
     return _isar.attendances
         .filter()
         .semesterIdEqualTo(semesterId)
@@ -301,7 +315,9 @@ class AttendanceRepository {
 
   /// Returns a stream of history for a specific subject within a semester.
   Stream<List<AttendanceHistory>> watchHistoryBySubject(
-      int semesterId, int subjectId) {
+    int semesterId,
+    int subjectId,
+  ) {
     return _isar.attendanceHistorys
         .filter()
         .semesterIdEqualTo(semesterId)
@@ -380,9 +396,11 @@ class AttendanceRepository {
       final validScheduleIds = allSchedules.map((s) => s.id).toSet();
 
       final orphanedPendingIds = allAttendances
-          .where((a) =>
-              !validScheduleIds.contains(a.scheduleId) &&
-              a.status == AttendanceStatus.pending)
+          .where(
+            (a) =>
+                !validScheduleIds.contains(a.scheduleId) &&
+                a.status == AttendanceStatus.pending,
+          )
           .map((a) => a.id)
           .toList();
 
@@ -403,8 +421,11 @@ class AttendanceRepository {
 
   /// Marks the entire day (all schedules) as the specified status (GT, Medical, Holiday, or Exam).
   Future<void> markFullDayStatus(
-      DateTime date, int semesterId, AttendanceStatus status,
-      {ExamType? examType}) async {
+    DateTime date,
+    int semesterId,
+    AttendanceStatus status, {
+    ExamType? examType,
+  }) async {
     final todayUtc = DateTime.utc(date.year, date.month, date.day);
     final dayOfWeek = date.weekday;
 
@@ -438,7 +459,8 @@ class AttendanceRepository {
           continue;
         }
 
-        final attendance = existing ??
+        final attendance =
+            existing ??
             (Attendance()
               ..semesterId = semesterId
               ..scheduleId = schedule.id
@@ -530,7 +552,8 @@ class AttendanceRepository {
           continue;
         }
 
-        final attendance = existing ??
+        final attendance =
+            existing ??
             (Attendance()
               ..semesterId = semesterId
               ..scheduleId = item.scheduleId
@@ -568,6 +591,12 @@ class AttendanceChange {
   final int _stamp;
   final int _historyId;
   int get semesterId => _before.semesterId;
-  AttendanceChange._(this._store, this._before, this._id, this._marked,
-      this._stamp, this._historyId);
+  AttendanceChange._(
+    this._store,
+    this._before,
+    this._id,
+    this._marked,
+    this._stamp,
+    this._historyId,
+  );
 }

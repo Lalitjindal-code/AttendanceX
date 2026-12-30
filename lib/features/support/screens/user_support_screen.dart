@@ -19,24 +19,30 @@ class UserSupportScreen extends ConsumerWidget {
     final theme = Theme.of(context);
 
     // Watch both streams
-    final feedbacksStream =
-        ref.watch(feedbackServiceProvider).getUserFeedbacks();
-    final requestsStream =
-        ref.watch(scheduleRequestServiceProvider).watchUserScheduleRequests();
+    final feedbacksStream = ref
+        .watch(feedbackServiceProvider)
+        .getUserFeedbacks();
+    final requestsStream = ref
+        .watch(scheduleRequestServiceProvider)
+        .watchUserScheduleRequests();
 
     return Scaffold(
       appBar: AppBar(
         title: const Text('Support'),
         actions: [
           IconButton(
-              tooltip: 'New feedback',
-              onPressed: () => context.push('/feedback'),
-              icon: const Icon(Icons.add_comment_outlined))
+            tooltip: 'New feedback',
+            onPressed: () => context.push('/feedback'),
+            icon: const Icon(Icons.add_comment_outlined),
+          ),
         ],
       ),
       body: StreamBuilder<List<QuerySnapshot<Map<String, dynamic>>>>(
         stream: Rx.combineLatest2(
-            feedbacksStream, requestsStream, (a, b) => [a, b]),
+          feedbacksStream,
+          requestsStream,
+          (a, b) => [a, b],
+        ),
         builder: (context, snapshot) {
           if (snapshot.connectionState == ConnectionState.waiting) {
             return const Center(child: CircularProgressIndicator());
@@ -44,7 +50,8 @@ class UserSupportScreen extends ConsumerWidget {
 
           if (snapshot.hasError) {
             return const Center(
-                child: Text('Could not load requests. Check your connection.'));
+              child: Text('Could not load requests. Check your connection.'),
+            );
           }
 
           final feedbacks = snapshot.data?[0].docs ?? [];
@@ -70,29 +77,37 @@ class UserSupportScreen extends ConsumerWidget {
           }
 
           allTickets.sort((a, b) {
-            final ta = (a['data']['createdAt'] as Timestamp?)?.toDate() ??
+            final ta =
+                (a['data']['createdAt'] as Timestamp?)?.toDate() ??
                 DateTime.fromMillisecondsSinceEpoch(0);
-            final tb = (b['data']['createdAt'] as Timestamp?)?.toDate() ??
+            final tb =
+                (b['data']['createdAt'] as Timestamp?)?.toDate() ??
                 DateTime.fromMillisecondsSinceEpoch(0);
             return tb.compareTo(ta); // Descending
           });
 
           if (allTickets.isEmpty) {
             return Center(
-                child: SingleChildScrollView(
-                    padding: const EdgeInsets.all(20),
-                    child: Column(children: [
-                      const AccountBanner(
-                          scene: CardScene.flight,
-                          label: 'Support',
-                          title: 'No requests yet',
-                          detail:
-                              'Your feedback and timetable requests will appear here.'),
-                      const SizedBox(height: 16),
-                      FilledButton(
-                          onPressed: () => context.push('/feedback'),
-                          child: const Text('Send feedback'))
-                    ])));
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.all(20),
+                child: Column(
+                  children: [
+                    const AccountBanner(
+                      scene: CardScene.flight,
+                      label: 'Support',
+                      title: 'No requests yet',
+                      detail:
+                          'Your feedback and timetable requests will appear here.',
+                    ),
+                    const SizedBox(height: 16),
+                    FilledButton(
+                      onPressed: () => context.push('/feedback'),
+                      child: const Text('Send feedback'),
+                    ),
+                  ],
+                ),
+              ),
+            );
           }
 
           return ListView.separated(
@@ -103,11 +118,12 @@ class UserSupportScreen extends ConsumerWidget {
             itemBuilder: (context, index) {
               if (index == 0) {
                 return AccountBanner(
-                    scene: CardScene.flight,
-                    label: 'Help desk',
-                    title:
-                        '${allTickets.length} ${allTickets.length == 1 ? "conversation" : "conversations"}',
-                    detail: 'Open a request to see replies or send a message.');
+                  scene: CardScene.flight,
+                  label: 'Help desk',
+                  title:
+                      '${allTickets.length} ${allTickets.length == 1 ? "conversation" : "conversations"}',
+                  detail: 'Open a request to see replies or send a message.',
+                );
               }
               final ticket = allTickets[index - 1];
               final id = ticket['id'] as String;
@@ -116,8 +132,9 @@ class UserSupportScreen extends ConsumerWidget {
 
               final timestamp = data['createdAt'] as Timestamp?;
               final dateStr = timestamp != null
-                  ? DateFormat('MMM dd, yyyy - hh:mm a')
-                      .format(timestamp.toDate())
+                  ? DateFormat(
+                      'MMM dd, yyyy - hh:mm a',
+                    ).format(timestamp.toDate())
                   : '';
 
               String title = '';
@@ -147,18 +164,23 @@ class UserSupportScreen extends ConsumerWidget {
                 _ => AttendanceStatus.gt,
               };
               final statusColor = AppColors.statusInk(statusEnum, brightness);
-              final statusBg =
-                  AppColors.statusContainer(statusEnum, brightness);
+              final statusBg = AppColors.statusContainer(
+                statusEnum,
+                brightness,
+              );
               final statusLabel =
                   '${status[0].toUpperCase()}${status.substring(1)}';
 
               return Card(
                 elevation: 0,
                 shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(20),
-                    side: BorderSide(
-                        color: theme.colorScheme.outlineVariant
-                            .withValues(alpha: .55))),
+                  borderRadius: BorderRadius.circular(20),
+                  side: BorderSide(
+                    color: theme.colorScheme.outlineVariant.withValues(
+                      alpha: .55,
+                    ),
+                  ),
+                ),
                 clipBehavior: Clip.antiAlias,
                 child: ListTile(
                   leading: CircleAvatar(
@@ -177,7 +199,9 @@ class UserSupportScreen extends ConsumerWidget {
                       const SizedBox(height: 6),
                       Container(
                         padding: const EdgeInsets.symmetric(
-                            horizontal: 8, vertical: 2),
+                          horizontal: 8,
+                          vertical: 2,
+                        ),
                         decoration: BoxDecoration(
                           color: statusBg,
                           borderRadius: BorderRadius.circular(999),
@@ -191,22 +215,28 @@ class UserSupportScreen extends ConsumerWidget {
                         ),
                       ),
                       const SizedBox(height: 4),
-                      Text(dateStr,
-                          style: theme.textTheme.bodySmall?.copyWith(
-                              color: theme.colorScheme.onSurfaceVariant)),
+                      Text(
+                        dateStr,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
+                      ),
                       if (replyCount > 0)
-                        Text('$replyCount messages in thread',
-                            style: theme.textTheme.labelSmall?.copyWith(
-                                color: theme.colorScheme.primary,
-                                fontWeight: FontWeight.w600)),
+                        Text(
+                          '$replyCount messages in thread',
+                          style: theme.textTheme.labelSmall?.copyWith(
+                            color: theme.colorScheme.primary,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
                     ],
                   ),
                   trailing: const Icon(Icons.chevron_right),
                   onTap: () {
-                    context.push('/support/chat', extra: {
-                      'id': id,
-                      'type': type,
-                    });
+                    context.push(
+                      '/support/chat',
+                      extra: {'id': id, 'type': type},
+                    );
                   },
                 ),
               );

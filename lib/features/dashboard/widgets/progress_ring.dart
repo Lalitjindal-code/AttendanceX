@@ -42,13 +42,10 @@ class ProgressRing extends StatelessWidget {
                 Text(
                   '${percentage.toStringAsFixed(1)}%',
                   style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                        fontWeight: FontWeight.bold,
-                      ),
+                    fontWeight: FontWeight.bold,
+                  ),
                 ),
-                Text(
-                  title,
-                  style: Theme.of(context).textTheme.labelSmall,
-                ),
+                Text(title, style: Theme.of(context).textTheme.labelSmall),
               ],
             ),
           ],

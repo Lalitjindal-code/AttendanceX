@@ -125,8 +125,10 @@ class AppSettings {
 
   factory AppSettings.fromMap(Map<String, dynamic> map) {
     return AppSettings(
-      themeMode: ThemeMode.values.firstWhere((e) => e.name == map['themeMode'],
-          orElse: () => ThemeMode.dark),
+      themeMode: ThemeMode.values.firstWhere(
+        (e) => e.name == map['themeMode'],
+        orElse: () => ThemeMode.dark,
+      ),
       isAmoled: map['isAmoled'] ?? true,
       defaultGoalPercentage:
           map['defaultGoalPercentage'] ?? AppConfig.defaultGoalPercentage,
@@ -143,31 +145,35 @@ class AppSettings {
       dailyReminderEnabled: map['dailyReminderEnabled'] ?? true,
       dailyReminderTime:
           map['dailyReminderTime'] ?? AppConfig.defaultDailyReminderTime,
-      lectureReminderMinutes: map['lectureReminderMinutes'] ??
+      lectureReminderMinutes:
+          map['lectureReminderMinutes'] ??
           AppConfig.defaultLectureReminderMinutes,
-      defaultTaskReminderOffsets:
-          List<int>.from(map['defaultTaskReminderOffsets'] ?? [60, 1440]),
+      defaultTaskReminderOffsets: List<int>.from(
+        map['defaultTaskReminderOffsets'] ?? [60, 1440],
+      ),
       lastBackupDate: map['lastBackupDate'] != null
           ? DateTime.fromMillisecondsSinceEpoch(map['lastBackupDate'])
           : null,
       isAppLockEnabled: map['isAppLockEnabled'] ?? false,
-      enabledTaskTypes: List<String>.from(map['enabledTaskTypes'] ??
-          const [
-            'assignment',
-            'homework',
-            'quiz',
-            'labFile',
-            'practical',
-            'viva',
-            'assessment',
-            'midSem',
-            'endSem',
-            'project',
-            'presentation',
-            'seminar',
-            'internship',
-            'other',
-          ]),
+      enabledTaskTypes: List<String>.from(
+        map['enabledTaskTypes'] ??
+            const [
+              'assignment',
+              'homework',
+              'quiz',
+              'labFile',
+              'practical',
+              'viva',
+              'assessment',
+              'midSem',
+              'endSem',
+              'project',
+              'presentation',
+              'seminar',
+              'internship',
+              'other',
+            ],
+      ),
     );
   }
 }

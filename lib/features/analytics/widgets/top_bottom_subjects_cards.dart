@@ -15,8 +15,11 @@ class TopBottomSubjectsCards extends StatelessWidget {
 
     final brightness = Theme.of(context).brightness;
     final sortedStats = List<SubjectStatistics>.from(subjectStats)
-      ..sort((a, b) => b.summary.attendancePercentage
-          .compareTo(a.summary.attendancePercentage));
+      ..sort(
+        (a, b) => b.summary.attendancePercentage.compareTo(
+          a.summary.attendancePercentage,
+        ),
+      );
 
     final topSubject = sortedStats.first;
     final bottomSubject = sortedStats.last;
@@ -33,7 +36,9 @@ class TopBottomSubjectsCards extends StatelessWidget {
               icon: Icons.trending_up_rounded,
               color: AppColors.statusInk(AttendanceStatus.present, brightness),
               tint: AppColors.statusContainer(
-                  AttendanceStatus.present, brightness),
+                AttendanceStatus.present,
+                brightness,
+              ),
             ),
           ),
           const SizedBox(width: AppSpacing.md),
@@ -45,7 +50,9 @@ class TopBottomSubjectsCards extends StatelessWidget {
               icon: Icons.warning_amber_rounded,
               color: AppColors.statusInk(AttendanceStatus.medical, brightness),
               tint: AppColors.statusContainer(
-                  AttendanceStatus.medical, brightness),
+                AttendanceStatus.medical,
+                brightness,
+              ),
             ),
           ),
         ],
@@ -69,9 +76,7 @@ class TopBottomSubjectsCards extends StatelessWidget {
       decoration: BoxDecoration(
         color: tint,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: color.withValues(alpha: 0.25),
-        ),
+        border: Border.all(color: color.withValues(alpha: 0.25)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

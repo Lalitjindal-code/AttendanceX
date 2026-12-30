@@ -63,8 +63,9 @@ class _OcrImportScreenState extends ConsumerState<OcrImportScreen> {
     setState(() => _isProcessing = true);
 
     try {
-      final parsed =
-          await OcrTimetableService.parseImageAdvanced(_selectedImage!);
+      final parsed = await OcrTimetableService.parseImageAdvanced(
+        _selectedImage!,
+      );
 
       if (!mounted) return;
       final subjects = ref.read(subjectsProvider).valueOrNull ?? [];
@@ -79,7 +80,8 @@ class _OcrImportScreenState extends ConsumerState<OcrImportScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-              content: Text('Could not read the image. Try a clearer photo.')),
+            content: Text('Could not read the image. Try a clearer photo.'),
+          ),
         );
       }
     } finally {
@@ -88,9 +90,12 @@ class _OcrImportScreenState extends ConsumerState<OcrImportScreen> {
   }
 
   Subject? _matchExistingSubject(
-      ParsedScheduleEntry entry, List<Subject> subjects) {
-    final target =
-        SubjectValidator.normalizeName(entry.subjectName).toLowerCase();
+    ParsedScheduleEntry entry,
+    List<Subject> subjects,
+  ) {
+    final target = SubjectValidator.normalizeName(
+      entry.subjectName,
+    ).toLowerCase();
     final code = entry.subjectCode?.toLowerCase();
     for (final s in subjects) {
       final sName = s.name.toLowerCase();
@@ -104,7 +109,8 @@ class _OcrImportScreenState extends ConsumerState<OcrImportScreen> {
     final semester = ref.read(semesterStateProvider);
     if (semester == null) {
       ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Choose a semester before importing.')));
+        const SnackBar(content: Text('Choose a semester before importing.')),
+      );
       return;
     }
 
@@ -118,8 +124,11 @@ class _OcrImportScreenState extends ConsumerState<OcrImportScreen> {
     }
     final available = ref.read(subjectsProvider).valueOrNull;
     if (available == null) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-          content: Text('Wait for subjects to load and try again.')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Wait for subjects to load and try again.'),
+        ),
+      );
       return;
     }
     try {
@@ -131,8 +140,9 @@ class _OcrImportScreenState extends ConsumerState<OcrImportScreen> {
         }
       }
     } on ValidationException catch (error) {
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(error.message)));
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(error.message)));
       return;
     }
     setState(() => _isSaving = true);
@@ -154,15 +164,17 @@ class _OcrImportScreenState extends ConsumerState<OcrImportScreen> {
           final cleanName = SubjectValidator.normalizeName(entry.subjectName);
           final key = cleanName.toLowerCase();
 
-          final existing =
-              subjects.where((s) => s.name.toLowerCase() == key).firstOrNull;
+          final existing = subjects
+              .where((s) => s.name.toLowerCase() == key)
+              .firstOrNull;
           if (existing != null) {
             subjectId = existing.id;
           } else if (createdByKey.containsKey(key)) {
             subjectId = createdByKey[key]!;
           } else {
-            final color = AppColorScheme.subjectColors[
-                colorIndex % AppColorScheme.subjectColors.length];
+            final color =
+                AppColorScheme.subjectColors[colorIndex %
+                    AppColorScheme.subjectColors.length];
             colorIndex++;
             final newSubject = Subject()
               ..semesterId = semester.id
@@ -207,10 +219,15 @@ class _OcrImportScreenState extends ConsumerState<OcrImportScreen> {
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-            content: Text(e is AppException
-                ? e.message
-                : 'Import failed. No classes added.')));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              e is AppException
+                  ? e.message
+                  : 'Import failed. No classes added.',
+            ),
+          ),
+        );
       }
     } finally {
       if (mounted) setState(() => _isSaving = false);
@@ -219,13 +236,15 @@ class _OcrImportScreenState extends ConsumerState<OcrImportScreen> {
 
   void _addManualEntry() {
     setState(() {
-      _editableEntries.add(_EditableEntry(
-        isSelected: true,
-        subjectName: '',
-        dayOfWeek: 1,
-        startTime: '09:00',
-        endTime: '10:00',
-      ));
+      _editableEntries.add(
+        _EditableEntry(
+          isSelected: true,
+          subjectName: '',
+          dayOfWeek: 1,
+          startTime: '09:00',
+          endTime: '10:00',
+        ),
+      );
       // if error was showing, clear it so we can see the list
       _scanned = true;
     });
@@ -245,8 +264,9 @@ class _OcrImportScreenState extends ConsumerState<OcrImportScreen> {
           if (_editableEntries.isNotEmpty) ...[
             IconButton(
               tooltip: 'Save & Share as QR',
-              onPressed:
-                  _isSaving ? null : () => _saveSchedules(shareQrAfter: true),
+              onPressed: _isSaving
+                  ? null
+                  : () => _saveSchedules(shareQrAfter: true),
               icon: const Icon(Icons.qr_code_2_rounded),
             ),
             TextButton.icon(
@@ -255,7 +275,8 @@ class _OcrImportScreenState extends ConsumerState<OcrImportScreen> {
                   ? const SizedBox(
                       width: 16,
                       height: 16,
-                      child: CircularProgressIndicator(strokeWidth: 2))
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
                   : const Icon(Icons.save_rounded),
               label: const Text('Save'),
             ),
@@ -269,14 +290,17 @@ class _OcrImportScreenState extends ConsumerState<OcrImportScreen> {
           children: [
             if (_selectedImage == null && _editableEntries.isEmpty) ...[
               const AccountBanner(
-                  scene: CardScene.flight,
-                  label: 'Import classes',
-                  title: 'Scan your timetable',
-                  detail:
-                      'Include day names, class times and subject names. Review every entry before saving.',
-                  leading: Icon(Icons.document_scanner_outlined,
-                      color: Colors.white)),
-              const SizedBox(height: 14)
+                scene: CardScene.flight,
+                label: 'Import classes',
+                title: 'Scan your timetable',
+                detail:
+                    'Include day names, class times and subject names. Review every entry before saving.',
+                leading: Icon(
+                  Icons.document_scanner_outlined,
+                  color: Colors.white,
+                ),
+              ),
+              const SizedBox(height: 14),
             ],
             _buildStepCard(
               step: '1',
@@ -305,9 +329,10 @@ class _OcrImportScreenState extends ConsumerState<OcrImportScreen> {
 
             if (!_scanned && !_isProcessing)
               TextButton.icon(
-                  onPressed: _addManualEntry,
-                  icon: const Icon(Icons.add),
-                  label: const Text('Add manually')),
+                onPressed: _addManualEntry,
+                icon: const Icon(Icons.add),
+                label: const Text('Add manually'),
+              ),
             // Preview selected image
             if (_selectedImage != null) ...[
               const SizedBox(height: AppSpacing.md),
@@ -329,8 +354,11 @@ class _OcrImportScreenState extends ConsumerState<OcrImportScreen> {
               const Center(child: CircularProgressIndicator()),
               const SizedBox(height: AppSpacing.sm),
               const Center(
-                  child: Text('Extracting text from image...',
-                      style: TextStyle(color: Colors.grey))),
+                child: Text(
+                  'Extracting text from image...',
+                  style: TextStyle(color: Colors.grey),
+                ),
+              ),
               const SizedBox(height: AppSpacing.lg),
             ],
 
@@ -346,14 +374,15 @@ class _OcrImportScreenState extends ConsumerState<OcrImportScreen> {
                     final idx = entry.key;
                     final e = entry.value;
                     return AbsorbPointer(
-                        absorbing: _isSaving,
-                        child: _ParsedEntryTile(
-                          entry: e,
-                          subjects: subjects,
-                          onChanged: (updated) {
-                            setState(() => _editableEntries[idx] = updated);
-                          },
-                        ));
+                      absorbing: _isSaving,
+                      child: _ParsedEntryTile(
+                        entry: e,
+                        subjects: subjects,
+                        onChanged: (updated) {
+                          setState(() => _editableEntries[idx] = updated);
+                        },
+                      ),
+                    );
                   }).toList(),
                 ),
               ),
@@ -372,21 +401,27 @@ class _OcrImportScreenState extends ConsumerState<OcrImportScreen> {
                 ),
                 child: Column(
                   children: [
-                    Icon(Icons.warning_amber_rounded,
-                        color: theme.colorScheme.error, size: 40),
+                    Icon(
+                      Icons.warning_amber_rounded,
+                      color: theme.colorScheme.error,
+                      size: 40,
+                    ),
                     const SizedBox(height: AppSpacing.sm),
                     Text(
                       'Could not detect schedule entries',
-                      style: theme.textTheme.titleMedium
-                          ?.copyWith(color: theme.colorScheme.onErrorContainer),
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        color: theme.colorScheme.onErrorContainer,
+                      ),
                     ),
                     const SizedBox(height: AppSpacing.xs),
                     Text(
                       'Make sure the image is clear and includes day names (Mon, Tue...) and times (9:00-10:00). Try retaking the photo.',
                       textAlign: TextAlign.center,
                       style: theme.textTheme.bodySmall?.copyWith(
-                          color: theme.colorScheme.onErrorContainer
-                              .withValues(alpha: 0.8)),
+                        color: theme.colorScheme.onErrorContainer.withValues(
+                          alpha: 0.8,
+                        ),
+                      ),
                     ),
                     const SizedBox(height: AppSpacing.md),
                     FilledButton.icon(
@@ -430,17 +465,23 @@ class _OcrImportScreenState extends ConsumerState<OcrImportScreen> {
               CircleAvatar(
                 radius: 13,
                 backgroundColor: theme.colorScheme.primary,
-                child: Text(step,
-                    style: TextStyle(
-                        color: theme.colorScheme.onPrimary,
-                        fontSize: 12,
-                        fontWeight: FontWeight.bold)),
+                child: Text(
+                  step,
+                  style: TextStyle(
+                    color: theme.colorScheme.onPrimary,
+                    fontSize: 12,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
               ),
               const SizedBox(width: AppSpacing.sm),
               Expanded(
-                child: Text(title,
-                    style: theme.textTheme.titleMedium
-                        ?.copyWith(fontWeight: FontWeight.bold)),
+                child: Text(
+                  title,
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
               ),
             ],
           ),
@@ -448,9 +489,12 @@ class _OcrImportScreenState extends ConsumerState<OcrImportScreen> {
             const SizedBox(height: AppSpacing.xs),
             Padding(
               padding: const EdgeInsets.only(left: 30),
-              child: Text(subtitle,
-                  style: theme.textTheme.bodySmall
-                      ?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+              child: Text(
+                subtitle,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
             ),
           ],
           const SizedBox(height: AppSpacing.md),
@@ -492,8 +536,9 @@ class _EditableEntry {
   }) {
     return _EditableEntry(
       isSelected: true,
-      subjectName:
-          e.subjectName.trim().isEmpty ? (e.subjectCode ?? '') : e.subjectName,
+      subjectName: e.subjectName.trim().isEmpty
+          ? (e.subjectCode ?? '')
+          : e.subjectName,
       subjectCode: e.subjectCode,
       dayOfWeek: e.dayOfWeek,
       startTime: e.startTime,
@@ -578,19 +623,26 @@ class _ParsedEntryTile extends StatelessWidget {
                   children: [
                     if (subjects.any((s) => s.id == entry.matchedSubjectId))
                       Text(
-                          subjects
-                              .firstWhere((s) => s.id == entry.matchedSubjectId)
-                              .name,
-                          style: theme.textTheme.titleSmall)
+                        subjects
+                            .firstWhere((s) => s.id == entry.matchedSubjectId)
+                            .name,
+                        style: theme.textTheme.titleSmall,
+                      )
                     else
                       TextFormField(
-                          initialValue: entry.subjectName,
-                          decoration:
-                              const InputDecoration(labelText: 'Subject name'),
-                          validator: SubjectValidator.validateName,
-                          autovalidateMode: AutovalidateMode.onUserInteraction,
-                          onChanged: (name) => onChanged(entry.copyWith(
-                              subjectName: name, clearMatchedSubject: true))),
+                        initialValue: entry.subjectName,
+                        decoration: const InputDecoration(
+                          labelText: 'Subject name',
+                        ),
+                        validator: SubjectValidator.validateName,
+                        autovalidateMode: AutovalidateMode.onUserInteraction,
+                        onChanged: (name) => onChanged(
+                          entry.copyWith(
+                            subjectName: name,
+                            clearMatchedSubject: true,
+                          ),
+                        ),
+                      ),
                     const SizedBox(height: 4),
                     Wrap(
                       crossAxisAlignment: WrapCrossAlignment.center,
@@ -602,13 +654,16 @@ class _ParsedEntryTile extends StatelessWidget {
                           menuMaxHeight: 320,
                           underline: const SizedBox(),
                           style: theme.textTheme.bodySmall?.copyWith(
-                              color: theme.colorScheme.primary,
-                              fontWeight: FontWeight.bold),
+                            color: theme.colorScheme.primary,
+                            fontWeight: FontWeight.bold,
+                          ),
                           items: DayOfWeek.values
-                              .map((d) => DropdownMenuItem(
-                                    value: d.value,
-                                    child: Text(d.shortLabel),
-                                  ))
+                              .map(
+                                (d) => DropdownMenuItem(
+                                  value: d.value,
+                                  child: Text(d.shortLabel),
+                                ),
+                              )
                               .toList(),
                           onChanged: (val) {
                             if (val != null) {
@@ -622,27 +677,33 @@ class _ParsedEntryTile extends StatelessWidget {
                           onTap: () async {
                             final parts = entry.startTime.split(':');
                             final time = TimeOfDay(
-                                hour:
-                                    (int.tryParse(parts[0]) ?? 9).clamp(0, 23),
-                                minute: parts.length < 2
-                                    ? 0
-                                    : (int.tryParse(parts[1]) ?? 0)
-                                        .clamp(0, 59));
+                              hour: (int.tryParse(parts[0]) ?? 9).clamp(0, 23),
+                              minute: parts.length < 2
+                                  ? 0
+                                  : (int.tryParse(parts[1]) ?? 0).clamp(0, 59),
+                            );
                             final newTime = await showTimePicker(
-                                context: context, initialTime: time);
+                              context: context,
+                              initialTime: time,
+                            );
                             if (context.mounted && newTime != null) {
-                              final hh =
-                                  newTime.hour.toString().padLeft(2, '0');
-                              final mm =
-                                  newTime.minute.toString().padLeft(2, '0');
+                              final hh = newTime.hour.toString().padLeft(
+                                2,
+                                '0',
+                              );
+                              final mm = newTime.minute.toString().padLeft(
+                                2,
+                                '0',
+                              );
                               onChanged(entry.copyWith(startTime: '$hh:$mm'));
                             }
                           },
                           child: Text(
                             entry.startTime,
                             style: theme.textTheme.bodySmall?.copyWith(
-                                color: theme.colorScheme.primary,
-                                decoration: TextDecoration.underline),
+                              color: theme.colorScheme.primary,
+                              decoration: TextDecoration.underline,
+                            ),
                           ),
                         ),
                         const Text('–'),
@@ -651,27 +712,33 @@ class _ParsedEntryTile extends StatelessWidget {
                           onTap: () async {
                             final parts = entry.endTime.split(':');
                             final time = TimeOfDay(
-                                hour:
-                                    (int.tryParse(parts[0]) ?? 10).clamp(0, 23),
-                                minute: parts.length < 2
-                                    ? 0
-                                    : (int.tryParse(parts[1]) ?? 0)
-                                        .clamp(0, 59));
+                              hour: (int.tryParse(parts[0]) ?? 10).clamp(0, 23),
+                              minute: parts.length < 2
+                                  ? 0
+                                  : (int.tryParse(parts[1]) ?? 0).clamp(0, 59),
+                            );
                             final newTime = await showTimePicker(
-                                context: context, initialTime: time);
+                              context: context,
+                              initialTime: time,
+                            );
                             if (context.mounted && newTime != null) {
-                              final hh =
-                                  newTime.hour.toString().padLeft(2, '0');
-                              final mm =
-                                  newTime.minute.toString().padLeft(2, '0');
+                              final hh = newTime.hour.toString().padLeft(
+                                2,
+                                '0',
+                              );
+                              final mm = newTime.minute.toString().padLeft(
+                                2,
+                                '0',
+                              );
                               onChanged(entry.copyWith(endTime: '$hh:$mm'));
                             }
                           },
                           child: Text(
                             entry.endTime,
                             style: theme.textTheme.bodySmall?.copyWith(
-                                color: theme.colorScheme.primary,
-                                decoration: TextDecoration.underline),
+                              color: theme.colorScheme.primary,
+                              decoration: TextDecoration.underline,
+                            ),
                           ),
                         ),
                       ],
@@ -687,11 +754,16 @@ class _ParsedEntryTile extends StatelessWidget {
             decoration: InputDecoration(
               labelText: 'Match subject',
               labelStyle: TextStyle(
-                  fontSize: 12, color: theme.colorScheme.onSurfaceVariant),
-              border:
-                  OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
-              contentPadding:
-                  const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                fontSize: 12,
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(8),
+              ),
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: 12,
+                vertical: 8,
+              ),
               isDense: true,
             ),
             isExpanded: true,
@@ -711,12 +783,16 @@ class _ParsedEntryTile extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                 ),
               ),
-              ...subjects.map((s) => DropdownMenuItem<int?>(
-                    value: s.id,
-                    child: Text(s.name,
-                        style: const TextStyle(fontSize: 13),
-                        overflow: TextOverflow.ellipsis),
-                  )),
+              ...subjects.map(
+                (s) => DropdownMenuItem<int?>(
+                  value: s.id,
+                  child: Text(
+                    s.name,
+                    style: const TextStyle(fontSize: 13),
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+              ),
             ],
             onChanged: (val) => onChanged(
               val == null

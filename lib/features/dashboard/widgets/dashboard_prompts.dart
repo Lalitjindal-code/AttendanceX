@@ -4,8 +4,11 @@ import 'package:showcaseview/showcaseview.dart';
 /// A retained branch can be current in its own Navigator while a root dialog
 /// or a different tab covers it.
 class DashboardVisibility extends InheritedWidget {
-  const DashboardVisibility(
-      {super.key, required this.visible, required super.child});
+  const DashboardVisibility({
+    super.key,
+    required this.visible,
+    required super.child,
+  });
   final bool visible;
   @override
   bool updateShouldNotify(DashboardVisibility oldWidget) =>
@@ -18,7 +21,10 @@ class DashboardPrompts extends StatefulWidget {
   const DashboardPrompts({super.key, required this.child});
   final Widget child;
   static void enqueue(
-      BuildContext context, DashboardPrompt id, Future<void> Function() show) {
+    BuildContext context,
+    DashboardPrompt id,
+    Future<void> Function() show,
+  ) {
     final host = context.findAncestorStateOfType<_DashboardPromptsState>()!;
     host.pending[id] = show;
     host.schedule();
@@ -45,9 +51,10 @@ class _DashboardPromptsState extends State<DashboardPrompts> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    final shell =
-        context.dependOnInheritedWidgetOfExactType<DashboardVisibility>();
-    visible = (shell?.visible ?? true) &&
+    final shell = context
+        .dependOnInheritedWidgetOfExactType<DashboardVisibility>();
+    visible =
+        (shell?.visible ?? true) &&
         (ModalRoute.isCurrentOf(context) ?? true) &&
         TickerMode.valuesOf(context).enabled;
     schedule();
@@ -68,8 +75,13 @@ class _DashboardPromptsState extends State<DashboardPrompts> {
       try {
         await pending.remove(id)!();
       } catch (error, stack) {
-        FlutterError.reportError(FlutterErrorDetails(
-            exception: error, stack: stack, library: 'Attendify dashboard'));
+        FlutterError.reportError(
+          FlutterErrorDetails(
+            exception: error,
+            stack: stack,
+            library: 'Attendify dashboard',
+          ),
+        );
       } finally {
         presenting = false;
         schedule();

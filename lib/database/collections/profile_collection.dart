@@ -78,8 +78,9 @@ class Profile {
       ..dailyReminderEnabled = map['dailyReminderEnabled'] ?? true
       ..dailyReminderTime = map['dailyReminderTime'] ?? '08:00'
       ..lectureReminderMinutes = map['lectureReminderMinutes'] ?? 10
-      ..defaultTaskReminderOffsets =
-          List<int>.from(map['defaultTaskReminderOffsets'] ?? [60, 1440])
+      ..defaultTaskReminderOffsets = List<int>.from(
+        map['defaultTaskReminderOffsets'] ?? [60, 1440],
+      )
       ..branch = map['branch']
       ..currentSemester = map['currentSemester']
       ..createdAt = map['createdAt'] != null

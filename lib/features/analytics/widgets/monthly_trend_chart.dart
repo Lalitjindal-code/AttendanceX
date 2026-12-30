@@ -13,9 +13,7 @@ class MonthlyTrendChart extends StatelessWidget {
     if (trends.isEmpty) {
       return const SizedBox(
         height: 200,
-        child: Center(
-          child: Text('No trend data available.'),
-        ),
+        child: Center(child: Text('No trend data available.')),
       );
     }
 
@@ -30,10 +28,12 @@ class MonthlyTrendChart extends StatelessWidget {
 
     final firstTrend = displayTrends.first;
     final lastTrend = displayTrends.last;
-    final firstMonthStr = DateFormat('MMM yyyy')
-        .format(DateTime(firstTrend.year, firstTrend.month));
-    final lastMonthStr = DateFormat('MMM yyyy')
-        .format(DateTime(lastTrend.year, lastTrend.month));
+    final firstMonthStr = DateFormat(
+      'MMM yyyy',
+    ).format(DateTime(firstTrend.year, firstTrend.month));
+    final lastMonthStr = DateFormat(
+      'MMM yyyy',
+    ).format(DateTime(lastTrend.year, lastTrend.month));
     final semanticLabel =
         'Attendance trend over ${displayTrends.length} months. '
         'From $firstMonthStr at ${(firstTrend.percentage * 100).toStringAsFixed(1)}% '
@@ -44,8 +44,12 @@ class MonthlyTrendChart extends StatelessWidget {
       child: AspectRatio(
         aspectRatio: 1.7,
         child: Padding(
-          padding:
-              const EdgeInsets.only(right: 18, left: 12, top: 24, bottom: 12),
+          padding: const EdgeInsets.only(
+            right: 18,
+            left: 12,
+            top: 24,
+            bottom: 12,
+          ),
           child: LineChart(
             LineChartData(
               gridData: const FlGridData(
@@ -56,10 +60,12 @@ class MonthlyTrendChart extends StatelessWidget {
               ),
               titlesData: FlTitlesData(
                 show: true,
-                rightTitles:
-                    const AxisTitles(sideTitles: SideTitles(showTitles: false)),
-                topTitles:
-                    const AxisTitles(sideTitles: SideTitles(showTitles: false)),
+                rightTitles: const AxisTitles(
+                  sideTitles: SideTitles(showTitles: false),
+                ),
+                topTitles: const AxisTitles(
+                  sideTitles: SideTitles(showTitles: false),
+                ),
                 bottomTitles: AxisTitles(
                   sideTitles: SideTitles(
                     showTitles: true,
@@ -87,11 +93,13 @@ class MonthlyTrendChart extends StatelessWidget {
                     showTitles: true,
                     interval: 20,
                     getTitlesWidget: (value, meta) {
-                      return Text('${value.toInt()}%',
-                          style: const TextStyle(
-                            fontSize: 11,
-                            fontFeatures: [FontFeature.tabularFigures()],
-                          ));
+                      return Text(
+                        '${value.toInt()}%',
+                        style: const TextStyle(
+                          fontSize: 11,
+                          fontFeatures: [FontFeature.tabularFigures()],
+                        ),
+                      );
                     },
                     reservedSize: 42,
                   ),
@@ -115,10 +123,9 @@ class MonthlyTrendChart extends StatelessWidget {
                   dotData: const FlDotData(show: true),
                   belowBarData: BarAreaData(
                     show: true,
-                    color: Theme.of(context)
-                        .colorScheme
-                        .primary
-                        .withValues(alpha: 0.2),
+                    color: Theme.of(
+                      context,
+                    ).colorScheme.primary.withValues(alpha: 0.2),
                   ),
                 ),
               ],

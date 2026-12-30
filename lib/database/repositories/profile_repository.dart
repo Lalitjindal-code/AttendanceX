@@ -28,8 +28,10 @@ class ProfileRepository {
 
   Future<void> deleteProfile(int id) async {
     await _isar.writeTxn(() async {
-      final semesters =
-          await _isar.semesters.filter().profileIdEqualTo(id).findAll();
+      final semesters = await _isar.semesters
+          .filter()
+          .profileIdEqualTo(id)
+          .findAll();
       for (final semester in semesters) {
         final sid = semester.id;
         await _isar.subjects.filter().semesterIdEqualTo(sid).deleteAll();

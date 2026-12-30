@@ -12,14 +12,14 @@ String _$semesterStateHash() => r'df8333de014e35fd87f644e9fedbe8a631f4b23d';
 @ProviderFor(SemesterState)
 final semesterStateProvider =
     NotifierProvider<SemesterState, Semester?>.internal(
-  SemesterState.new,
-  name: r'semesterStateProvider',
-  debugGetCreateSourceHash: const bool.fromEnvironment('dart.vm.product')
-      ? null
-      : _$semesterStateHash,
-  dependencies: null,
-  allTransitiveDependencies: null,
-);
+      SemesterState.new,
+      name: r'semesterStateProvider',
+      debugGetCreateSourceHash: const bool.fromEnvironment('dart.vm.product')
+          ? null
+          : _$semesterStateHash,
+      dependencies: null,
+      allTransitiveDependencies: null,
+    );
 
 typedef _$SemesterState = Notifier<Semester?>;
 // ignore_for_file: type=lint

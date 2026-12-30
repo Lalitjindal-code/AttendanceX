@@ -26,7 +26,8 @@ class PlannerRepository {
         }
       }
       final now = DateTime.now();
-      task.updatedAt = task.id != Isar.autoIncrement &&
+      task.updatedAt =
+          task.id != Isar.autoIncrement &&
               now.millisecondsSinceEpoch <=
                   task.updatedAt.millisecondsSinceEpoch
           ? task.updatedAt.add(const Duration(milliseconds: 1))
@@ -40,8 +41,11 @@ class PlannerRepository {
     });
   }
 
-  Future<void> deleteTask(int id,
-      {required int semesterId, required DateTime expected}) async {
+  Future<void> deleteTask(
+    int id, {
+    required int semesterId,
+    required DateTime expected,
+  }) async {
     await _isar.writeTxn(() async {
       final row = await _isar.academicTasks.get(id);
       if (row == null ||

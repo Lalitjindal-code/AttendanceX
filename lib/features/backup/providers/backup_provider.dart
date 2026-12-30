@@ -241,16 +241,21 @@ class BackupController extends _$BackupController {
     }
   }
 
-  Future<void> _pruneAutoBackups(Directory dir, String dbName,
-      {required int keep}) async {
+  Future<void> _pruneAutoBackups(
+    Directory dir,
+    String dbName, {
+    required int keep,
+  }) async {
     try {
       final prefix = 'Attendify_${dbName}_AutoBackup_';
       final files = await dir
           .list()
-          .where((entity) =>
-              entity is File &&
-              entity.uri.pathSegments.last.startsWith(prefix) &&
-              entity.path.endsWith('.atfy'))
+          .where(
+            (entity) =>
+                entity is File &&
+                entity.uri.pathSegments.last.startsWith(prefix) &&
+                entity.path.endsWith('.atfy'),
+          )
           .cast<File>()
           .toList();
       if (files.length <= keep) return;

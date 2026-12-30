@@ -73,9 +73,7 @@ class _StatCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: Theme.of(context).colorScheme.surfaceContainer,
         borderRadius: BorderRadius.circular(AppRadius.card),
-        border: Border.all(
-          color: color.withValues(alpha: 0.25),
-        ),
+        border: Border.all(color: color.withValues(alpha: 0.25)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -95,10 +93,7 @@ class _StatCard extends StatelessWidget {
               color: color,
               fontWeight: FontWeight.bold,
               shadows: [
-                Shadow(
-                  color: color.withValues(alpha: 0.4),
-                  blurRadius: 10,
-                ),
+                Shadow(color: color.withValues(alpha: 0.4), blurRadius: 10),
               ],
             ),
           ),
@@ -106,10 +101,9 @@ class _StatCard extends StatelessWidget {
           Text(
             title,
             style: theme.textTheme.bodySmall?.copyWith(
-              color: Theme.of(context)
-                  .colorScheme
-                  .onSurface
-                  .withValues(alpha: 0.6),
+              color: Theme.of(
+                context,
+              ).colorScheme.onSurface.withValues(alpha: 0.6),
               fontWeight: FontWeight.w500,
             ),
           ),

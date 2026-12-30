@@ -158,7 +158,7 @@ Profile _profileDeserialize(
   object.defaultTaskReminderOffsets = reader.readLongList(offsets[6]) ?? [];
   object.gtMode =
       _ProfilegtModeValueEnumMap[reader.readStringOrNull(offsets[7])] ??
-          GtMode.exclude;
+      GtMode.exclude;
   object.id = id;
   object.isDefault = reader.readBool(offsets[8]);
   object.lectureReminderMinutes = reader.readLong(offsets[9]);
@@ -192,7 +192,8 @@ P _profileDeserializeProp<P>(
       return (reader.readLongList(offset) ?? []) as P;
     case 7:
       return (_ProfilegtModeValueEnumMap[reader.readStringOrNull(offset)] ??
-          GtMode.exclude) as P;
+              GtMode.exclude)
+          as P;
     case 8:
       return (reader.readBool(offset)) as P;
     case 9:
@@ -535,7 +536,7 @@ extension ProfileQueryFilter
   }
 
   QueryBuilder<Profile, Profile, QAfterFilterCondition>
-      currentSemesterIsNull() {
+  currentSemesterIsNull() {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         const FilterCondition.isNull(property: r'currentSemester'),
@@ -544,7 +545,7 @@ extension ProfileQueryFilter
   }
 
   QueryBuilder<Profile, Profile, QAfterFilterCondition>
-      currentSemesterIsNotNull() {
+  currentSemesterIsNotNull() {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         const FilterCondition.isNotNull(property: r'currentSemester'),
@@ -568,7 +569,7 @@ extension ProfileQueryFilter
   }
 
   QueryBuilder<Profile, Profile, QAfterFilterCondition>
-      currentSemesterGreaterThan(
+  currentSemesterGreaterThan(
     String? value, {
     bool include = false,
     bool caseSensitive = true,
@@ -624,7 +625,7 @@ extension ProfileQueryFilter
   }
 
   QueryBuilder<Profile, Profile, QAfterFilterCondition>
-      currentSemesterStartsWith(String value, {bool caseSensitive = true}) {
+  currentSemesterStartsWith(String value, {bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         FilterCondition.startsWith(
@@ -682,7 +683,7 @@ extension ProfileQueryFilter
   }
 
   QueryBuilder<Profile, Profile, QAfterFilterCondition>
-      currentSemesterIsEmpty() {
+  currentSemesterIsEmpty() {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         FilterCondition.equalTo(property: r'currentSemester', value: ''),
@@ -691,7 +692,7 @@ extension ProfileQueryFilter
   }
 
   QueryBuilder<Profile, Profile, QAfterFilterCondition>
-      currentSemesterIsNotEmpty() {
+  currentSemesterIsNotEmpty() {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         FilterCondition.greaterThan(property: r'currentSemester', value: ''),
@@ -700,7 +701,7 @@ extension ProfileQueryFilter
   }
 
   QueryBuilder<Profile, Profile, QAfterFilterCondition>
-      dailyReminderEnabledEqualTo(bool value) {
+  dailyReminderEnabledEqualTo(bool value) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         FilterCondition.equalTo(
@@ -712,7 +713,7 @@ extension ProfileQueryFilter
   }
 
   QueryBuilder<Profile, Profile, QAfterFilterCondition>
-      dailyReminderTimeEqualTo(String value, {bool caseSensitive = true}) {
+  dailyReminderTimeEqualTo(String value, {bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         FilterCondition.equalTo(
@@ -725,7 +726,7 @@ extension ProfileQueryFilter
   }
 
   QueryBuilder<Profile, Profile, QAfterFilterCondition>
-      dailyReminderTimeGreaterThan(
+  dailyReminderTimeGreaterThan(
     String value, {
     bool include = false,
     bool caseSensitive = true,
@@ -743,7 +744,7 @@ extension ProfileQueryFilter
   }
 
   QueryBuilder<Profile, Profile, QAfterFilterCondition>
-      dailyReminderTimeLessThan(
+  dailyReminderTimeLessThan(
     String value, {
     bool include = false,
     bool caseSensitive = true,
@@ -761,7 +762,7 @@ extension ProfileQueryFilter
   }
 
   QueryBuilder<Profile, Profile, QAfterFilterCondition>
-      dailyReminderTimeBetween(
+  dailyReminderTimeBetween(
     String lower,
     String upper, {
     bool includeLower = true,
@@ -783,7 +784,7 @@ extension ProfileQueryFilter
   }
 
   QueryBuilder<Profile, Profile, QAfterFilterCondition>
-      dailyReminderTimeStartsWith(String value, {bool caseSensitive = true}) {
+  dailyReminderTimeStartsWith(String value, {bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         FilterCondition.startsWith(
@@ -796,7 +797,7 @@ extension ProfileQueryFilter
   }
 
   QueryBuilder<Profile, Profile, QAfterFilterCondition>
-      dailyReminderTimeEndsWith(String value, {bool caseSensitive = true}) {
+  dailyReminderTimeEndsWith(String value, {bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         FilterCondition.endsWith(
@@ -809,7 +810,7 @@ extension ProfileQueryFilter
   }
 
   QueryBuilder<Profile, Profile, QAfterFilterCondition>
-      dailyReminderTimeContains(String value, {bool caseSensitive = true}) {
+  dailyReminderTimeContains(String value, {bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         FilterCondition.contains(
@@ -822,7 +823,7 @@ extension ProfileQueryFilter
   }
 
   QueryBuilder<Profile, Profile, QAfterFilterCondition>
-      dailyReminderTimeMatches(String pattern, {bool caseSensitive = true}) {
+  dailyReminderTimeMatches(String pattern, {bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         FilterCondition.matches(
@@ -835,7 +836,7 @@ extension ProfileQueryFilter
   }
 
   QueryBuilder<Profile, Profile, QAfterFilterCondition>
-      dailyReminderTimeIsEmpty() {
+  dailyReminderTimeIsEmpty() {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         FilterCondition.equalTo(property: r'dailyReminderTime', value: ''),
@@ -844,7 +845,7 @@ extension ProfileQueryFilter
   }
 
   QueryBuilder<Profile, Profile, QAfterFilterCondition>
-      dailyReminderTimeIsNotEmpty() {
+  dailyReminderTimeIsNotEmpty() {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         FilterCondition.greaterThan(property: r'dailyReminderTime', value: ''),
@@ -853,8 +854,7 @@ extension ProfileQueryFilter
   }
 
   QueryBuilder<Profile, Profile, QAfterFilterCondition>
-      defaultGoalPercentageEqualTo(double value,
-          {double epsilon = Query.epsilon}) {
+  defaultGoalPercentageEqualTo(double value, {double epsilon = Query.epsilon}) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         FilterCondition.equalTo(
@@ -867,7 +867,7 @@ extension ProfileQueryFilter
   }
 
   QueryBuilder<Profile, Profile, QAfterFilterCondition>
-      defaultGoalPercentageGreaterThan(
+  defaultGoalPercentageGreaterThan(
     double value, {
     bool include = false,
     double epsilon = Query.epsilon,
@@ -885,7 +885,7 @@ extension ProfileQueryFilter
   }
 
   QueryBuilder<Profile, Profile, QAfterFilterCondition>
-      defaultGoalPercentageLessThan(
+  defaultGoalPercentageLessThan(
     double value, {
     bool include = false,
     double epsilon = Query.epsilon,
@@ -903,7 +903,7 @@ extension ProfileQueryFilter
   }
 
   QueryBuilder<Profile, Profile, QAfterFilterCondition>
-      defaultGoalPercentageBetween(
+  defaultGoalPercentageBetween(
     double lower,
     double upper, {
     bool includeLower = true,
@@ -925,7 +925,7 @@ extension ProfileQueryFilter
   }
 
   QueryBuilder<Profile, Profile, QAfterFilterCondition>
-      defaultTaskReminderOffsetsElementEqualTo(int value) {
+  defaultTaskReminderOffsetsElementEqualTo(int value) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         FilterCondition.equalTo(
@@ -937,7 +937,7 @@ extension ProfileQueryFilter
   }
 
   QueryBuilder<Profile, Profile, QAfterFilterCondition>
-      defaultTaskReminderOffsetsElementGreaterThan(
+  defaultTaskReminderOffsetsElementGreaterThan(
     int value, {
     bool include = false,
   }) {
@@ -953,8 +953,7 @@ extension ProfileQueryFilter
   }
 
   QueryBuilder<Profile, Profile, QAfterFilterCondition>
-      defaultTaskReminderOffsetsElementLessThan(int value,
-          {bool include = false}) {
+  defaultTaskReminderOffsetsElementLessThan(int value, {bool include = false}) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         FilterCondition.lessThan(
@@ -967,7 +966,7 @@ extension ProfileQueryFilter
   }
 
   QueryBuilder<Profile, Profile, QAfterFilterCondition>
-      defaultTaskReminderOffsetsElementBetween(
+  defaultTaskReminderOffsetsElementBetween(
     int lower,
     int upper, {
     bool includeLower = true,
@@ -987,7 +986,7 @@ extension ProfileQueryFilter
   }
 
   QueryBuilder<Profile, Profile, QAfterFilterCondition>
-      defaultTaskReminderOffsetsLengthEqualTo(int length) {
+  defaultTaskReminderOffsetsLengthEqualTo(int length) {
     return QueryBuilder.apply(this, (query) {
       return query.listLength(
         r'defaultTaskReminderOffsets',
@@ -1000,14 +999,14 @@ extension ProfileQueryFilter
   }
 
   QueryBuilder<Profile, Profile, QAfterFilterCondition>
-      defaultTaskReminderOffsetsIsEmpty() {
+  defaultTaskReminderOffsetsIsEmpty() {
     return QueryBuilder.apply(this, (query) {
       return query.listLength(r'defaultTaskReminderOffsets', 0, true, 0, true);
     });
   }
 
   QueryBuilder<Profile, Profile, QAfterFilterCondition>
-      defaultTaskReminderOffsetsIsNotEmpty() {
+  defaultTaskReminderOffsetsIsNotEmpty() {
     return QueryBuilder.apply(this, (query) {
       return query.listLength(
         r'defaultTaskReminderOffsets',
@@ -1020,8 +1019,7 @@ extension ProfileQueryFilter
   }
 
   QueryBuilder<Profile, Profile, QAfterFilterCondition>
-      defaultTaskReminderOffsetsLengthLessThan(int length,
-          {bool include = false}) {
+  defaultTaskReminderOffsetsLengthLessThan(int length, {bool include = false}) {
     return QueryBuilder.apply(this, (query) {
       return query.listLength(
         r'defaultTaskReminderOffsets',
@@ -1034,7 +1032,7 @@ extension ProfileQueryFilter
   }
 
   QueryBuilder<Profile, Profile, QAfterFilterCondition>
-      defaultTaskReminderOffsetsLengthGreaterThan(
+  defaultTaskReminderOffsetsLengthGreaterThan(
     int length, {
     bool include = false,
   }) {
@@ -1050,7 +1048,7 @@ extension ProfileQueryFilter
   }
 
   QueryBuilder<Profile, Profile, QAfterFilterCondition>
-      defaultTaskReminderOffsetsLengthBetween(
+  defaultTaskReminderOffsetsLengthBetween(
     int lower,
     int upper, {
     bool includeLower = true,
@@ -1281,7 +1279,7 @@ extension ProfileQueryFilter
   }
 
   QueryBuilder<Profile, Profile, QAfterFilterCondition>
-      lectureReminderMinutesEqualTo(int value) {
+  lectureReminderMinutesEqualTo(int value) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         FilterCondition.equalTo(
@@ -1293,7 +1291,7 @@ extension ProfileQueryFilter
   }
 
   QueryBuilder<Profile, Profile, QAfterFilterCondition>
-      lectureReminderMinutesGreaterThan(int value, {bool include = false}) {
+  lectureReminderMinutesGreaterThan(int value, {bool include = false}) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         FilterCondition.greaterThan(
@@ -1306,7 +1304,7 @@ extension ProfileQueryFilter
   }
 
   QueryBuilder<Profile, Profile, QAfterFilterCondition>
-      lectureReminderMinutesLessThan(int value, {bool include = false}) {
+  lectureReminderMinutesLessThan(int value, {bool include = false}) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         FilterCondition.lessThan(
@@ -1319,7 +1317,7 @@ extension ProfileQueryFilter
   }
 
   QueryBuilder<Profile, Profile, QAfterFilterCondition>
-      lectureReminderMinutesBetween(
+  lectureReminderMinutesBetween(
     int lower,
     int upper, {
     bool includeLower = true,
@@ -1339,7 +1337,7 @@ extension ProfileQueryFilter
   }
 
   QueryBuilder<Profile, Profile, QAfterFilterCondition>
-      medicalCountsAsPresentEqualTo(bool value) {
+  medicalCountsAsPresentEqualTo(bool value) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         FilterCondition.equalTo(
@@ -1497,7 +1495,7 @@ extension ProfileQueryFilter
   }
 
   QueryBuilder<Profile, Profile, QAfterFilterCondition>
-      notificationsEnabledEqualTo(bool value) {
+  notificationsEnabledEqualTo(bool value) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         FilterCondition.equalTo(
@@ -1618,7 +1616,7 @@ extension ProfileQuerySortBy on QueryBuilder<Profile, Profile, QSortBy> {
   }
 
   QueryBuilder<Profile, Profile, QAfterSortBy>
-      sortByDailyReminderEnabledDesc() {
+  sortByDailyReminderEnabledDesc() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'dailyReminderEnabled', Sort.desc);
     });
@@ -1643,7 +1641,7 @@ extension ProfileQuerySortBy on QueryBuilder<Profile, Profile, QSortBy> {
   }
 
   QueryBuilder<Profile, Profile, QAfterSortBy>
-      sortByDefaultGoalPercentageDesc() {
+  sortByDefaultGoalPercentageDesc() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'defaultGoalPercentage', Sort.desc);
     });
@@ -1680,7 +1678,7 @@ extension ProfileQuerySortBy on QueryBuilder<Profile, Profile, QSortBy> {
   }
 
   QueryBuilder<Profile, Profile, QAfterSortBy>
-      sortByLectureReminderMinutesDesc() {
+  sortByLectureReminderMinutesDesc() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'lectureReminderMinutes', Sort.desc);
     });
@@ -1693,7 +1691,7 @@ extension ProfileQuerySortBy on QueryBuilder<Profile, Profile, QSortBy> {
   }
 
   QueryBuilder<Profile, Profile, QAfterSortBy>
-      sortByMedicalCountsAsPresentDesc() {
+  sortByMedicalCountsAsPresentDesc() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'medicalCountsAsPresent', Sort.desc);
     });
@@ -1718,7 +1716,7 @@ extension ProfileQuerySortBy on QueryBuilder<Profile, Profile, QSortBy> {
   }
 
   QueryBuilder<Profile, Profile, QAfterSortBy>
-      sortByNotificationsEnabledDesc() {
+  sortByNotificationsEnabledDesc() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'notificationsEnabled', Sort.desc);
     });
@@ -1782,7 +1780,7 @@ extension ProfileQuerySortThenBy
   }
 
   QueryBuilder<Profile, Profile, QAfterSortBy>
-      thenByDailyReminderEnabledDesc() {
+  thenByDailyReminderEnabledDesc() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'dailyReminderEnabled', Sort.desc);
     });
@@ -1807,7 +1805,7 @@ extension ProfileQuerySortThenBy
   }
 
   QueryBuilder<Profile, Profile, QAfterSortBy>
-      thenByDefaultGoalPercentageDesc() {
+  thenByDefaultGoalPercentageDesc() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'defaultGoalPercentage', Sort.desc);
     });
@@ -1856,7 +1854,7 @@ extension ProfileQuerySortThenBy
   }
 
   QueryBuilder<Profile, Profile, QAfterSortBy>
-      thenByLectureReminderMinutesDesc() {
+  thenByLectureReminderMinutesDesc() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'lectureReminderMinutes', Sort.desc);
     });
@@ -1869,7 +1867,7 @@ extension ProfileQuerySortThenBy
   }
 
   QueryBuilder<Profile, Profile, QAfterSortBy>
-      thenByMedicalCountsAsPresentDesc() {
+  thenByMedicalCountsAsPresentDesc() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'medicalCountsAsPresent', Sort.desc);
     });
@@ -1894,7 +1892,7 @@ extension ProfileQuerySortThenBy
   }
 
   QueryBuilder<Profile, Profile, QAfterSortBy>
-      thenByNotificationsEnabledDesc() {
+  thenByNotificationsEnabledDesc() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'notificationsEnabled', Sort.desc);
     });
@@ -1964,7 +1962,7 @@ extension ProfileQueryWhereDistinct
   }
 
   QueryBuilder<Profile, Profile, QDistinct>
-      distinctByDefaultTaskReminderOffsets() {
+  distinctByDefaultTaskReminderOffsets() {
     return QueryBuilder.apply(this, (query) {
       return query.addDistinctBy(r'defaultTaskReminderOffsets');
     });
@@ -2056,14 +2054,14 @@ extension ProfileQueryProperty
   }
 
   QueryBuilder<Profile, double, QQueryOperations>
-      defaultGoalPercentageProperty() {
+  defaultGoalPercentageProperty() {
     return QueryBuilder.apply(this, (query) {
       return query.addPropertyName(r'defaultGoalPercentage');
     });
   }
 
   QueryBuilder<Profile, List<int>, QQueryOperations>
-      defaultTaskReminderOffsetsProperty() {
+  defaultTaskReminderOffsetsProperty() {
     return QueryBuilder.apply(this, (query) {
       return query.addPropertyName(r'defaultTaskReminderOffsets');
     });
@@ -2082,14 +2080,14 @@ extension ProfileQueryProperty
   }
 
   QueryBuilder<Profile, int, QQueryOperations>
-      lectureReminderMinutesProperty() {
+  lectureReminderMinutesProperty() {
     return QueryBuilder.apply(this, (query) {
       return query.addPropertyName(r'lectureReminderMinutes');
     });
   }
 
   QueryBuilder<Profile, bool, QQueryOperations>
-      medicalCountsAsPresentProperty() {
+  medicalCountsAsPresentProperty() {
     return QueryBuilder.apply(this, (query) {
       return query.addPropertyName(r'medicalCountsAsPresent');
     });

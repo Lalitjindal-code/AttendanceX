@@ -55,21 +55,15 @@ class SchedulesForDayFamily extends Family<AsyncValue<List<Schedule>>> {
   const SchedulesForDayFamily();
 
   /// See also [schedulesForDay].
-  SchedulesForDayProvider call(
-    int dayOfWeek,
-  ) {
-    return SchedulesForDayProvider(
-      dayOfWeek,
-    );
+  SchedulesForDayProvider call(int dayOfWeek) {
+    return SchedulesForDayProvider(dayOfWeek);
   }
 
   @override
   SchedulesForDayProvider getProviderOverride(
     covariant SchedulesForDayProvider provider,
   ) {
-    return call(
-      provider.dayOfWeek,
-    );
+    return call(provider.dayOfWeek);
   }
 
   static const Iterable<ProviderOrFamily>? _dependencies = null;
@@ -91,24 +85,19 @@ class SchedulesForDayFamily extends Family<AsyncValue<List<Schedule>>> {
 class SchedulesForDayProvider
     extends AutoDisposeStreamProvider<List<Schedule>> {
   /// See also [schedulesForDay].
-  SchedulesForDayProvider(
-    int dayOfWeek,
-  ) : this._internal(
-          (ref) => schedulesForDay(
-            ref as SchedulesForDayRef,
-            dayOfWeek,
-          ),
-          from: schedulesForDayProvider,
-          name: r'schedulesForDayProvider',
-          debugGetCreateSourceHash:
-              const bool.fromEnvironment('dart.vm.product')
-                  ? null
-                  : _$schedulesForDayHash,
-          dependencies: SchedulesForDayFamily._dependencies,
-          allTransitiveDependencies:
-              SchedulesForDayFamily._allTransitiveDependencies,
-          dayOfWeek: dayOfWeek,
-        );
+  SchedulesForDayProvider(int dayOfWeek)
+    : this._internal(
+        (ref) => schedulesForDay(ref as SchedulesForDayRef, dayOfWeek),
+        from: schedulesForDayProvider,
+        name: r'schedulesForDayProvider',
+        debugGetCreateSourceHash: const bool.fromEnvironment('dart.vm.product')
+            ? null
+            : _$schedulesForDayHash,
+        dependencies: SchedulesForDayFamily._dependencies,
+        allTransitiveDependencies:
+            SchedulesForDayFamily._allTransitiveDependencies,
+        dayOfWeek: dayOfWeek,
+      );
 
   SchedulesForDayProvider._internal(
     super._createNotifier, {
@@ -180,8 +169,9 @@ String _$allSchedulesHash() => r'6d2b6609bc14376e9afa113dcf36bcdc091cc1b0';
 final allSchedulesProvider = AutoDisposeStreamProvider<List<Schedule>>.internal(
   allSchedules,
   name: r'allSchedulesProvider',
-  debugGetCreateSourceHash:
-      const bool.fromEnvironment('dart.vm.product') ? null : _$allSchedulesHash,
+  debugGetCreateSourceHash: const bool.fromEnvironment('dart.vm.product')
+      ? null
+      : _$allSchedulesHash,
   dependencies: null,
   allTransitiveDependencies: null,
 );
@@ -201,21 +191,15 @@ class SchedulesForDaySortedByTimeFamily
   const SchedulesForDaySortedByTimeFamily();
 
   /// See also [schedulesForDaySortedByTime].
-  SchedulesForDaySortedByTimeProvider call(
-    int dayOfWeek,
-  ) {
-    return SchedulesForDaySortedByTimeProvider(
-      dayOfWeek,
-    );
+  SchedulesForDaySortedByTimeProvider call(int dayOfWeek) {
+    return SchedulesForDaySortedByTimeProvider(dayOfWeek);
   }
 
   @override
   SchedulesForDaySortedByTimeProvider getProviderOverride(
     covariant SchedulesForDaySortedByTimeProvider provider,
   ) {
-    return call(
-      provider.dayOfWeek,
-    );
+    return call(provider.dayOfWeek);
   }
 
   static const Iterable<ProviderOrFamily>? _dependencies = null;
@@ -237,24 +221,22 @@ class SchedulesForDaySortedByTimeFamily
 class SchedulesForDaySortedByTimeProvider
     extends AutoDisposeStreamProvider<List<Schedule>> {
   /// See also [schedulesForDaySortedByTime].
-  SchedulesForDaySortedByTimeProvider(
-    int dayOfWeek,
-  ) : this._internal(
-          (ref) => schedulesForDaySortedByTime(
-            ref as SchedulesForDaySortedByTimeRef,
-            dayOfWeek,
-          ),
-          from: schedulesForDaySortedByTimeProvider,
-          name: r'schedulesForDaySortedByTimeProvider',
-          debugGetCreateSourceHash:
-              const bool.fromEnvironment('dart.vm.product')
-                  ? null
-                  : _$schedulesForDaySortedByTimeHash,
-          dependencies: SchedulesForDaySortedByTimeFamily._dependencies,
-          allTransitiveDependencies:
-              SchedulesForDaySortedByTimeFamily._allTransitiveDependencies,
-          dayOfWeek: dayOfWeek,
-        );
+  SchedulesForDaySortedByTimeProvider(int dayOfWeek)
+    : this._internal(
+        (ref) => schedulesForDaySortedByTime(
+          ref as SchedulesForDaySortedByTimeRef,
+          dayOfWeek,
+        ),
+        from: schedulesForDaySortedByTimeProvider,
+        name: r'schedulesForDaySortedByTimeProvider',
+        debugGetCreateSourceHash: const bool.fromEnvironment('dart.vm.product')
+            ? null
+            : _$schedulesForDaySortedByTimeHash,
+        dependencies: SchedulesForDaySortedByTimeFamily._dependencies,
+        allTransitiveDependencies:
+            SchedulesForDaySortedByTimeFamily._allTransitiveDependencies,
+        dayOfWeek: dayOfWeek,
+      );
 
   SchedulesForDaySortedByTimeProvider._internal(
     super._createNotifier, {
@@ -271,7 +253,7 @@ class SchedulesForDaySortedByTimeProvider
   @override
   Override overrideWith(
     Stream<List<Schedule>> Function(SchedulesForDaySortedByTimeRef provider)
-        create,
+    create,
   ) {
     return ProviderOverride(
       origin: this,

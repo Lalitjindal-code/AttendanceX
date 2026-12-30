@@ -30,7 +30,7 @@ class PlannerNotifier extends StateNotifier<AsyncValue<void>> {
   final Ref ref;
 
   PlannerNotifier(this._repository, this.ref)
-      : super(const AsyncValue.data(null));
+    : super(const AsyncValue.data(null));
 
   Future<bool> _write(int semesterId, Future<void> Function() operation) async {
     if (state.isLoading || ref.read(semesterStateProvider)?.id != semesterId) {
@@ -50,9 +50,13 @@ class PlannerNotifier extends StateNotifier<AsyncValue<void>> {
   Future<bool> saveTask(AcademicTask task) =>
       _write(task.semesterId, () => _repository.upsertTask(task));
   Future<bool> deleteTask(AcademicTask task) => _write(
-      task.semesterId,
-      () => _repository.deleteTask(task.id,
-          semesterId: task.semesterId, expected: task.updatedAt));
+    task.semesterId,
+    () => _repository.deleteTask(
+      task.id,
+      semesterId: task.semesterId,
+      expected: task.updatedAt,
+    ),
+  );
   Future<bool> toggleTaskCompletion(AcademicTask task) {
     final updated = AcademicTask.fromMap(task.toMap())
       ..status = task.status == TaskStatus.completed
@@ -64,6 +68,6 @@ class PlannerNotifier extends StateNotifier<AsyncValue<void>> {
 
 final plannerNotifierProvider =
     StateNotifierProvider<PlannerNotifier, AsyncValue<void>>((ref) {
-  final repo = ref.watch(plannerRepositoryProvider);
-  return PlannerNotifier(repo, ref);
-});
+      final repo = ref.watch(plannerRepositoryProvider);
+      return PlannerNotifier(repo, ref);
+    });

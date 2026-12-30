@@ -26,7 +26,9 @@ class _Auth extends AuthService {
   String? entered;
   @override
   Future<MockUserCredential> signInWithEmailPassword(
-      String email, String password) async {
+    String email,
+    String password,
+  ) async {
     calls++;
     entered = password;
     return MockUserCredential(MockUser());
@@ -42,14 +44,10 @@ class _Term extends SemesterState {
 
 class _Preferences extends Settings {
   @override
-  AppSettings build() =>
-      const AppSettings(dailyReminderTime: '20:30', enabledTaskTypes: [
-        'assignment',
-        'quiz',
-        'practical',
-        'labFile',
-        'project'
-      ]);
+  AppSettings build() => const AppSettings(
+    dailyReminderTime: '20:30',
+    enabledTaskTypes: ['assignment', 'quiz', 'practical', 'labFile', 'project'],
+  );
   @override
   Future<void> updateNotificationsEnabled(bool value) async {
     state = state.copyWith(notificationsEnabled: value);
@@ -63,26 +61,30 @@ class _Queue implements NotificationService {
         20,
         'Missed attendance',
         '2 classes need your attention.',
-        '{"type":"daily_reminder"}'
+        '{"type":"daily_reminder"}',
       ),
       (
         9,
         'Database Systems',
         'Starts at 09:30 in Room 205',
-        '{"type":"lecture"}'
+        '{"type":"lecture"}',
       ),
-      (13, 'Project reminder', 'Submit the prototype by 14:00.', 'task_3')
+      (13, 'Project reminder', 'Submit the prototype by 14:00.', 'task_3'),
     ])
       PendingNotificationRequest(
-          i,
-          name,
-          body,
-          ReminderPayload.encode(ScheduledNotification(
-              id: i,
-              title: name,
-              body: body,
-              scheduledDate: DateTime(2027, 1, 15, i),
-              payload: type)))
+        i,
+        name,
+        body,
+        ReminderPayload.encode(
+          ScheduledNotification(
+            id: i,
+            title: name,
+            body: body,
+            scheduledDate: DateTime(2027, 1, 15, i),
+            payload: type,
+          ),
+        ),
+      ),
   ];
   @override
   Future<List<PendingNotificationRequest>> getPendingNotifications() async =>
@@ -97,34 +99,49 @@ class _Queue implements NotificationService {
 }
 
 void main() {
-  testWidgets('Login validates locally and preserves password spaces',
-      (tester) async {
+  testWidgets('Login validates locally and preserves password spaces', (
+    tester,
+  ) async {
     final auth = _Auth();
     await tester.pumpWidget(
-        const MaterialApp(key: ValueKey('precache'), home: Scaffold()));
+      const MaterialApp(key: ValueKey('precache'), home: Scaffold()),
+    );
     final context = tester.element(find.byType(Scaffold));
     await tester.runAsync(() async {
       await Future.wait([
         precacheImage(
-            ResizeImage.resizeIfNeeded(
-                144, null, const AssetImage('assets/images/app_logo.png')),
-            context),
-        precacheImage(const AssetImage('assets/icons/google_logo.png'), context)
+          ResizeImage.resizeIfNeeded(
+            144,
+            null,
+            const AssetImage('assets/images/app_logo.png'),
+          ),
+          context,
+        ),
+        precacheImage(
+          const AssetImage('assets/icons/google_logo.png'),
+          context,
+        ),
       ]);
     });
     await checkView(
-        tester,
-        'Login',
-        ProviderScope(overrides: [
+      tester,
+      'Login',
+      ProviderScope(
+        overrides: [
           authProvider.overrideWithValue(auth),
-          localLoginDemoProvider.overrideWithValue(false)
-        ], child: const LoginScreen()));
+          localLoginDemoProvider.overrideWithValue(false),
+        ],
+        child: const LoginScreen(),
+      ),
+    );
     await tester.tap(find.text('Sign in'));
     await tester.pumpAndSettle();
     expect(auth.calls, 0);
     expect(find.text('Enter a valid email address.'), findsOneWidget);
     await tester.enterText(
-        find.byType(TextFormField).first, 'demo@example.org');
+      find.byType(TextFormField).first,
+      'demo@example.org',
+    );
     await tester.enterText(find.byType(TextFormField).last, ' sample ');
     await tester.tap(find.byTooltip('Show password'));
     await tester.pump();
@@ -133,20 +150,30 @@ void main() {
     await tester.pumpAndSettle();
     expect(auth.entered, ' sample ');
   });
-  testWidgets('Profile uses the active term and rejects empty names',
-      (tester) async {
+  testWidgets('Profile uses the active term and rejects empty names', (
+    tester,
+  ) async {
     await checkView(
-        tester,
-        'Profile',
-        ProviderScope(overrides: [
+      tester,
+      'Profile',
+      ProviderScope(
+        overrides: [
           authStateProvider.overrideWith(
-              (_) => Stream.value(MockUser(email: 'student@example.org'))),
+            (_) => Stream.value(MockUser(email: 'student@example.org')),
+          ),
           semesterStateProvider.overrideWith(() => _Term()),
-          activeProfileStreamProvider.overrideWith((_) => Stream.value(Profile()
-            ..name = 'Aarav Sharma'
-            ..branch = 'CSE A'
-            ..currentSemester = 'Old term'))
-        ], child: const ProfileScreen()));
+          activeProfileStreamProvider.overrideWith(
+            (_) => Stream.value(
+              Profile()
+                ..name = 'Aarav Sharma'
+                ..branch = 'CSE A'
+                ..currentSemester = 'Old term',
+            ),
+          ),
+        ],
+        child: const ProfileScreen(),
+      ),
+    );
     expect(find.text('4th Semester'), findsOneWidget);
     expect(find.text('Not verified'), findsOneWidget);
     expect(find.text('Account ID'), findsNothing);
@@ -156,8 +183,10 @@ void main() {
     await tester.enterText(find.byType(TextField), 'AIML');
     await tester.pumpAndSettle();
     expect(find.widgetWithText(ListTile, 'AIML'), findsOneWidget);
-    expect(find.widgetWithText(ListTile, 'ME (Mechanical Engineering)'),
-        findsNothing);
+    expect(
+      find.widgetWithText(ListTile, 'ME (Mechanical Engineering)'),
+      findsNothing,
+    );
     Navigator.of(tester.element(find.text('Select Branch'))).pop();
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Edit profile'));
@@ -173,8 +202,10 @@ void main() {
     NotificationService.setInstanceForTesting(queue);
     addTearDown(() => NotificationService.setInstanceForTesting(old));
     await checkView(tester, 'Notifications', const NotificationsScreen());
-    expect(tester.getTopLeft(find.text('Database Systems')).dy,
-        lessThan(tester.getTopLeft(find.text('Project reminder')).dy));
+    expect(
+      tester.getTopLeft(find.text('Database Systems')).dy,
+      lessThan(tester.getTopLeft(find.text('Project reminder')).dy),
+    );
     await tester.tap(find.text('Planner'));
     await tester.pumpAndSettle();
     expect(find.text('Database Systems'), findsNothing);
@@ -188,26 +219,33 @@ void main() {
   });
   testWidgets('Master switch disables daily check', (tester) async {
     await checkView(
-        tester,
-        'Reminder-settings',
-        ProviderScope(overrides: [
+      tester,
+      'Reminder-settings',
+      ProviderScope(
+        overrides: [
           settingsProvider.overrideWith(() => _Preferences()),
-          subjectsProvider.overrideWith((_) => Stream.value([
-                Subject()
-                  ..id = 1
-                  ..name = 'Database Systems',
-                Subject()
-                  ..id = 2
-                  ..name = 'Computer Networks'
-              ]))
-        ], child: const NotificationManagerScreen()));
+          subjectsProvider.overrideWith(
+            (_) => Stream.value([
+              Subject()
+                ..id = 1
+                ..name = 'Database Systems',
+              Subject()
+                ..id = 2
+                ..name = 'Computer Networks',
+            ]),
+          ),
+        ],
+        child: const NotificationManagerScreen(),
+      ),
+    );
     await tester.tap(find.byType(Switch).first);
     await tester.pumpAndSettle();
     expect(find.text('Reminders off'), findsOneWidget);
     expect(
-        tester
-            .widget<SwitchListTile>(find.byType(SwitchListTile).first)
-            .onChanged,
-        isNull);
+      tester
+          .widget<SwitchListTile>(find.byType(SwitchListTile).first)
+          .onChanged,
+      isNull,
+    );
   });
 }

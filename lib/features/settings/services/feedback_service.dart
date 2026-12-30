@@ -20,8 +20,9 @@ class FeedbackService {
         await imageFile.length() > 5 * 1024 * 1024) {
       throw Exception('Sign in and select an image up to 5 MB.');
     }
-    final uri =
-        Uri.parse('https://api.cloudinary.com/v1_1/$_cloudName/image/upload');
+    final uri = Uri.parse(
+      'https://api.cloudinary.com/v1_1/$_cloudName/image/upload',
+    );
     final request = http.MultipartRequest('POST', uri)
       ..fields['upload_preset'] = _uploadPreset
       ..files.add(await http.MultipartFile.fromPath('file', imageFile.path));
@@ -78,14 +79,13 @@ class FeedbackService {
   }
 
   Future<void> sendChatMessage(
-      String feedbackId, String sender, String text) async {
+    String feedbackId,
+    String sender,
+    String text,
+  ) async {
     await _firestore.collection('feedbacks').doc(feedbackId).update({
       'messages': FieldValue.arrayUnion([
-        {
-          'sender': sender,
-          'text': text,
-          'timestamp': Timestamp.now(),
-        }
+        {'sender': sender, 'text': text, 'timestamp': Timestamp.now()},
       ]),
       'updatedAt': FieldValue.serverTimestamp(),
     });

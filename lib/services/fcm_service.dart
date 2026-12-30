@@ -106,10 +106,12 @@ class FCMService {
     try {
       final prefs = PreferencesService.instance;
       final random = Random.secure();
-      final id = prefs.getStringNullable('push_device') ??
-          List.generate(24,
-                  (_) => random.nextInt(256).toRadixString(16).padLeft(2, '0'))
-              .join();
+      final id =
+          prefs.getStringNullable('push_device') ??
+          List.generate(
+            24,
+            (_) => random.nextInt(256).toRadixString(16).padLeft(2, '0'),
+          ).join();
       await prefs.setString('push_device', id);
       if (_closed || _auth.currentUser?.uid != uid) return;
       await _firestore.collection('fcm_devices').doc(id).set({

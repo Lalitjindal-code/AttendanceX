@@ -30,8 +30,11 @@ part 'dashboard_provider.g.dart';
 class DashboardNotifier extends _$DashboardNotifier {
   @override
   Stream<DashboardState> build() {
-    ref.watch(settingsProvider.select(
-        (s) => (s.defaultGoalPercentage, s.medicalCountsAsPresent, s.gtMode)));
+    ref.watch(
+      settingsProvider.select(
+        (s) => (s.defaultGoalPercentage, s.medicalCountsAsPresent, s.gtMode),
+      ),
+    );
     final settings = ref.read(settingsProvider);
     final semester = ref.watch(semesterStateProvider);
 
@@ -49,22 +52,28 @@ class DashboardNotifier extends _$DashboardNotifier {
     final scheduleStream = ref
         .watch(scheduleRepositoryProvider)
         .watchByDaySortedByTime(semester.id, dayOfWeek.value);
-    final subjectStream =
-        ref.watch(subjectRepositoryProvider).watchAllActive(semester.id);
-    final attendanceStream =
-        ref.watch(attendanceRepositoryProvider).watchAll(semester.id);
-    final plannerStream =
-        ref.watch(plannerRepositoryProvider).watchAllTasks(semester.id);
+    final subjectStream = ref
+        .watch(subjectRepositoryProvider)
+        .watchAllActive(semester.id);
+    final attendanceStream = ref
+        .watch(attendanceRepositoryProvider)
+        .watchAll(semester.id);
+    final plannerStream = ref
+        .watch(plannerRepositoryProvider)
+        .watchAllTasks(semester.id);
 
     // Keep planner-only edits independent of semester attendance aggregation.
     final attendanceView = Rx.combineLatest3(
       scheduleStream,
       subjectStream,
       attendanceStream,
-      (List<Schedule> schedules, List<Subject> subjects,
-          List<Attendance> allAttendances) {
+      (
+        List<Schedule> schedules,
+        List<Subject> subjects,
+        List<Attendance> allAttendances,
+      ) {
         final subjectsById = {
-          for (final subject in subjects) subject.id: subject
+          for (final subject in subjects) subject.id: subject,
         };
         final scheduledIds = schedules.map((s) => s.subjectId).toSet();
         final includedAttendances = <Attendance>[];
@@ -89,7 +98,10 @@ class DashboardNotifier extends _$DashboardNotifier {
           }
         }
         final overallSummary = AttendanceEngine.calculateOverallSummary(
-            includedAttendances, settings, semester);
+          includedAttendances,
+          settings,
+          semester,
+        );
 
         final overallSuggestion = AttendanceEngine.calculateSmartSuggestion(
           effectivePresent: overallSummary.effectivePresent,
@@ -103,10 +115,11 @@ class DashboardNotifier extends _$DashboardNotifier {
         for (final subject in subjects) {
           if (!scheduledIds.contains(subject.id)) continue;
           final summary = AttendanceEngine.calculateSubjectSummary(
-              subject.id,
-              bySubject[subject.id] ?? const <Attendance>[],
-              settings,
-              semester);
+            subject.id,
+            bySubject[subject.id] ?? const <Attendance>[],
+            settings,
+            semester,
+          );
           final suggestion = AttendanceEngine.calculateSmartSuggestion(
             subjectId: subject.id,
             effectivePresent: summary.effectivePresent,
@@ -117,40 +130,46 @@ class DashboardNotifier extends _$DashboardNotifier {
           subjectSuggestionMap[subject.id] = suggestion;
         }
 
-        final isWithinSemester =
-            AttendanceEngine.isWithinSemester(now, semester);
+        final isWithinSemester = AttendanceEngine.isWithinSemester(
+          now,
+          semester,
+        );
         final todaysLectures = isWithinSemester
             ? schedules
-                .map((schedule) {
-                  final subject = subjectsById[schedule.subjectId];
-                  if (subject == null) return null;
-                  final attendanceForThisSlot =
-                      slots[(schedule.id, subject.id)];
-                  final subjectSummary = subjectSummaryMap[subject.id]!;
-                  final suggestion = subjectSuggestionMap[subject.id]!;
+                  .map((schedule) {
+                    final subject = subjectsById[schedule.subjectId];
+                    if (subject == null) return null;
+                    final attendanceForThisSlot =
+                        slots[(schedule.id, subject.id)];
+                    final subjectSummary = subjectSummaryMap[subject.id]!;
+                    final suggestion = subjectSuggestionMap[subject.id]!;
 
-                  return LectureCardModel(
-                    schedule: schedule,
-                    subject: subject,
-                    attendance: attendanceForThisSlot,
-                    summary: subjectSummary,
-                    suggestion: suggestion,
-                  );
-                })
-                .nonNulls
-                .toList()
+                    return LectureCardModel(
+                      schedule: schedule,
+                      subject: subject,
+                      attendance: attendanceForThisSlot,
+                      summary: subjectSummary,
+                      suggestion: suggestion,
+                    );
+                  })
+                  .nonNulls
+                  .toList()
             : <LectureCardModel>[];
 
         final pendingLectures = todaysLectures
-            .where((l) =>
-                l.attendance == null ||
-                l.attendance!.status == AttendanceStatus.pending)
+            .where(
+              (l) =>
+                  l.attendance == null ||
+                  l.attendance!.status == AttendanceStatus.pending,
+            )
             .toList();
 
         final markedLectures = todaysLectures
-            .where((l) =>
-                l.attendance != null &&
-                l.attendance!.status != AttendanceStatus.pending)
+            .where(
+              (l) =>
+                  l.attendance != null &&
+                  l.attendance!.status != AttendanceStatus.pending,
+            )
             .toList();
 
         // Sorting
@@ -160,13 +179,18 @@ class DashboardNotifier extends _$DashboardNotifier {
         // Progress Calculation
         final totalClasses = todaysLectures.length;
         final markedCount = markedLectures.length;
-        final todayProgressPercentage =
-            totalClasses == 0 ? 0.0 : (markedCount / totalClasses);
+        final todayProgressPercentage = totalClasses == 0
+            ? 0.0
+            : (markedCount / totalClasses);
         final todayProgressText = '$markedCount / $totalClasses Classes Marked';
 
-        final quickStats =
-            dashboardStats(includedAttendances, settings, semester, todayUtc);
-// Calculate weekday with most absences (e.g. Friday)
+        final quickStats = dashboardStats(
+          includedAttendances,
+          settings,
+          semester,
+          todayUtc,
+        );
+        // Calculate weekday with most absences (e.g. Friday)
         String? patternInsight;
         final absencesByWeekday = <int, int>{};
         for (final attendance in includedAttendances) {
@@ -188,7 +212,7 @@ class DashboardNotifier extends _$DashboardNotifier {
               'Thursday',
               'Friday',
               'Saturday',
-              'Sunday'
+              'Sunday',
             ];
             final dayName = weekdays[entry.key - 1];
             patternInsight =
@@ -197,28 +221,32 @@ class DashboardNotifier extends _$DashboardNotifier {
         }
 
         return (List<AcademicTask> upcomingTasks) => DashboardState(
-              subjectsById: subjectsById,
-              isLoading: false,
-              pendingLectures: pendingLectures,
-              markedLectures: markedLectures,
-              todayProgressText: todayProgressText,
-              todayProgressPercentage: todayProgressPercentage,
-              overallSummary: overallSummary,
-              overallSuggestion: overallSuggestion,
-              upcomingTasks: upcomingTasks,
-              quickStats: quickStats,
-              patternInsight: patternInsight,
-            );
+          subjectsById: subjectsById,
+          isLoading: false,
+          pendingLectures: pendingLectures,
+          markedLectures: markedLectures,
+          todayProgressText: todayProgressText,
+          todayProgressPercentage: todayProgressPercentage,
+          overallSummary: overallSummary,
+          overallSuggestion: overallSuggestion,
+          upcomingTasks: upcomingTasks,
+          quickStats: quickStats,
+          patternInsight: patternInsight,
+        );
       },
     );
     return Rx.combineLatest2(
-        attendanceView,
-        plannerStream.map(PlannerEngine.getDashboardUpcomingDeadlines),
-        (buildView, tasks) => buildView(tasks));
+      attendanceView,
+      plannerStream.map(PlannerEngine.getDashboardUpcomingDeadlines),
+      (buildView, tasks) => buildView(tasks),
+    );
   }
 
   Future<AttendanceChange?> markAttendance(
-      int scheduleId, int subjectId, AttendanceStatus status) async {
+    int scheduleId,
+    int subjectId,
+    AttendanceStatus status,
+  ) async {
     final repo = ref.read(attendanceRepositoryProvider);
     final now = DateTime.now();
     final todayUtc = DateTime.utc(now.year, now.month, now.day);
@@ -237,8 +265,12 @@ class DashboardNotifier extends _$DashboardNotifier {
   }
 }
 
-QuickStats dashboardStats(List<Attendance> records, AppSettings settings,
-    Semester semester, DateTime now) {
+QuickStats dashboardStats(
+  List<Attendance> records,
+  AppSettings settings,
+  Semester semester,
+  DateTime now,
+) {
   final today = DateTime.utc(now.year, now.month, now.day);
   final startWeek = today.subtract(Duration(days: today.weekday - 1));
   int dateKey(DateTime d) => d.year * 10000 + d.month * 100 + d.day;
@@ -253,17 +285,27 @@ QuickStats dashboardStats(List<Attendance> records, AppSettings settings,
     if (key >= weekStart) weeks.add(record);
     if (key >= monthStart) months.add(record);
   }
-  final day =
-      AttendanceEngine.calculateOverallSummary(days, settings, semester);
-  final week =
-      AttendanceEngine.calculateOverallSummary(weeks, settings, semester);
-  final month =
-      AttendanceEngine.calculateOverallSummary(months, settings, semester);
+  final day = AttendanceEngine.calculateOverallSummary(
+    days,
+    settings,
+    semester,
+  );
+  final week = AttendanceEngine.calculateOverallSummary(
+    weeks,
+    settings,
+    semester,
+  );
+  final month = AttendanceEngine.calculateOverallSummary(
+    months,
+    settings,
+    semester,
+  );
   return QuickStats(
-      attendedToday: day.effectivePresent,
-      totalToday: day.effectiveTotal,
-      attendedThisWeek: week.effectivePresent,
-      totalThisWeek: week.effectiveTotal,
-      attendedThisMonth: month.effectivePresent,
-      totalThisMonth: month.effectiveTotal);
+    attendedToday: day.effectivePresent,
+    totalToday: day.effectiveTotal,
+    attendedThisWeek: week.effectivePresent,
+    totalThisWeek: week.effectiveTotal,
+    attendedThisMonth: month.effectivePresent,
+    totalThisMonth: month.effectiveTotal,
+  );
 }

@@ -16,20 +16,25 @@ class SharedClass {
   final LectureType type;
   final int day;
   const SharedClass(
-      this.name, this.day, this.start, this.end, this.type, this.room);
+    this.name,
+    this.day,
+    this.start,
+    this.end,
+    this.type,
+    this.room,
+  );
 
   List<Object> get fields => [name, day, start, end, type.name, room];
 
   static SharedClass parse(Object? row) {
-    if (row
-        case [
-          final String name,
-          final int day,
-          final String start,
-          final String end,
-          final String kind,
-          final String room
-        ]) {
+    if (row case [
+      final String name,
+      final int day,
+      final String start,
+      final String end,
+      final String kind,
+      final String room,
+    ]) {
       if (day >= 1 &&
           day <= 7 &&
           _time.hasMatch(start) &&
@@ -41,8 +46,14 @@ class SharedClass {
           !_unsafe.hasMatch(name + room)) {
         for (final type in LectureType.values) {
           if (type.name == kind) {
-            return SharedClass(SubjectValidator.normalizeName(name), day, start,
-                end, type, room.trim());
+            return SharedClass(
+              SubjectValidator.normalizeName(name),
+              day,
+              start,
+              end,
+              type,
+              room.trim(),
+            );
           }
         }
       }
@@ -72,26 +83,33 @@ class TimetableQr {
   static const maxRows = 80;
 
   static List<SharedClass> exportRows(
-      List<Subject> subjects, List<Schedule> slots, int semesterId) {
+    List<Subject> subjects,
+    List<Schedule> slots,
+    int semesterId,
+  ) {
     final names = {
       for (final s in subjects)
-        if (s.isActive && s.semesterId == semesterId) s.id: s.name
+        if (s.isActive && s.semesterId == semesterId) s.id: s.name,
     };
     final rows = <SharedClass>[];
     for (final slot in slots) {
       final name = names[slot.subjectId];
       if (slot.semesterId != semesterId || name == null) continue;
-      rows.add(SharedClass.parse([
-        name,
-        slot.dayOfWeek,
-        slot.startTime,
-        slot.endTime,
-        slot.type.name,
-        slot.room ?? ''
-      ]));
+      rows.add(
+        SharedClass.parse([
+          name,
+          slot.dayOfWeek,
+          slot.startTime,
+          slot.endTime,
+          slot.type.name,
+          slot.room ?? '',
+        ]),
+      );
     }
-    rows.sort((a, b) =>
-        a.day != b.day ? a.day.compareTo(b.day) : a.start.compareTo(b.start));
+    rows.sort(
+      (a, b) =>
+          a.day != b.day ? a.day.compareTo(b.day) : a.start.compareTo(b.start),
+    );
     return rows;
   }
 
@@ -140,21 +158,31 @@ class TimetablePreview {
   TimetablePreview._(this.semesterId, this.items, this.newSubjects);
   int get added => items.where((i) => i.decision == SlotDecision.add).length;
 
-  factory TimetablePreview.plan(int semesterId, List<SharedClass> rows,
-      List<Subject> subjects, List<Schedule> slots) {
+  factory TimetablePreview.plan(
+    int semesterId,
+    List<SharedClass> rows,
+    List<Subject> subjects,
+    List<Schedule> slots,
+  ) {
     final byName = {
       for (final s in subjects)
-        if (s.semesterId == semesterId) _key(s.name): s
+        if (s.semesterId == semesterId) _key(s.name): s,
     };
     final byId = {
       for (final s in subjects)
-        if (s.semesterId == semesterId) s.id: s.name
+        if (s.semesterId == semesterId) s.id: s.name,
     };
     final occupied = [
       for (final slot in slots)
         if (slot.semesterId == semesterId)
-          SharedClass(byId[slot.subjectId] ?? '', slot.dayOfWeek,
-              slot.startTime, slot.endTime, slot.type, slot.room ?? ''),
+          SharedClass(
+            byId[slot.subjectId] ?? '',
+            slot.dayOfWeek,
+            slot.startTime,
+            slot.endTime,
+            slot.type,
+            slot.room ?? '',
+          ),
     ];
     final items = <PreviewItem>[];
     final newSubjects = <String>{};
@@ -170,7 +198,8 @@ class TimetablePreview {
               old.end.compareTo(row.start) <= 0) {
             continue;
           }
-          decision = old.start == row.start &&
+          decision =
+              old.start == row.start &&
                   old.end == row.end &&
                   _key(old.name) == key &&
                   old.type == row.type &&
@@ -187,37 +216,56 @@ class TimetablePreview {
       items.add((slot: row, decision: decision));
     }
     return TimetablePreview._(
-        semesterId, List.unmodifiable(items), Set.unmodifiable(newSubjects));
+      semesterId,
+      List.unmodifiable(items),
+      Set.unmodifiable(newSubjects),
+    );
   }
 
   static TimetablePreview load(
-      Isar db, int semesterId, List<SharedClass> rows) {
-    return db.txnSync(() => TimetablePreview.plan(
+    Isar db,
+    int semesterId,
+    List<SharedClass> rows,
+  ) {
+    return db.txnSync(
+      () => TimetablePreview.plan(
         semesterId,
         rows,
         db.subjects.filter().semesterIdEqualTo(semesterId).findAllSync(),
-        db.schedules.filter().semesterIdEqualTo(semesterId).findAllSync()));
+        db.schedules.filter().semesterIdEqualTo(semesterId).findAllSync(),
+      ),
+    );
   }
 
   /// Re-check the preview under the write lock. No overwrites or partial saves.
-  Future<int> save(Isar db,
-      {required double goal, required bool Function() stillActive}) async {
+  Future<int> save(
+    Isar db, {
+    required double goal,
+    required bool Function() stillActive,
+  }) async {
     if (added == 0) return 0;
     return db.writeTxn(() async {
-      final subjects =
-          await db.subjects.filter().semesterIdEqualTo(semesterId).findAll();
-      final slots =
-          await db.schedules.filter().semesterIdEqualTo(semesterId).findAll();
+      final subjects = await db.subjects
+          .filter()
+          .semesterIdEqualTo(semesterId)
+          .findAll();
+      final slots = await db.schedules
+          .filter()
+          .semesterIdEqualTo(semesterId)
+          .findAll();
       final check = TimetablePreview.plan(
-          semesterId, items.map((i) => i.slot).toList(), subjects, slots);
+        semesterId,
+        items.map((i) => i.slot).toList(),
+        subjects,
+        slots,
+      );
       if (await db.semesters.get(semesterId) == null ||
           !stillActive() ||
           check.newSubjects.length != newSubjects.length ||
           !check.newSubjects.containsAll(newSubjects) ||
-          !check.items
-              .asMap()
-              .entries
-              .every((e) => e.value.decision == items[e.key].decision)) {
+          !check.items.asMap().entries.every(
+            (e) => e.value.decision == items[e.key].decision,
+          )) {
         throw StateError('Timetable changed. Scan again to review.');
       }
       final ids = {for (final s in subjects) _key(s.name): s.id};
@@ -232,27 +280,31 @@ class TimetablePreview {
         0xff00897b,
         0xff7e57c2,
         0xffc05621,
-        0xffad285b
+        0xffad285b,
       ];
       for (final item in items) {
         if (item.decision != SlotDecision.add) continue;
         final row = item.slot;
         final key = _key(row.name);
-        ids[key] ??= await db.subjects.put(Subject()
-          ..semesterId = semesterId
-          ..name = row.name
-          ..goalPercentage = goal
-          ..colorValue = palette[ids.length % palette.length]);
+        ids[key] ??= await db.subjects.put(
+          Subject()
+            ..semesterId = semesterId
+            ..name = row.name
+            ..goalPercentage = goal
+            ..colorValue = palette[ids.length % palette.length],
+        );
         final order = next[row.day] ?? 0;
-        await db.schedules.put(Schedule()
-          ..semesterId = semesterId
-          ..subjectId = ids[key]!
-          ..dayOfWeek = row.day
-          ..startTime = row.start
-          ..endTime = row.end
-          ..order = order
-          ..type = row.type
-          ..room = row.room.isEmpty ? null : row.room);
+        await db.schedules.put(
+          Schedule()
+            ..semesterId = semesterId
+            ..subjectId = ids[key]!
+            ..dayOfWeek = row.day
+            ..startTime = row.start
+            ..endTime = row.end
+            ..order = order
+            ..type = row.type
+            ..room = row.room.isEmpty ? null : row.room,
+        );
         next[row.day] = order + 1;
       }
       if (!stillActive()) throw StateError('Semester changed.');

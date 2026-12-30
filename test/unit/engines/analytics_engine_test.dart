@@ -15,8 +15,11 @@ void main() {
       ..endDate = DateTime(2030, 1, 1);
 
     test('Empty dataset returns empty list', () {
-      final trends =
-          AnalyticsEngine.calculateMonthlyTrends([], settings, dummySemester);
+      final trends = AnalyticsEngine.calculateMonthlyTrends(
+        [],
+        settings,
+        dummySemester,
+      );
       expect(trends, isEmpty);
     });
 
@@ -29,7 +32,10 @@ void main() {
         ..status = AttendanceStatus.absent;
 
       final trends = AnalyticsEngine.calculateMonthlyTrends(
-          [a1, a2], settings, dummySemester);
+        [a1, a2],
+        settings,
+        dummySemester,
+      );
       expect(trends.length, 1);
       expect(trends[0].year, 2023);
       expect(trends[0].month, 10);
@@ -47,7 +53,10 @@ void main() {
         ..status = AttendanceStatus.present;
 
       final trends = AnalyticsEngine.calculateMonthlyTrends(
-          [a1, a2], settings, dummySemester);
+        [a1, a2],
+        settings,
+        dummySemester,
+      );
       expect(trends.length, 2);
 
       expect(trends[0].year, 2023);
@@ -85,10 +94,14 @@ void main() {
         totalPendingRecords: 0,
       );
 
-      expect(AnalyticsEngine.calculateTrend(current, prev),
-          AnalyticsTrend.insufficientData);
-      expect(AnalyticsEngine.calculateTrend(prev, current),
-          AnalyticsTrend.insufficientData); // when prev is 0
+      expect(
+        AnalyticsEngine.calculateTrend(current, prev),
+        AnalyticsTrend.insufficientData,
+      );
+      expect(
+        AnalyticsEngine.calculateTrend(prev, current),
+        AnalyticsTrend.insufficientData,
+      ); // when prev is 0
     });
 
     test('Returns improving when percentage increases', () {
@@ -114,8 +127,10 @@ void main() {
         totalGTRecords: 0,
         totalPendingRecords: 0,
       );
-      expect(AnalyticsEngine.calculateTrend(current, prev),
-          AnalyticsTrend.improving);
+      expect(
+        AnalyticsEngine.calculateTrend(current, prev),
+        AnalyticsTrend.improving,
+      );
     });
 
     test('Returns declining when percentage decreases', () {
@@ -141,8 +156,10 @@ void main() {
         totalGTRecords: 0,
         totalPendingRecords: 0,
       );
-      expect(AnalyticsEngine.calculateTrend(current, prev),
-          AnalyticsTrend.declining);
+      expect(
+        AnalyticsEngine.calculateTrend(current, prev),
+        AnalyticsTrend.declining,
+      );
     });
 
     test('Returns stable when percentage is same', () {
@@ -157,8 +174,10 @@ void main() {
         totalGTRecords: 0,
         totalPendingRecords: 0,
       );
-      expect(AnalyticsEngine.calculateTrend(summary, summary),
-          AnalyticsTrend.stable);
+      expect(
+        AnalyticsEngine.calculateTrend(summary, summary),
+        AnalyticsTrend.stable,
+      );
     });
   });
 
@@ -200,8 +219,10 @@ void main() {
 
     test('Forecast logic math is correct', () {
       final summary = createSummary(6, 10); // 60%
-      final forecast =
-          AnalyticsEngine.calculateForecast(summary, 0.75); // goal 75%
+      final forecast = AnalyticsEngine.calculateForecast(
+        summary,
+        0.75,
+      ); // goal 75%
 
       expect(forecast.projectedPercentageIfAttendNext, 7 / 11);
       expect(forecast.projectedPercentageIfBunkNext, 6 / 11);
@@ -215,8 +236,10 @@ void main() {
 
     test('Safe bunks remaining is correct when ahead of goal', () {
       final summary = createSummary(9, 10); // 90%
-      final forecast =
-          AnalyticsEngine.calculateForecast(summary, 0.75); // goal 75%
+      final forecast = AnalyticsEngine.calculateForecast(
+        summary,
+        0.75,
+      ); // goal 75%
 
       // Safe bunks = 9 / 0.75 - 10 = 12 - 10 = 2
       expect(forecast.safeBunksRemaining, 2);

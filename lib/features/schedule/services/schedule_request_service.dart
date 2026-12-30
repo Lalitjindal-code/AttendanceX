@@ -5,13 +5,16 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:http/http.dart' as http;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-final scheduleRequestServiceProvider =
-    Provider((ref) => ScheduleRequestService());
+final scheduleRequestServiceProvider = Provider(
+  (ref) => ScheduleRequestService(),
+);
 
 final userScheduleRequestsProvider =
     StreamProvider<QuerySnapshot<Map<String, dynamic>>>((ref) {
-  return ref.watch(scheduleRequestServiceProvider).watchUserScheduleRequests();
-});
+      return ref
+          .watch(scheduleRequestServiceProvider)
+          .watchUserScheduleRequests();
+    });
 
 class ScheduleRequestService {
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
@@ -25,8 +28,10 @@ class ScheduleRequestService {
   Future<bool> checkScheduleAvailability(String branch, String semester) async {
     try {
       final docId = '${branch}_$semester'.replaceAll(' ', '_');
-      final doc =
-          await _firestore.collection('global_schedules').doc(docId).get();
+      final doc = await _firestore
+          .collection('global_schedules')
+          .doc(docId)
+          .get();
       return doc.exists;
     } catch (e) {
       return false; // Fail safe
@@ -35,7 +40,10 @@ class ScheduleRequestService {
 
   /// Submits a request for a timetable with an uploaded image.
   Future<void> requestTimetable(
-      String branch, String semester, File imageFile) async {
+    String branch,
+    String semester,
+    File imageFile,
+  ) async {
     try {
       final user = _auth.currentUser;
       if (user == null) throw Exception('User not logged in');
@@ -45,14 +53,16 @@ class ScheduleRequestService {
           await imageFile.length() > 5 * 1024 * 1024) {
         throw Exception('Sign in and select an image up to 5 MB.');
       }
-      final uri =
-          Uri.parse('https://api.cloudinary.com/v1_1/$_cloudName/image/upload');
+      final uri = Uri.parse(
+        'https://api.cloudinary.com/v1_1/$_cloudName/image/upload',
+      );
       final request = http.MultipartRequest('POST', uri)
         ..fields['upload_preset'] = _uploadPreset
         ..files.add(await http.MultipartFile.fromPath('file', imageFile.path));
 
-      final response =
-          await request.send().timeout(const Duration(seconds: 30));
+      final response = await request.send().timeout(
+        const Duration(seconds: 30),
+      );
 
       if (response.statusCode != 200) {
         throw Exception('Failed to upload image to Cloudinary');
@@ -102,7 +112,10 @@ class ScheduleRequestService {
 
   /// Update request status (Admin)
   Future<void> updateRequestStatus(
-      String docId, String status, String adminMessage) async {
+    String docId,
+    String status,
+    String adminMessage,
+  ) async {
     await _firestore.collection('schedule_requests').doc(docId).update({
       'status': status,
       'adminMessage': adminMessage,

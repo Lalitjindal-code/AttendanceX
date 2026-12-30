@@ -32,8 +32,8 @@ class ScheduleTimelineCard extends StatelessWidget {
     final faculty = schedule.facultyOverride?.trim().isNotEmpty == true
         ? schedule.facultyOverride!.trim()
         : (subject.facultyName?.trim().isNotEmpty == true
-            ? subject.facultyName!.trim()
-            : null);
+              ? subject.facultyName!.trim()
+              : null);
     final type = schedule.type.name;
     final typeLabel = type[0].toUpperCase() + type.substring(1);
     final meta = [
@@ -42,8 +42,9 @@ class ScheduleTimelineCard extends StatelessWidget {
     ].join('  ·  ');
     final marked = status != null && status != AttendanceStatus.pending;
     final statusInk = marked ? status!.inkColor(brightness) : c.primary;
-    final statusTint =
-        marked ? status!.containerColor(brightness) : c.primaryContainer;
+    final statusTint = marked
+        ? status!.containerColor(brightness)
+        : c.primaryContainer;
 
     final card = Material(
       color: live
@@ -127,8 +128,9 @@ class ScheduleTimelineCard extends StatelessWidget {
               const SizedBox(height: 9),
               Text(
                 subject.name,
-                style: t.textTheme.titleMedium
-                    ?.copyWith(fontWeight: FontWeight.w700),
+                style: t.textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.w700,
+                ),
               ),
               const SizedBox(height: 6),
               Wrap(
@@ -196,10 +198,6 @@ class ScheduleTimelineCard extends StatelessWidget {
     );
     return onMark == null
         ? card
-        : AttendanceSwipe(
-            radius: AppRadius.card,
-            onMark: onMark!,
-            child: card,
-          );
+        : AttendanceSwipe(radius: AppRadius.card, onMark: onMark!, child: card);
   }
 }

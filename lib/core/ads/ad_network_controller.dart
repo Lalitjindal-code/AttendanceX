@@ -11,11 +11,14 @@ class AdNetworkController {
 
   Future<void> initialize() async {
     try {
-      await _remoteConfig.setConfigSettings(RemoteConfigSettings(
-        fetchTimeout: const Duration(minutes: 1),
-        minimumFetchInterval:
-            kDebugMode ? const Duration(minutes: 5) : const Duration(hours: 1),
-      ));
+      await _remoteConfig.setConfigSettings(
+        RemoteConfigSettings(
+          fetchTimeout: const Duration(minutes: 1),
+          minimumFetchInterval: kDebugMode
+              ? const Duration(minutes: 5)
+              : const Duration(hours: 1),
+        ),
+      );
 
       await _remoteConfig.setDefaults(const {
         'active_ad_network': 'unity', // Default to unity while AdMob is pending
@@ -29,8 +32,9 @@ class AdNetworkController {
   }
 
   AdNetworkType get activeNetwork {
-    final networkString =
-        _remoteConfig.getString('active_ad_network').toLowerCase();
+    final networkString = _remoteConfig
+        .getString('active_ad_network')
+        .toLowerCase();
     if (networkString == 'admob') {
       return AdNetworkType.admob;
     }

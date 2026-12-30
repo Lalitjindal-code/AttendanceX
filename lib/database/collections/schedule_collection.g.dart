@@ -172,7 +172,7 @@ Schedule _scheduleDeserialize(
   object.subjectId = reader.readLong(offsets[8]);
   object.type =
       _ScheduletypeValueEnumMap[reader.readStringOrNull(offsets[9])] ??
-          LectureType.lecture;
+      LectureType.lecture;
   return object;
 }
 
@@ -203,7 +203,8 @@ P _scheduleDeserializeProp<P>(
       return (reader.readLong(offset)) as P;
     case 9:
       return (_ScheduletypeValueEnumMap[reader.readStringOrNull(offset)] ??
-          LectureType.lecture) as P;
+              LectureType.lecture)
+          as P;
     default:
       throw IsarError('Unknown property with id $propertyId');
   }
@@ -918,7 +919,7 @@ extension ScheduleQueryFilter
   }
 
   QueryBuilder<Schedule, Schedule, QAfterFilterCondition>
-      facultyOverrideIsNull() {
+  facultyOverrideIsNull() {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         const FilterCondition.isNull(property: r'facultyOverride'),
@@ -927,7 +928,7 @@ extension ScheduleQueryFilter
   }
 
   QueryBuilder<Schedule, Schedule, QAfterFilterCondition>
-      facultyOverrideIsNotNull() {
+  facultyOverrideIsNotNull() {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         const FilterCondition.isNotNull(property: r'facultyOverride'),
@@ -936,7 +937,7 @@ extension ScheduleQueryFilter
   }
 
   QueryBuilder<Schedule, Schedule, QAfterFilterCondition>
-      facultyOverrideEqualTo(String? value, {bool caseSensitive = true}) {
+  facultyOverrideEqualTo(String? value, {bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         FilterCondition.equalTo(
@@ -949,7 +950,7 @@ extension ScheduleQueryFilter
   }
 
   QueryBuilder<Schedule, Schedule, QAfterFilterCondition>
-      facultyOverrideGreaterThan(
+  facultyOverrideGreaterThan(
     String? value, {
     bool include = false,
     bool caseSensitive = true,
@@ -967,7 +968,7 @@ extension ScheduleQueryFilter
   }
 
   QueryBuilder<Schedule, Schedule, QAfterFilterCondition>
-      facultyOverrideLessThan(
+  facultyOverrideLessThan(
     String? value, {
     bool include = false,
     bool caseSensitive = true,
@@ -985,7 +986,7 @@ extension ScheduleQueryFilter
   }
 
   QueryBuilder<Schedule, Schedule, QAfterFilterCondition>
-      facultyOverrideBetween(
+  facultyOverrideBetween(
     String? lower,
     String? upper, {
     bool includeLower = true,
@@ -1007,7 +1008,7 @@ extension ScheduleQueryFilter
   }
 
   QueryBuilder<Schedule, Schedule, QAfterFilterCondition>
-      facultyOverrideStartsWith(String value, {bool caseSensitive = true}) {
+  facultyOverrideStartsWith(String value, {bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         FilterCondition.startsWith(
@@ -1020,7 +1021,7 @@ extension ScheduleQueryFilter
   }
 
   QueryBuilder<Schedule, Schedule, QAfterFilterCondition>
-      facultyOverrideEndsWith(String value, {bool caseSensitive = true}) {
+  facultyOverrideEndsWith(String value, {bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         FilterCondition.endsWith(
@@ -1033,7 +1034,7 @@ extension ScheduleQueryFilter
   }
 
   QueryBuilder<Schedule, Schedule, QAfterFilterCondition>
-      facultyOverrideContains(String value, {bool caseSensitive = true}) {
+  facultyOverrideContains(String value, {bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         FilterCondition.contains(
@@ -1046,7 +1047,7 @@ extension ScheduleQueryFilter
   }
 
   QueryBuilder<Schedule, Schedule, QAfterFilterCondition>
-      facultyOverrideMatches(String pattern, {bool caseSensitive = true}) {
+  facultyOverrideMatches(String pattern, {bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         FilterCondition.matches(
@@ -1059,7 +1060,7 @@ extension ScheduleQueryFilter
   }
 
   QueryBuilder<Schedule, Schedule, QAfterFilterCondition>
-      facultyOverrideIsEmpty() {
+  facultyOverrideIsEmpty() {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         FilterCondition.equalTo(property: r'facultyOverride', value: ''),
@@ -1068,7 +1069,7 @@ extension ScheduleQueryFilter
   }
 
   QueryBuilder<Schedule, Schedule, QAfterFilterCondition>
-      facultyOverrideIsNotEmpty() {
+  facultyOverrideIsNotEmpty() {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         FilterCondition.greaterThan(property: r'facultyOverride', value: ''),
@@ -1552,7 +1553,7 @@ extension ScheduleQueryFilter
   }
 
   QueryBuilder<Schedule, Schedule, QAfterFilterCondition>
-      startTimeIsNotEmpty() {
+  startTimeIsNotEmpty() {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         FilterCondition.greaterThan(property: r'startTime', value: ''),

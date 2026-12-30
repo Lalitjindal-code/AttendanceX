@@ -3,29 +3,33 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   Map<String, dynamic> sample() => {
-        'profiles': [
-          {'id': 1}
-        ],
-        'semesters': [
-          {'id': 2, 'profileId': 1}
-        ],
-        'subjects': [
-          {'id': 3, 'semesterId': 2}
-        ],
-        'attendances': [
-          {'id': 4, 'semesterId': 2, 'subjectId': 3}
-        ],
-        'history': [
-          {'id': 5, 'attendanceId': 4, 'semesterId': 2, 'subjectId': 3}
-        ],
-        'schedules': [],
-        'tasks': [],
-      };
-  test('complete snapshot includes attendance history',
-      () => validateSnapshot(sample()));
+    'profiles': [
+      {'id': 1},
+    ],
+    'semesters': [
+      {'id': 2, 'profileId': 1},
+    ],
+    'subjects': [
+      {'id': 3, 'semesterId': 2},
+    ],
+    'attendances': [
+      {'id': 4, 'semesterId': 2, 'subjectId': 3},
+    ],
+    'history': [
+      {'id': 5, 'attendanceId': 4, 'semesterId': 2, 'subjectId': 3},
+    ],
+    'schedules': [],
+    'tasks': [],
+  };
+  test(
+    'complete snapshot includes attendance history',
+    () => validateSnapshot(sample()),
+  );
   test('reject missing history before clearing data', () {
-    expect(() => validateSnapshot(sample()..remove('history')),
-        throwsFormatException);
+    expect(
+      () => validateSnapshot(sample()..remove('history')),
+      throwsFormatException,
+    );
   });
   test('reject mismatched profiles', () {
     final data = sample();

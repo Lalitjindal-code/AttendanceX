@@ -1,9 +1,4 @@
-enum SmartSuggestionType {
-  safeBunk,
-  attendMore,
-  onTrack,
-  noData,
-}
+enum SmartSuggestionType { safeBunk, attendMore, onTrack, noData }
 
 class SmartSuggestion {
   final SmartSuggestionType type;

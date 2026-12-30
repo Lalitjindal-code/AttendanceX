@@ -27,9 +27,7 @@ Widget appDialogTitle(
       Expanded(
         child: Text(
           title,
-          style: t.textTheme.titleMedium?.copyWith(
-            fontWeight: FontWeight.w800,
-          ),
+          style: t.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800),
         ),
       ),
     ],

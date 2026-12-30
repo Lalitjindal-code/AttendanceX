@@ -13,14 +13,21 @@ class PlannerEngine {
     final d = t.dueDate;
     final parts = timed(t) ? t.dueTime!.split(':') : const ['23', '59'];
     return DateTime(
-        d.year, d.month, d.day, int.parse(parts.first), int.parse(parts.last));
+      d.year,
+      d.month,
+      d.day,
+      int.parse(parts.first),
+      int.parse(parts.last),
+    );
   }
 
   static int daysUntil(AcademicTask task, DateTime now) {
     final d = task.dueDate;
-    return DateTime.utc(d.year, d.month, d.day)
-        .difference(DateTime.utc(now.year, now.month, now.day))
-        .inDays;
+    return DateTime.utc(
+      d.year,
+      d.month,
+      d.day,
+    ).difference(DateTime.utc(now.year, now.month, now.day)).inDays;
   }
 
   static bool isOverdue(AcademicTask task, {DateTime? now}) {
@@ -43,8 +50,8 @@ class PlannerEngine {
   }
 
   static List<AcademicTask> getDashboardUpcomingDeadlines(
-          List<AcademicTask> tasks) =>
-      sortTasks(tasks.where(active).toList()).take(5).toList();
+    List<AcademicTask> tasks,
+  ) => sortTasks(tasks.where(active).toList()).take(5).toList();
   static String generateDueLabel(AcademicTask task, {DateTime? now}) {
     if (task.status == TaskStatus.completed) return 'Completed';
     if (task.status == TaskStatus.cancelled) return 'Cancelled';
@@ -68,8 +75,11 @@ class PlannerEngine {
   }
 
   static List<ScheduledNotification> generateTaskNotifications(
-      List<AcademicTask> tasks, List<Subject> subjects, DateTime now,
-      {List<String>? enabledTaskTypes}) {
+    List<AcademicTask> tasks,
+    List<Subject> subjects,
+    DateTime now, {
+    List<String>? enabledTaskTypes,
+  }) {
     final notifications = <ScheduledNotification>[];
     final byId = {for (final s in subjects) s.id: s};
     for (final task in tasks.where(active)) {
@@ -91,15 +101,18 @@ class PlannerEngine {
         final amount = minutes % 1440 == 0
             ? '${minutes ~/ 1440}d'
             : minutes % 60 == 0
-                ? '${minutes ~/ 60}h'
-                : '$minutes min';
-        notifications.add(ScheduledNotification(
+            ? '${minutes ~/ 60}h'
+            : '$minutes min';
+        notifications.add(
+          ScheduledNotification(
             id: 1000000 + ((task.id * 65537 + minutes) & 0x3fffffff),
             title: '${task.type.name.toUpperCase()} Reminder: ${subject.name}',
             body:
                 '${task.title} is due ${minutes == 0 ? 'now' : 'in $amount'} · ${DateFormat('d MMM yyyy, HH:mm').format(due)}',
             scheduledDate: at,
-            payload: 'task_${task.id}'));
+            payload: 'task_${task.id}',
+          ),
+        );
       }
     }
     return notifications;

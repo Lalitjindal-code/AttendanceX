@@ -19,7 +19,7 @@ class AnalyticsEngine {
     Semester semester,
   ) {
     final Map<int, List<Attendance>> grouped = {
-      for (var i = 1; i <= 7; i++) i: []
+      for (var i = 1; i <= 7; i++) i: [],
     };
 
     for (var a in attendances) {
@@ -29,17 +29,22 @@ class AnalyticsEngine {
     final trends = <DayOfWeekTrend>[];
     for (var i = 1; i <= 7; i++) {
       final list = grouped[i]!;
-      final summary =
-          AttendanceEngine.calculateOverallSummary(list, settings, semester);
+      final summary = AttendanceEngine.calculateOverallSummary(
+        list,
+        settings,
+        semester,
+      );
 
-      trends.add(DayOfWeekTrend(
-        weekday: i,
-        presentCount: summary.effectivePresent,
-        totalCount: summary.effectiveTotal,
-        percentage: summary.effectiveTotal > 0
-            ? summary.effectivePresent / summary.effectiveTotal
-            : 0.0,
-      ));
+      trends.add(
+        DayOfWeekTrend(
+          weekday: i,
+          presentCount: summary.effectivePresent,
+          totalCount: summary.effectiveTotal,
+          percentage: summary.effectiveTotal > 0
+              ? summary.effectivePresent / summary.effectiveTotal
+              : 0.0,
+        ),
+      );
     }
     return trends;
   }
@@ -84,15 +89,20 @@ class AnalyticsEngine {
       final month = int.parse(parts[1]);
 
       final summary = AttendanceEngine.calculateOverallSummary(
-          entry.value, settings, semester);
+        entry.value,
+        settings,
+        semester,
+      );
 
-      trends.add(MonthlyTrend(
-        year: year,
-        month: month,
-        presentCount: summary.effectivePresent,
-        totalCount: summary.effectiveTotal,
-        percentage: summary.attendancePercentage / 100.0,
-      ));
+      trends.add(
+        MonthlyTrend(
+          year: year,
+          month: month,
+          presentCount: summary.effectivePresent,
+          totalCount: summary.effectiveTotal,
+          percentage: summary.attendancePercentage / 100.0,
+        ),
+      );
     }
 
     // Sort chronologically
@@ -115,7 +125,8 @@ class AnalyticsEngine {
       return AnalyticsTrend.insufficientData;
     }
 
-    final diff = currentPeriod.attendancePercentage -
+    final diff =
+        currentPeriod.attendancePercentage -
         previousPeriod.attendancePercentage;
 
     // Use a small epsilon to avoid floating point precision issues
@@ -153,10 +164,11 @@ class AnalyticsEngine {
     final safeBunks = goalPercentage <= 0
         ? 999
         : advice.type == SmartSuggestionType.safeBunk
-            ? advice.classes
-            : 0;
-    final classesNeeded =
-        advice.type == SmartSuggestionType.attendMore ? advice.classes : 0;
+        ? advice.classes
+        : 0;
+    final classesNeeded = advice.type == SmartSuggestionType.attendMore
+        ? advice.classes
+        : 0;
 
     return AttendanceForecast(
       currentPercentage: currentPercentage,

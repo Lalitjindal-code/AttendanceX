@@ -34,11 +34,11 @@ class PdfReportService {
   }
 
   static String _trendLabel(AnalyticsTrend trend) => switch (trend) {
-        AnalyticsTrend.improving => 'Improving',
-        AnalyticsTrend.declining => 'Declining',
-        AnalyticsTrend.stable => 'Stable',
-        AnalyticsTrend.insufficientData => '—',
-      };
+    AnalyticsTrend.improving => 'Improving',
+    AnalyticsTrend.declining => 'Declining',
+    AnalyticsTrend.stable => 'Stable',
+    AnalyticsTrend.insufficientData => '—',
+  };
 
   /// Generates and returns an attendance report as PDF bytes.
   static Future<Uint8List> generateReport({
@@ -49,16 +49,18 @@ class PdfReportService {
   }) async {
     final pdf = pw.Document();
     final font = pw.Font.ttf(await rootBundle.load('assets/fonts/Inter.ttf'));
-    final boldFont =
-        pw.Font.ttf(await rootBundle.load('assets/fonts/PlusJakartaSans.ttf'));
+    final boldFont = pw.Font.ttf(
+      await rootBundle.load('assets/fonts/PlusJakartaSans.ttf'),
+    );
     final dateStr = DateFormat('MMMM d, yyyy').format(DateTime.now());
 
     final summary = state.overallSummary;
     final forecast = state.overallForecast;
     final effectivePresent = summary?.effectivePresent ?? 0;
     final effectiveTotal = summary?.effectiveTotal ?? 0;
-    final overallPct =
-        effectiveTotal > 0 ? (effectivePresent / effectiveTotal * 100) : 0.0;
+    final overallPct = effectiveTotal > 0
+        ? (effectivePresent / effectiveTotal * 100)
+        : 0.0;
     final goalLabel = NumberFormat('0.##').format(goal);
 
     pdf.addPage(
@@ -70,8 +72,10 @@ class PdfReportService {
         build: (context) => [
           // ── Hero Header ────────────────────────────────────────────────────
           pw.Container(
-            padding:
-                const pw.EdgeInsets.symmetric(horizontal: 20, vertical: 18),
+            padding: const pw.EdgeInsets.symmetric(
+              horizontal: 20,
+              vertical: 18,
+            ),
             decoration: pw.BoxDecoration(
               color: _primary,
               borderRadius: pw.BorderRadius.circular(14),
@@ -108,7 +112,9 @@ class PdfReportService {
                   children: [
                     pw.Container(
                       padding: const pw.EdgeInsets.symmetric(
-                          horizontal: 10, vertical: 4),
+                        horizontal: 10,
+                        vertical: 4,
+                      ),
                       decoration: pw.BoxDecoration(
                         color: PdfColors.white,
                         borderRadius: pw.BorderRadius.circular(10),
@@ -254,7 +260,9 @@ class PdfReportService {
                   children: [
                     pw.Padding(
                       padding: const pw.EdgeInsets.symmetric(
-                          horizontal: 8, vertical: 6),
+                        horizontal: 8,
+                        vertical: 6,
+                      ),
                       child: pw.Column(
                         crossAxisAlignment: pw.CrossAxisAlignment.start,
                         children: [
@@ -283,8 +291,9 @@ class PdfReportService {
                     _tableCell(
                       sTotal == 0 ? '—' : '${pct.toStringAsFixed(1)}%',
                       font: boldFont,
-                      textColor:
-                          sTotal == 0 ? _muted : _statusColor(pct, sGoal),
+                      textColor: sTotal == 0
+                          ? _muted
+                          : _statusColor(pct, sGoal),
                     ),
                     _tableCell('$bufferStr\n$trendStr', font: font),
                   ],
@@ -307,15 +316,18 @@ class PdfReportService {
                       children: [
                         _sectionHeading('Monthly Trend', boldFont),
                         pw.SizedBox(height: 8),
-                        ...state.monthlyTrends.map((m) => _trendBarRow(
-                              label: DateFormat('MMM yyyy')
-                                  .format(DateTime(m.year, m.month)),
-                              pct: trendDisplayPercent(m.percentage),
-                              countText: '${m.presentCount}/${m.totalCount}',
-                              goal: goal,
-                              font: font,
-                              boldFont: boldFont,
-                            )),
+                        ...state.monthlyTrends.map(
+                          (m) => _trendBarRow(
+                            label: DateFormat(
+                              'MMM yyyy',
+                            ).format(DateTime(m.year, m.month)),
+                            pct: trendDisplayPercent(m.percentage),
+                            countText: '${m.presentCount}/${m.totalCount}',
+                            goal: goal,
+                            font: font,
+                            boldFont: boldFont,
+                          ),
+                        ),
                       ],
                     ),
                   ),
@@ -329,22 +341,24 @@ class PdfReportService {
                       children: [
                         _sectionHeading('Weekday Pattern', boldFont),
                         pw.SizedBox(height: 8),
-                        ...state.dayOfWeekTrends.map((d) => _trendBarRow(
-                              label: const [
-                                'Mon',
-                                'Tue',
-                                'Wed',
-                                'Thu',
-                                'Fri',
-                                'Sat',
-                                'Sun'
-                              ][(d.weekday - 1).clamp(0, 6)],
-                              pct: trendDisplayPercent(d.percentage),
-                              countText: '${d.presentCount}/${d.totalCount}',
-                              goal: goal,
-                              font: font,
-                              boldFont: boldFont,
-                            )),
+                        ...state.dayOfWeekTrends.map(
+                          (d) => _trendBarRow(
+                            label: const [
+                              'Mon',
+                              'Tue',
+                              'Wed',
+                              'Thu',
+                              'Fri',
+                              'Sat',
+                              'Sun',
+                            ][(d.weekday - 1).clamp(0, 6)],
+                            pct: trendDisplayPercent(d.percentage),
+                            countText: '${d.presentCount}/${d.totalCount}',
+                            goal: goal,
+                            font: font,
+                            boldFont: boldFont,
+                          ),
+                        ),
                       ],
                     ),
                   ),
@@ -370,8 +384,11 @@ class PdfReportService {
                 children: [
                   pw.Text(
                     'Completed: ${state.plannerMetrics!.completedTasks} / ${state.plannerMetrics!.totalTasks}',
-                    style:
-                        pw.TextStyle(font: boldFont, fontSize: 10, color: _ink),
+                    style: pw.TextStyle(
+                      font: boldFont,
+                      fontSize: 10,
+                      color: _ink,
+                    ),
                   ),
                   pw.Text(
                     'Overdue: ${state.plannerMetrics!.overdueTasks}',
@@ -385,13 +402,19 @@ class PdfReportService {
                   ),
                   pw.Text(
                     'Upcoming: ${state.plannerMetrics!.upcomingTasks}',
-                    style:
-                        pw.TextStyle(font: font, fontSize: 10, color: _muted),
+                    style: pw.TextStyle(
+                      font: font,
+                      fontSize: 10,
+                      color: _muted,
+                    ),
                   ),
                   pw.Text(
                     'Completion: ${(state.plannerMetrics!.completionRate * 100).round()}%',
                     style: pw.TextStyle(
-                        font: boldFont, fontSize: 10, color: _primary),
+                      font: boldFont,
+                      fontSize: 10,
+                      color: _primary,
+                    ),
                   ),
                 ],
               ),
@@ -404,10 +427,11 @@ class PdfReportService {
     // ── Detailed Per-Subject Attendance Logs ────────────────────────────────
     if (isDetailed) {
       for (final subjectStat in state.subjectStats) {
-        final subjectAttendances = state.allAttendances
-            .where((a) => a.subjectId == subjectStat.subject.id)
-            .toList()
-          ..sort((a, b) => a.date.compareTo(b.date));
+        final subjectAttendances =
+            state.allAttendances
+                .where((a) => a.subjectId == subjectStat.subject.id)
+                .toList()
+              ..sort((a, b) => a.date.compareTo(b.date));
 
         if (subjectAttendances.isEmpty) continue;
 
@@ -423,8 +447,10 @@ class PdfReportService {
             footer: (context) => _buildFooter(context, font, dateStr),
             build: (context) => [
               pw.Container(
-                padding:
-                    const pw.EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                padding: const pw.EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 10,
+                ),
                 decoration: pw.BoxDecoration(
                   color: _primarySoft,
                   borderRadius: pw.BorderRadius.circular(10),
@@ -450,7 +476,9 @@ class PdfReportService {
                         color: sTotal == 0
                             ? _muted
                             : _statusColor(
-                                sPct, subjectStat.subject.goalPercentage),
+                                sPct,
+                                subjectStat.subject.goalPercentage,
+                              ),
                       ),
                     ),
                   ],
@@ -477,8 +505,9 @@ class PdfReportService {
                   ...subjectAttendances.asMap().entries.map((entry) {
                     final idx = entry.key;
                     final record = entry.value;
-                    final dateFormatted =
-                        DateFormat('EEE, MMM d, yyyy').format(record.date);
+                    final dateFormatted = DateFormat(
+                      'EEE, MMM d, yyyy',
+                    ).format(record.date);
                     final statusName = record.status.name.toUpperCase();
                     final statusColor = switch (record.status.name) {
                       'present' || 'medical' => _success,
@@ -492,8 +521,11 @@ class PdfReportService {
                       decoration: pw.BoxDecoration(color: rowColor),
                       children: [
                         _tableCell(dateFormatted, font: font),
-                        _tableCell(statusName,
-                            font: boldFont, textColor: statusColor),
+                        _tableCell(
+                          statusName,
+                          font: boldFont,
+                          textColor: statusColor,
+                        ),
                         _tableCell(record.notes ?? '—', font: font),
                       ],
                     );
@@ -553,12 +585,14 @@ class PdfReportService {
           pw.Row(
             mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
             children: [
-              pw.Text(label,
-                  style:
-                      pw.TextStyle(font: boldFont, fontSize: 8.5, color: _ink)),
-              pw.Text('${pct.toStringAsFixed(1)}% ($countText)',
-                  style:
-                      pw.TextStyle(font: font, fontSize: 8.5, color: _muted)),
+              pw.Text(
+                label,
+                style: pw.TextStyle(font: boldFont, fontSize: 8.5, color: _ink),
+              ),
+              pw.Text(
+                '${pct.toStringAsFixed(1)}% ($countText)',
+                style: pw.TextStyle(font: font, fontSize: 8.5, color: _muted),
+              ),
             ],
           ),
           pw.SizedBox(height: 3),
@@ -581,10 +615,7 @@ class PdfReportService {
                     ),
                   ),
                 if (emptyFlex > 0)
-                  pw.Expanded(
-                    flex: emptyFlex,
-                    child: pw.SizedBox(),
-                  ),
+                  pw.Expanded(flex: emptyFlex, child: pw.SizedBox()),
               ],
             ),
           ),
@@ -639,15 +670,20 @@ class PdfReportService {
         child: pw.Column(
           crossAxisAlignment: pw.CrossAxisAlignment.start,
           children: [
-            pw.Text(label,
-                style: pw.TextStyle(font: font, fontSize: 8, color: _muted)),
+            pw.Text(
+              label,
+              style: pw.TextStyle(font: font, fontSize: 8, color: _muted),
+            ),
             pw.SizedBox(height: 4),
-            pw.Text(value,
-                style:
-                    pw.TextStyle(font: boldFont, fontSize: 15, color: color)),
+            pw.Text(
+              value,
+              style: pw.TextStyle(font: boldFont, fontSize: 15, color: color),
+            ),
             pw.SizedBox(height: 2),
-            pw.Text(subLabel,
-                style: pw.TextStyle(font: font, fontSize: 7.5, color: _muted)),
+            pw.Text(
+              subLabel,
+              style: pw.TextStyle(font: font, fontSize: 7.5, color: _muted),
+            ),
           ],
         ),
       ),

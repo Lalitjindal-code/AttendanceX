@@ -23,10 +23,14 @@ void main() {
   });
 
   setUp(() async {
-    await isar.writeTxn(() => isar.subjects.put(Subject()
-      ..id = 1
-      ..semesterId = 1
-      ..name = 'Maths'));
+    await isar.writeTxn(
+      () => isar.subjects.put(
+        Subject()
+          ..id = 1
+          ..semesterId = 1
+          ..name = 'Maths',
+      ),
+    );
   });
   tearDown(() async {
     await isar.writeTxn(() async {
@@ -46,16 +50,23 @@ void main() {
     ..dayOfWeek = 2;
 
   test('rejects wrong semester and missing subject', () async {
-    await expectLater(repository.create(slot('09:00', '10:00')..semesterId = 2),
-        throwsA(isA<ValidationException>()));
-    await expectLater(repository.create(slot('09:00', '10:00')..subjectId = 2),
-        throwsA(isA<ValidationException>()));
+    await expectLater(
+      repository.create(slot('09:00', '10:00')..semesterId = 2),
+      throwsA(isA<ValidationException>()),
+    );
+    await expectLater(
+      repository.create(slot('09:00', '10:00')..subjectId = 2),
+      throwsA(isA<ValidationException>()),
+    );
   });
   test('conflicting photo import rolls back all rows', () async {
     await expectLater(
-        repository
-            .importClasses([slot('09:00', '10:00'), slot('09:59', '11:00')]),
-        throwsA(isA<TimeConflictException>()));
+      repository.importClasses([
+        slot('09:00', '10:00'),
+        slot('09:59', '11:00'),
+      ]),
+      throwsA(isA<TimeConflictException>()),
+    );
     expect(await repository.getByDay(1, 2), isEmpty);
   });
   test('concurrent overlapping saves only commit once', () async {
@@ -68,25 +79,29 @@ void main() {
       }
     }
 
-    expect(await Future.wait([attempt(), attempt()]),
-        unorderedEquals([true, false]));
+    expect(
+      await Future.wait([attempt(), attempt()]),
+      unorderedEquals([true, false]),
+    );
   });
-  test('removing a recurring class keeps attendance as a manual mark',
-      () async {
-    final entry = slot('10:00', '11:00');
-    await repository.create(entry);
-    final mark = Attendance()
-      ..semesterId = 1
-      ..subjectId = 1
-      ..date = DateTime.utc(2026, 12, 1)
-      ..scheduleId = entry.id
-      ..status = AttendanceStatus.present;
-    await isar.writeTxn(() => isar.attendances.put(mark));
-    await repository.delete(entry.id);
-    final saved = await isar.attendances.get(mark.id);
-    expect(saved!.status, AttendanceStatus.present);
-    expect(saved.scheduleId, isNull);
-  });
+  test(
+    'removing a recurring class keeps attendance as a manual mark',
+    () async {
+      final entry = slot('10:00', '11:00');
+      await repository.create(entry);
+      final mark = Attendance()
+        ..semesterId = 1
+        ..subjectId = 1
+        ..date = DateTime.utc(2026, 12, 1)
+        ..scheduleId = entry.id
+        ..status = AttendanceStatus.present;
+      await isar.writeTxn(() => isar.attendances.put(mark));
+      await repository.delete(entry.id);
+      final saved = await isar.attendances.get(mark.id);
+      expect(saved!.status, AttendanceStatus.present);
+      expect(saved.scheduleId, isNull);
+    },
+  );
   group('ScheduleRepository CRUD', () {
     test('creates and fetches a schedule', () async {
       final schedule = Schedule()

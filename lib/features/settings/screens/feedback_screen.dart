@@ -92,8 +92,8 @@ class _FeedbackScreenState extends ConsumerState<FeedbackScreen> {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-            content:
-                Text('Could not send feedback. Your message is still here.')),
+          content: Text('Could not send feedback. Your message is still here.'),
+        ),
       );
     } finally {
       if (mounted) {
@@ -110,20 +110,26 @@ class _FeedbackScreenState extends ConsumerState<FeedbackScreen> {
     final colors = theme.colorScheme;
     final isDark = theme.brightness == Brightness.dark;
     final communityInk = isDark ? AppColors.presentDark : AppColors.present;
-    final communityBg =
-        isDark ? AppColors.presentContainerDark : AppColors.presentContainer;
+    final communityBg = isDark
+        ? AppColors.presentContainerDark
+        : AppColors.presentContainer;
     final inputBorder = OutlineInputBorder(
       borderRadius: BorderRadius.circular(16),
-      borderSide:
-          BorderSide(color: colors.outlineVariant.withValues(alpha: 0.55)),
+      borderSide: BorderSide(
+        color: colors.outlineVariant.withValues(alpha: 0.55),
+      ),
     );
     return Scaffold(
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
-        title: Text('Send Feedback',
-            style: TextStyle(
-                color: colors.onSurface, fontWeight: FontWeight.bold)),
+        title: Text(
+          'Send Feedback',
+          style: TextStyle(
+            color: colors.onSurface,
+            fontWeight: FontWeight.bold,
+          ),
+        ),
         iconTheme: IconThemeData(color: colors.onSurface),
       ),
       body: SafeArea(
@@ -135,12 +141,13 @@ class _FeedbackScreenState extends ConsumerState<FeedbackScreen> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 const AccountBanner(
-                    scene: CardScene.flight,
-                    label: 'Feedback',
-                    title: 'What could be better?',
-                    detail:
-                        'Report a bug or suggest a feature. Leave out passwords and private information.',
-                    leading: Icon(Icons.forum_outlined, color: Colors.white)),
+                  scene: CardScene.flight,
+                  label: 'Feedback',
+                  title: 'What could be better?',
+                  detail:
+                      'Report a bug or suggest a feature. Leave out passwords and private information.',
+                  leading: Icon(Icons.forum_outlined, color: Colors.white),
+                ),
                 const SizedBox(height: 16),
                 Showcase(
                   key: _communityKey,
@@ -152,21 +159,29 @@ class _FeedbackScreenState extends ConsumerState<FeedbackScreen> {
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(16),
                       side: BorderSide(
-                          color: communityInk.withValues(alpha: 0.3)),
+                        color: communityInk.withValues(alpha: 0.3),
+                      ),
                     ),
                     child: ListTile(
                       leading: Icon(Icons.groups_rounded, color: communityInk),
-                      title: const Text('Join the community',
-                          style: TextStyle(fontWeight: FontWeight.bold)),
+                      title: const Text(
+                        'Join the community',
+                        style: TextStyle(fontWeight: FontWeight.bold),
+                      ),
                       subtitle: const Text('For fast feedback and review'),
-                      trailing:
-                          Icon(Icons.open_in_new_rounded, color: communityInk),
+                      trailing: Icon(
+                        Icons.open_in_new_rounded,
+                        color: communityInk,
+                      ),
                       onTap: () async {
                         final url = Uri.parse(
-                            'https://chat.whatsapp.com/JuejidlVtPpFTv4E1P4SF7');
+                          'https://chat.whatsapp.com/JuejidlVtPpFTv4E1P4SF7',
+                        );
                         if (await canLaunchUrl(url)) {
-                          await launchUrl(url,
-                              mode: LaunchMode.externalApplication);
+                          await launchUrl(
+                            url,
+                            mode: LaunchMode.externalApplication,
+                          );
                         }
                       },
                     ),
@@ -286,11 +301,17 @@ class _FeedbackScreenState extends ConsumerState<FeedbackScreen> {
                           height: 20,
                           width: 20,
                           child: CircularProgressIndicator(
-                              strokeWidth: 2,
-                              color: Theme.of(context).colorScheme.onPrimary))
-                      : const Text('Send Feedback',
+                            strokeWidth: 2,
+                            color: Theme.of(context).colorScheme.onPrimary,
+                          ),
+                        )
+                      : const Text(
+                          'Send Feedback',
                           style: TextStyle(
-                              fontSize: 16, fontWeight: FontWeight.bold)),
+                            fontSize: 16,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
                 ),
               ],
             ),

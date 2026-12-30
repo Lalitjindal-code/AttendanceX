@@ -24,7 +24,8 @@ class _AtdDonutChartState extends State<AtdDonutChart> {
 
     final presentCount = widget.summary.totalPresentRecords;
     final absentCount = widget.summary.totalAbsentRecords;
-    final otherCount = widget.summary.totalMedicalRecords +
+    final otherCount =
+        widget.summary.totalMedicalRecords +
         widget.summary.totalHolidayRecords +
         widget.summary.totalGTRecords;
 
@@ -38,10 +39,9 @@ class _AtdDonutChartState extends State<AtdDonutChart> {
         color: Theme.of(context).colorScheme.surfaceContainerLow,
         borderRadius: BorderRadius.circular(AppRadius.card),
         border: Border.all(
-          color: Theme.of(context)
-              .colorScheme
-              .outlineVariant
-              .withValues(alpha: 0.6),
+          color: Theme.of(
+            context,
+          ).colorScheme.outlineVariant.withValues(alpha: 0.6),
         ),
       ),
       child: Stack(
@@ -69,47 +69,62 @@ class _AtdDonutChartState extends State<AtdDonutChart> {
               sections: [
                 PieChartSectionData(
                   color: AppColors.statusInk(
-                      AttendanceStatus.present, theme.brightness),
+                    AttendanceStatus.present,
+                    theme.brightness,
+                  ),
                   value: presentCount.toDouble(),
                   title: touchedIndex == 0 ? '$presentCount\nPresent' : '',
                   titleStyle: theme.textTheme.labelSmall?.copyWith(
-                      fontWeight: FontWeight.bold,
-                      color: theme.colorScheme.onSurface),
+                    fontWeight: FontWeight.bold,
+                    color: theme.colorScheme.onSurface,
+                  ),
                   radius: touchedIndex == 0 ? 35.0 : 25.0,
                   badgeWidget: touchedIndex == 0
                       ? _Badge(
                           icon: Icons.check,
                           color: AppColors.statusInk(
-                              AttendanceStatus.present, theme.brightness))
+                            AttendanceStatus.present,
+                            theme.brightness,
+                          ),
+                        )
                       : null,
                   badgePositionPercentageOffset: .98,
                 ),
                 PieChartSectionData(
                   color: AppColors.statusInk(
-                      AttendanceStatus.absent, theme.brightness),
+                    AttendanceStatus.absent,
+                    theme.brightness,
+                  ),
                   value: absentCount.toDouble(),
                   title: touchedIndex == 1 ? '$absentCount\nAbsent' : '',
                   titleStyle: theme.textTheme.labelSmall?.copyWith(
-                      fontWeight: FontWeight.bold,
-                      color: theme.colorScheme.onSurface),
+                    fontWeight: FontWeight.bold,
+                    color: theme.colorScheme.onSurface,
+                  ),
                   radius: touchedIndex == 1 ? 35.0 : 25.0,
                   badgeWidget: touchedIndex == 1
                       ? _Badge(
                           icon: Icons.close,
                           color: AppColors.statusInk(
-                              AttendanceStatus.absent, theme.brightness))
+                            AttendanceStatus.absent,
+                            theme.brightness,
+                          ),
+                        )
                       : null,
                   badgePositionPercentageOffset: .98,
                 ),
                 if (otherCount > 0)
                   PieChartSectionData(
                     color: AppColors.statusInk(
-                        AttendanceStatus.gt, theme.brightness),
+                      AttendanceStatus.gt,
+                      theme.brightness,
+                    ),
                     value: otherCount.toDouble(),
                     title: touchedIndex == 2 ? '$otherCount\nOther' : '',
                     titleStyle: theme.textTheme.labelSmall?.copyWith(
-                        fontWeight: FontWeight.bold,
-                        color: theme.colorScheme.onSurface),
+                      fontWeight: FontWeight.bold,
+                      color: theme.colorScheme.onSurface,
+                    ),
                     radius: touchedIndex == 2 ? 35.0 : 25.0,
                   ),
               ],

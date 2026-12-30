@@ -23,10 +23,9 @@ class SubjectAnalyticsCard extends StatelessWidget {
         color: Theme.of(context).colorScheme.surfaceContainerLow,
         borderRadius: BorderRadius.circular(AppRadius.card),
         border: Border.all(
-          color: Theme.of(context)
-              .colorScheme
-              .outlineVariant
-              .withValues(alpha: 0.6),
+          color: Theme.of(
+            context,
+          ).colorScheme.outlineVariant.withValues(alpha: 0.6),
         ),
       ),
       child: Padding(
@@ -68,8 +67,10 @@ class SubjectAnalyticsCard extends StatelessWidget {
                   ),
                 ),
                 Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 8,
+                  ),
                   decoration: BoxDecoration(
                     color: isSafe
                         ? const Color(0xFF00E676).withValues(alpha: 0.15)
@@ -90,18 +91,20 @@ class SubjectAnalyticsCard extends StatelessWidget {
             ),
             const SizedBox(height: AppSpacing.lg),
             _buildTypeRow(
-                context,
-                'Lectures',
-                lecturePct,
-                stats.lectureSummary.effectivePresent,
-                stats.lectureSummary.effectiveTotal),
+              context,
+              'Lectures',
+              lecturePct,
+              stats.lectureSummary.effectivePresent,
+              stats.lectureSummary.effectiveTotal,
+            ),
             const SizedBox(height: AppSpacing.md),
             _buildTypeRow(
-                context,
-                'Labs',
-                labPct,
-                stats.labSummary.effectivePresent,
-                stats.labSummary.effectiveTotal),
+              context,
+              'Labs',
+              labPct,
+              stats.labSummary.effectivePresent,
+              stats.labSummary.effectiveTotal,
+            ),
           ],
         ),
       ),
@@ -109,7 +112,12 @@ class SubjectAnalyticsCard extends StatelessWidget {
   }
 
   Widget _buildTypeRow(
-      BuildContext context, String title, double pct, int present, int total) {
+    BuildContext context,
+    String title,
+    double pct,
+    int present,
+    int total,
+  ) {
     final theme = Theme.of(context);
     final validTotal = total > 0;
 
@@ -131,8 +139,9 @@ class SubjectAnalyticsCard extends StatelessWidget {
             borderRadius: BorderRadius.circular(4),
             child: LinearProgressIndicator(
               value: validTotal ? present / total : 0.0,
-              backgroundColor:
-                  theme.colorScheme.onSurface.withValues(alpha: 0.1),
+              backgroundColor: theme.colorScheme.onSurface.withValues(
+                alpha: 0.1,
+              ),
               minHeight: 8,
               color: Color(stats.subject.colorValue),
             ),

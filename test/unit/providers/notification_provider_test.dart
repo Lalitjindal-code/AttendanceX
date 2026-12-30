@@ -36,7 +36,8 @@ class MockNotificationService implements NotificationService {
 
   @override
   Future<void> syncNotifications(
-      List<ScheduledNotification> desiredNotifications) async {
+    List<ScheduledNotification> desiredNotifications,
+  ) async {
     lastSyncedNotifications = desiredNotifications;
   }
 
@@ -61,10 +62,10 @@ class MockNotificationService implements NotificationService {
 class FakeSubjectRepository implements SubjectRepository {
   @override
   Stream<List<Subject>> watchAll(int semesterId) => Stream.value([
-        Subject()
-          ..id = 1
-          ..name = 'Mock Subject'
-      ]);
+    Subject()
+      ..id = 1
+      ..name = 'Mock Subject',
+  ]);
 
   @override
   Future<void> create(Subject subject) async {}
@@ -96,14 +97,14 @@ class FakeScheduleRepository implements ScheduleRepository {
 
   @override
   Stream<List<Schedule>> watchAll(int semesterId) => Stream.value([
-        Schedule()
-          ..id = 101
-          ..subjectId = 1
-          ..dayOfWeek = DayOfWeek.fromInt(DateTime.now().weekday).value
-          ..startTime = '12:00'
-          ..endTime = '13:00'
-          ..room = '101'
-      ]);
+    Schedule()
+      ..id = 101
+      ..subjectId = 1
+      ..dayOfWeek = DayOfWeek.fromInt(DateTime.now().weekday).value
+      ..startTime = '12:00'
+      ..endTime = '13:00'
+      ..room = '101',
+  ]);
 
   @override
   Future<List<Schedule>> getByDay(int dayOfWeek, int semesterId) async => [];
@@ -120,12 +121,14 @@ class FakeScheduleRepository implements ScheduleRepository {
   Future<void> updateOrder(List<int> scheduleIds) async {}
   @override
   Stream<List<Schedule>> watchByDaySortedByOrder(
-          int dayOfWeek, int semesterId) =>
-      Stream.value([]);
+    int dayOfWeek,
+    int semesterId,
+  ) => Stream.value([]);
   @override
   Stream<List<Schedule>> watchByDaySortedByTime(
-          int dayOfWeek, int semesterId) =>
-      Stream.value([]);
+    int dayOfWeek,
+    int semesterId,
+  ) => Stream.value([]);
 }
 
 class FakeAttendanceRepository implements AttendanceRepository {
@@ -135,8 +138,7 @@ class FakeAttendanceRepository implements AttendanceRepository {
     required int subjectId,
     required DateTime date,
     bool includePending = false,
-  }) async =>
-      null;
+  }) async => null;
 
   @override
   Future<void> addManualAttendance(
@@ -160,8 +162,11 @@ class FakeAttendanceRepository implements AttendanceRepository {
   Future<void> deleteAttendancesByDate(DateTime date, int semesterId) async {}
   @override
   Future<void> markFullDayStatus(
-      DateTime date, int semesterId, AttendanceStatus status,
-      {ExamType? examType}) async {}
+    DateTime date,
+    int semesterId,
+    AttendanceStatus status, {
+    ExamType? examType,
+  }) async {}
   @override
   Future<void> markSelectedClassesStatus({
     required DateTime date,
@@ -175,18 +180,22 @@ class FakeAttendanceRepository implements AttendanceRepository {
       Stream.value([]);
   @override
   Future<List<Attendance>> getBySubjectId(
-          int subjectId, int semesterId) async =>
-      [];
+    int subjectId,
+    int semesterId,
+  ) async => [];
   @override
   Future<int> deleteOrphanedAttendances(int semesterId) async => 0;
   @override
   Stream<List<AttendanceHistory>> watchHistoryBySubject(
-          int subjectId, int semesterId) =>
-      Stream.value([]);
+    int subjectId,
+    int semesterId,
+  ) => Stream.value([]);
   @override
   Stream<List<Attendance>> watchByDateRange(
-          int semesterId, DateTime start, DateTime end) =>
-      Stream.value([]);
+    int semesterId,
+    DateTime start,
+    DateTime end,
+  ) => Stream.value([]);
   @override
   Future<Attendance?> getById(int id) async => null;
 }
@@ -194,9 +203,10 @@ class FakeAttendanceRepository implements AttendanceRepository {
 class FakeSettings extends Settings {
   @override
   AppSettings build() => const AppSettings(
-      notificationsEnabled: true,
-      lectureReminderMinutes: 10,
-      dailyReminderEnabled: false);
+    notificationsEnabled: true,
+    lectureReminderMinutes: 10,
+    dailyReminderEnabled: false,
+  );
 }
 
 class FakeSemesterState extends SemesterState {
@@ -225,7 +235,7 @@ void main() {
         ScheduleSchema,
         AttendanceSchema,
         AttendanceHistorySchema,
-        AcademicTaskSchema
+        AcademicTaskSchema,
       ],
       directory: '',
       name: 'notification_test_db_${DateTime.now().microsecondsSinceEpoch}',
@@ -247,11 +257,13 @@ void main() {
         isarProvider.overrideWithValue(isar),
         subjectRepositoryProvider.overrideWithValue(FakeSubjectRepository()),
         scheduleRepositoryProvider.overrideWithValue(FakeScheduleRepository()),
-        attendanceRepositoryProvider
-            .overrideWithValue(FakeAttendanceRepository()),
+        attendanceRepositoryProvider.overrideWithValue(
+          FakeAttendanceRepository(),
+        ),
         settingsProvider.overrideWith(() => FakeSettings()),
         semesterStateProvider.overrideWith(
-            () => FakeSemesterState()), // provide null or a mock semester
+          () => FakeSemesterState(),
+        ), // provide null or a mock semester
       ],
     );
 

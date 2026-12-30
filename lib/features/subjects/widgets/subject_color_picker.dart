@@ -55,7 +55,7 @@ class SubjectColorPicker extends StatelessWidget {
                           color: Color(c).withValues(alpha: 0.4),
                           blurRadius: 8,
                           spreadRadius: 2,
-                        )
+                        ),
                       ]
                     : null,
               ),

@@ -47,8 +47,9 @@ class _TaskFormSheetState extends ConsumerState<TaskFormSheet> {
   void initState() {
     super.initState();
     _semesterId = ref.read(semesterStateProvider)?.id;
-    _reminderOffsets =
-        List.of(ref.read(settingsProvider).defaultTaskReminderOffsets);
+    _reminderOffsets = List.of(
+      ref.read(settingsProvider).defaultTaskReminderOffsets,
+    );
     _titleController = TextEditingController();
     _descController = TextEditingController();
     _notesController = TextEditingController();
@@ -112,15 +113,18 @@ class _TaskFormSheetState extends ConsumerState<TaskFormSheet> {
     final picked = await showDatePicker(
       context: context,
       initialDate: _dueDate,
-      firstDate: DateTime(_dueDate.year < DateTime.now().year - 1
-          ? _dueDate.year
-          : DateTime.now().year - 1),
+      firstDate: DateTime(
+        _dueDate.year < DateTime.now().year - 1
+            ? _dueDate.year
+            : DateTime.now().year - 1,
+      ),
       lastDate: DateTime(
-          _dueDate.year > DateTime.now().year + 5
-              ? _dueDate.year
-              : DateTime.now().year + 5,
-          12,
-          31),
+        _dueDate.year > DateTime.now().year + 5
+            ? _dueDate.year
+            : DateTime.now().year + 5,
+        12,
+        31,
+      ),
     );
     if (picked != null && mounted) {
       setState(() => _dueDate = picked);
@@ -216,18 +220,18 @@ class _TaskFormSheetState extends ConsumerState<TaskFormSheet> {
   }
 
   String _typeLabel(TaskType t) => switch (t) {
-        TaskType.labFile => 'Lab File',
-        TaskType.midSem => 'Mid Sem',
-        TaskType.endSem => 'End Sem',
-        _ => '${t.name[0].toUpperCase()}${t.name.substring(1)}',
-      };
+    TaskType.labFile => 'Lab File',
+    TaskType.midSem => 'Mid Sem',
+    TaskType.endSem => 'End Sem',
+    _ => '${t.name[0].toUpperCase()}${t.name.substring(1)}',
+  };
 
   Color _priorityColor(TaskPriority p, ColorScheme c) => switch (p) {
-        TaskPriority.critical => c.error,
-        TaskPriority.high => const Color(0xFFF97316),
-        TaskPriority.medium => c.primary,
-        TaskPriority.low => const Color(0xFF10B981),
-      };
+    TaskPriority.critical => c.error,
+    TaskPriority.high => const Color(0xFFF97316),
+    TaskPriority.medium => c.primary,
+    TaskPriority.low => const Color(0xFF10B981),
+  };
 
   @override
   Widget build(BuildContext context) {
@@ -235,7 +239,8 @@ class _TaskFormSheetState extends ConsumerState<TaskFormSheet> {
     final c = theme.colorScheme;
     final isEditing = widget.taskId != null;
     final settings = ref.watch(settingsProvider);
-    final stack = MediaQuery.sizeOf(context).width < 380 ||
+    final stack =
+        MediaQuery.sizeOf(context).width < 380 ||
         MediaQuery.textScalerOf(context).scale(16) > 18;
     final bottomInset = MediaQuery.of(context).viewInsets.bottom;
     final subjectsAsync = ref.watch(subjectsProvider);
@@ -321,8 +326,10 @@ class _TaskFormSheetState extends ConsumerState<TaskFormSheet> {
             if (_error != null)
               Container(
                 margin: const EdgeInsets.fromLTRB(20, 12, 20, 0),
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 10,
+                ),
                 decoration: BoxDecoration(
                   color: c.errorContainer,
                   borderRadius: BorderRadius.circular(12),
@@ -381,52 +388,62 @@ class _TaskFormSheetState extends ConsumerState<TaskFormSheet> {
                                     textInputAction: TextInputAction.next,
                                     validator: (val) =>
                                         val == null || val.trim().isEmpty
-                                            ? 'Required'
-                                            : null,
+                                        ? 'Required'
+                                        : null,
                                   ),
                                   const SizedBox(height: 12),
                                   subjectsAsync.when(
                                     data: (subjects) =>
                                         DropdownButtonFormField<int>(
-                                      decoration: const InputDecoration(
-                                        labelText: 'Subject *',
-                                        prefixIcon:
-                                            Icon(Icons.auto_stories_outlined),
-                                      ),
-                                      initialValue: subjects.any(
-                                              (s) => s.id == _selectedSubjectId)
-                                          ? _selectedSubjectId
-                                          : null,
-                                      isExpanded: true,
-                                      items: subjects
-                                          .map((s) => DropdownMenuItem<int>(
-                                                value: s.id,
-                                                child: Row(
-                                                  children: [
-                                                    Container(
-                                                      width: 10,
-                                                      height: 10,
-                                                      decoration: BoxDecoration(
-                                                        shape: BoxShape.circle,
-                                                        color:
-                                                            Color(s.colorValue),
+                                          decoration: const InputDecoration(
+                                            labelText: 'Subject *',
+                                            prefixIcon: Icon(
+                                              Icons.auto_stories_outlined,
+                                            ),
+                                          ),
+                                          initialValue:
+                                              subjects.any(
+                                                (s) =>
+                                                    s.id == _selectedSubjectId,
+                                              )
+                                              ? _selectedSubjectId
+                                              : null,
+                                          isExpanded: true,
+                                          items: subjects
+                                              .map(
+                                                (s) => DropdownMenuItem<int>(
+                                                  value: s.id,
+                                                  child: Row(
+                                                    children: [
+                                                      Container(
+                                                        width: 10,
+                                                        height: 10,
+                                                        decoration:
+                                                            BoxDecoration(
+                                                              shape: BoxShape
+                                                                  .circle,
+                                                              color: Color(
+                                                                s.colorValue,
+                                                              ),
+                                                            ),
                                                       ),
-                                                    ),
-                                                    const SizedBox(width: 10),
-                                                    Expanded(
-                                                      child: Text(
-                                                        s.name,
-                                                        overflow: TextOverflow
-                                                            .ellipsis,
+                                                      const SizedBox(width: 10),
+                                                      Expanded(
+                                                        child: Text(
+                                                          s.name,
+                                                          overflow: TextOverflow
+                                                              .ellipsis,
+                                                        ),
                                                       ),
-                                                    ),
-                                                  ],
+                                                    ],
+                                                  ),
                                                 ),
-                                              ))
-                                          .toList(),
-                                      onChanged: (val) => setState(
-                                          () => _selectedSubjectId = val),
-                                    ),
+                                              )
+                                              .toList(),
+                                          onChanged: (val) => setState(
+                                            () => _selectedSubjectId = val,
+                                          ),
+                                        ),
                                     loading: () =>
                                         const LinearProgressIndicator(),
                                     error: (e, _) => const Text(
@@ -458,13 +475,15 @@ class _TaskFormSheetState extends ConsumerState<TaskFormSheet> {
                                     initialValue: _selectedType,
                                     isExpanded: true,
                                     items: TaskType.values
-                                        .map((t) => DropdownMenuItem(
-                                              value: t,
-                                              child: Text(
-                                                _typeLabel(t),
-                                                overflow: TextOverflow.ellipsis,
-                                              ),
-                                            ))
+                                        .map(
+                                          (t) => DropdownMenuItem(
+                                            value: t,
+                                            child: Text(
+                                              _typeLabel(t),
+                                              overflow: TextOverflow.ellipsis,
+                                            ),
+                                          ),
+                                        )
                                         .toList(),
                                     onChanged: (val) =>
                                         setState(() => _selectedType = val!),
@@ -472,11 +491,11 @@ class _TaskFormSheetState extends ConsumerState<TaskFormSheet> {
                                   const SizedBox(height: 14),
                                   Text(
                                     'Priority',
-                                    style:
-                                        theme.textTheme.labelMedium?.copyWith(
-                                      color: c.onSurfaceVariant,
-                                      fontWeight: FontWeight.w600,
-                                    ),
+                                    style: theme.textTheme.labelMedium
+                                        ?.copyWith(
+                                          color: c.onSurfaceVariant,
+                                          fontWeight: FontWeight.w600,
+                                        ),
                                   ),
                                   const SizedBox(height: 8),
                                   Wrap(
@@ -489,10 +508,13 @@ class _TaskFormSheetState extends ConsumerState<TaskFormSheet> {
                                             '${p.name[0].toUpperCase()}${p.name.substring(1)}',
                                           ),
                                           selected: _selectedPriority == p,
-                                          selectedColor: _priorityColor(p, c)
-                                              .withValues(alpha: 0.18),
+                                          selectedColor: _priorityColor(
+                                            p,
+                                            c,
+                                          ).withValues(alpha: 0.18),
                                           onSelected: (_) => setState(
-                                              () => _selectedPriority = p),
+                                            () => _selectedPriority = p,
+                                          ),
                                         ),
                                     ],
                                   ),
@@ -541,8 +563,9 @@ class _TaskFormSheetState extends ConsumerState<TaskFormSheet> {
                                   ),
                                   const SizedBox(height: 12),
                                   Flex(
-                                    direction:
-                                        stack ? Axis.vertical : Axis.horizontal,
+                                    direction: stack
+                                        ? Axis.vertical
+                                        : Axis.horizontal,
                                     mainAxisSize: MainAxisSize.min,
                                     children: [
                                       Flexible(
@@ -552,17 +575,21 @@ class _TaskFormSheetState extends ConsumerState<TaskFormSheet> {
                                             : FlexFit.tight,
                                         child: InkWell(
                                           onTap: _selectDate,
-                                          borderRadius:
-                                              BorderRadius.circular(12),
+                                          borderRadius: BorderRadius.circular(
+                                            12,
+                                          ),
                                           child: InputDecorator(
                                             decoration: const InputDecoration(
                                               labelText: 'Due Date *',
-                                              suffixIcon: Icon(Icons
-                                                  .calendar_today_outlined),
+                                              suffixIcon: Icon(
+                                                Icons.calendar_today_outlined,
+                                              ),
                                             ),
                                             child: Text(
-                                                DateFormat('EEE, MMM d, yyyy')
-                                                    .format(_dueDate)),
+                                              DateFormat(
+                                                'EEE, MMM d, yyyy',
+                                              ).format(_dueDate),
+                                            ),
                                           ),
                                         ),
                                       ),
@@ -577,27 +604,32 @@ class _TaskFormSheetState extends ConsumerState<TaskFormSheet> {
                                             : FlexFit.tight,
                                         child: InkWell(
                                           onTap: _selectTime,
-                                          borderRadius:
-                                              BorderRadius.circular(12),
+                                          borderRadius: BorderRadius.circular(
+                                            12,
+                                          ),
                                           child: InputDecorator(
                                             decoration: InputDecoration(
                                               labelText: 'Time (Opt)',
                                               suffixIcon: _dueTime != null
                                                   ? IconButton(
                                                       icon: const Icon(
-                                                          Icons.close_rounded,
-                                                          size: 18),
+                                                        Icons.close_rounded,
+                                                        size: 18,
+                                                      ),
                                                       tooltip: 'Clear time',
                                                       onPressed: () => setState(
-                                                          () =>
-                                                              _dueTime = null),
+                                                        () => _dueTime = null,
+                                                      ),
                                                     )
-                                                  : const Icon(Icons
-                                                      .access_time_outlined),
+                                                  : const Icon(
+                                                      Icons
+                                                          .access_time_outlined,
+                                                    ),
                                             ),
                                             child: Text(
-                                                _dueTime?.format(context) ??
-                                                    'None'),
+                                              _dueTime?.format(context) ??
+                                                  'None',
+                                            ),
                                           ),
                                         ),
                                       ),
@@ -606,11 +638,11 @@ class _TaskFormSheetState extends ConsumerState<TaskFormSheet> {
                                   const SizedBox(height: 14),
                                   Text(
                                     'Remind me',
-                                    style:
-                                        theme.textTheme.labelMedium?.copyWith(
-                                      color: c.onSurfaceVariant,
-                                      fontWeight: FontWeight.w600,
-                                    ),
+                                    style: theme.textTheme.labelMedium
+                                        ?.copyWith(
+                                          color: c.onSurfaceVariant,
+                                          fontWeight: FontWeight.w600,
+                                        ),
                                   ),
                                   const SizedBox(height: 8),
                                   Wrap(
@@ -621,24 +653,28 @@ class _TaskFormSheetState extends ConsumerState<TaskFormSheet> {
                                         15,
                                         60,
                                         1440,
-                                        ..._reminderOffsets
+                                        ..._reminderOffsets,
                                       })
                                         FilterChip(
-                                          label: Text(minutes == 1440
-                                              ? '1 day'
-                                              : minutes == 60
-                                                  ? '1 hour'
-                                                  : minutes == 0
-                                                      ? 'At deadline'
-                                                      : '$minutes min'),
-                                          selected: _reminderOffsets
-                                              .contains(minutes),
+                                          label: Text(
+                                            minutes == 1440
+                                                ? '1 day'
+                                                : minutes == 60
+                                                ? '1 hour'
+                                                : minutes == 0
+                                                ? 'At deadline'
+                                                : '$minutes min',
+                                          ),
+                                          selected: _reminderOffsets.contains(
+                                            minutes,
+                                          ),
                                           onSelected: (v) => setState(() {
                                             if (v) {
                                               _reminderOffsets.add(minutes);
                                             } else {
                                               _reminderOffsets.removeWhere(
-                                                  (e) => e == minutes);
+                                                (e) => e == minutes,
+                                              );
                                             }
                                           }),
                                         ),
@@ -647,17 +683,20 @@ class _TaskFormSheetState extends ConsumerState<TaskFormSheet> {
                                   const SizedBox(height: 6),
                                   Text(
                                     !settings.notificationsEnabled ||
-                                            !settings.enabledTaskTypes
-                                                .contains(_selectedType.name) ||
-                                            subjectsAsync.valueOrNull?.any((s) =>
-                                                    s.id ==
-                                                        _selectedSubjectId &&
-                                                    !s.plannerNotificationsEnabled) ==
+                                            !settings.enabledTaskTypes.contains(
+                                              _selectedType.name,
+                                            ) ||
+                                            subjectsAsync.valueOrNull?.any(
+                                                  (s) =>
+                                                      s.id ==
+                                                          _selectedSubjectId &&
+                                                      !s.plannerNotificationsEnabled,
+                                                ) ==
                                                 true
                                         ? 'Reminders disabled in settings.'
                                         : _dueTime == null
-                                            ? 'Without a time, reminders count back from 11:59 PM.'
-                                            : 'Only future reminders will be scheduled.',
+                                        ? 'Without a time, reminders count back from 11:59 PM.'
+                                        : 'Only future reminders will be scheduled.',
                                     style: theme.textTheme.bodySmall?.copyWith(
                                       color: c.onSurfaceVariant,
                                     ),
@@ -712,7 +751,8 @@ class _TaskFormSheetState extends ConsumerState<TaskFormSheet> {
                 color: c.surface,
                 border: Border(
                   top: BorderSide(
-                      color: c.outlineVariant.withValues(alpha: 0.6)),
+                    color: c.outlineVariant.withValues(alpha: 0.6),
+                  ),
                 ),
               ),
               child: SafeArea(
@@ -721,8 +761,9 @@ class _TaskFormSheetState extends ConsumerState<TaskFormSheet> {
                   children: [
                     Expanded(
                       child: OutlinedButton(
-                        onPressed:
-                            _saving ? null : () => Navigator.of(context).pop(),
+                        onPressed: _saving
+                            ? null
+                            : () => Navigator.of(context).pop(),
                         child: const Text('Cancel'),
                       ),
                     ),

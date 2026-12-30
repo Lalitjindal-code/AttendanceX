@@ -96,8 +96,11 @@ class BackupEngine {
     final data = map['data'];
     if (data is! Map ||
         map['metadata']['version'] != 1 ||
-        !['subjects', 'schedules', 'attendanceRecords']
-            .every((key) => data[key] is List) ||
+        ![
+          'subjects',
+          'schedules',
+          'attendanceRecords',
+        ].every((key) => data[key] is List) ||
         data.containsKey('profiles') != data.containsKey('semesters')) {
       throw const FormatException('Invalid backup data or unsupported version');
     }
@@ -243,8 +246,9 @@ class BackupEngine {
 // ── Isolates ─────────────────────────────────────────────────────────────────
 
 List<int> _serializeJson(Map<String, dynamic> rawMap) {
-  rawMap['metadata']['checksum'] =
-      sha256.convert(utf8.encode(json.encode(rawMap))).toString();
+  rawMap['metadata']['checksum'] = sha256
+      .convert(utf8.encode(json.encode(rawMap)))
+      .toString();
   final jsonString = const JsonEncoder.withIndent('  ').convert(rawMap);
   return utf8.encode(jsonString);
 }
@@ -274,7 +278,8 @@ Map<String, dynamic> _decompressBackup(List<int> compressedBytes) {
   if (compressedBytes.length > maxSize) {
     throw const FormatException('File too large');
   }
-  final binary = compressedBytes.length >= 2 &&
+  final binary =
+      compressedBytes.length >= 2 &&
       compressedBytes[0] == 31 &&
       compressedBytes[1] == 139;
   String jsonString;
@@ -294,7 +299,8 @@ Map<String, dynamic> _decompressBackup(List<int> compressedBytes) {
       jsonString = utf8.decode(compressedBytes);
     } catch (_) {
       throw Exception(
-          'Invalid backup format: Not GZIP and not valid UTF-8 JSON.');
+        'Invalid backup format: Not GZIP and not valid UTF-8 JSON.',
+      );
     }
   }
 
@@ -316,7 +322,8 @@ Map<String, dynamic> _decompressBackup(List<int> compressedBytes) {
     // the file was tampered with or hand-crafted. Reject instead of
     // restoring unverified data.
     throw const FormatException(
-        'Missing backup checksum. This backup cannot be verified.');
+      'Missing backup checksum. This backup cannot be verified.',
+    );
   }
   if (binary && compressionType != 'gzip') {
     throw const FormatException('Missing backup checksum');
@@ -332,7 +339,8 @@ Map<String, dynamic> _decompressBackup(List<int> compressedBytes) {
 
     if (storedChecksum != computedChecksum) {
       throw Exception(
-          'Backup checksum validation failed. The file may be corrupted.');
+        'Backup checksum validation failed. The file may be corrupted.',
+      );
     }
   }
 

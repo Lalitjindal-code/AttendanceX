@@ -13,21 +13,33 @@ class SubjectStatisticsCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final brightness = theme.brightness;
-    final presentInk =
-        AppColors.statusInk(AttendanceStatus.present, brightness);
-    final presentTint =
-        AppColors.statusContainer(AttendanceStatus.present, brightness);
+    final presentInk = AppColors.statusInk(
+      AttendanceStatus.present,
+      brightness,
+    );
+    final presentTint = AppColors.statusContainer(
+      AttendanceStatus.present,
+      brightness,
+    );
     final absentInk = AppColors.statusInk(AttendanceStatus.absent, brightness);
-    final warningInk =
-        AppColors.statusInk(AttendanceStatus.medical, brightness);
-    final warningTint =
-        AppColors.statusContainer(AttendanceStatus.medical, brightness);
+    final warningInk = AppColors.statusInk(
+      AttendanceStatus.medical,
+      brightness,
+    );
+    final warningTint = AppColors.statusContainer(
+      AttendanceStatus.medical,
+      brightness,
+    );
     final infoInk = AppColors.statusInk(AttendanceStatus.gt, brightness);
     final infoTint = AppColors.statusContainer(AttendanceStatus.gt, brightness);
-    final neutralInk =
-        AppColors.statusInk(AttendanceStatus.pending, brightness);
-    final neutralTint =
-        AppColors.statusContainer(AttendanceStatus.pending, brightness);
+    final neutralInk = AppColors.statusInk(
+      AttendanceStatus.pending,
+      brightness,
+    );
+    final neutralTint = AppColors.statusContainer(
+      AttendanceStatus.pending,
+      brightness,
+    );
 
     IconData trendIcon;
     Color trendColor;
@@ -85,8 +97,10 @@ class SubjectStatisticsCard extends StatelessWidget {
                   ),
                 ),
                 Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 4,
+                  ),
                   decoration: BoxDecoration(
                     color: trendTint,
                     borderRadius: BorderRadius.circular(999),
@@ -201,7 +215,11 @@ class SubjectStatisticsCard extends StatelessWidget {
   }
 
   Widget _buildStatColumn(
-      String label, String value, ThemeData theme, Color color) {
+    String label,
+    String value,
+    ThemeData theme,
+    Color color,
+  ) {
     return Column(
       children: [
         Text(

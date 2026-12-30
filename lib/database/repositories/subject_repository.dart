@@ -66,12 +66,14 @@ class SubjectRepository {
   Future<void> create(Subject subject) async {
     if (subject.id != Isar.autoIncrement) {
       throw const ValidationException(
-          'A new subject cannot reuse an existing subject ID.');
+        'A new subject cannot reuse an existing subject ID.',
+      );
     }
     final normalizedName = SubjectValidator.normalizeName(subject.name);
 
     await _isar.writeTxn(() async {
-      final exists = await _isar.subjects
+      final exists =
+          await _isar.subjects
               .filter()
               .semesterIdEqualTo(subject.semesterId)
               .and()
@@ -81,7 +83,8 @@ class SubjectRepository {
 
       if (exists) {
         throw const DuplicateException(
-            'A subject with this name already exists.');
+          'A subject with this name already exists.',
+        );
       }
 
       subject.name = normalizedName;
@@ -114,7 +117,8 @@ class SubjectRepository {
 
       if (existingDuplicate != null) {
         throw const DuplicateException(
-            'Another subject with this name already exists.');
+          'Another subject with this name already exists.',
+        );
       }
 
       subject.name = normalizedName;
@@ -128,16 +132,22 @@ class SubjectRepository {
   /// Calculates how many dependent records will be deleted.
   /// Used for the pre-deletion confirmation dialog.
   Future<SubjectDeletionImpact> getDeletionImpact(int subjectId) async {
-    final schedulesCount =
-        await _isar.schedules.filter().subjectIdEqualTo(subjectId).count();
-    final attendancesCount =
-        await _isar.attendances.filter().subjectIdEqualTo(subjectId).count();
+    final schedulesCount = await _isar.schedules
+        .filter()
+        .subjectIdEqualTo(subjectId)
+        .count();
+    final attendancesCount = await _isar.attendances
+        .filter()
+        .subjectIdEqualTo(subjectId)
+        .count();
     final historyCount = await _isar.attendanceHistorys
         .filter()
         .subjectIdEqualTo(subjectId)
         .count();
-    final tasksCount =
-        await _isar.academicTasks.filter().subjectIdEqualTo(subjectId).count();
+    final tasksCount = await _isar.academicTasks
+        .filter()
+        .subjectIdEqualTo(subjectId)
+        .count();
 
     return SubjectDeletionImpact(
       schedulesCount: schedulesCount,

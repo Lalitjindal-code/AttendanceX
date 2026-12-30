@@ -74,11 +74,13 @@ class AttendanceHistory {
           ? DateTime.fromMillisecondsSinceEpoch(map['date'])
           : DateTime.now()
       ..previousStatus = AttendanceStatus.values.firstWhere(
-          (e) => e.name == map['previousStatus'],
-          orElse: () => AttendanceStatus.pending)
+        (e) => e.name == map['previousStatus'],
+        orElse: () => AttendanceStatus.pending,
+      )
       ..newStatus = AttendanceStatus.values.firstWhere(
-          (e) => e.name == map['newStatus'],
-          orElse: () => AttendanceStatus.pending)
+        (e) => e.name == map['newStatus'],
+        orElse: () => AttendanceStatus.pending,
+      )
       ..changedAt = map['changedAt'] != null
           ? DateTime.fromMillisecondsSinceEpoch(map['changedAt'])
           : DateTime.now();

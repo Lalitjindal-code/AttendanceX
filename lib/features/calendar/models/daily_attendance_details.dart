@@ -4,10 +4,7 @@ class DailyAttendanceDetails {
   final DateTime date;
   final List<DailyAttendanceItem> items;
 
-  const DailyAttendanceDetails({
-    required this.date,
-    this.items = const [],
-  });
+  const DailyAttendanceDetails({required this.date, this.items = const []});
 
   @override
   bool operator ==(Object other) {

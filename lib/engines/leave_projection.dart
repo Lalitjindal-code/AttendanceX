@@ -19,8 +19,15 @@ class LeaveProjection {
   final DateTime horizon;
   final int available;
   int get missed => missedBySubject.values.fold(0, (a, b) => a + b);
-  const LeaveProjection(this.present, this.total, this.missedBySubject,
-      this.classesNeeded, this.recovery, this.horizon, this.available);
+  const LeaveProjection(
+    this.present,
+    this.total,
+    this.missedBySubject,
+    this.classesNeeded,
+    this.recovery,
+    this.horizon,
+    this.available,
+  );
 }
 
 /// Plan from tomorrow. Count an existing non-pending mark once, even when
@@ -82,8 +89,7 @@ LeaveProjection projectLeave({
         if (!marked.add(row.scheduleId!)) continue;
       } else {
         // A manual mark covers one timetable slot of that subject today.
-        manualBySubject.update(row.subjectId, (v) => v + 1,
-            ifAbsent: () => 1);
+        manualBySubject.update(row.subjectId, (v) => v + 1, ifAbsent: () => 1);
       }
       if (row.status == AttendanceStatus.present ||
           row.status == AttendanceStatus.medical) {
@@ -119,7 +125,10 @@ LeaveProjection projectLeave({
   final projectedTotal = t;
   int needed() {
     final suggestion = AttendanceEngine.calculateSmartSuggestion(
-        effectivePresent: p, effectiveTotal: t, goalPercentage: goal);
+      effectivePresent: p,
+      effectiveTotal: t,
+      goalPercentage: goal,
+    );
     return suggestion.type == SmartSuggestionType.attendMore
         ? suggestion.classes
         : 0;
@@ -138,18 +147,26 @@ LeaveProjection projectLeave({
       day = nextDay(day);
     }
   }
-  return LeaveProjection(projectedPresent, projectedTotal,
-      Map.unmodifiable(missed), requiredClasses, recovery, horizon, available);
+  return LeaveProjection(
+    projectedPresent,
+    projectedTotal,
+    Map.unmodifiable(missed),
+    requiredClasses,
+    recovery,
+    horizon,
+    available,
+  );
 }
 
 /// Medical is counted as present. GT is intentionally excluded.
-({int present, int total}) projectClasses(
-    {required int present,
-    required int total,
-    required int attend,
-    required int miss,
-    required int medical,
-    required int gt}) {
+({int present, int total}) projectClasses({
+  required int present,
+  required int total,
+  required int attend,
+  required int miss,
+  required int medical,
+  required int gt,
+}) {
   if (present < 0 ||
       total < present ||
       attend < 0 ||
@@ -160,6 +177,6 @@ LeaveProjection projectLeave({
   }
   return (
     present: present + attend + medical,
-    total: total + attend + medical + miss
+    total: total + attend + medical + miss,
   );
 }

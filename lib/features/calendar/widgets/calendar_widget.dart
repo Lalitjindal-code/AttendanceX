@@ -53,8 +53,10 @@ class _CalendarWidgetState extends ConsumerState<CalendarWidget> {
         !isSameDay(widget.state.focusedDate, _focusedDay)) {
       _focusedDay = _clampDay(widget.state.focusedDate);
     }
-    if (!identical(widget.state.attendanceMarkers,
-            oldWidget.state.attendanceMarkers) ||
+    if (!identical(
+          widget.state.attendanceMarkers,
+          oldWidget.state.attendanceMarkers,
+        ) ||
         !identical(widget.state.taskMarkers, oldWidget.state.taskMarkers)) {
       _markerCache = _buildMarkerCache(widget.state);
     }
@@ -324,8 +326,9 @@ class _CalendarWidgetState extends ConsumerState<CalendarWidget> {
                     rowHeight: 48,
                     daysOfWeekHeight: 28,
                     pageAnimationEnabled: !reduced,
-                    pageAnimationDuration:
-                        reduced ? Duration.zero : AppDurations.medium,
+                    pageAnimationDuration: reduced
+                        ? Duration.zero
+                        : AppDurations.medium,
                     pageAnimationCurve: Curves.easeOutCubic,
                     formatAnimationDuration: duration,
                     headerStyle: HeaderStyle(
@@ -353,8 +356,8 @@ class _CalendarWidgetState extends ConsumerState<CalendarWidget> {
                       final clampedInitial = safeInitial.isBefore(firstLocal)
                           ? firstLocal
                           : (safeInitial.isAfter(lastLocal)
-                              ? lastLocal
-                              : safeInitial);
+                                ? lastLocal
+                                : safeInitial);
                       final picked = await showDatePicker(
                         context: context,
                         initialDate: clampedInitial,
@@ -465,11 +468,11 @@ class _CalendarWidgetState extends ConsumerState<CalendarWidget> {
   }
 
   Widget _dot(Color color) => Container(
-        width: 5,
-        height: 5,
-        margin: const EdgeInsets.symmetric(horizontal: 1),
-        decoration: BoxDecoration(shape: BoxShape.circle, color: color),
-      );
+    width: 5,
+    height: 5,
+    margin: const EdgeInsets.symmetric(horizontal: 1),
+    decoration: BoxDecoration(shape: BoxShape.circle, color: color),
+  );
 }
 
 void _showAddManualAttendanceDialog(
@@ -509,8 +512,9 @@ void _showAddManualAttendanceDialog(
   List<Subject> activeSubjects() =>
       isExtraClass ? extraSubjects : scheduledSubjects;
 
-  Subject? selectedSubject =
-      activeSubjects().isNotEmpty ? activeSubjects().first : null;
+  Subject? selectedSubject = activeSubjects().isNotEmpty
+      ? activeSubjects().first
+      : null;
   AttendanceStatus? selectedStatus;
 
   bool hasDuplicate(Subject? subject) {
@@ -569,8 +573,9 @@ void _showAddManualAttendanceDialog(
                       setState(() {
                         isExtraClass = selection.first;
                         final nextList = activeSubjects();
-                        selectedSubject =
-                            nextList.isNotEmpty ? nextList.first : null;
+                        selectedSubject = nextList.isNotEmpty
+                            ? nextList.first
+                            : null;
                         error = null;
                       });
                     },
@@ -663,7 +668,8 @@ void _showAddManualAttendanceDialog(
                   backgroundColor: colorScheme.primary,
                   foregroundColor: colorScheme.onPrimary,
                 ),
-                onPressed: !saving &&
+                onPressed:
+                    !saving &&
                         !duplicate &&
                         selectedSubject != null &&
                         selectedStatus != null
@@ -673,9 +679,11 @@ void _showAddManualAttendanceDialog(
                             context: dialogContext,
                             builder: (confirmCtx) {
                               return AlertDialog(
-                                title: appDialogTitle(confirmCtx,
-                                    icon: Icons.event_available_rounded,
-                                    title: 'Add Extra Class?'),
+                                title: appDialogTitle(
+                                  confirmCtx,
+                                  icon: Icons.event_available_rounded,
+                                  title: 'Add Extra Class?',
+                                ),
                                 content: Text(
                                   '${selectedSubject!.name} is not part of your regular timetable on this day. Add it as an extra class?',
                                 ),
@@ -703,7 +711,9 @@ void _showAddManualAttendanceDialog(
                         if (semester == null ||
                             semester.id != originalSemester ||
                             !AttendanceEngine.isWithinSemester(
-                                date, semester)) {
+                              date,
+                              semester,
+                            )) {
                           if (dialogContext.mounted) {
                             Navigator.pop(dialogContext);
                           }

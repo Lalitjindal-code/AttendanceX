@@ -16,8 +16,10 @@ class SemesterState extends _$SemesterState {
   Semester? build() {
     final isar = ref.watch(isarProvider);
     final prefs = PreferencesService.instance;
-    final activeSemesterId =
-        prefs.getInt('active_semester_id', defaultValue: 1);
+    final activeSemesterId = prefs.getInt(
+      'active_semester_id',
+      defaultValue: 1,
+    );
 
     // Watch the active semester for the current profile
     // Note: We use the synchronous get to populate initial state
@@ -25,8 +27,10 @@ class SemesterState extends _$SemesterState {
 
     final profileId = prefs.getInt('active_profile_id', defaultValue: 1);
     if (semester == null || semester.profileId != profileId) {
-      semester =
-          isar.semesters.filter().profileIdEqualTo(profileId).findFirstSync();
+      semester = isar.semesters
+          .filter()
+          .profileIdEqualTo(profileId)
+          .findFirstSync();
       if (semester != null) {
         // Defer async side-effect — can't await inside a sync build()
         Future(() => prefs.setInt('active_semester_id', semester!.id));
@@ -37,7 +41,9 @@ class SemesterState extends _$SemesterState {
   }
 
   Future<void> updateSemesterDates(
-      DateTime startDate, DateTime? endDate) async {
+    DateTime startDate,
+    DateTime? endDate,
+  ) async {
     final current = state;
     if (current == null) return;
 
@@ -72,8 +78,10 @@ class SemesterState extends _$SemesterState {
     List<Semester> existing, {
     String? currentName,
   }) {
-    final numPattern =
-        RegExp(r'\b(\d+)\b|(\d+)(?:st|nd|rd|th)\b', caseSensitive: false);
+    final numPattern = RegExp(
+      r'\b(\d+)\b|(\d+)(?:st|nd|rd|th)\b',
+      caseSensitive: false,
+    );
     var maxNum = 0;
 
     void scan(String? raw) {
@@ -105,8 +113,9 @@ class SemesterState extends _$SemesterState {
       return 'Semester $n';
     }
 
-    final existingNames =
-        existing.map((s) => s.name.trim().toLowerCase()).toSet();
+    final existingNames = existing
+        .map((s) => s.name.trim().toLowerCase())
+        .toSet();
     var candidate = formatOrdinal(next);
     while (existingNames.contains(candidate.toLowerCase())) {
       next++;
@@ -130,8 +139,10 @@ class SemesterState extends _$SemesterState {
     if (current == null) {
       final isar = ref.read(isarProvider);
       final prefs = PreferencesService.instance;
-      final activeProfileId =
-          prefs.getInt('active_profile_id', defaultValue: 1);
+      final activeProfileId = prefs.getInt(
+        'active_profile_id',
+        defaultValue: 1,
+      );
 
       // Check if profile exists, if not create default
       var profile = await isar.profiles.get(activeProfileId);
@@ -150,8 +161,9 @@ class SemesterState extends _$SemesterState {
         ..name = name
         ..startDate = DateTime(startDate.year, startDate.month, startDate.day);
 
-      final newSemId =
-          await ref.read(semesterRepositoryProvider).upsertSemester(current);
+      final newSemId = await ref
+          .read(semesterRepositoryProvider)
+          .upsertSemester(current);
       current.id = newSemId;
 
       await prefs.setInt('active_semester_id', newSemId);
@@ -159,11 +171,15 @@ class SemesterState extends _$SemesterState {
       await _syncProfileAndWidget(name);
     } else {
       current.name = name;
-      current.startDate =
-          DateTime(startDate.year, startDate.month, startDate.day);
+      current.startDate = DateTime(
+        startDate.year,
+        startDate.month,
+        startDate.day,
+      );
       await ref.read(semesterRepositoryProvider).upsertSemester(current);
-      state =
-          await ref.read(semesterRepositoryProvider).getSemester(current.id);
+      state = await ref
+          .read(semesterRepositoryProvider)
+          .getSemester(current.id);
       await _syncProfileAndWidget(name);
     }
   }
@@ -192,8 +208,9 @@ class SemesterState extends _$SemesterState {
           ? DateTime(endDate.year, endDate.month, endDate.day)
           : null;
 
-    final newId =
-        await ref.read(semesterRepositoryProvider).upsertSemester(sem);
+    final newId = await ref
+        .read(semesterRepositoryProvider)
+        .upsertSemester(sem);
     sem.id = newId;
     await setActiveSemester(newId);
     return sem;

@@ -47,25 +47,25 @@ class NotificationService {
 
     const DarwinInitializationSettings initializationSettingsDarwin =
         DarwinInitializationSettings(
-      requestAlertPermission: false,
-      requestBadgePermission: false,
-      requestSoundPermission: false,
-    );
+          requestAlertPermission: false,
+          requestBadgePermission: false,
+          requestSoundPermission: false,
+        );
 
     const InitializationSettings initializationSettings =
         InitializationSettings(
-      android: initializationSettingsAndroid,
-      iOS: initializationSettingsDarwin,
-    );
+          android: initializationSettingsAndroid,
+          iOS: initializationSettingsDarwin,
+        );
 
     await _flutterLocalNotificationsPlugin.initialize(
       initializationSettings,
       onDidReceiveNotificationResponse:
           (NotificationResponse notificationResponse) {
-        final handler = onNotificationTap;
-        if (handler == null) return;
-        handler(ReminderPayload.read(notificationResponse.payload));
-      },
+            final handler = onNotificationTap;
+            if (handler == null) return;
+            handler(ReminderPayload.read(notificationResponse.payload));
+          },
     );
 
     _isInitialized = true;
@@ -75,20 +75,18 @@ class NotificationService {
     if (Platform.isIOS) {
       return await _flutterLocalNotificationsPlugin
           .resolvePlatformSpecificImplementation<
-              IOSFlutterLocalNotificationsPlugin>()
-          ?.requestPermissions(
-            alert: true,
-            badge: true,
-            sound: true,
-          );
+            IOSFlutterLocalNotificationsPlugin
+          >()
+          ?.requestPermissions(alert: true, badge: true, sound: true);
     } else if (Platform.isAndroid) {
       final AndroidFlutterLocalNotificationsPlugin? androidImplementation =
           _flutterLocalNotificationsPlugin
               .resolvePlatformSpecificImplementation<
-                  AndroidFlutterLocalNotificationsPlugin>();
+                AndroidFlutterLocalNotificationsPlugin
+              >();
 
-      final notificationsGranted =
-          await androidImplementation?.requestNotificationsPermission();
+      final notificationsGranted = await androidImplementation
+          ?.requestNotificationsPermission();
       if (notificationsGranted == true) {
         await androidImplementation?.requestExactAlarmsPermission();
       }
@@ -101,7 +99,8 @@ class NotificationService {
   /// Synchronizes currently scheduled notifications with [desiredNotifications].
   /// Cancels obsolete notifications and schedules new ones.
   Future<void> syncNotifications(
-      List<ScheduledNotification> desiredNotifications) async {
+    List<ScheduledNotification> desiredNotifications,
+  ) async {
     if (!_isInitialized) await init();
 
     final List<PendingNotificationRequest> pendingNotifications =
@@ -196,19 +195,19 @@ class NotificationService {
 
     const AndroidNotificationDetails androidPlatformChannelSpecifics =
         AndroidNotificationDetails(
-      'test_channel',
-      'Test Notifications',
-      channelDescription: 'Used for testing if notifications work',
-      importance: Importance.max,
-      priority: Priority.high,
-      ticker: 'ticker',
-    );
+          'test_channel',
+          'Test Notifications',
+          channelDescription: 'Used for testing if notifications work',
+          importance: Importance.max,
+          priority: Priority.high,
+          ticker: 'ticker',
+        );
     const DarwinNotificationDetails iOSPlatformChannelSpecifics =
         DarwinNotificationDetails(
-      presentAlert: true,
-      presentBadge: true,
-      presentSound: true,
-    );
+          presentAlert: true,
+          presentBadge: true,
+          presentSound: true,
+        );
     const NotificationDetails platformChannelSpecifics = NotificationDetails(
       android: androidPlatformChannelSpecifics,
       iOS: iOSPlatformChannelSpecifics,

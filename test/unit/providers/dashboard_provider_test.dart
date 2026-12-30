@@ -42,7 +42,7 @@ void main() {
         ScheduleSchema,
         AttendanceSchema,
         AttendanceHistorySchema,
-        AcademicTaskSchema
+        AcademicTaskSchema,
       ],
       directory: '',
       name: 'dashboard_test_db_${DateTime.now().microsecondsSinceEpoch}',
@@ -59,9 +59,7 @@ void main() {
     });
 
     container = ProviderContainer(
-      overrides: [
-        isarProvider.overrideWithValue(isar),
-      ],
+      overrides: [isarProvider.overrideWithValue(isar)],
     );
   });
 
@@ -100,7 +98,8 @@ void main() {
       ..semesterId = 1
       ..subjectId = sub2.id
       ..dayOfWeek = day.value
-      ..startTime = '09:00' // should be sorted first
+      ..startTime =
+          '09:00' // should be sorted first
       ..endTime = '10:00'
       ..type = LectureType.lab;
 
@@ -115,81 +114,98 @@ void main() {
     expect(state.pendingLectures[0].subject.name, 'Physics');
     expect(state.pendingLectures[1].subject.name, 'Math');
   });
-  test('Planner edits reuse attendance and attendance edits refresh totals',
-      () async {
-    final sub = Subject()
-      ..name = 'Networks'
-      ..semesterId = 1;
-    await container.read(subjectRepositoryProvider).create(sub);
-    final taskUpdate = Completer<DashboardState>();
-    final attendanceUpdate = Completer<DashboardState>();
-    final listener = container.listen(dashboardNotifierProvider, (_, value) {
-      final data = value.valueOrNull;
-      if (data == null) return;
-      if (data.upcomingTasks.isNotEmpty && !taskUpdate.isCompleted) {
-        taskUpdate.complete(data);
-      }
-      if (data.quickStats.attendedToday == 1 && !attendanceUpdate.isCompleted) {
-        attendanceUpdate.complete(data);
-      }
-    });
-    try {
-      final initial = await container.read(dashboardNotifierProvider.future);
-      await isar.writeTxn(() async {
-        await isar.academicTasks.put(AcademicTask()
-          ..title = 'Report'
-          ..semesterId = 1
-          ..subjectId = sub.id
-          ..type = TaskType.assignment
-          ..dueDate = DateTime.now().add(const Duration(days: 1)));
+  test(
+    'Planner edits reuse attendance and attendance edits refresh totals',
+    () async {
+      final sub = Subject()
+        ..name = 'Networks'
+        ..semesterId = 1;
+      await container.read(subjectRepositoryProvider).create(sub);
+      final taskUpdate = Completer<DashboardState>();
+      final attendanceUpdate = Completer<DashboardState>();
+      final listener = container.listen(dashboardNotifierProvider, (_, value) {
+        final data = value.valueOrNull;
+        if (data == null) return;
+        if (data.upcomingTasks.isNotEmpty && !taskUpdate.isCompleted) {
+          taskUpdate.complete(data);
+        }
+        if (data.quickStats.attendedToday == 1 &&
+            !attendanceUpdate.isCompleted) {
+          attendanceUpdate.complete(data);
+        }
       });
-      final edited =
-          await taskUpdate.future.timeout(const Duration(seconds: 5));
-      expect(edited.overallSummary, same(initial.overallSummary));
-      expect(edited.quickStats, same(initial.quickStats));
-      expect(edited.subjectsById[edited.upcomingTasks.single.subjectId]?.name,
-          'Networks');
+      try {
+        final initial = await container.read(dashboardNotifierProvider.future);
+        await isar.writeTxn(() async {
+          await isar.academicTasks.put(
+            AcademicTask()
+              ..title = 'Report'
+              ..semesterId = 1
+              ..subjectId = sub.id
+              ..type = TaskType.assignment
+              ..dueDate = DateTime.now().add(const Duration(days: 1)),
+          );
+        });
+        final edited = await taskUpdate.future.timeout(
+          const Duration(seconds: 5),
+        );
+        expect(edited.overallSummary, same(initial.overallSummary));
+        expect(edited.quickStats, same(initial.quickStats));
+        expect(
+          edited.subjectsById[edited.upcomingTasks.single.subjectId]?.name,
+          'Networks',
+        );
+        await isar.writeTxn(() async {
+          await isar.attendances.put(
+            Attendance()
+              ..semesterId = 1
+              ..subjectId = sub.id
+              ..date = DateTime.now()
+              ..status = AttendanceStatus.present,
+          );
+        });
+        final marked = await attendanceUpdate.future.timeout(
+          const Duration(seconds: 5),
+        );
+        expect(marked.overallSummary!.effectivePresent, 1);
+        expect(marked.upcomingTasks, same(edited.upcomingTasks));
+      } finally {
+        listener.close();
+      }
+    },
+  );
+  test(
+    'Excluded classes keep their marks without changing the overall total',
+    () async {
+      final subject = Subject()
+        ..name = 'Workshop'
+        ..semesterId = 1
+        ..isIncludedInOverall = false;
+      final now = DateTime.now();
       await isar.writeTxn(() async {
-        await isar.attendances.put(Attendance()
-          ..semesterId = 1
-          ..subjectId = sub.id
-          ..date = DateTime.now()
-          ..status = AttendanceStatus.present);
+        final id = await isar.subjects.put(subject);
+        final slot = await isar.schedules.put(
+          Schedule()
+            ..semesterId = 1
+            ..subjectId = id
+            ..dayOfWeek = now.weekday
+            ..type = LectureType.lab
+            ..startTime = '11:00'
+            ..endTime = '12:00',
+        );
+        await isar.attendances.put(
+          Attendance()
+            ..semesterId = 1
+            ..subjectId = id
+            ..scheduleId = slot
+            ..status = AttendanceStatus.present
+            ..date = now,
+        );
       });
-      final marked =
-          await attendanceUpdate.future.timeout(const Duration(seconds: 5));
-      expect(marked.overallSummary!.effectivePresent, 1);
-      expect(marked.upcomingTasks, same(edited.upcomingTasks));
-    } finally {
-      listener.close();
-    }
-  });
-  test('Excluded classes keep their marks without changing the overall total',
-      () async {
-    final subject = Subject()
-      ..name = 'Workshop'
-      ..semesterId = 1
-      ..isIncludedInOverall = false;
-    final now = DateTime.now();
-    await isar.writeTxn(() async {
-      final id = await isar.subjects.put(subject);
-      final slot = await isar.schedules.put(Schedule()
-        ..semesterId = 1
-        ..subjectId = id
-        ..dayOfWeek = now.weekday
-        ..type = LectureType.lab
-        ..startTime = '11:00'
-        ..endTime = '12:00');
-      await isar.attendances.put(Attendance()
-        ..semesterId = 1
-        ..subjectId = id
-        ..scheduleId = slot
-        ..status = AttendanceStatus.present
-        ..date = now);
-    });
-    final state = await container.read(dashboardNotifierProvider.future);
-    expect(state.markedLectures.single.summary.effectivePresent, 1);
-    expect(state.overallSummary!.effectiveTotal, 0);
-    expect(state.quickStats.totalToday, 0);
-  });
+      final state = await container.read(dashboardNotifierProvider.future);
+      expect(state.markedLectures.single.summary.effectivePresent, 1);
+      expect(state.overallSummary!.effectiveTotal, 0);
+      expect(state.quickStats.totalToday, 0);
+    },
+  );
 }

@@ -3,11 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:golden_toolkit/golden_toolkit.dart';
 import 'dart:io';
 
-const defaultDevices = [
-  Device.phone,
-  Device.iphone11,
-  Device.tabletPortrait,
-];
+const defaultDevices = [Device.phone, Device.iphone11, Device.tabletPortrait];
 
 Future<void> setupGoldenTests() async {
   await loadAppFonts();
@@ -15,10 +11,10 @@ Future<void> setupGoldenTests() async {
 
 WidgetWrapper materialWrapper({ThemeData? theme}) {
   return (Widget child) => MaterialApp(
-        theme: theme ?? ThemeData.light(),
-        debugShowCheckedModeBanner: false,
-        home: child,
-      );
+    theme: theme ?? ThemeData.light(),
+    debugShowCheckedModeBanner: false,
+    home: child,
+  );
 }
 
 bool get isGoldenTestsSupported {

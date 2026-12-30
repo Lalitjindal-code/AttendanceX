@@ -33,7 +33,9 @@ import '../../../services/update_service.dart';
 import '../../tutorials/providers/tutorial_provider.dart';
 
 final supportLinkLauncherProvider = Provider<Future<bool> Function(Uri)>(
-    (ref) => (uri) => launchUrl(uri, mode: LaunchMode.externalApplication));
+  (ref) =>
+      (uri) => launchUrl(uri, mode: LaunchMode.externalApplication),
+);
 
 class SettingsScreen extends ConsumerStatefulWidget {
   const SettingsScreen({super.key});
@@ -69,18 +71,16 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       }
       final updateService = UpdateService(FirebaseRemoteConfig.instance);
       await updateService.initialize().timeout(const Duration(seconds: 10));
-      final info = await updateService
-          .checkForUpdate()
-          .timeout(const Duration(seconds: 10));
+      final info = await updateService.checkForUpdate().timeout(
+        const Duration(seconds: 10),
+      );
       if (!mounted) return;
       if (info.isUpdateAvailable) {
         await showDialog<void>(
           context: context,
           barrierDismissible: !info.isMandatory,
-          builder: (_) => UpdateDialog(
-            updateInfo: info,
-            updateService: updateService,
-          ),
+          builder: (_) =>
+              UpdateDialog(updateInfo: info, updateService: updateService),
         );
       } else {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -95,8 +95,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
             behavior: SnackBarBehavior.floating,
-            content:
-                Text('Could not check for updates. Check your connection.'),
+            content: Text(
+              'Could not check for updates. Check your connection.',
+            ),
           ),
         );
       }
@@ -123,7 +124,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     final info = await PackageInfo.fromPlatform();
     if (mounted) {
       setState(
-          () => _appVersion = 'v${info.version} (Build ${info.buildNumber})');
+        () => _appVersion = 'v${info.version} (Build ${info.buildNumber})',
+      );
     }
   }
 
@@ -141,7 +143,11 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       if (isCollegeUser) 'college zone': _buildCollegeSection(context),
       'academic profile semester name start end date manage switch add':
           _buildAcademicProfileSection(
-              context, ref, semester, semesterNotifier),
+            context,
+            ref,
+            semester,
+            semesterNotifier,
+          ),
       'attendance rules default goal percentage target medical ml gt duty leave subject inclusion overall':
           _buildAttendanceRulesSection(context, ref, settings, notifier),
       'notifications alerts lecture class daily missed reminders time':
@@ -149,7 +155,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       'storage backup restore data cloud sync export import':
           _buildStorageBackupSection(context, ref, settings, notifier),
       'about version buy me a coffee support lalit jindal feedback community developer tour replay help update privacy terms':
-          _buildAboutSection(context)
+          _buildAboutSection(context),
     };
     final matches = sections.entries
         .where((e) => _query.split(RegExp(r'\s+')).every(e.key.contains))
@@ -157,115 +163,128 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     final t = Theme.of(context);
     final ended = SemesterState.isSemesterEnded(semester);
     return Scaffold(
-        appBar: AppBar(title: const Text(AppStrings.settingsTitle)),
-        body: Align(
-            alignment: Alignment.topCenter,
-            child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 640),
-                child: ListView(
-                    keyboardDismissBehavior:
-                        ScrollViewKeyboardDismissBehavior.onDrag,
-                    padding: const EdgeInsets.fromLTRB(16, 6, 16, 48),
-                    children: [
-                      Showcase(
-                          key: _searchKey,
-                          description:
-                              'Search for a setting or tap your semester to manage semesters.',
-                          child: TextField(
-                              controller: _search,
-                              onChanged: (text) => setState(
-                                  () => _query = text.trim().toLowerCase()),
-                              decoration: InputDecoration(
-                                  hintText: 'Search settings',
-                                  prefixIcon: const Icon(Icons.search_rounded),
-                                  suffixIcon: _search.text.isEmpty
-                                      ? null
-                                      : IconButton(
-                                          tooltip: 'Clear search',
-                                          icon: const Icon(Icons.close),
-                                          onPressed: () {
-                                            _search.clear();
-                                            setState(() => _query = '');
-                                            FocusScope.of(context).unfocus();
-                                          })))),
-                      const SizedBox(height: 16),
-                      if (_query.isEmpty) ...[
-                        Material(
-                            clipBehavior: Clip.antiAlias,
-                            borderRadius: BorderRadius.circular(24),
-                            child: SceneCard(
-                                scene: CardScene.orbit,
-                                decoration: const BoxDecoration(
-                                    gradient: LinearGradient(
-                                        begin: Alignment.topLeft,
-                                        end: Alignment.bottomRight,
-                                        colors: [
-                                      Color(0xff142954),
-                                      Color(0xff454593)
-                                    ])),
-                                child: InkWell(
-                                    onTap: () => _showSemesterManagementDialog(
-                                        context, ref),
-                                    child: Padding(
-                                        padding: const EdgeInsets.all(18),
-                                        child: Row(children: [
-                                          Expanded(
-                                              child: Column(
-                                                  crossAxisAlignment:
-                                                      CrossAxisAlignment.start,
-                                                  children: [
-                                                Text(
-                                                    ended
-                                                        ? 'SEMESTER ENDED'
-                                                        : 'ACADEMIC PROFILE',
-                                                    style: const TextStyle(
-                                                        color:
-                                                            Color(0xffd8e4ff),
-                                                        fontSize: 11,
-                                                        letterSpacing: 1.4,
-                                                        fontWeight:
-                                                            FontWeight.w800)),
-                                                const SizedBox(height: 5),
-                                                Text(
-                                                    semester?.name ??
-                                                        'Set up semester',
-                                                    style: t
-                                                        .textTheme.headlineSmall
-                                                        ?.copyWith(
-                                                            color: Colors.white,
-                                                            fontWeight:
-                                                                FontWeight
-                                                                    .w800)),
-                                                const SizedBox(height: 10),
-                                                Text(
-                                                    'Goal ${NumberFormat("0.##").format(settings.defaultGoalPercentage)}%   ·   Alerts ${settings.notificationsEnabled ? "on" : "off"}',
-                                                    style: const TextStyle(
-                                                        color:
-                                                            Color(0xffe0e7ff),
-                                                        fontWeight:
-                                                            FontWeight.w600)),
-                                                if (ended)
-                                                  const Text(
-                                                      'Tap to switch or add a semester',
-                                                      style: TextStyle(
-                                                          color: Colors.white))
-                                              ])),
-                                          const Icon(Icons.swap_horiz_rounded,
-                                              color: Colors.white, size: 30)
-                                        ]))))),
-                        const SizedBox(height: 22)
-                      ],
-                      if (matches.isEmpty)
-                        const Padding(
-                            padding: EdgeInsets.all(20),
-                            child: Text(
-                                'No matching settings. Try “theme”, “goal” or “backup”.')),
-                      for (final section in matches) ...[
-                        KeyedSubtree(
-                            key: ValueKey(section.key), child: section.value),
-                        const SizedBox(height: 22)
-                      ]
-                    ]))));
+      appBar: AppBar(title: const Text(AppStrings.settingsTitle)),
+      body: Align(
+        alignment: Alignment.topCenter,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 640),
+          child: ListView(
+            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+            padding: const EdgeInsets.fromLTRB(16, 6, 16, 48),
+            children: [
+              Showcase(
+                key: _searchKey,
+                description:
+                    'Search for a setting or tap your semester to manage semesters.',
+                child: TextField(
+                  controller: _search,
+                  onChanged: (text) =>
+                      setState(() => _query = text.trim().toLowerCase()),
+                  decoration: InputDecoration(
+                    hintText: 'Search settings',
+                    prefixIcon: const Icon(Icons.search_rounded),
+                    suffixIcon: _search.text.isEmpty
+                        ? null
+                        : IconButton(
+                            tooltip: 'Clear search',
+                            icon: const Icon(Icons.close),
+                            onPressed: () {
+                              _search.clear();
+                              setState(() => _query = '');
+                              FocusScope.of(context).unfocus();
+                            },
+                          ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 16),
+              if (_query.isEmpty) ...[
+                Material(
+                  clipBehavior: Clip.antiAlias,
+                  borderRadius: BorderRadius.circular(24),
+                  child: SceneCard(
+                    scene: CardScene.orbit,
+                    decoration: const BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                        colors: [Color(0xff142954), Color(0xff454593)],
+                      ),
+                    ),
+                    child: InkWell(
+                      onTap: () => _showSemesterManagementDialog(context, ref),
+                      child: Padding(
+                        padding: const EdgeInsets.all(18),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    ended
+                                        ? 'SEMESTER ENDED'
+                                        : 'ACADEMIC PROFILE',
+                                    style: const TextStyle(
+                                      color: Color(0xffd8e4ff),
+                                      fontSize: 11,
+                                      letterSpacing: 1.4,
+                                      fontWeight: FontWeight.w800,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 5),
+                                  Text(
+                                    semester?.name ?? 'Set up semester',
+                                    style: t.textTheme.headlineSmall?.copyWith(
+                                      color: Colors.white,
+                                      fontWeight: FontWeight.w800,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 10),
+                                  Text(
+                                    'Goal ${NumberFormat("0.##").format(settings.defaultGoalPercentage)}%   ·   Alerts ${settings.notificationsEnabled ? "on" : "off"}',
+                                    style: const TextStyle(
+                                      color: Color(0xffe0e7ff),
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                  if (ended)
+                                    const Text(
+                                      'Tap to switch or add a semester',
+                                      style: TextStyle(color: Colors.white),
+                                    ),
+                                ],
+                              ),
+                            ),
+                            const Icon(
+                              Icons.swap_horiz_rounded,
+                              color: Colors.white,
+                              size: 30,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 22),
+              ],
+              if (matches.isEmpty)
+                const Padding(
+                  padding: EdgeInsets.all(20),
+                  child: Text(
+                    'No matching settings. Try “theme”, “goal” or “backup”.',
+                  ),
+                ),
+              for (final section in matches) ...[
+                KeyedSubtree(key: ValueKey(section.key), child: section.value),
+                const SizedBox(height: 22),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
   }
 
   final _search = TextEditingController();
@@ -277,75 +296,93 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   }
 
   Widget _themeTile(
-      BuildContext context, ThemeMode mode, bool active, VoidCallback select) {
+    BuildContext context,
+    ThemeMode mode,
+    bool active,
+    VoidCallback select,
+  ) {
     final c = Theme.of(context).colorScheme;
     final label = switch (mode) {
       ThemeMode.light => 'Light',
       ThemeMode.system => 'System',
-      ThemeMode.dark => 'Dark'
+      ThemeMode.dark => 'Dark',
     };
     return Semantics(
-        selected: active,
-        button: true,
-        child: InkWell(
-            onTap: select,
+      selected: active,
+      button: true,
+      child: InkWell(
+        onTap: select,
+        borderRadius: BorderRadius.circular(18),
+        child: AnimatedContainer(
+          duration: MediaQuery.disableAnimationsOf(context)
+              ? Duration.zero
+              : AppDurations.normal,
+          padding: const EdgeInsets.all(7),
+          decoration: BoxDecoration(
+            color: active ? c.primary.withValues(alpha: .10) : c.surface,
             borderRadius: BorderRadius.circular(18),
-            child: AnimatedContainer(
-                duration: MediaQuery.disableAnimationsOf(context)
-                    ? Duration.zero
-                    : AppDurations.normal,
-                padding: const EdgeInsets.all(7),
+            border: Border.all(
+              color: active ? c.primary : c.outlineVariant,
+              width: 1.5,
+            ),
+          ),
+          child: Column(
+            children: [
+              Container(
+                height: 58,
+                clipBehavior: Clip.antiAlias,
                 decoration: BoxDecoration(
-                    color:
-                        active ? c.primary.withValues(alpha: .10) : c.surface,
-                    borderRadius: BorderRadius.circular(18),
-                    border: Border.all(
-                        color: active ? c.primary : c.outlineVariant,
-                        width: 1.5)),
-                child: Column(children: [
-                  Container(
-                      height: 58,
-                      clipBehavior: Clip.antiAlias,
-                      decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(11)),
-                      child: Row(children: [
-                        for (final dark in mode == ThemeMode.system
+                  borderRadius: BorderRadius.circular(11),
+                ),
+                child: Row(
+                  children: [
+                    for (final dark
+                        in mode == ThemeMode.system
                             ? [false, true]
                             : [mode == ThemeMode.dark])
-                          Expanded(
-                              child: ColoredBox(
-                                  color: dark
-                                      ? const Color(0xff141820)
-                                      : const Color(0xfff4f6fa),
-                                  child: Column(
-                                      mainAxisAlignment:
-                                          MainAxisAlignment.center,
-                                      children: [
-                                        Icon(
-                                            dark
-                                                ? Icons.dark_mode_rounded
-                                                : Icons.wb_sunny_rounded,
-                                            size: 20,
-                                            color: dark
-                                                ? const Color(0xff7aa2f7)
-                                                : const Color(0xff2952a3)),
-                                        const SizedBox(height: 7),
-                                        Container(
-                                            height: 4,
-                                            width: 26,
-                                            color: dark
-                                                ? Colors.white38
-                                                : Colors.black26)
-                                      ])))
-                      ])),
-                  const SizedBox(height: 7),
-                  Text(label,
-                      textAlign: TextAlign.center,
-                      style: Theme.of(context)
-                          .textTheme
-                          .labelLarge
-                          ?.copyWith(color: active ? c.primary : c.onSurface))
-                ]))));
+                      Expanded(
+                        child: ColoredBox(
+                          color: dark
+                              ? const Color(0xff141820)
+                              : const Color(0xfff4f6fa),
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Icon(
+                                dark
+                                    ? Icons.dark_mode_rounded
+                                    : Icons.wb_sunny_rounded,
+                                size: 20,
+                                color: dark
+                                    ? const Color(0xff7aa2f7)
+                                    : const Color(0xff2952a3),
+                              ),
+                              const SizedBox(height: 7),
+                              Container(
+                                height: 4,
+                                width: 26,
+                                color: dark ? Colors.white38 : Colors.black26,
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 7),
+              Text(
+                label,
+                textAlign: TextAlign.center,
+                style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                  color: active ? c.primary : c.onSurface,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 
   Widget _buildSectionHeader(BuildContext context, String title) {
@@ -365,25 +402,24 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
 
   Widget _buildSettingCard({required List<Widget> children}) {
     return Material(
-        color: Theme.of(context).colorScheme.surfaceContainerLow,
-        borderRadius: BorderRadius.circular(24),
-        clipBehavior: Clip.antiAlias,
-        child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 5),
-            child: ListTileTheme(
-                data: ListTileTheme.of(context).copyWith(
-                    titleTextStyle: Theme.of(context)
-                        .textTheme
-                        .titleSmall
-                        ?.copyWith(fontWeight: FontWeight.w700),
-                    subtitleTextStyle: Theme.of(context)
-                        .textTheme
-                        .bodySmall
-                        ?.copyWith(
-                            color: Theme.of(context)
-                                .colorScheme
-                                .onSurfaceVariant)),
-                child: Column(children: children))));
+      color: Theme.of(context).colorScheme.surfaceContainerLow,
+      borderRadius: BorderRadius.circular(24),
+      clipBehavior: Clip.antiAlias,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 5),
+        child: ListTileTheme(
+          data: ListTileTheme.of(context).copyWith(
+            titleTextStyle: Theme.of(
+              context,
+            ).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
+            subtitleTextStyle: Theme.of(context).textTheme.bodySmall?.copyWith(
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
+          ),
+          child: Column(children: children),
+        ),
+      ),
+    );
   }
 
   Widget _buildIcon(IconData icon, Color color) {
@@ -398,7 +434,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   }
 
   Widget _buildAppearanceSection(
-      BuildContext context, AppSettings settings, Settings notifier) {
+    BuildContext context,
+    AppSettings settings,
+    Settings notifier,
+  ) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -406,45 +445,49 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         _buildSettingCard(
           children: [
             Padding(
-                padding: const EdgeInsets.fromLTRB(12, 16, 12, 14),
-                child: Row(children: [
+              padding: const EdgeInsets.fromLTRB(12, 16, 12, 14),
+              child: Row(
+                children: [
                   for (final mode in [
                     ThemeMode.light,
                     ThemeMode.system,
-                    ThemeMode.dark
+                    ThemeMode.dark,
                   ])
                     Expanded(
-                        child: Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 3),
-                            child: _themeTile(
-                                context,
-                                mode,
-                                settings.themeMode == mode,
-                                () => notifier.updateThemeMode(mode))))
-                ])),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 3),
+                        child: _themeTile(
+                          context,
+                          mode,
+                          settings.themeMode == mode,
+                          () => notifier.updateThemeMode(mode),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
             Divider(
-                color: Theme.of(context).colorScheme.outlineVariant, height: 1),
+              color: Theme.of(context).colorScheme.outlineVariant,
+              height: 1,
+            ),
             ListTile(
-              leading:
-                  _buildIcon(Icons.dark_mode_rounded, const Color(0xFF42A5F5)),
-              title: const Text(
-                'AMOLED Dark Mode',
+              leading: _buildIcon(
+                Icons.dark_mode_rounded,
+                const Color(0xFF42A5F5),
               ),
-              subtitle: const Text(
-                'Use true black backgrounds',
-              ),
+              title: const Text('AMOLED Dark Mode'),
+              subtitle: const Text('Use true black backgrounds'),
               trailing: Switch(
                 value: settings.isAmoled,
                 activeTrackColor: Theme.of(context).colorScheme.primary,
                 activeThumbColor: Theme.of(context).colorScheme.onPrimary,
-                inactiveTrackColor: Theme.of(context)
-                    .colorScheme
-                    .onSurface
-                    .withValues(alpha: 0.1),
-                inactiveThumbColor: Theme.of(context)
-                    .colorScheme
-                    .onSurface
-                    .withValues(alpha: 0.4),
+                inactiveTrackColor: Theme.of(
+                  context,
+                ).colorScheme.onSurface.withValues(alpha: 0.1),
+                inactiveThumbColor: Theme.of(
+                  context,
+                ).colorScheme.onSurface.withValues(alpha: 0.4),
                 trackOutlineColor: WidgetStateProperty.all(Colors.transparent),
                 onChanged: settings.themeMode != ThemeMode.light
                     ? (val) => notifier.updateIsAmoled(val)
@@ -452,39 +495,46 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               ),
             ),
             Divider(
-                color: Theme.of(context).colorScheme.outlineVariant, height: 1),
+              color: Theme.of(context).colorScheme.outlineVariant,
+              height: 1,
+            ),
             ListTile(
               leading: _buildIcon(
-                  Icons.lock_rounded, Theme.of(context).colorScheme.primary),
+                Icons.lock_rounded,
+                Theme.of(context).colorScheme.primary,
+              ),
               title: const Text('App Lock'),
               subtitle: const Text('Require biometric or device PIN on launch'),
               trailing: Switch(
                 value: settings.isAppLockEnabled,
                 activeTrackColor: Theme.of(context).colorScheme.primary,
                 activeThumbColor: Theme.of(context).colorScheme.onPrimary,
-                inactiveTrackColor: Theme.of(context)
-                    .colorScheme
-                    .onSurface
-                    .withValues(alpha: 0.1),
-                inactiveThumbColor: Theme.of(context)
-                    .colorScheme
-                    .onSurface
-                    .withValues(alpha: 0.4),
+                inactiveTrackColor: Theme.of(
+                  context,
+                ).colorScheme.onSurface.withValues(alpha: 0.1),
+                inactiveThumbColor: Theme.of(
+                  context,
+                ).colorScheme.onSurface.withValues(alpha: 0.4),
                 trackOutlineColor: WidgetStateProperty.all(Colors.transparent),
                 onChanged: (val) async {
                   if (val) {
                     try {
                       final ok = await LocalAuthentication().authenticate(
-                          localizedReason:
-                              'Verify your screen lock before enabling App Lock',
-                          persistAcrossBackgrounding: true,
-                          biometricOnly: false);
+                        localizedReason:
+                            'Verify your screen lock before enabling App Lock',
+                        persistAcrossBackgrounding: true,
+                        biometricOnly: false,
+                      );
                       if (!ok || !context.mounted) return;
                     } catch (_) {
                       if (context.mounted) {
-                        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(
                             content: Text(
-                                'Set up device authentication before enabling App Lock.')));
+                              'Set up device authentication before enabling App Lock.',
+                            ),
+                          ),
+                        );
                       }
                       return;
                     }
@@ -508,18 +558,17 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           children: [
             ListTile(
               leading: _buildIcon(
-                  Icons.school_rounded, Theme.of(context).colorScheme.primary),
-              title: const Text(
-                'Change Semester & Branch',
+                Icons.school_rounded,
+                Theme.of(context).colorScheme.primary,
               ),
-              subtitle: const Text(
-                'Update your SATI Engineering details',
+              title: const Text('Change Semester & Branch'),
+              subtitle: const Text('Update your SATI Engineering details'),
+              trailing: Icon(
+                Icons.chevron_right_rounded,
+                color: Theme.of(
+                  context,
+                ).colorScheme.onSurface.withValues(alpha: 0.3),
               ),
-              trailing: Icon(Icons.chevron_right_rounded,
-                  color: Theme.of(context)
-                      .colorScheme
-                      .onSurface
-                      .withValues(alpha: 0.3)),
               onTap: () {
                 context.push(AppRoutes.collegeZone);
               },
@@ -531,7 +580,11 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   }
 
   Widget _buildAcademicProfileSection(
-      BuildContext context, WidgetRef ref, var semester, var semesterNotifier) {
+    BuildContext context,
+    WidgetRef ref,
+    var semester,
+    var semesterNotifier,
+  ) {
     final dateFormat = DateFormat('MMM d, yyyy');
 
     return Column(
@@ -542,42 +595,44 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           children: [
             if (semester != null) ...[
               ListTile(
-                leading: _buildIcon(Icons.edit_note_rounded,
-                    Theme.of(context).colorScheme.primary),
-                title: const Text(
-                  'Semester Name',
+                leading: _buildIcon(
+                  Icons.edit_note_rounded,
+                  Theme.of(context).colorScheme.primary,
                 ),
-                subtitle: Text(
-                  semester.name,
+                title: const Text('Semester Name'),
+                subtitle: Text(semester.name),
+                trailing: Icon(
+                  Icons.edit_rounded,
+                  color: Theme.of(
+                    context,
+                  ).colorScheme.onSurface.withValues(alpha: 0.3),
+                  size: 20,
                 ),
-                trailing: Icon(Icons.edit_rounded,
-                    color: Theme.of(context)
-                        .colorScheme
-                        .onSurface
-                        .withValues(alpha: 0.3),
-                    size: 20),
                 onTap: () {
                   _showEditSemesterNameDialog(
-                      context, semester.name, semesterNotifier);
+                    context,
+                    semester.name,
+                    semesterNotifier,
+                  );
                 },
               ),
               Divider(
-                  color: Theme.of(context).colorScheme.outlineVariant,
-                  height: 1),
+                color: Theme.of(context).colorScheme.outlineVariant,
+                height: 1,
+              ),
               ListTile(
                 leading: _buildIcon(
-                    Icons.date_range_rounded, const Color(0xFF26A69A)),
-                title: const Text(
-                  'Semester Start Date',
+                  Icons.date_range_rounded,
+                  const Color(0xFF26A69A),
                 ),
-                subtitle: Text(
-                  dateFormat.format(semester.startDate),
+                title: const Text('Semester Start Date'),
+                subtitle: Text(dateFormat.format(semester.startDate)),
+                trailing: Icon(
+                  Icons.chevron_right_rounded,
+                  color: Theme.of(
+                    context,
+                  ).colorScheme.onSurface.withValues(alpha: 0.3),
                 ),
-                trailing: Icon(Icons.chevron_right_rounded,
-                    color: Theme.of(context)
-                        .colorScheme
-                        .onSurface
-                        .withValues(alpha: 0.3)),
                 onTap: () async {
                   final date = await showDatePicker(
                     context: context,
@@ -587,11 +642,11 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     builder: (context, child) => Theme(
                       data: Theme.of(context).copyWith(
                         colorScheme: Theme.of(context).colorScheme.copyWith(
-                              primary: Theme.of(context).colorScheme.primary,
-                              surface: Theme.of(context)
-                                  .colorScheme
-                                  .surfaceContainerHigh,
-                            ),
+                          primary: Theme.of(context).colorScheme.primary,
+                          surface: Theme.of(
+                            context,
+                          ).colorScheme.surfaceContainerHigh,
+                        ),
                       ),
                       child: child!,
                     ),
@@ -601,26 +656,32 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                         date.isAfter(semester.endDate!)) {
                       if (context.mounted) {
                         ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(
-                                content: Text(
-                                    'Start date must be before end date.')));
+                          const SnackBar(
+                            content: Text(
+                              'Start date must be before end date.',
+                            ),
+                          ),
+                        );
                       }
                       return;
                     }
                     semesterNotifier.updateSemesterDates(
-                        date, semester.endDate);
+                      date,
+                      semester.endDate,
+                    );
                   }
                 },
               ),
               Divider(
-                  color: Theme.of(context).colorScheme.outlineVariant,
-                  height: 1),
+                color: Theme.of(context).colorScheme.outlineVariant,
+                height: 1,
+              ),
               ListTile(
                 leading: _buildIcon(
-                    Icons.event_available_rounded, const Color(0xFFEF5350)),
-                title: const Text(
-                  'Semester End Date',
+                  Icons.event_available_rounded,
+                  const Color(0xFFEF5350),
                 ),
+                title: const Text('Semester End Date'),
                 subtitle: Text(
                   (semester.endDate != null)
                       ? dateFormat.format(semester.endDate!)
@@ -635,14 +696,17 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                         tooltip: 'Clear end date',
                         onPressed: () {
                           semesterNotifier.updateSemesterDates(
-                              semester.startDate, null);
+                            semester.startDate,
+                            null,
+                          );
                         },
                       ),
-                    Icon(Icons.chevron_right_rounded,
-                        color: Theme.of(context)
-                            .colorScheme
-                            .onSurface
-                            .withValues(alpha: 0.3)),
+                    Icon(
+                      Icons.chevron_right_rounded,
+                      color: Theme.of(
+                        context,
+                      ).colorScheme.onSurface.withValues(alpha: 0.3),
+                    ),
                   ],
                 ),
                 onTap: () async {
@@ -654,11 +718,11 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     builder: (context, child) => Theme(
                       data: Theme.of(context).copyWith(
                         colorScheme: Theme.of(context).colorScheme.copyWith(
-                              primary: Theme.of(context).colorScheme.primary,
-                              surface: Theme.of(context)
-                                  .colorScheme
-                                  .surfaceContainerHigh,
-                            ),
+                          primary: Theme.of(context).colorScheme.primary,
+                          surface: Theme.of(
+                            context,
+                          ).colorScheme.surfaceContainerHigh,
+                        ),
                       ),
                       child: child!,
                     ),
@@ -667,37 +731,42 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     if (date.isBefore(semester.startDate)) {
                       if (context.mounted) {
                         ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(
-                                content: Text(
-                                    'End date must be after start date.')));
+                          const SnackBar(
+                            content: Text('End date must be after start date.'),
+                          ),
+                        );
                       }
                       return;
                     }
                     await semesterNotifier.updateSemesterDates(
-                        semester.startDate, date);
+                      semester.startDate,
+                      date,
+                    );
                   }
                 },
               ),
               Divider(
-                  color: Theme.of(context).colorScheme.outlineVariant,
-                  height: 1),
+                color: Theme.of(context).colorScheme.outlineVariant,
+                height: 1,
+              ),
             ],
             ListTile(
-              leading:
-                  _buildIcon(Icons.layers_rounded, const Color(0xFF0284C7)),
-              title: const Text(
-                'Manage Semesters',
+              leading: _buildIcon(
+                Icons.layers_rounded,
+                const Color(0xFF0284C7),
               ),
+              title: const Text('Manage Semesters'),
               subtitle: Text(
                 semester != null
                     ? 'Current: ${semester.name}'
                     : 'No active semester',
               ),
-              trailing: Icon(Icons.chevron_right_rounded,
-                  color: Theme.of(context)
-                      .colorScheme
-                      .onSurface
-                      .withValues(alpha: 0.3)),
+              trailing: Icon(
+                Icons.chevron_right_rounded,
+                color: Theme.of(
+                  context,
+                ).colorScheme.onSurface.withValues(alpha: 0.3),
+              ),
               onTap: () {
                 _showSemesterManagementDialog(context, ref);
               },
@@ -710,22 +779,28 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
 
   void _showSemesterManagementDialog(BuildContext context, WidgetRef ref) {
     showDialog(
-        context: context,
-        builder: (context) {
-          return _SemesterManagementDialog(ref: ref);
-        });
+      context: context,
+      builder: (context) {
+        return _SemesterManagementDialog(ref: ref);
+      },
+    );
   }
 
   void _showIncludedSubjectsDialog(BuildContext context, WidgetRef ref) {
     showDialog(
-        context: context,
-        builder: (context) {
-          return _IncludedSubjectsDialog(ref: ref);
-        });
+      context: context,
+      builder: (context) {
+        return _IncludedSubjectsDialog(ref: ref);
+      },
+    );
   }
 
-  Widget _buildAttendanceRulesSection(BuildContext context, WidgetRef ref,
-      AppSettings settings, Settings notifier) {
+  Widget _buildAttendanceRulesSection(
+    BuildContext context,
+    WidgetRef ref,
+    AppSettings settings,
+    Settings notifier,
+  ) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -734,10 +809,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           children: [
             ListTile(
               leading: _buildIcon(
-                  Icons.track_changes_rounded, const Color(0xFFFFA726)),
-              title: const Text(
-                'Goal Percentage',
+                Icons.track_changes_rounded,
+                const Color(0xFFFFA726),
               ),
+              title: const Text('Goal Percentage'),
               subtitle: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -753,10 +828,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     divisions: 90,
                     thumbColor: Theme.of(context).colorScheme.onPrimary,
                     activeColor: Theme.of(context).colorScheme.primary,
-                    inactiveColor: Theme.of(context)
-                        .colorScheme
-                        .onSurface
-                        .withValues(alpha: 0.1),
+                    inactiveColor: Theme.of(
+                      context,
+                    ).colorScheme.onSurface.withValues(alpha: 0.1),
                     onChanged: (val) => setState(() => _goalDraft = val),
                     onChangeEnd: (val) {
                       setState(() => _goalDraft = null);
@@ -767,45 +841,48 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               ),
             ),
             Divider(
-                color: Theme.of(context).colorScheme.outlineVariant, height: 1),
+              color: Theme.of(context).colorScheme.outlineVariant,
+              height: 1,
+            ),
             ListTile(
               leading: _buildIcon(
-                  Icons.local_hospital_rounded, const Color(0xFFEC407A)),
-              title: const Text(
-                'Medical Leave (ML)',
+                Icons.local_hospital_rounded,
+                const Color(0xFFEC407A),
               ),
-              subtitle: const Text(
-                'Counts as Present',
-              ),
+              title: const Text('Medical Leave (ML)'),
+              subtitle: const Text('Counts as Present'),
             ),
             Divider(
-                color: Theme.of(context).colorScheme.outlineVariant, height: 1),
+              color: Theme.of(context).colorScheme.outlineVariant,
+              height: 1,
+            ),
             ListTile(
               leading: _buildIcon(
-                  Icons.work_history_rounded, const Color(0xFF5C6BC0)),
-              title: const Text(
-                'Duty Leave (GT)',
+                Icons.work_history_rounded,
+                const Color(0xFF5C6BC0),
               ),
-              subtitle: const Text(
-                'Excluded from calculation',
-              ),
+              title: const Text('Duty Leave (GT)'),
+              subtitle: const Text('Excluded from calculation'),
             ),
             Divider(
-                color: Theme.of(context).colorScheme.outlineVariant, height: 1),
+              color: Theme.of(context).colorScheme.outlineVariant,
+              height: 1,
+            ),
             ListTile(
               leading: _buildIcon(
-                  Icons.checklist_rtl_rounded, const Color(0xFF4DB6AC)),
-              title: const Text(
-                'Included in Overall %',
+                Icons.checklist_rtl_rounded,
+                const Color(0xFF4DB6AC),
               ),
+              title: const Text('Included in Overall %'),
               subtitle: const Text(
                 'Select which subjects affect overall attendance',
               ),
-              trailing: Icon(Icons.chevron_right_rounded,
-                  color: Theme.of(context)
-                      .colorScheme
-                      .onSurface
-                      .withValues(alpha: 0.3)),
+              trailing: Icon(
+                Icons.chevron_right_rounded,
+                color: Theme.of(
+                  context,
+                ).colorScheme.onSurface.withValues(alpha: 0.3),
+              ),
               onTap: () {
                 _showIncludedSubjectsDialog(context, ref);
               },
@@ -817,7 +894,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   }
 
   Widget _buildNotificationsSection(
-      BuildContext context, AppSettings settings, Settings notifier) {
+    BuildContext context,
+    AppSettings settings,
+    Settings notifier,
+  ) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -826,36 +906,34 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           children: [
             ListTile(
               leading: _buildIcon(
-                  Icons.notifications_active_rounded, const Color(0xFF42A5F5)),
-              title: const Text(
-                'Enable Notifications',
+                Icons.notifications_active_rounded,
+                const Color(0xFF42A5F5),
               ),
-              subtitle: const Text(
-                'Master switch for all alerts',
-              ),
+              title: const Text('Enable Notifications'),
+              subtitle: const Text('Master switch for all alerts'),
               trailing: Switch(
                 value: settings.notificationsEnabled,
                 activeTrackColor: Theme.of(context).colorScheme.primary,
                 activeThumbColor: Theme.of(context).colorScheme.onPrimary,
-                inactiveTrackColor: Theme.of(context)
-                    .colorScheme
-                    .onSurface
-                    .withValues(alpha: 0.1),
-                inactiveThumbColor: Theme.of(context)
-                    .colorScheme
-                    .onSurface
-                    .withValues(alpha: 0.4),
+                inactiveTrackColor: Theme.of(
+                  context,
+                ).colorScheme.onSurface.withValues(alpha: 0.1),
+                inactiveThumbColor: Theme.of(
+                  context,
+                ).colorScheme.onSurface.withValues(alpha: 0.4),
                 trackOutlineColor: WidgetStateProperty.all(Colors.transparent),
                 onChanged: (val) async {
                   if (val) {
-                    final granted =
-                        await NotificationService.instance.requestPermissions();
+                    final granted = await NotificationService.instance
+                        .requestPermissions();
                     if (!context.mounted) return;
                     if (granted != true) {
                       ScaffoldMessenger.of(context).showSnackBar(
                         const SnackBar(
-                            content: Text(
-                                'Notification permissions denied. Please enable them in OS settings.')),
+                          content: Text(
+                            'Notification permissions denied. Please enable them in OS settings.',
+                          ),
+                        ),
                       );
                       return;
                     }
@@ -865,33 +943,39 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               ),
             ),
             Divider(
-                color: Theme.of(context).colorScheme.outlineVariant, height: 1),
+              color: Theme.of(context).colorScheme.outlineVariant,
+              height: 1,
+            ),
             ListTile(
-              leading:
-                  _buildIcon(Icons.school_rounded, const Color(0xFFFFA726)),
-              title: const Text(
-                'Lecture Reminder',
+              leading: _buildIcon(
+                Icons.school_rounded,
+                const Color(0xFFFFA726),
               ),
-              subtitle: const Text(
-                'Alert before class starts',
-              ),
+              title: const Text('Lecture Reminder'),
+              subtitle: const Text('Alert before class starts'),
               enabled: settings.notificationsEnabled,
               trailing: DropdownButton<int>(
                 value: settings.lectureReminderMinutes,
-                dropdownColor:
-                    Theme.of(context).colorScheme.surfaceContainerHigh,
-                style:
-                    TextStyle(color: Theme.of(context).colorScheme.onSurface),
+                dropdownColor: Theme.of(
+                  context,
+                ).colorScheme.surfaceContainerHigh,
+                style: TextStyle(
+                  color: Theme.of(context).colorScheme.onSurface,
+                ),
                 underline: const SizedBox(),
-                icon: Icon(Icons.expand_more_rounded,
-                    color: Theme.of(context)
-                        .colorScheme
-                        .onSurface
-                        .withValues(alpha: 0.5)),
-                items: {5, 10, 15, 30, settings.lectureReminderMinutes}
-                    .map((mins) {
+                icon: Icon(
+                  Icons.expand_more_rounded,
+                  color: Theme.of(
+                    context,
+                  ).colorScheme.onSurface.withValues(alpha: 0.5),
+                ),
+                items: {5, 10, 15, 30, settings.lectureReminderMinutes}.map((
+                  mins,
+                ) {
                   return DropdownMenuItem(
-                      value: mins, child: Text('$mins mins'));
+                    value: mins,
+                    child: Text('$mins mins'),
+                  );
                 }).toList(),
                 onChanged: settings.notificationsEnabled
                     ? (val) {
@@ -903,27 +987,23 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               ),
             ),
             Divider(
-                color: Theme.of(context).colorScheme.outlineVariant, height: 1),
+              color: Theme.of(context).colorScheme.outlineVariant,
+              height: 1,
+            ),
             ListTile(
               leading: _buildIcon(Icons.alarm_rounded, const Color(0xFF0D9488)),
-              title: const Text(
-                'Daily Missed Reminders',
-              ),
-              subtitle: const Text(
-                'Alert if attendance is pending',
-              ),
+              title: const Text('Daily Missed Reminders'),
+              subtitle: const Text('Alert if attendance is pending'),
               trailing: Switch(
                 value: settings.dailyReminderEnabled,
                 activeTrackColor: Theme.of(context).colorScheme.primary,
                 activeThumbColor: Theme.of(context).colorScheme.onPrimary,
-                inactiveTrackColor: Theme.of(context)
-                    .colorScheme
-                    .onSurface
-                    .withValues(alpha: 0.1),
-                inactiveThumbColor: Theme.of(context)
-                    .colorScheme
-                    .onSurface
-                    .withValues(alpha: 0.4),
+                inactiveTrackColor: Theme.of(
+                  context,
+                ).colorScheme.onSurface.withValues(alpha: 0.1),
+                inactiveThumbColor: Theme.of(
+                  context,
+                ).colorScheme.onSurface.withValues(alpha: 0.4),
                 trackOutlineColor: WidgetStateProperty.all(Colors.transparent),
                 onChanged: settings.notificationsEnabled
                     ? (val) => notifier.updateDailyReminderEnabled(val)
@@ -931,21 +1011,24 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               ),
             ),
             Divider(
-                color: Theme.of(context).colorScheme.outlineVariant, height: 1),
+              color: Theme.of(context).colorScheme.outlineVariant,
+              height: 1,
+            ),
             ListTile(
               leading: _buildIcon(
-                  Icons.monitor_heart_rounded, const Color(0xFF26A69A)),
-              title: const Text(
-                'Notification Manager',
+                Icons.monitor_heart_rounded,
+                const Color(0xFF26A69A),
               ),
+              title: const Text('Notification Manager'),
               subtitle: const Text(
                 'Manage notification preferences and filters',
               ),
-              trailing: Icon(Icons.chevron_right_rounded,
-                  color: Theme.of(context)
-                      .colorScheme
-                      .onSurface
-                      .withValues(alpha: 0.3)),
+              trailing: Icon(
+                Icons.chevron_right_rounded,
+                color: Theme.of(
+                  context,
+                ).colorScheme.onSurface.withValues(alpha: 0.3),
+              ),
               onTap: () {
                 // Manager screen nav
                 context.push(AppRoutes.notificationManager);
@@ -957,8 +1040,12 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     );
   }
 
-  Widget _buildStorageBackupSection(BuildContext context, WidgetRef ref,
-      AppSettings settings, Settings notifier) {
+  Widget _buildStorageBackupSection(
+    BuildContext context,
+    WidgetRef ref,
+    AppSettings settings,
+    Settings notifier,
+  ) {
     final scheme = Theme.of(context).colorScheme;
     final theme = Theme.of(context);
     final syncTime = PreferencesService.instance.getStringNullable('sync_time');
@@ -1018,26 +1105,31 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                                   try {
                                     ScaffoldMessenger.of(context).showSnackBar(
                                       const SnackBar(
-                                        content:
-                                            Text('Syncing data to cloud...'),
+                                        content: Text(
+                                          'Syncing data to cloud...',
+                                        ),
                                       ),
                                     );
-                                    final service =
-                                        ref.read(firebaseSyncServiceProvider);
+                                    final service = ref.read(
+                                      firebaseSyncServiceProvider,
+                                    );
                                     var result = await service.backupData();
                                     final revision =
                                         service.conflictingRevision;
                                     if (context.mounted &&
                                         revision != null &&
-                                        result
-                                            .startsWith('Cloud data differs')) {
+                                        result.startsWith(
+                                          'Cloud data differs',
+                                        )) {
                                       final replace = await showDialog<bool>(
                                         context: context,
                                         builder: (ctx) => AlertDialog(
-                                          title: appDialogTitle(ctx,
-                                              icon: Icons.cloud_sync_outlined,
-                                              title: 'Cloud copy differs',
-                                              destructive: true),
+                                          title: appDialogTitle(
+                                            ctx,
+                                            icon: Icons.cloud_sync_outlined,
+                                            title: 'Cloud copy differs',
+                                            destructive: true,
+                                          ),
                                           content: const Text(
                                             'Replacing the cloud copy removes changes from other devices. Cancel to keep both copies and review your local export first.',
                                           ),
@@ -1064,8 +1156,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                                       }
                                     }
                                     if (context.mounted) {
-                                      ScaffoldMessenger.of(context)
-                                          .showSnackBar(
+                                      ScaffoldMessenger.of(
+                                        context,
+                                      ).showSnackBar(
                                         SnackBar(content: Text(result)),
                                       );
                                     }
@@ -1092,8 +1185,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                                     strokeWidth: 2,
                                   ),
                                 )
-                              : const Icon(Icons.cloud_upload_rounded,
-                                  size: 18),
+                              : const Icon(
+                                  Icons.cloud_upload_rounded,
+                                  size: 18,
+                                ),
                           label: const Text(
                             'Sync Now',
                             maxLines: 1,
@@ -1110,10 +1205,12 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                                   final confirmed = await showDialog<bool>(
                                     context: context,
                                     builder: (ctx) => AlertDialog(
-                                      title: appDialogTitle(ctx,
-                                          icon: Icons.restore_rounded,
-                                          title: 'Replace local data?',
-                                          destructive: true),
+                                      title: appDialogTitle(
+                                        ctx,
+                                        icon: Icons.restore_rounded,
+                                        title: 'Replace local data?',
+                                        destructive: true,
+                                      ),
                                       content: const Text(
                                         'This replaces all local profiles and attendance with the cloud copy, which may be older. Export a backup first.',
                                       ),
@@ -1140,8 +1237,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                                         .read(firebaseSyncServiceProvider)
                                         .restoreData();
                                     if (context.mounted) {
-                                      ScaffoldMessenger.of(context)
-                                          .showSnackBar(
+                                      ScaffoldMessenger.of(
+                                        context,
+                                      ).showSnackBar(
                                         SnackBar(content: Text(result)),
                                       );
                                     }
@@ -1169,8 +1267,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                                     strokeWidth: 2,
                                   ),
                                 )
-                              : const Icon(Icons.cloud_download_rounded,
-                                  size: 18),
+                              : const Icon(
+                                  Icons.cloud_download_rounded,
+                                  size: 18,
+                                ),
                           label: const Text(
                             'Restore',
                             maxLines: 1,
@@ -1184,21 +1284,22 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               ),
             ),
             Divider(
-                color: Theme.of(context).colorScheme.outlineVariant, height: 1),
+              color: Theme.of(context).colorScheme.outlineVariant,
+              height: 1,
+            ),
             ListTile(
-              leading:
-                  _buildIcon(Icons.backup_rounded, const Color(0xFFFFA726)),
-              title: const Text(
-                'Local Backup & Restore',
+              leading: _buildIcon(
+                Icons.backup_rounded,
+                const Color(0xFFFFA726),
               ),
-              subtitle: const Text(
-                'Export or import data locally (.atfy)',
+              title: const Text('Local Backup & Restore'),
+              subtitle: const Text('Export or import data locally (.atfy)'),
+              trailing: Icon(
+                Icons.chevron_right_rounded,
+                color: Theme.of(
+                  context,
+                ).colorScheme.onSurface.withValues(alpha: 0.3),
               ),
-              trailing: Icon(Icons.chevron_right_rounded,
-                  color: Theme.of(context)
-                      .colorScheme
-                      .onSurface
-                      .withValues(alpha: 0.3)),
               onTap: () {
                 Navigator.push(
                   context,
@@ -1222,50 +1323,62 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         _buildSettingCard(
           children: [
             ListTile(
-                leading:
-                    _buildIcon(Icons.coffee_rounded, const Color(0xffd68c04)),
-                title: const Text('Buy Me a Coffee'),
-                subtitle: const Text('Support Lalit Jindal'),
-                trailing: const Icon(Icons.open_in_new_rounded),
-                onTap: () async {
-                  final url = Uri.parse('https://buymeacoffee.com/lalitjindal');
-                  try {
-                    if (await ref.read(supportLinkLauncherProvider)(url)) {
-                      return;
-                    }
-                  } catch (_) {/* Offer the URL if no browser is available. */}
-                  if (context.mounted) {
-                    showDialog<void>(
-                        context: context,
-                        builder: (c) => AlertDialog(
-                                title: appDialogTitle(c,
-                                    icon: Icons.open_in_new_rounded,
-                                    title: 'Open in your browser'),
-                                content: SelectableText(url.toString()),
-                                actions: [
-                                  TextButton(
-                                      onPressed: () => Navigator.pop(c),
-                                      child: const Text('Close'))
-                                ]));
+              leading: _buildIcon(
+                Icons.coffee_rounded,
+                const Color(0xffd68c04),
+              ),
+              title: const Text('Buy Me a Coffee'),
+              subtitle: const Text('Support Lalit Jindal'),
+              trailing: const Icon(Icons.open_in_new_rounded),
+              onTap: () async {
+                final url = Uri.parse('https://buymeacoffee.com/lalitjindal');
+                try {
+                  if (await ref.read(supportLinkLauncherProvider)(url)) {
+                    return;
                   }
-                }),
+                } catch (_) {
+                  /* Offer the URL if no browser is available. */
+                }
+                if (context.mounted) {
+                  showDialog<void>(
+                    context: context,
+                    builder: (c) => AlertDialog(
+                      title: appDialogTitle(
+                        c,
+                        icon: Icons.open_in_new_rounded,
+                        title: 'Open in your browser',
+                      ),
+                      content: SelectableText(url.toString()),
+                      actions: [
+                        TextButton(
+                          onPressed: () => Navigator.pop(c),
+                          child: const Text('Close'),
+                        ),
+                      ],
+                    ),
+                  );
+                }
+              },
+            ),
             const Divider(height: 1),
             ListTile(
               leading: _buildIcon(
-                  Icons.info_outline_rounded, const Color(0xFF42A5F5)),
-              title: const Text(
-                'App Version',
+                Icons.info_outline_rounded,
+                const Color(0xFF42A5F5),
               ),
-              subtitle: Text(
-                _appVersion,
-              ),
+              title: const Text('App Version'),
+              subtitle: Text(_appVersion),
             ),
             Divider(
-                color: Theme.of(context).colorScheme.outlineVariant, height: 1),
+              color: Theme.of(context).colorScheme.outlineVariant,
+              height: 1,
+            ),
             ListTile(
               enabled: !_isCheckingUpdate,
               leading: _buildIcon(
-                  Icons.system_update_rounded, const Color(0xFF2FB97B)),
+                Icons.system_update_rounded,
+                const Color(0xFF2FB97B),
+              ),
               title: const Text('Check for updates'),
               subtitle: Text(
                 _isCheckingUpdate
@@ -1277,120 +1390,134 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                       dimension: 20,
                       child: CircularProgressIndicator(strokeWidth: 2),
                     )
-                  : Icon(Icons.chevron_right_rounded,
-                      color: Theme.of(context)
-                          .colorScheme
-                          .onSurface
-                          .withValues(alpha: 0.3)),
+                  : Icon(
+                      Icons.chevron_right_rounded,
+                      color: Theme.of(
+                        context,
+                      ).colorScheme.onSurface.withValues(alpha: 0.3),
+                    ),
               onTap: _isCheckingUpdate ? null : _checkForUpdates,
             ),
             Divider(
-                color: Theme.of(context).colorScheme.outlineVariant, height: 1),
+              color: Theme.of(context).colorScheme.outlineVariant,
+              height: 1,
+            ),
             ListTile(
-              leading:
-                  _buildIcon(Icons.groups_rounded, const Color(0xFF4CAF50)),
-              title: const Text(
-                'Join the community',
+              leading: _buildIcon(
+                Icons.groups_rounded,
+                const Color(0xFF4CAF50),
               ),
-              subtitle: const Text(
-                'For feedback and review',
+              title: const Text('Join the community'),
+              subtitle: const Text('For feedback and review'),
+              trailing: Icon(
+                Icons.open_in_new_rounded,
+                color: Theme.of(
+                  context,
+                ).colorScheme.onSurface.withValues(alpha: 0.3),
               ),
-              trailing: Icon(Icons.open_in_new_rounded,
-                  color: Theme.of(context)
-                      .colorScheme
-                      .onSurface
-                      .withValues(alpha: 0.3)),
               onTap: () async {
                 final url = Uri.parse(
-                    'https://chat.whatsapp.com/JuejidlVtPpFTv4E1P4SF7');
+                  'https://chat.whatsapp.com/JuejidlVtPpFTv4E1P4SF7',
+                );
                 if (await canLaunchUrl(url)) {
                   await launchUrl(url, mode: LaunchMode.externalApplication);
                 } else {
                   if (context.mounted) {
                     ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(content: Text('Could not open link')));
+                      const SnackBar(content: Text('Could not open link')),
+                    );
                   }
                 }
               },
             ),
             Divider(
-                color: Theme.of(context).colorScheme.outlineVariant, height: 1),
+              color: Theme.of(context).colorScheme.outlineVariant,
+              height: 1,
+            ),
             ListTile(
-              leading:
-                  _buildIcon(Icons.feedback_outlined, const Color(0xFFFFA726)),
-              title: const Text(
-                'Feedback',
+              leading: _buildIcon(
+                Icons.feedback_outlined,
+                const Color(0xFFFFA726),
               ),
-              subtitle: const Text(
-                'Send us your thoughts',
+              title: const Text('Feedback'),
+              subtitle: const Text('Send us your thoughts'),
+              trailing: Icon(
+                Icons.chevron_right_rounded,
+                color: Theme.of(
+                  context,
+                ).colorScheme.onSurface.withValues(alpha: 0.3),
               ),
-              trailing: Icon(Icons.chevron_right_rounded,
-                  color: Theme.of(context)
-                      .colorScheme
-                      .onSurface
-                      .withValues(alpha: 0.3)),
               onTap: () => context.push(AppRoutes.feedback),
             ),
             Divider(
-                color: Theme.of(context).colorScheme.outlineVariant, height: 1),
+              color: Theme.of(context).colorScheme.outlineVariant,
+              height: 1,
+            ),
             ListTile(
               leading: _buildIcon(
-                  Icons.support_agent_rounded, const Color(0xFF26A69A)),
-              title: const Text(
-                'My Requests & Support',
+                Icons.support_agent_rounded,
+                const Color(0xFF26A69A),
               ),
-              subtitle: const Text(
-                'View and chat on your tickets',
+              title: const Text('My Requests & Support'),
+              subtitle: const Text('View and chat on your tickets'),
+              trailing: Icon(
+                Icons.chevron_right_rounded,
+                color: Theme.of(
+                  context,
+                ).colorScheme.onSurface.withValues(alpha: 0.3),
               ),
-              trailing: Icon(Icons.chevron_right_rounded,
-                  color: Theme.of(context)
-                      .colorScheme
-                      .onSurface
-                      .withValues(alpha: 0.3)),
               onTap: () => context.push(AppRoutes.userSupport),
             ),
             Divider(
-                color: Theme.of(context).colorScheme.outlineVariant, height: 1),
+              color: Theme.of(context).colorScheme.outlineVariant,
+              height: 1,
+            ),
             ListTile(
-              leading: _buildIcon(Icons.auto_awesome_rounded,
-                  Theme.of(context).colorScheme.primary),
+              leading: _buildIcon(
+                Icons.auto_awesome_rounded,
+                Theme.of(context).colorScheme.primary,
+              ),
               title: const Text('Replay Feature Tour'),
               subtitle: const Text('Show guided tips across all tabs again'),
-              trailing: Icon(Icons.chevron_right_rounded,
-                  color: Theme.of(context)
-                      .colorScheme
-                      .onSurface
-                      .withValues(alpha: 0.3)),
+              trailing: Icon(
+                Icons.chevron_right_rounded,
+                color: Theme.of(
+                  context,
+                ).colorScheme.onSurface.withValues(alpha: 0.3),
+              ),
               onTap: () async {
                 await resetAllTutorials(ref);
                 if (!context.mounted) return;
                 ScaffoldMessenger.of(context).showSnackBar(
                   const SnackBar(
                     content: Text(
-                        'Feature tour reset! Visit any tab to replay tips.'),
+                      'Feature tour reset! Visit any tab to replay tips.',
+                    ),
                   ),
                 );
               },
             ),
             Divider(
-                color: Theme.of(context).colorScheme.outlineVariant, height: 1),
+              color: Theme.of(context).colorScheme.outlineVariant,
+              height: 1,
+            ),
             ListTile(
               leading: _buildIcon(
-                  Icons.privacy_tip_outlined, const Color(0xFF0F6E7A)),
-              title: const Text(
-                'Privacy Policy',
+                Icons.privacy_tip_outlined,
+                const Color(0xFF0F6E7A),
               ),
-              subtitle: const Text(
-                'How we handle your data',
+              title: const Text('Privacy Policy'),
+              subtitle: const Text('How we handle your data'),
+              trailing: Icon(
+                Icons.open_in_new_rounded,
+                color: Theme.of(
+                  context,
+                ).colorScheme.onSurface.withValues(alpha: 0.3),
               ),
-              trailing: Icon(Icons.open_in_new_rounded,
-                  color: Theme.of(context)
-                      .colorScheme
-                      .onSurface
-                      .withValues(alpha: 0.3)),
               onTap: () async {
-                final url =
-                    Uri.parse('https://attendify-official.vercel.app/privacy');
+                final url = Uri.parse(
+                  'https://attendify-official.vercel.app/privacy',
+                );
                 try {
                   if (await canLaunchUrl(url)) {
                     await launchUrl(url, mode: LaunchMode.externalApplication);
@@ -1398,19 +1525,24 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   }
                 } catch (_) {}
                 if (context.mounted) {
-                  ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-                      content: Text('Could not open privacy policy')));
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text('Could not open privacy policy'),
+                    ),
+                  );
                 }
               },
             ),
             Divider(
-                color: Theme.of(context).colorScheme.outlineVariant, height: 1),
+              color: Theme.of(context).colorScheme.outlineVariant,
+              height: 1,
+            ),
             ListTile(
-              leading:
-                  _buildIcon(Icons.favorite_rounded, const Color(0xFFFF6B8A)),
-              title: const Text(
-                'Developed by',
+              leading: _buildIcon(
+                Icons.favorite_rounded,
+                const Color(0xFFFF6B8A),
               ),
+              title: const Text('Developed by'),
               subtitle: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -1434,28 +1566,40 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     children: [
                       InkWell(
                         onTap: () => launchUrl(
-                            Uri.parse(
-                                'https://www.linkedin.com/in/lalitjindal-ai/'),
-                            mode: LaunchMode.externalApplication),
-                        child: const FaIcon(FontAwesomeIcons.linkedin,
-                            size: 22, color: Color(0xFF0A66C2)),
+                          Uri.parse(
+                            'https://www.linkedin.com/in/lalitjindal-ai/',
+                          ),
+                          mode: LaunchMode.externalApplication,
+                        ),
+                        child: const FaIcon(
+                          FontAwesomeIcons.linkedin,
+                          size: 22,
+                          color: Color(0xFF0A66C2),
+                        ),
                       ),
                       const SizedBox(width: 16),
                       InkWell(
                         onTap: () => launchUrl(
-                            Uri.parse('https://github.com/Lalitjindal-code'),
-                            mode: LaunchMode.externalApplication),
-                        child: const FaIcon(FontAwesomeIcons.github,
-                            size: 22, color: Colors.grey),
+                          Uri.parse('https://github.com/Lalitjindal-code'),
+                          mode: LaunchMode.externalApplication,
+                        ),
+                        child: const FaIcon(
+                          FontAwesomeIcons.github,
+                          size: 22,
+                          color: Colors.grey,
+                        ),
                       ),
                       const SizedBox(width: 16),
                       InkWell(
                         onTap: () => launchUrl(
-                            Uri.parse(
-                                'https://www.instagram.com/lalitjindal__/'),
-                            mode: LaunchMode.externalApplication),
-                        child: const FaIcon(FontAwesomeIcons.instagram,
-                            size: 22, color: Color(0xFFE1306C)),
+                          Uri.parse('https://www.instagram.com/lalitjindal__/'),
+                          mode: LaunchMode.externalApplication,
+                        ),
+                        child: const FaIcon(
+                          FontAwesomeIcons.instagram,
+                          size: 22,
+                          color: Color(0xFFE1306C),
+                        ),
                       ),
                     ],
                   ),
@@ -1469,7 +1613,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   }
 
   void _showEditSemesterNameDialog(
-      BuildContext context, String currentName, var semesterNotifier) async {
+    BuildContext context,
+    String currentName,
+    var semesterNotifier,
+  ) async {
     final newName = await showDialog<String>(
       context: context,
       builder: (_) => _SemesterNameDialog(
@@ -1507,8 +1654,9 @@ class _SemesterNameDialog extends StatefulWidget {
 }
 
 class _SemesterNameDialogState extends State<_SemesterNameDialog> {
-  late final TextEditingController _controller =
-      TextEditingController(text: widget.initialName);
+  late final TextEditingController _controller = TextEditingController(
+    text: widget.initialName,
+  );
 
   @override
   void dispose() {
@@ -1531,8 +1679,11 @@ class _SemesterNameDialogState extends State<_SemesterNameDialog> {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     return AlertDialog(
-      title: appDialogTitle(context,
-          icon: Icons.edit_calendar_rounded, title: widget.title),
+      title: appDialogTitle(
+        context,
+        icon: Icons.edit_calendar_rounded,
+        title: widget.title,
+      ),
       content: TextField(
         controller: _controller,
         autofocus: true,
@@ -1550,10 +1701,7 @@ class _SemesterNameDialogState extends State<_SemesterNameDialog> {
           onPressed: () => Navigator.pop(context),
           child: const Text('Cancel'),
         ),
-        FilledButton(
-          onPressed: _submit,
-          child: Text(widget.confirmLabel),
-        ),
+        FilledButton(onPressed: _submit, child: Text(widget.confirmLabel)),
       ],
     );
   }
@@ -1578,15 +1726,19 @@ class _SemesterManagementDialogState extends State<_SemesterManagementDialog> {
   @override
   void initState() {
     super.initState();
-    _activeSemesterId = PreferencesService.instance
-        .getInt('active_semester_id', defaultValue: 1);
+    _activeSemesterId = PreferencesService.instance.getInt(
+      'active_semester_id',
+      defaultValue: 1,
+    );
     _loadSemesters();
   }
 
   Future<void> _loadSemesters() async {
     final repo = widget.ref.read(semesterRepositoryProvider);
-    final activeProfileId = PreferencesService.instance
-        .getInt('active_profile_id', defaultValue: 1);
+    final activeProfileId = PreferencesService.instance.getInt(
+      'active_profile_id',
+      defaultValue: 1,
+    );
     final sems = await repo.getSemestersByProfile(activeProfileId);
     if (!mounted) return;
     setState(() {
@@ -1634,13 +1786,17 @@ class _SemesterManagementDialogState extends State<_SemesterManagementDialog> {
 
     setState(() => _switching = true);
     final repo = widget.ref.read(semesterRepositoryProvider);
-    final activeProfileId = PreferencesService.instance
-        .getInt('active_profile_id', defaultValue: 1);
+    final activeProfileId = PreferencesService.instance.getInt(
+      'active_profile_id',
+      defaultValue: 1,
+    );
     final now = DateTime.now();
-    final newSemId = await repo.upsertSemester(Semester()
-      ..profileId = activeProfileId
-      ..name = chosenName
-      ..startDate = DateTime(now.year, now.month, now.day));
+    final newSemId = await repo.upsertSemester(
+      Semester()
+        ..profileId = activeProfileId
+        ..name = chosenName
+        ..startDate = DateTime(now.year, now.month, now.day),
+    );
 
     // Set active via notifier to update global app state, profile & widget
     await widget.ref
@@ -1655,10 +1811,12 @@ class _SemesterManagementDialogState extends State<_SemesterManagementDialog> {
     final confirm = await showDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
-        title: appDialogTitle(c,
-            icon: Icons.delete_outline_rounded,
-            title: 'Delete ${sem.name}?',
-            destructive: true),
+        title: appDialogTitle(
+          c,
+          icon: Icons.delete_outline_rounded,
+          title: 'Delete ${sem.name}?',
+          destructive: true,
+        ),
         content: const Text(
           'This will delete all subjects, schedules, tasks, and attendance records associated with this semester. This cannot be undone.',
         ),
@@ -1685,8 +1843,10 @@ class _SemesterManagementDialogState extends State<_SemesterManagementDialog> {
     try {
       final repo = widget.ref.read(semesterRepositoryProvider);
       await repo.deleteSemester(sem.id);
-      final activeProfileId = PreferencesService.instance
-          .getInt('active_profile_id', defaultValue: 1);
+      final activeProfileId = PreferencesService.instance.getInt(
+        'active_profile_id',
+        defaultValue: 1,
+      );
       if (isCurrent) {
         final rem = await repo.getSemestersByProfile(activeProfileId);
         if (rem.isNotEmpty) {
@@ -1700,8 +1860,10 @@ class _SemesterManagementDialogState extends State<_SemesterManagementDialog> {
               .clearActiveSemester();
         }
       } else {
-        final currentId = PreferencesService.instance
-            .getInt('active_semester_id', defaultValue: 1);
+        final currentId = PreferencesService.instance.getInt(
+          'active_semester_id',
+          defaultValue: 1,
+        );
         await widget.ref
             .read(semesterStateProvider.notifier)
             .setActiveSemester(currentId);
@@ -1710,7 +1872,8 @@ class _SemesterManagementDialogState extends State<_SemesterManagementDialog> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-              content: Text('Could not delete the semester. Try again.')),
+            content: Text('Could not delete the semester. Try again.'),
+          ),
         );
       }
     } finally {
@@ -1764,8 +1927,11 @@ class _SemesterManagementDialogState extends State<_SemesterManagementDialog> {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(Icons.school_outlined,
-                        size: 40, color: colorScheme.onSurfaceVariant),
+                    Icon(
+                      Icons.school_outlined,
+                      size: 40,
+                      color: colorScheme.onSurfaceVariant,
+                    ),
                     const SizedBox(height: 8),
                     Text(
                       'No semesters yet',
@@ -1798,8 +1964,9 @@ class _SemesterManagementDialogState extends State<_SemesterManagementDialog> {
 
                         return Material(
                           color: isCurrent
-                              ? colorScheme.primaryContainer
-                                  .withValues(alpha: 0.45)
+                              ? colorScheme.primaryContainer.withValues(
+                                  alpha: 0.45,
+                                )
                               : colorScheme.surfaceContainerHigh,
                           borderRadius: BorderRadius.circular(16),
                           clipBehavior: Clip.antiAlias,
@@ -1815,8 +1982,9 @@ class _SemesterManagementDialogState extends State<_SemesterManagementDialog> {
                                 border: Border.all(
                                   color: isCurrent
                                       ? colorScheme.primary
-                                      : colorScheme.outlineVariant
-                                          .withValues(alpha: 0.45),
+                                      : colorScheme.outlineVariant.withValues(
+                                          alpha: 0.45,
+                                        ),
                                   width: isCurrent ? 1.5 : 1,
                                 ),
                               ),
@@ -1857,63 +2025,72 @@ class _SemesterManagementDialogState extends State<_SemesterManagementDialog> {
                                               sem.name,
                                               style: theme.textTheme.titleSmall
                                                   ?.copyWith(
-                                                fontWeight: FontWeight.w800,
-                                                color: isCurrent
-                                                    ? colorScheme.onSurface
-                                                    : colorScheme.onSurface
-                                                        .withValues(
-                                                            alpha: 0.85),
-                                              ),
+                                                    fontWeight: FontWeight.w800,
+                                                    color: isCurrent
+                                                        ? colorScheme.onSurface
+                                                        : colorScheme.onSurface
+                                                              .withValues(
+                                                                alpha: 0.85,
+                                                              ),
+                                                  ),
                                             ),
                                             if (isCurrent)
                                               Container(
                                                 padding:
                                                     const EdgeInsets.symmetric(
-                                                        horizontal: 7,
-                                                        vertical: 2),
+                                                      horizontal: 7,
+                                                      vertical: 2,
+                                                    ),
                                                 decoration: BoxDecoration(
                                                   color: colorScheme.primary,
                                                   borderRadius:
                                                       BorderRadius.circular(
-                                                          AppRadius.circular),
+                                                        AppRadius.circular,
+                                                      ),
                                                 ),
                                                 child: Text(
                                                   'ACTIVE',
                                                   style: theme
-                                                      .textTheme.labelSmall
+                                                      .textTheme
+                                                      .labelSmall
                                                       ?.copyWith(
-                                                    color:
-                                                        colorScheme.onPrimary,
-                                                    fontSize: 11,
-                                                    fontWeight: FontWeight.w800,
-                                                    letterSpacing: 0.5,
-                                                  ),
+                                                        color: colorScheme
+                                                            .onPrimary,
+                                                        fontSize: 11,
+                                                        fontWeight:
+                                                            FontWeight.w800,
+                                                        letterSpacing: 0.5,
+                                                      ),
                                                 ),
                                               )
                                             else if (isEnded)
                                               Container(
                                                 padding:
                                                     const EdgeInsets.symmetric(
-                                                        horizontal: 7,
-                                                        vertical: 2),
+                                                      horizontal: 7,
+                                                      vertical: 2,
+                                                    ),
                                                 decoration: BoxDecoration(
                                                   color: colorScheme
                                                       .surfaceContainerHighest,
                                                   borderRadius:
                                                       BorderRadius.circular(
-                                                          AppRadius.circular),
+                                                        AppRadius.circular,
+                                                      ),
                                                 ),
                                                 child: Text(
                                                   'ENDED',
                                                   style: theme
-                                                      .textTheme.labelSmall
+                                                      .textTheme
+                                                      .labelSmall
                                                       ?.copyWith(
-                                                    color: colorScheme
-                                                        .onSurfaceVariant,
-                                                    fontSize: 11,
-                                                    fontWeight: FontWeight.w700,
-                                                    letterSpacing: 0.5,
-                                                  ),
+                                                        color: colorScheme
+                                                            .onSurfaceVariant,
+                                                        fontSize: 11,
+                                                        fontWeight:
+                                                            FontWeight.w700,
+                                                        letterSpacing: 0.5,
+                                                      ),
                                                 ),
                                               ),
                                           ],
@@ -1923,8 +2100,9 @@ class _SemesterManagementDialogState extends State<_SemesterManagementDialog> {
                                           _formatDateRange(sem),
                                           style: theme.textTheme.bodySmall
                                               ?.copyWith(
-                                            color: colorScheme.onSurfaceVariant,
-                                          ),
+                                                color: colorScheme
+                                                    .onSurfaceVariant,
+                                              ),
                                         ),
                                       ],
                                     ),
@@ -1941,7 +2119,7 @@ class _SemesterManagementDialogState extends State<_SemesterManagementDialog> {
                                       onPressed: _switching
                                           ? null
                                           : () =>
-                                              _deleteSemester(sem, isCurrent),
+                                                _deleteSemester(sem, isCurrent),
                                     ),
                                 ],
                               ),
@@ -2028,44 +2206,50 @@ class _IncludedSubjectsDialogState
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: appDialogTitle(context,
-          icon: Icons.pie_chart_outline_rounded, title: 'Overall % inclusion'),
+      title: appDialogTitle(
+        context,
+        icon: Icons.pie_chart_outline_rounded,
+        title: 'Overall % inclusion',
+      ),
       content: SizedBox(
         width: double.maxFinite,
         child: _isLoading
             ? const Center(child: CircularProgressIndicator())
             : _subjects.isEmpty
-                ? const Text('No subjects found.')
-                : ListView.builder(
-                    shrinkWrap: true,
-                    itemCount: _subjects.length,
-                    itemBuilder: (context, index) {
-                      final subject = _subjects[index];
-                      return SwitchListTile(
-                        title: Text(subject.name),
-                        value: subject.isIncludedInOverall,
-                        activeThumbColor: Theme.of(context).colorScheme.primary,
-                        onChanged: (val) async {
-                          subject.isIncludedInOverall = val;
-                          setState(() {});
-                          final repo =
-                              widget.ref.read(subjectRepositoryProvider);
-                          await repo.update(subject);
-                          // Trigger dashboard rebuild by updating a dummy pref or reloading
-                          widget.ref
-                              .read(settingsProvider.notifier)
-                              .updateDefaultGoal(widget.ref
-                                  .read(settingsProvider)
-                                  .defaultGoalPercentage);
-                          WidgetService.instance.updateWidget();
-                        },
-                      );
+            ? const Text('No subjects found.')
+            : ListView.builder(
+                shrinkWrap: true,
+                itemCount: _subjects.length,
+                itemBuilder: (context, index) {
+                  final subject = _subjects[index];
+                  return SwitchListTile(
+                    title: Text(subject.name),
+                    value: subject.isIncludedInOverall,
+                    activeThumbColor: Theme.of(context).colorScheme.primary,
+                    onChanged: (val) async {
+                      subject.isIncludedInOverall = val;
+                      setState(() {});
+                      final repo = widget.ref.read(subjectRepositoryProvider);
+                      await repo.update(subject);
+                      // Trigger dashboard rebuild by updating a dummy pref or reloading
+                      widget.ref
+                          .read(settingsProvider.notifier)
+                          .updateDefaultGoal(
+                            widget.ref
+                                .read(settingsProvider)
+                                .defaultGoalPercentage,
+                          );
+                      WidgetService.instance.updateWidget();
                     },
-                  ),
+                  );
+                },
+              ),
       ),
       actions: [
         TextButton(
-            onPressed: () => Navigator.pop(context), child: const Text('Done'))
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Done'),
+        ),
       ],
     );
   }

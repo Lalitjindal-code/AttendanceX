@@ -40,7 +40,7 @@ void main() {
         ScheduleSchema,
         AttendanceSchema,
         AttendanceHistorySchema,
-        AcademicTaskSchema
+        AcademicTaskSchema,
       ],
       directory: '',
       name: 'analytics_test_db_${DateTime.now().microsecondsSinceEpoch}',
@@ -57,9 +57,7 @@ void main() {
     });
 
     container = ProviderContainer(
-      overrides: [
-        isarProvider.overrideWithValue(isar),
-      ],
+      overrides: [isarProvider.overrideWithValue(isar)],
     );
   });
 
@@ -72,10 +70,14 @@ void main() {
   });
 
   test('counts all upcoming tasks once and ignores cancelled tasks', () async {
-    await container.read(subjectRepositoryProvider).create(Subject()
-      ..semesterId = 1
-      ..name = 'Physics'
-      ..goalPercentage = 75);
+    await container
+        .read(subjectRepositoryProvider)
+        .create(
+          Subject()
+            ..semesterId = 1
+            ..name = 'Physics'
+            ..goalPercentage = 75,
+        );
     final now = DateTime.now();
     await isar.writeTxn(() async {
       await isar.academicTasks.putAll([
@@ -88,12 +90,13 @@ void main() {
             ..status = i == 8
                 ? TaskStatus.cancelled
                 : i == 7
-                    ? TaskStatus.completed
-                    : TaskStatus.pending,
+                ? TaskStatus.completed
+                : TaskStatus.pending,
       ]);
     });
-    final metrics = (await container.read(analyticsNotifierProvider.future))
-        .plannerMetrics!;
+    final metrics = (await container.read(
+      analyticsNotifierProvider.future,
+    )).plannerMetrics!;
     expect(metrics.totalTasks, 8);
     expect(metrics.upcomingTasks, 6);
     expect(metrics.overdueTasks, 1);
@@ -157,40 +160,45 @@ void main() {
     expect(state.overallForecast!.currentPercentage, 1.0);
   });
 
-  test('overall forecast uses profile goal and excludes opt-out subjects',
-      () async {
-    final subjects = container.read(subjectRepositoryProvider);
-    final attendance = container.read(attendanceRepositoryProvider);
-    final counted = Subject()
-      ..semesterId = 1
-      ..name = 'Physics'
-      ..goalPercentage = 90;
-    final excluded = Subject()
-      ..semesterId = 1
-      ..name = 'Elective'
-      ..goalPercentage = 90
-      ..isIncludedInOverall = false;
-    await subjects.create(counted);
-    await subjects.create(excluded);
-    for (final item in [counted, excluded]) {
-      await attendance.upsertAttendance(Attendance()
+  test(
+    'overall forecast uses profile goal and excludes opt-out subjects',
+    () async {
+      final subjects = container.read(subjectRepositoryProvider);
+      final attendance = container.read(attendanceRepositoryProvider);
+      final counted = Subject()
         ..semesterId = 1
-        ..subjectId = item.id
-        ..scheduleId = item.id
-        ..date = DateTime.utc(2026, 1, 5)
-        ..status = item == counted
-            ? AttendanceStatus.absent
-            : AttendanceStatus.present);
-    }
-    final state = await container.read(analyticsNotifierProvider.future);
-    expect(state.overallSummary!.effectiveTotal, 1);
-    expect(state.overallSummary!.effectivePresent, 0);
-    expect(state.overallForecast!.classesNeededToReachGoal, 3);
-    expect(
+        ..name = 'Physics'
+        ..goalPercentage = 90;
+      final excluded = Subject()
+        ..semesterId = 1
+        ..name = 'Elective'
+        ..goalPercentage = 90
+        ..isIncludedInOverall = false;
+      await subjects.create(counted);
+      await subjects.create(excluded);
+      for (final item in [counted, excluded]) {
+        await attendance.upsertAttendance(
+          Attendance()
+            ..semesterId = 1
+            ..subjectId = item.id
+            ..scheduleId = item.id
+            ..date = DateTime.utc(2026, 1, 5)
+            ..status = item == counted
+                ? AttendanceStatus.absent
+                : AttendanceStatus.present,
+        );
+      }
+      final state = await container.read(analyticsNotifierProvider.future);
+      expect(state.overallSummary!.effectiveTotal, 1);
+      expect(state.overallSummary!.effectivePresent, 0);
+      expect(state.overallForecast!.classesNeededToReachGoal, 3);
+      expect(
         state.subjectStats
             .firstWhere((s) => s.subject.id == counted.id)
             .forecast
             .classesNeededToReachGoal,
-        9);
-  });
+        9,
+      );
+    },
+  );
 }

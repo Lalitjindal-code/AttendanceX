@@ -47,20 +47,27 @@ Future<void> main() async {
     if (kDebugMode) {
       debugPrint('Startup failed: ${error.runtimeType}\n$stack');
     }
-    runApp(MaterialApp(
+    runApp(
+      MaterialApp(
         debugShowCheckedModeBanner: false,
         theme: AppTheme.light,
         darkTheme: LaunchHost.amoled ? AppTheme.amoled : AppTheme.dark,
-        home: StartupRecovery(retry: () {
-          LaunchHost.ready.value = false;
-          _showLaunch();
-          retry();
-        })));
+        home: StartupRecovery(
+          retry: () {
+            LaunchHost.ready.value = false;
+            _showLaunch();
+            retry();
+          },
+        ),
+      ),
+    );
   }).run();
 }
 
 Future<void> _optionalService(
-    String name, Future<void> Function() action) async {
+  String name,
+  Future<void> Function() action,
+) async {
   try {
     await action();
   } catch (error, stack) {
@@ -71,13 +78,14 @@ Future<void> _optionalService(
 }
 
 Future<void> _start() async {
-  await PreferencesService.instance
-      .initialize()
-      .timeout(const Duration(seconds: 15));
+  await PreferencesService.instance.initialize().timeout(
+    const Duration(seconds: 15),
+  );
   final visualPrefs = PreferencesService.instance.prefs;
   final last = visualPrefs.getString('session_namespace') ?? '';
-  LaunchHost.brightness =
-      switch (visualPrefs.getString(last + PreferencesService.keyThemeMode)) {
+  LaunchHost.brightness = switch (visualPrefs.getString(
+    last + PreferencesService.keyThemeMode,
+  )) {
     'light' => Brightness.light,
     'dark' => Brightness.dark,
     _ => null,
@@ -103,9 +111,13 @@ Future<void> _start() async {
     }
   };
   if (!kIsWeb && !Platform.isWindows) {
-    unawaited(_optionalService('Home widget', () async {
-      await HomeWidget.registerInteractivityCallback(widgetInteractiveCallback);
-    }));
+    unawaited(
+      _optionalService('Home widget', () async {
+        await HomeWidget.registerInteractivityCallback(
+          widgetInteractiveCallback,
+        );
+      }),
+    );
   }
 
   if (!kIsWeb && Platform.isWindows) {
@@ -114,8 +126,8 @@ Future<void> _start() async {
   }
   if (Firebase.apps.isEmpty) {
     await Firebase.initializeApp(
-            options: DefaultFirebaseOptions.currentPlatform)
-        .timeout(const Duration(seconds: 30));
+      options: DefaultFirebaseOptions.currentPlatform,
+    ).timeout(const Duration(seconds: 30));
   }
   final auth = FirebaseAuth.instance;
   final prefs = PreferencesService.instance.prefs;
@@ -130,15 +142,20 @@ Future<void> _start() async {
 }
 
 void _showLaunch() {
-  runApp(LaunchHost(
+  runApp(
+    LaunchHost(
       session: LaunchHost.complete
           ? MaterialApp(
               debugShowCheckedModeBanner: false,
               theme: AppTheme.light,
               darkTheme: AppTheme.dark,
               home: const Scaffold(
-                  body: Center(child: CircularProgressIndicator())))
-          : const SizedBox.expand()));
+                body: Center(child: CircularProgressIndicator()),
+              ),
+            )
+          : const SizedBox.expand(),
+    ),
+  );
 }
 
 Future<void> _openSession(String? uid) async {
@@ -148,8 +165,8 @@ Future<void> _openSession(String? uid) async {
   final name = legacy
       ? AppConfig.isarDbName
       : (uid == null
-          ? 'signed_out'
-          : 'account_${sha256.convert(utf8.encode(uid))}');
+            ? 'signed_out'
+            : 'account_${sha256.convert(utf8.encode(uid))}');
   _showLaunch();
   await WidgetsBinding.instance.endOfFrame;
   await IsarService.instance.close();
@@ -195,8 +212,10 @@ Future<void> _openSession(String? uid) async {
   }
 
   // Migration for existing users: disable tutorials if they've already onboarded
-  if (prefs.getBool(PreferencesService.keyIsOnboardingComplete,
-      defaultValue: false)) {
+  if (prefs.getBool(
+    PreferencesService.keyIsOnboardingComplete,
+    defaultValue: false,
+  )) {
     if (!prefs.containsKey(PreferencesService.keyTutorialsMigrated)) {
       await Future.wait([
         prefs.setBool(PreferencesService.keyHasShownDashboardTutorial, true),
@@ -214,11 +233,11 @@ Future<void> _openSession(String? uid) async {
     }
   }
 
-  runApp(LaunchHost(
-      session: ProviderScope(
-    key: UniqueKey(),
-    child: const AttendifyApp(),
-  )));
+  runApp(
+    LaunchHost(
+      session: ProviderScope(key: UniqueKey(), child: const AttendifyApp()),
+    ),
+  );
 
   // Defer non-critical background services to run after the first frame has painted
   WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -226,22 +245,27 @@ Future<void> _openSession(String? uid) async {
     bool active() =>
         FirebaseAuth.instance.currentUser?.uid == uid &&
         raw.getString('session_uid') == uid;
-    bool notificationsEnabled() =>
-        store.getBool(PreferencesService.keyNotificationsEnabled,
-            defaultValue: true);
+    bool notificationsEnabled() => store.getBool(
+      PreferencesService.keyNotificationsEnabled,
+      defaultValue: true,
+    );
     if (!active()) return;
     if (notificationsEnabled()) {
-      unawaited(_optionalService('Notifications', () async {
-        await NotificationService.instance.init();
-        if (active() && notificationsEnabled()) {
-          await NotificationService.instance.requestPermissions();
-        }
-      }));
+      unawaited(
+        _optionalService('Notifications', () async {
+          await NotificationService.instance.init();
+          if (active() && notificationsEnabled()) {
+            await NotificationService.instance.requestPermissions();
+          }
+        }),
+      );
     }
-    unawaited(_optionalService('Widget refresh', () async {
-      await WidgetService.instance.initialize();
-      if (active()) await WidgetService.instance.updateWidget();
-    }));
+    unawaited(
+      _optionalService('Widget refresh', () async {
+        await WidgetService.instance.initialize();
+        if (active()) await WidgetService.instance.updateWidget();
+      }),
+    );
   });
 }
 

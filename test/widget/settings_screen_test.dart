@@ -19,12 +19,12 @@ import 'package:attendify/features/settings/providers/semester_provider.dart';
 class FakeSemesterRepository implements SemesterRepository {
   @override
   Future<List<Semester>> getSemestersByProfile(int profileId) async => [
-        Semester()
-          ..id = 1
-          ..name = 'Semester 1'
-          ..profileId = 1
-          ..startDate = DateTime.now()
-      ];
+    Semester()
+      ..id = 1
+      ..name = 'Semester 1'
+      ..profileId = 1
+      ..startDate = DateTime.now(),
+  ];
   @override
   Future<int> upsertSemester(Semester semester) async => 1;
   @override
@@ -55,16 +55,16 @@ class EndedSemester extends FakeSemesterState {
 class FakeEnabledSettings extends Settings {
   @override
   AppSettings build() => const AppSettings(
-        notificationsEnabled: true,
-        dailyReminderEnabled: true,
-        dailyReminderTime: '20:00',
-        lectureReminderMinutes: 10,
-        defaultGoalPercentage: 75.0,
-        semesterStartDate: null,
-        semesterEndDate: null,
-        gtMode: GtMode.exclude,
-        medicalCountsAsPresent: false,
-      );
+    notificationsEnabled: true,
+    dailyReminderEnabled: true,
+    dailyReminderTime: '20:00',
+    lectureReminderMinutes: 10,
+    defaultGoalPercentage: 75.0,
+    semesterStartDate: null,
+    semesterEndDate: null,
+    gtMode: GtMode.exclude,
+    medicalCountsAsPresent: false,
+  );
 
   @override
   Future<void> updateThemeMode(ThemeMode mode) async {
@@ -127,15 +127,18 @@ void main() {
   setUpAll(() async {
     ShowcaseView.register();
     PackageInfo.setMockInitialValues(
-        appName: 'Attendify',
-        packageName: 'attendify',
-        version: '1.0',
-        buildNumber: '1',
-        buildSignature: '');
+      appName: 'Attendify',
+      packageName: 'attendify',
+      version: '1.0',
+      buildNumber: '1',
+      buildSignature: '',
+    );
     SharedPreferences.setMockInitialValues({});
     await PreferencesService.instance.initialize();
-    await PreferencesService.instance
-        .setBool(PreferencesService.keyHasShownSettingsTutorial, true);
+    await PreferencesService.instance.setBool(
+      PreferencesService.keyHasShownSettingsTutorial,
+      true,
+    );
   });
 
   setUp(() async {
@@ -150,8 +153,10 @@ void main() {
       PreferencesService.keyLectureReminderMinutes: 10,
     });
     await PreferencesService.instance.initialize();
-    await PreferencesService.instance
-        .setBool(PreferencesService.keyHasShownSettingsTutorial, true);
+    await PreferencesService.instance.setBool(
+      PreferencesService.keyHasShownSettingsTutorial,
+      true,
+    );
   });
 
   Widget createTestWidget({List<Override> overrides = const []}) {
@@ -160,24 +165,27 @@ void main() {
         semesterRepositoryProvider.overrideWithValue(FakeSemesterRepository()),
         semesterStateProvider.overrideWith(() => FakeSemesterState()),
         settingsProvider.overrideWith(() => FakeEnabledSettings()),
-        ...overrides
+        ...overrides,
       ],
-      child: const MaterialApp(
-        home: SettingsScreen(),
-      ),
+      child: const MaterialApp(home: SettingsScreen()),
     );
   }
 
   testWidgets('Settings compact and standard screens', (tester) async {
     await checkView(
-        tester,
-        'Settings',
-        ProviderScope(overrides: [
-          semesterRepositoryProvider
-              .overrideWithValue(FakeSemesterRepository()),
+      tester,
+      'Settings',
+      ProviderScope(
+        overrides: [
+          semesterRepositoryProvider.overrideWithValue(
+            FakeSemesterRepository(),
+          ),
           semesterStateProvider.overrideWith(() => FakeSemesterState()),
           settingsProvider.overrideWith(() => FakeEnabledSettings()),
-        ], child: const SettingsScreen()));
+        ],
+        child: const SettingsScreen(),
+      ),
+    );
   });
   testWidgets('Search finds a section and clears', (tester) async {
     await tester.pumpWidget(createTestWidget());
@@ -190,33 +198,43 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Light'), findsOneWidget);
   });
-  testWidgets('Opening settings leaves an ended semester selected',
-      (tester) async {
-    await tester.pumpWidget(createTestWidget(overrides: [
-      semesterStateProvider.overrideWith(() => EndedSemester())
-    ]));
+  testWidgets('Opening settings leaves an ended semester selected', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      createTestWidget(
+        overrides: [semesterStateProvider.overrideWith(() => EndedSemester())],
+      ),
+    );
     await tester.pumpAndSettle();
     expect(find.text('SEMESTER ENDED'), findsOneWidget);
     expect(find.text('Semester 1'), findsWidgets);
     expect(find.byType(AlertDialog), findsNothing);
   });
-  testWidgets('Support link is searchable and has a copyable fallback',
-      (tester) async {
+  testWidgets('Support link is searchable and has a copyable fallback', (
+    tester,
+  ) async {
     Uri? opened;
-    await tester.pumpWidget(createTestWidget(overrides: [
-      supportLinkLauncherProvider.overrideWithValue((url) async {
-        opened = url;
-        return false;
-      })
-    ]));
+    await tester.pumpWidget(
+      createTestWidget(
+        overrides: [
+          supportLinkLauncherProvider.overrideWithValue((url) async {
+            opened = url;
+            return false;
+          }),
+        ],
+      ),
+    );
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), 'coffee');
     await tester.pumpAndSettle();
     await tester.tap(find.text('Buy Me a Coffee'));
     await tester.pumpAndSettle();
     expect(opened.toString(), 'https://buymeacoffee.com/lalitjindal');
-    expect(tester.widget<SelectableText>(find.byType(SelectableText)).data,
-        'https://buymeacoffee.com/lalitjindal');
+    expect(
+      tester.widget<SelectableText>(find.byType(SelectableText)).data,
+      'https://buymeacoffee.com/lalitjindal',
+    );
   });
   group('Settings Widget Tests', () {
     testWidgets('Theme switching works', (WidgetTester tester) async {
@@ -229,7 +247,10 @@ void main() {
       // We toggle to Dark explicitly (even if it matches default) or test toggling to Light to verify state updates.
       final lightFinder = find.text('Light');
       await tester.dragUntilVisible(
-          lightFinder, find.byType(ListView), const Offset(0, -500));
+        lightFinder,
+        find.byType(ListView),
+        const Offset(0, -500),
+      );
       await tester.pumpAndSettle();
 
       await tester.tap(lightFinder);
@@ -239,8 +260,9 @@ void main() {
       expect(prefs.getString(PreferencesService.keyThemeMode), 'light');
     });
 
-    testWidgets('Notification toggle updates state and preferences',
-        (WidgetTester tester) async {
+    testWidgets('Notification toggle updates state and preferences', (
+      WidgetTester tester,
+    ) async {
       await tester.pumpWidget(createTestWidget());
       await tester.pumpAndSettle();
 
@@ -250,11 +272,16 @@ void main() {
       );
 
       await tester.dragUntilVisible(
-          masterSwitchFinder, find.byType(ListView), const Offset(0, -500));
+        masterSwitchFinder,
+        find.byType(ListView),
+        const Offset(0, -500),
+      );
       await tester.pumpAndSettle();
 
       final switchFinder = find.descendant(
-          of: masterSwitchFinder, matching: find.byType(Switch));
+        of: masterSwitchFinder,
+        matching: find.byType(Switch),
+      );
       await tester.tap(switchFinder);
       await tester.pumpAndSettle();
 
@@ -263,47 +290,65 @@ void main() {
       // The desktop test host has no notification permission implementation.
       await tester.tap(switchFinder);
       await tester.pumpAndSettle();
-      expect(find.textContaining('Notification permissions denied'),
-          findsOneWidget);
+      expect(
+        find.textContaining('Notification permissions denied'),
+        findsOneWidget,
+      );
       expect(prefs.getBool(PreferencesService.keyNotificationsEnabled), false);
     });
 
-    testWidgets('GT and Medical setting tiles display static info',
-        (WidgetTester tester) async {
+    testWidgets('GT and Medical setting tiles display static info', (
+      WidgetTester tester,
+    ) async {
       await tester.pumpWidget(createTestWidget());
       await tester.pumpAndSettle();
 
       final medicalFinder = find.text('Medical Leave (ML)');
       await tester.dragUntilVisible(
-          medicalFinder, find.byType(ListView), const Offset(0, -500));
+        medicalFinder,
+        find.byType(ListView),
+        const Offset(0, -500),
+      );
       await tester.pumpAndSettle();
 
       expect(find.text('Counts as Present'), findsOneWidget);
       expect(find.text('Excluded from calculation'), findsOneWidget);
 
-      final medicalListTile =
-          find.ancestor(of: medicalFinder, matching: find.byType(ListTile));
+      final medicalListTile = find.ancestor(
+        of: medicalFinder,
+        matching: find.byType(ListTile),
+      );
       expect(
-          find.descendant(of: medicalListTile, matching: find.byType(Switch)),
-          findsNothing);
+        find.descendant(of: medicalListTile, matching: find.byType(Switch)),
+        findsNothing,
+      );
 
       final gtFinder = find.text('Duty Leave (GT)');
-      final gtListTile =
-          find.ancestor(of: gtFinder, matching: find.byType(ListTile));
+      final gtListTile = find.ancestor(
+        of: gtFinder,
+        matching: find.byType(ListTile),
+      );
       expect(
-          find.descendant(
-              of: gtListTile, matching: find.byType(DropdownButton<GtMode>)),
-          findsNothing);
+        find.descendant(
+          of: gtListTile,
+          matching: find.byType(DropdownButton<GtMode>),
+        ),
+        findsNothing,
+      );
     });
 
-    testWidgets('Goal percentage slider updates value',
-        (WidgetTester tester) async {
+    testWidgets('Goal percentage slider updates value', (
+      WidgetTester tester,
+    ) async {
       await tester.pumpWidget(createTestWidget());
       await tester.pumpAndSettle();
 
       final sliderFinder = find.byType(Slider);
       await tester.dragUntilVisible(
-          sliderFinder, find.byType(ListView), const Offset(0, -500));
+        sliderFinder,
+        find.byType(ListView),
+        const Offset(0, -500),
+      );
       await tester.pumpAndSettle();
 
       expect(find.text('75%'), findsOneWidget);
@@ -315,13 +360,16 @@ void main() {
       expect(prefs.getDouble(PreferencesService.keyDefaultGoal) != 0.75, true);
     });
 
-    testWidgets('Daily Missed Reminders toggle works',
-        (WidgetTester tester) async {
-      await tester.pumpWidget(createTestWidget(
-        overrides: [
-          settingsProvider.overrideWith(() => FakeEnabledSettings()),
-        ],
-      ));
+    testWidgets('Daily Missed Reminders toggle works', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(
+        createTestWidget(
+          overrides: [
+            settingsProvider.overrideWith(() => FakeEnabledSettings()),
+          ],
+        ),
+      );
       await tester.pumpAndSettle();
 
       final dailyReminderFinder = find.ancestor(
@@ -329,11 +377,16 @@ void main() {
         matching: find.byType(ListTile),
       );
       await tester.dragUntilVisible(
-          dailyReminderFinder, find.byType(ListView), const Offset(0, -500));
+        dailyReminderFinder,
+        find.byType(ListView),
+        const Offset(0, -500),
+      );
       await tester.pumpAndSettle();
 
       final switchFinder = find.descendant(
-          of: dailyReminderFinder, matching: find.byType(Switch));
+        of: dailyReminderFinder,
+        matching: find.byType(Switch),
+      );
       await tester.tap(switchFinder);
       await tester.pumpAndSettle();
 
@@ -341,28 +394,33 @@ void main() {
       expect(prefs.getBool(PreferencesService.keyDailyReminderEnabled), false);
     });
 
-    testWidgets('Settings text scale regression loop',
-        (WidgetTester tester) async {
+    testWidgets('Settings text scale regression loop', (
+      WidgetTester tester,
+    ) async {
       final textScaleFactors = [1.0, 1.3, 1.5, 2.0];
       for (final scale in textScaleFactors) {
-        await tester.pumpWidget(ProviderScope(
-          overrides: [
-            semesterRepositoryProvider
-                .overrideWithValue(FakeSemesterRepository()),
-            semesterStateProvider.overrideWith(() => FakeSemesterState()),
-            settingsProvider.overrideWith(() => FakeEnabledSettings()),
-          ],
-          child: MaterialApp(
-            builder: (context, child) {
-              return MediaQuery(
-                data: MediaQuery.of(context)
-                    .copyWith(textScaler: TextScaler.linear(scale)),
-                child: child!,
-              );
-            },
-            home: const SettingsScreen(),
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: [
+              semesterRepositoryProvider.overrideWithValue(
+                FakeSemesterRepository(),
+              ),
+              semesterStateProvider.overrideWith(() => FakeSemesterState()),
+              settingsProvider.overrideWith(() => FakeEnabledSettings()),
+            ],
+            child: MaterialApp(
+              builder: (context, child) {
+                return MediaQuery(
+                  data: MediaQuery.of(
+                    context,
+                  ).copyWith(textScaler: TextScaler.linear(scale)),
+                  child: child!,
+                );
+              },
+              home: const SettingsScreen(),
+            ),
           ),
-        ));
+        );
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);
         // Scroll around
@@ -383,8 +441,9 @@ void main() {
         ..addScenario(
           widget: ProviderScope(
             overrides: [
-              semesterRepositoryProvider
-                  .overrideWithValue(FakeSemesterRepository()),
+              semesterRepositoryProvider.overrideWithValue(
+                FakeSemesterRepository(),
+              ),
               semesterStateProvider.overrideWith(() => FakeSemesterState()),
               settingsProvider.overrideWith(() => FakeEnabledSettings()),
             ],

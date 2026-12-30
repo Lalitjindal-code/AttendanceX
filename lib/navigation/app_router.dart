@@ -46,8 +46,9 @@ final GlobalKey<NavigatorState> rootNavigatorKey = GlobalKey<NavigatorState>();
 /// state changes to trigger redirects.
 @riverpod
 GoRouter appRouter(AppRouterRef ref) {
-  final isOnboardingComplete =
-      ref.watch(settingsProvider.select((s) => s.isOnboardingComplete));
+  final isOnboardingComplete = ref.watch(
+    settingsProvider.select((s) => s.isOnboardingComplete),
+  );
   final authState = ref.watch(authStateProvider);
 
   return GoRouter(
@@ -58,7 +59,7 @@ GoRouter appRouter(AppRouterRef ref) {
         AppRoutes.adminRequests,
         AppRoutes.adminFeedbacks,
         AppRoutes.adminUsers,
-        AppRoutes.adminReminders
+        AppRoutes.adminReminders,
       ].contains(state.uri.path)) {
         try {
           if (!await ref.read(adminAccessProvider.future)) {

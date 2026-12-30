@@ -15,20 +15,20 @@ class LaunchHost extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Directionality(
-        textDirection: TextDirection.ltr,
-        child: ValueListenableBuilder<bool>(
-          valueListenable: ready,
-          child: session,
-          builder: (context, canExit, child) => AnimatedSplashScreen(
-            brightness: brightness,
-            amoled: amoled,
-            playbackRate: playbackRate,
-            ready: canExit,
-            onAnimationComplete: () {
-              complete = true;
-            },
-            child: child!,
-          ),
-        ),
-      );
+    textDirection: TextDirection.ltr,
+    child: ValueListenableBuilder<bool>(
+      valueListenable: ready,
+      child: session,
+      builder: (context, canExit, child) => AnimatedSplashScreen(
+        brightness: brightness,
+        amoled: amoled,
+        playbackRate: playbackRate,
+        ready: canExit,
+        onAnimationComplete: () {
+          complete = true;
+        },
+        child: child!,
+      ),
+    ),
+  );
 }

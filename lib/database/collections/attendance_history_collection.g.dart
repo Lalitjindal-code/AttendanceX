@@ -157,14 +157,14 @@ AttendanceHistory _attendanceHistoryDeserialize(
   object.id = id;
   object.newStatus =
       _AttendanceHistorynewStatusValueEnumMap[reader.readStringOrNull(
-            offsets[3],
-          )] ??
-          AttendanceStatus.present;
+        offsets[3],
+      )] ??
+      AttendanceStatus.present;
   object.previousStatus =
       _AttendanceHistorypreviousStatusValueEnumMap[reader.readStringOrNull(
-            offsets[4],
-          )] ??
-          AttendanceStatus.present;
+        offsets[4],
+      )] ??
+      AttendanceStatus.present;
   object.semesterId = reader.readLong(offsets[5]);
   object.subjectId = reader.readLong(offsets[6]);
   return object;
@@ -185,13 +185,15 @@ P _attendanceHistoryDeserializeProp<P>(
       return (reader.readDateTime(offset)) as P;
     case 3:
       return (_AttendanceHistorynewStatusValueEnumMap[reader.readStringOrNull(
-            offset,
-          )] ??
-          AttendanceStatus.present) as P;
+                offset,
+              )] ??
+              AttendanceStatus.present)
+          as P;
     case 4:
-      return (_AttendanceHistorypreviousStatusValueEnumMap[
-              reader.readStringOrNull(offset)] ??
-          AttendanceStatus.present) as P;
+      return (_AttendanceHistorypreviousStatusValueEnumMap[reader
+                  .readStringOrNull(offset)] ??
+              AttendanceStatus.present)
+          as P;
     case 5:
       return (reader.readLong(offset)) as P;
     case 6:
@@ -265,7 +267,7 @@ extension AttendanceHistoryQueryWhereSort
   }
 
   QueryBuilder<AttendanceHistory, AttendanceHistory, QAfterWhere>
-      anySemesterId() {
+  anySemesterId() {
     return QueryBuilder.apply(this, (query) {
       return query.addWhereClause(
         const IndexWhereClause.any(indexName: r'semesterId'),
@@ -274,7 +276,7 @@ extension AttendanceHistoryQueryWhereSort
   }
 
   QueryBuilder<AttendanceHistory, AttendanceHistory, QAfterWhere>
-      anyAttendanceId() {
+  anyAttendanceId() {
     return QueryBuilder.apply(this, (query) {
       return query.addWhereClause(
         const IndexWhereClause.any(indexName: r'attendanceId'),
@@ -283,7 +285,7 @@ extension AttendanceHistoryQueryWhereSort
   }
 
   QueryBuilder<AttendanceHistory, AttendanceHistory, QAfterWhere>
-      anySubjectId() {
+  anySubjectId() {
     return QueryBuilder.apply(this, (query) {
       return query.addWhereClause(
         const IndexWhereClause.any(indexName: r'subjectId'),
@@ -303,14 +305,14 @@ extension AttendanceHistoryQueryWhereSort
 extension AttendanceHistoryQueryWhere
     on QueryBuilder<AttendanceHistory, AttendanceHistory, QWhereClause> {
   QueryBuilder<AttendanceHistory, AttendanceHistory, QAfterWhereClause>
-      idEqualTo(Id id) {
+  idEqualTo(Id id) {
     return QueryBuilder.apply(this, (query) {
       return query.addWhereClause(IdWhereClause.between(lower: id, upper: id));
     });
   }
 
   QueryBuilder<AttendanceHistory, AttendanceHistory, QAfterWhereClause>
-      idNotEqualTo(Id id) {
+  idNotEqualTo(Id id) {
     return QueryBuilder.apply(this, (query) {
       if (query.whereSort == Sort.asc) {
         return query
@@ -333,7 +335,7 @@ extension AttendanceHistoryQueryWhere
   }
 
   QueryBuilder<AttendanceHistory, AttendanceHistory, QAfterWhereClause>
-      idGreaterThan(Id id, {bool include = false}) {
+  idGreaterThan(Id id, {bool include = false}) {
     return QueryBuilder.apply(this, (query) {
       return query.addWhereClause(
         IdWhereClause.greaterThan(lower: id, includeLower: include),
@@ -342,7 +344,7 @@ extension AttendanceHistoryQueryWhere
   }
 
   QueryBuilder<AttendanceHistory, AttendanceHistory, QAfterWhereClause>
-      idLessThan(Id id, {bool include = false}) {
+  idLessThan(Id id, {bool include = false}) {
     return QueryBuilder.apply(this, (query) {
       return query.addWhereClause(
         IdWhereClause.lessThan(upper: id, includeUpper: include),
@@ -351,7 +353,7 @@ extension AttendanceHistoryQueryWhere
   }
 
   QueryBuilder<AttendanceHistory, AttendanceHistory, QAfterWhereClause>
-      idBetween(
+  idBetween(
     Id lowerId,
     Id upperId, {
     bool includeLower = true,
@@ -370,7 +372,7 @@ extension AttendanceHistoryQueryWhere
   }
 
   QueryBuilder<AttendanceHistory, AttendanceHistory, QAfterWhereClause>
-      semesterIdEqualTo(int semesterId) {
+  semesterIdEqualTo(int semesterId) {
     return QueryBuilder.apply(this, (query) {
       return query.addWhereClause(
         IndexWhereClause.equalTo(indexName: r'semesterId', value: [semesterId]),
@@ -379,7 +381,7 @@ extension AttendanceHistoryQueryWhere
   }
 
   QueryBuilder<AttendanceHistory, AttendanceHistory, QAfterWhereClause>
-      semesterIdNotEqualTo(int semesterId) {
+  semesterIdNotEqualTo(int semesterId) {
     return QueryBuilder.apply(this, (query) {
       if (query.whereSort == Sort.asc) {
         return query
@@ -422,7 +424,7 @@ extension AttendanceHistoryQueryWhere
   }
 
   QueryBuilder<AttendanceHistory, AttendanceHistory, QAfterWhereClause>
-      semesterIdGreaterThan(int semesterId, {bool include = false}) {
+  semesterIdGreaterThan(int semesterId, {bool include = false}) {
     return QueryBuilder.apply(this, (query) {
       return query.addWhereClause(
         IndexWhereClause.between(
@@ -436,7 +438,7 @@ extension AttendanceHistoryQueryWhere
   }
 
   QueryBuilder<AttendanceHistory, AttendanceHistory, QAfterWhereClause>
-      semesterIdLessThan(int semesterId, {bool include = false}) {
+  semesterIdLessThan(int semesterId, {bool include = false}) {
     return QueryBuilder.apply(this, (query) {
       return query.addWhereClause(
         IndexWhereClause.between(
@@ -450,7 +452,7 @@ extension AttendanceHistoryQueryWhere
   }
 
   QueryBuilder<AttendanceHistory, AttendanceHistory, QAfterWhereClause>
-      semesterIdBetween(
+  semesterIdBetween(
     int lowerSemesterId,
     int upperSemesterId, {
     bool includeLower = true,
@@ -470,7 +472,7 @@ extension AttendanceHistoryQueryWhere
   }
 
   QueryBuilder<AttendanceHistory, AttendanceHistory, QAfterWhereClause>
-      attendanceIdEqualTo(int attendanceId) {
+  attendanceIdEqualTo(int attendanceId) {
     return QueryBuilder.apply(this, (query) {
       return query.addWhereClause(
         IndexWhereClause.equalTo(
@@ -482,7 +484,7 @@ extension AttendanceHistoryQueryWhere
   }
 
   QueryBuilder<AttendanceHistory, AttendanceHistory, QAfterWhereClause>
-      attendanceIdNotEqualTo(int attendanceId) {
+  attendanceIdNotEqualTo(int attendanceId) {
     return QueryBuilder.apply(this, (query) {
       if (query.whereSort == Sort.asc) {
         return query
@@ -525,7 +527,7 @@ extension AttendanceHistoryQueryWhere
   }
 
   QueryBuilder<AttendanceHistory, AttendanceHistory, QAfterWhereClause>
-      attendanceIdGreaterThan(int attendanceId, {bool include = false}) {
+  attendanceIdGreaterThan(int attendanceId, {bool include = false}) {
     return QueryBuilder.apply(this, (query) {
       return query.addWhereClause(
         IndexWhereClause.between(
@@ -539,7 +541,7 @@ extension AttendanceHistoryQueryWhere
   }
 
   QueryBuilder<AttendanceHistory, AttendanceHistory, QAfterWhereClause>
-      attendanceIdLessThan(int attendanceId, {bool include = false}) {
+  attendanceIdLessThan(int attendanceId, {bool include = false}) {
     return QueryBuilder.apply(this, (query) {
       return query.addWhereClause(
         IndexWhereClause.between(
@@ -553,7 +555,7 @@ extension AttendanceHistoryQueryWhere
   }
 
   QueryBuilder<AttendanceHistory, AttendanceHistory, QAfterWhereClause>
-      attendanceIdBetween(
+  attendanceIdBetween(
     int lowerAttendanceId,
     int upperAttendanceId, {
     bool includeLower = true,
@@ -573,7 +575,7 @@ extension AttendanceHistoryQueryWhere
   }
 
   QueryBuilder<AttendanceHistory, AttendanceHistory, QAfterWhereClause>
-      subjectIdEqualTo(int subjectId) {
+  subjectIdEqualTo(int subjectId) {
     return QueryBuilder.apply(this, (query) {
       return query.addWhereClause(
         IndexWhereClause.equalTo(indexName: r'subjectId', value: [subjectId]),
@@ -582,7 +584,7 @@ extension AttendanceHistoryQueryWhere
   }
 
   QueryBuilder<AttendanceHistory, AttendanceHistory, QAfterWhereClause>
-      subjectIdNotEqualTo(int subjectId) {
+  subjectIdNotEqualTo(int subjectId) {
     return QueryBuilder.apply(this, (query) {
       if (query.whereSort == Sort.asc) {
         return query
@@ -625,7 +627,7 @@ extension AttendanceHistoryQueryWhere
   }
 
   QueryBuilder<AttendanceHistory, AttendanceHistory, QAfterWhereClause>
-      subjectIdGreaterThan(int subjectId, {bool include = false}) {
+  subjectIdGreaterThan(int subjectId, {bool include = false}) {
     return QueryBuilder.apply(this, (query) {
       return query.addWhereClause(
         IndexWhereClause.between(
@@ -639,7 +641,7 @@ extension AttendanceHistoryQueryWhere
   }
 
   QueryBuilder<AttendanceHistory, AttendanceHistory, QAfterWhereClause>
-      subjectIdLessThan(int subjectId, {bool include = false}) {
+  subjectIdLessThan(int subjectId, {bool include = false}) {
     return QueryBuilder.apply(this, (query) {
       return query.addWhereClause(
         IndexWhereClause.between(
@@ -653,7 +655,7 @@ extension AttendanceHistoryQueryWhere
   }
 
   QueryBuilder<AttendanceHistory, AttendanceHistory, QAfterWhereClause>
-      subjectIdBetween(
+  subjectIdBetween(
     int lowerSubjectId,
     int upperSubjectId, {
     bool includeLower = true,
@@ -673,7 +675,7 @@ extension AttendanceHistoryQueryWhere
   }
 
   QueryBuilder<AttendanceHistory, AttendanceHistory, QAfterWhereClause>
-      dateEqualTo(DateTime date) {
+  dateEqualTo(DateTime date) {
     return QueryBuilder.apply(this, (query) {
       return query.addWhereClause(
         IndexWhereClause.equalTo(indexName: r'date', value: [date]),
@@ -682,7 +684,7 @@ extension AttendanceHistoryQueryWhere
   }
 
   QueryBuilder<AttendanceHistory, AttendanceHistory, QAfterWhereClause>
-      dateNotEqualTo(DateTime date) {
+  dateNotEqualTo(DateTime date) {
     return QueryBuilder.apply(this, (query) {
       if (query.whereSort == Sort.asc) {
         return query
@@ -725,7 +727,7 @@ extension AttendanceHistoryQueryWhere
   }
 
   QueryBuilder<AttendanceHistory, AttendanceHistory, QAfterWhereClause>
-      dateGreaterThan(DateTime date, {bool include = false}) {
+  dateGreaterThan(DateTime date, {bool include = false}) {
     return QueryBuilder.apply(this, (query) {
       return query.addWhereClause(
         IndexWhereClause.between(
@@ -739,7 +741,7 @@ extension AttendanceHistoryQueryWhere
   }
 
   QueryBuilder<AttendanceHistory, AttendanceHistory, QAfterWhereClause>
-      dateLessThan(DateTime date, {bool include = false}) {
+  dateLessThan(DateTime date, {bool include = false}) {
     return QueryBuilder.apply(this, (query) {
       return query.addWhereClause(
         IndexWhereClause.between(
@@ -753,7 +755,7 @@ extension AttendanceHistoryQueryWhere
   }
 
   QueryBuilder<AttendanceHistory, AttendanceHistory, QAfterWhereClause>
-      dateBetween(
+  dateBetween(
     DateTime lowerDate,
     DateTime upperDate, {
     bool includeLower = true,
@@ -776,7 +778,7 @@ extension AttendanceHistoryQueryWhere
 extension AttendanceHistoryQueryFilter
     on QueryBuilder<AttendanceHistory, AttendanceHistory, QFilterCondition> {
   QueryBuilder<AttendanceHistory, AttendanceHistory, QAfterFilterCondition>
-      attendanceIdEqualTo(int value) {
+  attendanceIdEqualTo(int value) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         FilterCondition.equalTo(property: r'attendanceId', value: value),
@@ -785,7 +787,7 @@ extension AttendanceHistoryQueryFilter
   }
 
   QueryBuilder<AttendanceHistory, AttendanceHistory, QAfterFilterCondition>
-      attendanceIdGreaterThan(int value, {bool include = false}) {
+  attendanceIdGreaterThan(int value, {bool include = false}) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         FilterCondition.greaterThan(
@@ -798,7 +800,7 @@ extension AttendanceHistoryQueryFilter
   }
 
   QueryBuilder<AttendanceHistory, AttendanceHistory, QAfterFilterCondition>
-      attendanceIdLessThan(int value, {bool include = false}) {
+  attendanceIdLessThan(int value, {bool include = false}) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         FilterCondition.lessThan(
@@ -811,7 +813,7 @@ extension AttendanceHistoryQueryFilter
   }
 
   QueryBuilder<AttendanceHistory, AttendanceHistory, QAfterFilterCondition>
-      attendanceIdBetween(
+  attendanceIdBetween(
     int lower,
     int upper, {
     bool includeLower = true,
@@ -831,7 +833,7 @@ extension AttendanceHistoryQueryFilter
   }
 
   QueryBuilder<AttendanceHistory, AttendanceHistory, QAfterFilterCondition>
-      changedAtEqualTo(DateTime value) {
+  changedAtEqualTo(DateTime value) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         FilterCondition.equalTo(property: r'changedAt', value: value),
@@ -840,7 +842,7 @@ extension AttendanceHistoryQueryFilter
   }
 
   QueryBuilder<AttendanceHistory, AttendanceHistory, QAfterFilterCondition>
-      changedAtGreaterThan(DateTime value, {bool include = false}) {
+  changedAtGreaterThan(DateTime value, {bool include = false}) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         FilterCondition.greaterThan(
@@ -853,7 +855,7 @@ extension AttendanceHistoryQueryFilter
   }
 
   QueryBuilder<AttendanceHistory, AttendanceHistory, QAfterFilterCondition>
-      changedAtLessThan(DateTime value, {bool include = false}) {
+  changedAtLessThan(DateTime value, {bool include = false}) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         FilterCondition.lessThan(
@@ -866,7 +868,7 @@ extension AttendanceHistoryQueryFilter
   }
 
   QueryBuilder<AttendanceHistory, AttendanceHistory, QAfterFilterCondition>
-      changedAtBetween(
+  changedAtBetween(
     DateTime lower,
     DateTime upper, {
     bool includeLower = true,
@@ -886,7 +888,7 @@ extension AttendanceHistoryQueryFilter
   }
 
   QueryBuilder<AttendanceHistory, AttendanceHistory, QAfterFilterCondition>
-      dateEqualTo(DateTime value) {
+  dateEqualTo(DateTime value) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         FilterCondition.equalTo(property: r'date', value: value),
@@ -895,7 +897,7 @@ extension AttendanceHistoryQueryFilter
   }
 
   QueryBuilder<AttendanceHistory, AttendanceHistory, QAfterFilterCondition>
-      dateGreaterThan(DateTime value, {bool include = false}) {
+  dateGreaterThan(DateTime value, {bool include = false}) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         FilterCondition.greaterThan(
@@ -908,7 +910,7 @@ extension AttendanceHistoryQueryFilter
   }
 
   QueryBuilder<AttendanceHistory, AttendanceHistory, QAfterFilterCondition>
-      dateLessThan(DateTime value, {bool include = false}) {
+  dateLessThan(DateTime value, {bool include = false}) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         FilterCondition.lessThan(
@@ -921,7 +923,7 @@ extension AttendanceHistoryQueryFilter
   }
 
   QueryBuilder<AttendanceHistory, AttendanceHistory, QAfterFilterCondition>
-      dateBetween(
+  dateBetween(
     DateTime lower,
     DateTime upper, {
     bool includeLower = true,
@@ -941,7 +943,7 @@ extension AttendanceHistoryQueryFilter
   }
 
   QueryBuilder<AttendanceHistory, AttendanceHistory, QAfterFilterCondition>
-      idEqualTo(Id value) {
+  idEqualTo(Id value) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         FilterCondition.equalTo(property: r'id', value: value),
@@ -950,7 +952,7 @@ extension AttendanceHistoryQueryFilter
   }
 
   QueryBuilder<AttendanceHistory, AttendanceHistory, QAfterFilterCondition>
-      idGreaterThan(Id value, {bool include = false}) {
+  idGreaterThan(Id value, {bool include = false}) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         FilterCondition.greaterThan(
@@ -963,7 +965,7 @@ extension AttendanceHistoryQueryFilter
   }
 
   QueryBuilder<AttendanceHistory, AttendanceHistory, QAfterFilterCondition>
-      idLessThan(Id value, {bool include = false}) {
+  idLessThan(Id value, {bool include = false}) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         FilterCondition.lessThan(
@@ -976,7 +978,7 @@ extension AttendanceHistoryQueryFilter
   }
 
   QueryBuilder<AttendanceHistory, AttendanceHistory, QAfterFilterCondition>
-      idBetween(
+  idBetween(
     Id lower,
     Id upper, {
     bool includeLower = true,
@@ -996,7 +998,7 @@ extension AttendanceHistoryQueryFilter
   }
 
   QueryBuilder<AttendanceHistory, AttendanceHistory, QAfterFilterCondition>
-      newStatusEqualTo(AttendanceStatus value, {bool caseSensitive = true}) {
+  newStatusEqualTo(AttendanceStatus value, {bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         FilterCondition.equalTo(
@@ -1009,7 +1011,7 @@ extension AttendanceHistoryQueryFilter
   }
 
   QueryBuilder<AttendanceHistory, AttendanceHistory, QAfterFilterCondition>
-      newStatusGreaterThan(
+  newStatusGreaterThan(
     AttendanceStatus value, {
     bool include = false,
     bool caseSensitive = true,
@@ -1027,7 +1029,7 @@ extension AttendanceHistoryQueryFilter
   }
 
   QueryBuilder<AttendanceHistory, AttendanceHistory, QAfterFilterCondition>
-      newStatusLessThan(
+  newStatusLessThan(
     AttendanceStatus value, {
     bool include = false,
     bool caseSensitive = true,
@@ -1045,7 +1047,7 @@ extension AttendanceHistoryQueryFilter
   }
 
   QueryBuilder<AttendanceHistory, AttendanceHistory, QAfterFilterCondition>
-      newStatusBetween(
+  newStatusBetween(
     AttendanceStatus lower,
     AttendanceStatus upper, {
     bool includeLower = true,
@@ -1067,7 +1069,7 @@ extension AttendanceHistoryQueryFilter
   }
 
   QueryBuilder<AttendanceHistory, AttendanceHistory, QAfterFilterCondition>
-      newStatusStartsWith(String value, {bool caseSensitive = true}) {
+  newStatusStartsWith(String value, {bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         FilterCondition.startsWith(
@@ -1080,7 +1082,7 @@ extension AttendanceHistoryQueryFilter
   }
 
   QueryBuilder<AttendanceHistory, AttendanceHistory, QAfterFilterCondition>
-      newStatusEndsWith(String value, {bool caseSensitive = true}) {
+  newStatusEndsWith(String value, {bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         FilterCondition.endsWith(
@@ -1093,7 +1095,7 @@ extension AttendanceHistoryQueryFilter
   }
 
   QueryBuilder<AttendanceHistory, AttendanceHistory, QAfterFilterCondition>
-      newStatusContains(String value, {bool caseSensitive = true}) {
+  newStatusContains(String value, {bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         FilterCondition.contains(
@@ -1106,7 +1108,7 @@ extension AttendanceHistoryQueryFilter
   }
 
   QueryBuilder<AttendanceHistory, AttendanceHistory, QAfterFilterCondition>
-      newStatusMatches(String pattern, {bool caseSensitive = true}) {
+  newStatusMatches(String pattern, {bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         FilterCondition.matches(
@@ -1119,7 +1121,7 @@ extension AttendanceHistoryQueryFilter
   }
 
   QueryBuilder<AttendanceHistory, AttendanceHistory, QAfterFilterCondition>
-      newStatusIsEmpty() {
+  newStatusIsEmpty() {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         FilterCondition.equalTo(property: r'newStatus', value: ''),
@@ -1128,7 +1130,7 @@ extension AttendanceHistoryQueryFilter
   }
 
   QueryBuilder<AttendanceHistory, AttendanceHistory, QAfterFilterCondition>
-      newStatusIsNotEmpty() {
+  newStatusIsNotEmpty() {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         FilterCondition.greaterThan(property: r'newStatus', value: ''),
@@ -1137,8 +1139,7 @@ extension AttendanceHistoryQueryFilter
   }
 
   QueryBuilder<AttendanceHistory, AttendanceHistory, QAfterFilterCondition>
-      previousStatusEqualTo(AttendanceStatus value,
-          {bool caseSensitive = true}) {
+  previousStatusEqualTo(AttendanceStatus value, {bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         FilterCondition.equalTo(
@@ -1151,7 +1152,7 @@ extension AttendanceHistoryQueryFilter
   }
 
   QueryBuilder<AttendanceHistory, AttendanceHistory, QAfterFilterCondition>
-      previousStatusGreaterThan(
+  previousStatusGreaterThan(
     AttendanceStatus value, {
     bool include = false,
     bool caseSensitive = true,
@@ -1169,7 +1170,7 @@ extension AttendanceHistoryQueryFilter
   }
 
   QueryBuilder<AttendanceHistory, AttendanceHistory, QAfterFilterCondition>
-      previousStatusLessThan(
+  previousStatusLessThan(
     AttendanceStatus value, {
     bool include = false,
     bool caseSensitive = true,
@@ -1187,7 +1188,7 @@ extension AttendanceHistoryQueryFilter
   }
 
   QueryBuilder<AttendanceHistory, AttendanceHistory, QAfterFilterCondition>
-      previousStatusBetween(
+  previousStatusBetween(
     AttendanceStatus lower,
     AttendanceStatus upper, {
     bool includeLower = true,
@@ -1209,7 +1210,7 @@ extension AttendanceHistoryQueryFilter
   }
 
   QueryBuilder<AttendanceHistory, AttendanceHistory, QAfterFilterCondition>
-      previousStatusStartsWith(String value, {bool caseSensitive = true}) {
+  previousStatusStartsWith(String value, {bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         FilterCondition.startsWith(
@@ -1222,7 +1223,7 @@ extension AttendanceHistoryQueryFilter
   }
 
   QueryBuilder<AttendanceHistory, AttendanceHistory, QAfterFilterCondition>
-      previousStatusEndsWith(String value, {bool caseSensitive = true}) {
+  previousStatusEndsWith(String value, {bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         FilterCondition.endsWith(
@@ -1235,7 +1236,7 @@ extension AttendanceHistoryQueryFilter
   }
 
   QueryBuilder<AttendanceHistory, AttendanceHistory, QAfterFilterCondition>
-      previousStatusContains(String value, {bool caseSensitive = true}) {
+  previousStatusContains(String value, {bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         FilterCondition.contains(
@@ -1248,7 +1249,7 @@ extension AttendanceHistoryQueryFilter
   }
 
   QueryBuilder<AttendanceHistory, AttendanceHistory, QAfterFilterCondition>
-      previousStatusMatches(String pattern, {bool caseSensitive = true}) {
+  previousStatusMatches(String pattern, {bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         FilterCondition.matches(
@@ -1261,7 +1262,7 @@ extension AttendanceHistoryQueryFilter
   }
 
   QueryBuilder<AttendanceHistory, AttendanceHistory, QAfterFilterCondition>
-      previousStatusIsEmpty() {
+  previousStatusIsEmpty() {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         FilterCondition.equalTo(property: r'previousStatus', value: ''),
@@ -1270,7 +1271,7 @@ extension AttendanceHistoryQueryFilter
   }
 
   QueryBuilder<AttendanceHistory, AttendanceHistory, QAfterFilterCondition>
-      previousStatusIsNotEmpty() {
+  previousStatusIsNotEmpty() {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         FilterCondition.greaterThan(property: r'previousStatus', value: ''),
@@ -1279,7 +1280,7 @@ extension AttendanceHistoryQueryFilter
   }
 
   QueryBuilder<AttendanceHistory, AttendanceHistory, QAfterFilterCondition>
-      semesterIdEqualTo(int value) {
+  semesterIdEqualTo(int value) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         FilterCondition.equalTo(property: r'semesterId', value: value),
@@ -1288,7 +1289,7 @@ extension AttendanceHistoryQueryFilter
   }
 
   QueryBuilder<AttendanceHistory, AttendanceHistory, QAfterFilterCondition>
-      semesterIdGreaterThan(int value, {bool include = false}) {
+  semesterIdGreaterThan(int value, {bool include = false}) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         FilterCondition.greaterThan(
@@ -1301,7 +1302,7 @@ extension AttendanceHistoryQueryFilter
   }
 
   QueryBuilder<AttendanceHistory, AttendanceHistory, QAfterFilterCondition>
-      semesterIdLessThan(int value, {bool include = false}) {
+  semesterIdLessThan(int value, {bool include = false}) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         FilterCondition.lessThan(
@@ -1314,7 +1315,7 @@ extension AttendanceHistoryQueryFilter
   }
 
   QueryBuilder<AttendanceHistory, AttendanceHistory, QAfterFilterCondition>
-      semesterIdBetween(
+  semesterIdBetween(
     int lower,
     int upper, {
     bool includeLower = true,
@@ -1334,7 +1335,7 @@ extension AttendanceHistoryQueryFilter
   }
 
   QueryBuilder<AttendanceHistory, AttendanceHistory, QAfterFilterCondition>
-      subjectIdEqualTo(int value) {
+  subjectIdEqualTo(int value) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         FilterCondition.equalTo(property: r'subjectId', value: value),
@@ -1343,7 +1344,7 @@ extension AttendanceHistoryQueryFilter
   }
 
   QueryBuilder<AttendanceHistory, AttendanceHistory, QAfterFilterCondition>
-      subjectIdGreaterThan(int value, {bool include = false}) {
+  subjectIdGreaterThan(int value, {bool include = false}) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         FilterCondition.greaterThan(
@@ -1356,7 +1357,7 @@ extension AttendanceHistoryQueryFilter
   }
 
   QueryBuilder<AttendanceHistory, AttendanceHistory, QAfterFilterCondition>
-      subjectIdLessThan(int value, {bool include = false}) {
+  subjectIdLessThan(int value, {bool include = false}) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         FilterCondition.lessThan(
@@ -1369,7 +1370,7 @@ extension AttendanceHistoryQueryFilter
   }
 
   QueryBuilder<AttendanceHistory, AttendanceHistory, QAfterFilterCondition>
-      subjectIdBetween(
+  subjectIdBetween(
     int lower,
     int upper, {
     bool includeLower = true,
@@ -1398,98 +1399,98 @@ extension AttendanceHistoryQueryLinks
 extension AttendanceHistoryQuerySortBy
     on QueryBuilder<AttendanceHistory, AttendanceHistory, QSortBy> {
   QueryBuilder<AttendanceHistory, AttendanceHistory, QAfterSortBy>
-      sortByAttendanceId() {
+  sortByAttendanceId() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'attendanceId', Sort.asc);
     });
   }
 
   QueryBuilder<AttendanceHistory, AttendanceHistory, QAfterSortBy>
-      sortByAttendanceIdDesc() {
+  sortByAttendanceIdDesc() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'attendanceId', Sort.desc);
     });
   }
 
   QueryBuilder<AttendanceHistory, AttendanceHistory, QAfterSortBy>
-      sortByChangedAt() {
+  sortByChangedAt() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'changedAt', Sort.asc);
     });
   }
 
   QueryBuilder<AttendanceHistory, AttendanceHistory, QAfterSortBy>
-      sortByChangedAtDesc() {
+  sortByChangedAtDesc() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'changedAt', Sort.desc);
     });
   }
 
   QueryBuilder<AttendanceHistory, AttendanceHistory, QAfterSortBy>
-      sortByDate() {
+  sortByDate() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'date', Sort.asc);
     });
   }
 
   QueryBuilder<AttendanceHistory, AttendanceHistory, QAfterSortBy>
-      sortByDateDesc() {
+  sortByDateDesc() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'date', Sort.desc);
     });
   }
 
   QueryBuilder<AttendanceHistory, AttendanceHistory, QAfterSortBy>
-      sortByNewStatus() {
+  sortByNewStatus() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'newStatus', Sort.asc);
     });
   }
 
   QueryBuilder<AttendanceHistory, AttendanceHistory, QAfterSortBy>
-      sortByNewStatusDesc() {
+  sortByNewStatusDesc() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'newStatus', Sort.desc);
     });
   }
 
   QueryBuilder<AttendanceHistory, AttendanceHistory, QAfterSortBy>
-      sortByPreviousStatus() {
+  sortByPreviousStatus() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'previousStatus', Sort.asc);
     });
   }
 
   QueryBuilder<AttendanceHistory, AttendanceHistory, QAfterSortBy>
-      sortByPreviousStatusDesc() {
+  sortByPreviousStatusDesc() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'previousStatus', Sort.desc);
     });
   }
 
   QueryBuilder<AttendanceHistory, AttendanceHistory, QAfterSortBy>
-      sortBySemesterId() {
+  sortBySemesterId() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'semesterId', Sort.asc);
     });
   }
 
   QueryBuilder<AttendanceHistory, AttendanceHistory, QAfterSortBy>
-      sortBySemesterIdDesc() {
+  sortBySemesterIdDesc() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'semesterId', Sort.desc);
     });
   }
 
   QueryBuilder<AttendanceHistory, AttendanceHistory, QAfterSortBy>
-      sortBySubjectId() {
+  sortBySubjectId() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'subjectId', Sort.asc);
     });
   }
 
   QueryBuilder<AttendanceHistory, AttendanceHistory, QAfterSortBy>
-      sortBySubjectIdDesc() {
+  sortBySubjectIdDesc() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'subjectId', Sort.desc);
     });
@@ -1499,42 +1500,42 @@ extension AttendanceHistoryQuerySortBy
 extension AttendanceHistoryQuerySortThenBy
     on QueryBuilder<AttendanceHistory, AttendanceHistory, QSortThenBy> {
   QueryBuilder<AttendanceHistory, AttendanceHistory, QAfterSortBy>
-      thenByAttendanceId() {
+  thenByAttendanceId() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'attendanceId', Sort.asc);
     });
   }
 
   QueryBuilder<AttendanceHistory, AttendanceHistory, QAfterSortBy>
-      thenByAttendanceIdDesc() {
+  thenByAttendanceIdDesc() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'attendanceId', Sort.desc);
     });
   }
 
   QueryBuilder<AttendanceHistory, AttendanceHistory, QAfterSortBy>
-      thenByChangedAt() {
+  thenByChangedAt() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'changedAt', Sort.asc);
     });
   }
 
   QueryBuilder<AttendanceHistory, AttendanceHistory, QAfterSortBy>
-      thenByChangedAtDesc() {
+  thenByChangedAtDesc() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'changedAt', Sort.desc);
     });
   }
 
   QueryBuilder<AttendanceHistory, AttendanceHistory, QAfterSortBy>
-      thenByDate() {
+  thenByDate() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'date', Sort.asc);
     });
   }
 
   QueryBuilder<AttendanceHistory, AttendanceHistory, QAfterSortBy>
-      thenByDateDesc() {
+  thenByDateDesc() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'date', Sort.desc);
     });
@@ -1547,63 +1548,63 @@ extension AttendanceHistoryQuerySortThenBy
   }
 
   QueryBuilder<AttendanceHistory, AttendanceHistory, QAfterSortBy>
-      thenByIdDesc() {
+  thenByIdDesc() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'id', Sort.desc);
     });
   }
 
   QueryBuilder<AttendanceHistory, AttendanceHistory, QAfterSortBy>
-      thenByNewStatus() {
+  thenByNewStatus() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'newStatus', Sort.asc);
     });
   }
 
   QueryBuilder<AttendanceHistory, AttendanceHistory, QAfterSortBy>
-      thenByNewStatusDesc() {
+  thenByNewStatusDesc() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'newStatus', Sort.desc);
     });
   }
 
   QueryBuilder<AttendanceHistory, AttendanceHistory, QAfterSortBy>
-      thenByPreviousStatus() {
+  thenByPreviousStatus() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'previousStatus', Sort.asc);
     });
   }
 
   QueryBuilder<AttendanceHistory, AttendanceHistory, QAfterSortBy>
-      thenByPreviousStatusDesc() {
+  thenByPreviousStatusDesc() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'previousStatus', Sort.desc);
     });
   }
 
   QueryBuilder<AttendanceHistory, AttendanceHistory, QAfterSortBy>
-      thenBySemesterId() {
+  thenBySemesterId() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'semesterId', Sort.asc);
     });
   }
 
   QueryBuilder<AttendanceHistory, AttendanceHistory, QAfterSortBy>
-      thenBySemesterIdDesc() {
+  thenBySemesterIdDesc() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'semesterId', Sort.desc);
     });
   }
 
   QueryBuilder<AttendanceHistory, AttendanceHistory, QAfterSortBy>
-      thenBySubjectId() {
+  thenBySubjectId() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'subjectId', Sort.asc);
     });
   }
 
   QueryBuilder<AttendanceHistory, AttendanceHistory, QAfterSortBy>
-      thenBySubjectIdDesc() {
+  thenBySubjectIdDesc() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'subjectId', Sort.desc);
     });
@@ -1613,35 +1614,35 @@ extension AttendanceHistoryQuerySortThenBy
 extension AttendanceHistoryQueryWhereDistinct
     on QueryBuilder<AttendanceHistory, AttendanceHistory, QDistinct> {
   QueryBuilder<AttendanceHistory, AttendanceHistory, QDistinct>
-      distinctByAttendanceId() {
+  distinctByAttendanceId() {
     return QueryBuilder.apply(this, (query) {
       return query.addDistinctBy(r'attendanceId');
     });
   }
 
   QueryBuilder<AttendanceHistory, AttendanceHistory, QDistinct>
-      distinctByChangedAt() {
+  distinctByChangedAt() {
     return QueryBuilder.apply(this, (query) {
       return query.addDistinctBy(r'changedAt');
     });
   }
 
   QueryBuilder<AttendanceHistory, AttendanceHistory, QDistinct>
-      distinctByDate() {
+  distinctByDate() {
     return QueryBuilder.apply(this, (query) {
       return query.addDistinctBy(r'date');
     });
   }
 
   QueryBuilder<AttendanceHistory, AttendanceHistory, QDistinct>
-      distinctByNewStatus({bool caseSensitive = true}) {
+  distinctByNewStatus({bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
       return query.addDistinctBy(r'newStatus', caseSensitive: caseSensitive);
     });
   }
 
   QueryBuilder<AttendanceHistory, AttendanceHistory, QDistinct>
-      distinctByPreviousStatus({bool caseSensitive = true}) {
+  distinctByPreviousStatus({bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
       return query.addDistinctBy(
         r'previousStatus',
@@ -1651,14 +1652,14 @@ extension AttendanceHistoryQueryWhereDistinct
   }
 
   QueryBuilder<AttendanceHistory, AttendanceHistory, QDistinct>
-      distinctBySemesterId() {
+  distinctBySemesterId() {
     return QueryBuilder.apply(this, (query) {
       return query.addDistinctBy(r'semesterId');
     });
   }
 
   QueryBuilder<AttendanceHistory, AttendanceHistory, QDistinct>
-      distinctBySubjectId() {
+  distinctBySubjectId() {
     return QueryBuilder.apply(this, (query) {
       return query.addDistinctBy(r'subjectId');
     });
@@ -1674,14 +1675,14 @@ extension AttendanceHistoryQueryProperty
   }
 
   QueryBuilder<AttendanceHistory, int, QQueryOperations>
-      attendanceIdProperty() {
+  attendanceIdProperty() {
     return QueryBuilder.apply(this, (query) {
       return query.addPropertyName(r'attendanceId');
     });
   }
 
   QueryBuilder<AttendanceHistory, DateTime, QQueryOperations>
-      changedAtProperty() {
+  changedAtProperty() {
     return QueryBuilder.apply(this, (query) {
       return query.addPropertyName(r'changedAt');
     });
@@ -1694,14 +1695,14 @@ extension AttendanceHistoryQueryProperty
   }
 
   QueryBuilder<AttendanceHistory, AttendanceStatus, QQueryOperations>
-      newStatusProperty() {
+  newStatusProperty() {
     return QueryBuilder.apply(this, (query) {
       return query.addPropertyName(r'newStatus');
     });
   }
 
   QueryBuilder<AttendanceHistory, AttendanceStatus, QQueryOperations>
-      previousStatusProperty() {
+  previousStatusProperty() {
     return QueryBuilder.apply(this, (query) {
       return query.addPropertyName(r'previousStatus');
     });

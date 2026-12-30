@@ -92,18 +92,19 @@ class DailyAttendanceCard extends ConsumerWidget {
     final faculty = item.schedule?.facultyOverride?.trim().isNotEmpty == true
         ? item.schedule!.facultyOverride!.trim()
         : (item.subject.facultyName?.trim().isNotEmpty == true
-            ? item.subject.facultyName!.trim()
-            : null);
+              ? item.subject.facultyName!.trim()
+              : null);
     final room = item.schedule?.room?.trim().isNotEmpty == true
         ? item.schedule!.room!.trim()
         : null;
 
     final badgeLabel = switch (timingState) {
-      _ClassTimingState.completed => status == AttendanceStatus.exam
-          ? (item.attendance?.examType != null
-              ? 'Exam · ${item.attendance!.examType!.shortName}'
-              : 'Exam')
-          : status!.displayName,
+      _ClassTimingState.completed =>
+        status == AttendanceStatus.exam
+            ? (item.attendance?.examType != null
+                  ? 'Exam · ${item.attendance!.examType!.shortName}'
+                  : 'Exam')
+            : status!.displayName,
       _ClassTimingState.upcoming => 'Upcoming',
       _ClassTimingState.unmarked => 'Unmarked',
     };
@@ -142,10 +143,7 @@ class DailyAttendanceCard extends ConsumerWidget {
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Container(
-                  width: 5,
-                  color: subjectColor,
-                ),
+                Container(width: 5, color: subjectColor),
                 Expanded(
                   child: Padding(
                     padding: const EdgeInsets.fromLTRB(
@@ -182,8 +180,9 @@ class DailyAttendanceCard extends ConsumerWidget {
                                 color: badgeColor.withValues(
                                   alpha: isDark ? 0.2 : 0.12,
                                 ),
-                                borderRadius:
-                                    BorderRadius.circular(AppRadius.circular),
+                                borderRadius: BorderRadius.circular(
+                                  AppRadius.circular,
+                                ),
                                 border: Border.all(
                                   color: badgeColor.withValues(alpha: 0.28),
                                 ),
@@ -315,8 +314,9 @@ class _MetaItem extends StatelessWidget {
             style: theme.textTheme.bodySmall?.copyWith(
               color: color,
               fontStyle: italic ? FontStyle.italic : FontStyle.normal,
-              fontFeatures:
-                  tabular ? const [FontFeature.tabularFigures()] : null,
+              fontFeatures: tabular
+                  ? const [FontFeature.tabularFigures()]
+                  : null,
             ),
           ),
         ),
@@ -342,10 +342,10 @@ class _TypeChip extends StatelessWidget {
       child: Text(
         label,
         style: Theme.of(context).textTheme.labelSmall?.copyWith(
-              color: color,
-              fontWeight: FontWeight.w600,
-              fontSize: 11,
-            ),
+          color: color,
+          fontWeight: FontWeight.w600,
+          fontSize: 11,
+        ),
       ),
     );
   }
@@ -380,7 +380,8 @@ class _UpdateAttendanceSheetState extends State<_UpdateAttendanceSheet> {
   void initState() {
     super.initState();
     _selectedStatus = widget.item.status ?? AttendanceStatus.pending;
-    _selectedExamType = widget.item.attendance?.examType ??
+    _selectedExamType =
+        widget.item.attendance?.examType ??
         (_selectedStatus == AttendanceStatus.exam ? ExamType.midSem1 : null);
   }
 
@@ -426,16 +427,22 @@ class _UpdateAttendanceSheetState extends State<_UpdateAttendanceSheet> {
       _error = null;
     });
     try {
-      final att = (widget.item.attendance == null
-          ? Attendance()
-          : Attendance.fromMap(widget.item.attendance!.toMap()))
-        ..semesterId = widget.semesterId
-        ..subjectId = widget.item.subject.id
-        ..scheduleId = widget.item.schedule?.id
-        ..date = DateTime(widget.date.year, widget.date.month, widget.date.day)
-        ..status = _selectedStatus
-        ..examType =
-            _selectedStatus == AttendanceStatus.exam ? _selectedExamType : null;
+      final att =
+          (widget.item.attendance == null
+                ? Attendance()
+                : Attendance.fromMap(widget.item.attendance!.toMap()))
+            ..semesterId = widget.semesterId
+            ..subjectId = widget.item.subject.id
+            ..scheduleId = widget.item.schedule?.id
+            ..date = DateTime(
+              widget.date.year,
+              widget.date.month,
+              widget.date.day,
+            )
+            ..status = _selectedStatus
+            ..examType = _selectedStatus == AttendanceStatus.exam
+                ? _selectedExamType
+                : null;
 
       await widget.repository.upsertAttendance(att);
       Haptics.light();
@@ -461,10 +468,12 @@ class _UpdateAttendanceSheetState extends State<_UpdateAttendanceSheet> {
       builder: (dialogContext) {
         final c = Theme.of(dialogContext).colorScheme;
         return AlertDialog(
-          title: appDialogTitle(dialogContext,
-              icon: Icons.delete_outline_rounded,
-              title: 'Remove attendance?',
-              destructive: true),
+          title: appDialogTitle(
+            dialogContext,
+            icon: Icons.delete_outline_rounded,
+            title: 'Remove attendance?',
+            destructive: true,
+          ),
           content: Text(
             'This will remove the attendance record for ${widget.item.subject.name} on ${DateFormat.yMMMd().format(widget.date)}.',
           ),
@@ -516,9 +525,9 @@ class _UpdateAttendanceSheetState extends State<_UpdateAttendanceSheet> {
     final currentStatusLabel = currentStatus == null
         ? 'Unmarked'
         : (currentStatus == AttendanceStatus.exam &&
-                widget.item.attendance?.examType != null
-            ? 'Exam (${widget.item.attendance!.examType!.shortName})'
-            : currentStatus.displayName);
+                  widget.item.attendance?.examType != null
+              ? 'Exam (${widget.item.attendance!.examType!.shortName})'
+              : currentStatus.displayName);
 
     return Container(
       constraints: BoxConstraints(
@@ -585,8 +594,9 @@ class _UpdateAttendanceSheetState extends State<_UpdateAttendanceSheet> {
                       color: colorScheme.surfaceContainerLow,
                       borderRadius: BorderRadius.circular(16),
                       border: Border.all(
-                        color:
-                            colorScheme.outlineVariant.withValues(alpha: 0.7),
+                        color: colorScheme.outlineVariant.withValues(
+                          alpha: 0.7,
+                        ),
                       ),
                     ),
                     child: Column(
@@ -803,8 +813,8 @@ class _StatusOptionChip extends StatelessWidget {
     final isDark = theme.brightness == Brightness.dark;
     final foreground = selected
         ? (ThemeData.estimateBrightnessForColor(color) == Brightness.dark
-            ? Colors.white
-            : Colors.black)
+              ? Colors.white
+              : Colors.black)
         : theme.colorScheme.onSurface;
 
     return Material(

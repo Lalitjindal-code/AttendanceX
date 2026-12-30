@@ -83,8 +83,9 @@ class Attendance {
       ..subjectId = map['subjectId'] ?? 0
       ..scheduleId = map['scheduleId']
       ..status = AttendanceStatus.values.firstWhere(
-          (e) => e.name == map['status'],
-          orElse: () => AttendanceStatus.pending)
+        (e) => e.name == map['status'],
+        orElse: () => AttendanceStatus.pending,
+      )
       ..notes = map['notes']
       ..holidayReason = map['holidayReason']
       ..examType = map['examType'] != null

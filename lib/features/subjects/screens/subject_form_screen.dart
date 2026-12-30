@@ -42,8 +42,10 @@ class _SubjectFormSheetState extends ConsumerState<SubjectFormSheet> {
   void initState() {
     super.initState();
     _semesterId = ref.read(semesterStateProvider)?.id;
-    _goalController.text =
-        ref.read(settingsProvider).defaultGoalPercentage.toString();
+    _goalController.text = ref
+        .read(settingsProvider)
+        .defaultGoalPercentage
+        .toString();
     if (widget.subjectId != null) {
       _loadSubject();
     }
@@ -55,8 +57,9 @@ class _SubjectFormSheetState extends ConsumerState<SubjectFormSheet> {
       _error = null;
     });
     try {
-      final subject =
-          await ref.read(subjectRepositoryProvider).getById(widget.subjectId!);
+      final subject = await ref
+          .read(subjectRepositoryProvider)
+          .getById(widget.subjectId!);
       if (!mounted) return;
       if (subject == null || subject.semesterId != _semesterId) {
         throw StateError('Missing subject');
@@ -72,9 +75,9 @@ class _SubjectFormSheetState extends ConsumerState<SubjectFormSheet> {
       _selectedColor = subject.colorValue;
     } catch (_) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Subject unavailable.')),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(const SnackBar(content: Text('Subject unavailable.')));
         Navigator.pop(context);
       }
     } finally {
@@ -188,16 +191,20 @@ class _SubjectFormSheetState extends ConsumerState<SubjectFormSheet> {
     final confirm = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: appDialogTitle(context,
-            icon: Icons.delete_outline_rounded,
-            title: 'Delete subject?',
-            destructive: true),
-        content: Text('This subject contains:\n\n'
-            '• ${impact.schedulesCount} schedule entries\n'
-            '• ${impact.attendancesCount} attendance records\n'
-            '• ${impact.historyCount} attendance history records\n'
-            '• ${impact.tasksCount} academic tasks\n\n'
-            'This action cannot be undone.'),
+        title: appDialogTitle(
+          context,
+          icon: Icons.delete_outline_rounded,
+          title: 'Delete subject?',
+          destructive: true,
+        ),
+        content: Text(
+          'This subject contains:\n\n'
+          '• ${impact.schedulesCount} schedule entries\n'
+          '• ${impact.attendancesCount} attendance records\n'
+          '• ${impact.historyCount} attendance history records\n'
+          '• ${impact.tasksCount} academic tasks\n\n'
+          'This action cannot be undone.',
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
@@ -255,7 +262,8 @@ class _SubjectFormSheetState extends ConsumerState<SubjectFormSheet> {
     final theme = Theme.of(context);
     final c = theme.colorScheme;
     final isEditing = widget.subjectId != null;
-    final stack = MediaQuery.sizeOf(context).width < 370 ||
+    final stack =
+        MediaQuery.sizeOf(context).width < 370 ||
         MediaQuery.textScalerOf(context).scale(16) > 19;
     final bottomInset = MediaQuery.of(context).viewInsets.bottom;
     final selectedColorObj = Color(_selectedColor);
@@ -346,8 +354,10 @@ class _SubjectFormSheetState extends ConsumerState<SubjectFormSheet> {
             if (_error != null)
               Container(
                 margin: const EdgeInsets.fromLTRB(20, 12, 20, 0),
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 10,
+                ),
                 decoration: BoxDecoration(
                   color: c.errorContainer,
                   borderRadius: BorderRadius.circular(12),
@@ -407,8 +417,9 @@ class _SubjectFormSheetState extends ConsumerState<SubjectFormSheet> {
                                   ),
                                   const SizedBox(height: 14),
                                   Flex(
-                                    direction:
-                                        stack ? Axis.vertical : Axis.horizontal,
+                                    direction: stack
+                                        ? Axis.vertical
+                                        : Axis.horizontal,
                                     mainAxisSize: MainAxisSize.min,
                                     children: [
                                       Flexible(
@@ -421,7 +432,8 @@ class _SubjectFormSheetState extends ConsumerState<SubjectFormSheet> {
                                           decoration: const InputDecoration(
                                             labelText: 'Credits *',
                                             prefixIcon: Icon(
-                                                Icons.star_outline_rounded),
+                                              Icons.star_outline_rounded,
+                                            ),
                                           ),
                                           keyboardType: TextInputType.number,
                                           validator:
@@ -443,10 +455,13 @@ class _SubjectFormSheetState extends ConsumerState<SubjectFormSheet> {
                                           decoration: const InputDecoration(
                                             labelText: 'Goal % *',
                                             prefixIcon: Icon(
-                                                Icons.track_changes_rounded),
+                                              Icons.track_changes_rounded,
+                                            ),
                                           ),
-                                          keyboardType: const TextInputType
-                                              .numberWithOptions(decimal: true),
+                                          keyboardType:
+                                              const TextInputType.numberWithOptions(
+                                                decimal: true,
+                                              ),
                                           validator:
                                               SubjectValidator.validateGoal,
                                           textInputAction: TextInputAction.next,
@@ -473,11 +488,11 @@ class _SubjectFormSheetState extends ConsumerState<SubjectFormSheet> {
                                   const SizedBox(height: 14),
                                   Text(
                                     'Accent Color',
-                                    style:
-                                        theme.textTheme.labelMedium?.copyWith(
-                                      color: c.onSurfaceVariant,
-                                      fontWeight: FontWeight.w600,
-                                    ),
+                                    style: theme.textTheme.labelMedium
+                                        ?.copyWith(
+                                          color: c.onSurfaceVariant,
+                                          fontWeight: FontWeight.w600,
+                                        ),
                                   ),
                                   const SizedBox(height: 10),
                                   SubjectColorPicker(
@@ -563,7 +578,8 @@ class _SubjectFormSheetState extends ConsumerState<SubjectFormSheet> {
                 color: c.surface,
                 border: Border(
                   top: BorderSide(
-                      color: c.outlineVariant.withValues(alpha: 0.6)),
+                    color: c.outlineVariant.withValues(alpha: 0.6),
+                  ),
                 ),
               ),
               child: SafeArea(
@@ -583,8 +599,9 @@ class _SubjectFormSheetState extends ConsumerState<SubjectFormSheet> {
                       flex: 2,
                       child: FilledButton(
                         onPressed: _isLoading ? null : _save,
-                        child:
-                            Text(isEditing ? 'Save Changes' : 'Save Subject'),
+                        child: Text(
+                          isEditing ? 'Save Changes' : 'Save Subject',
+                        ),
                       ),
                     ),
                   ],

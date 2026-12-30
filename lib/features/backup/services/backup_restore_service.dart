@@ -31,8 +31,10 @@ class BackupRestoreService {
   /// 3. Clears the database
   /// 4. Imports new data
   /// 5. On failure: rolls back from temporary backup and throws
-  Future<void> restoreBackup(String path,
-      {void Function(double)? onProgress}) async {
+  Future<void> restoreBackup(
+    String path, {
+    void Function(double)? onProgress,
+  }) async {
     onProgress?.call(0.1);
 
     // 1. Validate & Parse
@@ -42,7 +44,7 @@ class BackupRestoreService {
     validateSnapshot({
       ...payload,
       'attendances': payload['attendanceRecords'],
-      'history': payload['attendanceHistory']
+      'history': payload['attendanceHistory'],
     });
     onProgress?.call(0.3);
 
@@ -68,25 +70,27 @@ class BackupRestoreService {
       // Restore active profile/semester IDs if current IDs aren't in restored data
       final prefs = PreferencesService.instance;
       if (backupModel.profiles.isNotEmpty) {
-        final currentProfileId =
-            prefs.getInt('active_profile_id', defaultValue: 1);
-        final activeProfile = backupModel.profiles.any(
-          (p) => p.id == currentProfileId,
-        )
+        final currentProfileId = prefs.getInt(
+          'active_profile_id',
+          defaultValue: 1,
+        );
+        final activeProfile =
+            backupModel.profiles.any((p) => p.id == currentProfileId)
             ? currentProfileId
             : backupModel.profiles.first.id;
         await prefs.setInt('active_profile_id', activeProfile);
 
         if (backupModel.semesters.isNotEmpty) {
-          final currentSemesterId =
-              prefs.getInt('active_semester_id', defaultValue: 1);
+          final currentSemesterId = prefs.getInt(
+            'active_semester_id',
+            defaultValue: 1,
+          );
           final owned = backupModel.semesters
               .where((s) => s.profileId == activeProfile)
               .toList();
           final candidates = owned.isNotEmpty ? owned : backupModel.semesters;
-          final activeSemester = candidates.any(
-            (s) => s.id == currentSemesterId,
-          )
+          final activeSemester =
+              candidates.any((s) => s.id == currentSemesterId)
               ? currentSemesterId
               : candidates.first.id;
           await prefs.setInt('active_semester_id', activeSemester);
@@ -110,7 +114,8 @@ class BackupRestoreService {
       // ROLLBACK
       await _rollback(tempPath);
       throw Exception(
-          'Restore failed. Successfully rolled back to previous state. Error: $e');
+        'Restore failed. Successfully rolled back to previous state. Error: $e',
+      );
     }
   }
 
@@ -176,16 +181,22 @@ class BackupRestoreService {
     await settingsNotifier.updateMedicalPolicy(settings.medicalCountsAsPresent);
     await settingsNotifier.updateGtMode(settings.gtMode);
     await settingsNotifier.updateSemesterDates(
-        settings.semesterStartDate, settings.semesterEndDate);
-    await settingsNotifier
-        .updateNotificationsEnabled(settings.notificationsEnabled);
-    await settingsNotifier
-        .updateDailyReminderEnabled(settings.dailyReminderEnabled);
+      settings.semesterStartDate,
+      settings.semesterEndDate,
+    );
+    await settingsNotifier.updateNotificationsEnabled(
+      settings.notificationsEnabled,
+    );
+    await settingsNotifier.updateDailyReminderEnabled(
+      settings.dailyReminderEnabled,
+    );
     await settingsNotifier.updateDailyReminderTime(settings.dailyReminderTime);
-    await settingsNotifier
-        .updateLectureReminderMinutes(settings.lectureReminderMinutes);
-    await settingsNotifier
-        .updateDefaultTaskReminderOffsets(settings.defaultTaskReminderOffsets);
+    await settingsNotifier.updateLectureReminderMinutes(
+      settings.lectureReminderMinutes,
+    );
+    await settingsNotifier.updateDefaultTaskReminderOffsets(
+      settings.defaultTaskReminderOffsets,
+    );
     await settingsNotifier.updateEnabledTaskTypes(settings.enabledTaskTypes);
   }
 }

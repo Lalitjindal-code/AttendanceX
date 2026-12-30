@@ -34,10 +34,12 @@ class UpdateService {
 
   /// Initializes Remote Config and fetches latest values
   Future<void> initialize() async {
-    await _remoteConfig.setConfigSettings(RemoteConfigSettings(
-      fetchTimeout: const Duration(minutes: 1),
-      minimumFetchInterval: const Duration(hours: 1),
-    ));
+    await _remoteConfig.setConfigSettings(
+      RemoteConfigSettings(
+        fetchTimeout: const Duration(minutes: 1),
+        minimumFetchInterval: const Duration(hours: 1),
+      ),
+    );
     await _remoteConfig.setDefaults(const {
       'latest_app_version': '1.0.0',
       'latest_apk_url': '',
@@ -64,7 +66,8 @@ class UpdateService {
     final isMandatory = _remoteConfig.getBool('is_update_mandatory');
     final apkSha256 = _remoteConfig.getString('latest_apk_sha256').trim();
 
-    final isAvailable = Platform.isAndroid &&
+    final isAvailable =
+        Platform.isAndroid &&
         isNewerVersion(remoteVersion, currentVersion) &&
         validUpdateUrl(apkUrl);
     return UpdateInfo(
@@ -123,26 +126,33 @@ class UpdateService {
       onError('Invalid Android update link.');
       return;
     }
-    final dio = Dio(BaseOptions(
+    final dio = Dio(
+      BaseOptions(
         connectTimeout: const Duration(seconds: 15),
-        receiveTimeout: const Duration(seconds: 45)));
+        receiveTimeout: const Duration(seconds: 45),
+      ),
+    );
     try {
       final dir = await getTemporaryDirectory();
       final savePath = '${dir.path}/$fileName';
-      await dio.download(url, savePath, onReceiveProgress: (received, total) {
-        if (total > 0) onProgress((received / total).clamp(0.0, 1.0));
-      });
+      await dio.download(
+        url,
+        savePath,
+        onReceiveProgress: (received, total) {
+          if (total > 0) onProgress((received / total).clamp(0.0, 1.0));
+        },
+      );
       if (expectedSha256.trim().isNotEmpty) {
         if (!validSha256(expectedSha256)) {
           onError('Update verification is misconfigured. Try again later.');
           return;
         }
-        final digest =
-            await sha256.bind(File(savePath).openRead()).first;
+        final digest = await sha256.bind(File(savePath).openRead()).first;
         if (digest.toString() != expectedSha256.trim().toLowerCase()) {
           await File(savePath).delete().catchError((_) => File(savePath));
           onError(
-              'The downloaded update failed verification and was discarded.');
+            'The downloaded update failed verification and was discarded.',
+          );
           return;
         }
       }
@@ -151,7 +161,8 @@ class UpdateService {
         final requested = await Permission.requestInstallPackages.request();
         if (!requested.isGranted) {
           onError(
-              'Allow "Install unknown apps" permission for Attendify to install the update, then tap UPDATE NOW again.');
+            'Allow "Install unknown apps" permission for Attendify to install the update, then tap UPDATE NOW again.',
+          );
           return;
         }
       }
@@ -161,12 +172,14 @@ class UpdateService {
       );
       if (result.type == ResultType.permissionDenied) {
         onError(
-            'Install permission denied. Allow "Install unknown apps" for Attendify and try again.');
+          'Install permission denied. Allow "Install unknown apps" for Attendify and try again.',
+        );
         return;
       }
       if (result.type != ResultType.done) {
         onError(
-            'The installer could not open. Try downloading in your browser.');
+          'The installer could not open. Try downloading in your browser.',
+        );
         return;
       }
       onComplete();
@@ -180,8 +193,10 @@ class UpdateService {
   Future<bool> openInBrowser(String url) async {
     if (!validUpdateUrl(url)) return false;
     try {
-      return await launchUrl(Uri.parse(url),
-          mode: LaunchMode.externalApplication);
+      return await launchUrl(
+        Uri.parse(url),
+        mode: LaunchMode.externalApplication,
+      );
     } catch (_) {
       return false;
     }

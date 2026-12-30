@@ -16,15 +16,16 @@ enum SkyPlacement { standard, besideProgress, belowGoal, week }
 
 /// Keeps the artwork outside the layout, hit-testing and semantics trees.
 class SceneCard extends StatelessWidget {
-  const SceneCard(
-      {super.key,
-      required this.scene,
-      this.placement = SkyPlacement.standard,
-      required this.decoration,
-      required this.child,
-      this.padding = EdgeInsets.zero,
-      this.margin,
-      this.width});
+  const SceneCard({
+    super.key,
+    required this.scene,
+    this.placement = SkyPlacement.standard,
+    required this.decoration,
+    required this.child,
+    this.padding = EdgeInsets.zero,
+    this.margin,
+    this.width,
+  });
   final CardScene scene;
   final SkyPlacement placement;
   final BoxDecoration decoration;
@@ -35,23 +36,32 @@ class SceneCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-      margin: margin,
-      width: width,
-      clipBehavior: Clip.antiAlias,
-      decoration: decoration,
-      child: Stack(children: [
-        Positioned.fill(child: CardSky(scene: scene, placement: placement)),
+    margin: margin,
+    width: width,
+    clipBehavior: Clip.antiAlias,
+    decoration: decoration,
+    child: Stack(
+      children: [
+        Positioned.fill(
+          child: CardSky(scene: scene, placement: placement),
+        ),
         Padding(
-            padding: padding,
-            child: child is InkWell
-                ? Material(type: MaterialType.transparency, child: child)
-                : child),
-      ]));
+          padding: padding,
+          child: child is InkWell
+              ? Material(type: MaterialType.transparency, child: child)
+              : child,
+        ),
+      ],
+    ),
+  );
 }
 
 class CardSky extends StatefulWidget {
-  const CardSky(
-      {super.key, required this.scene, this.placement = SkyPlacement.standard});
+  const CardSky({
+    super.key,
+    required this.scene,
+    this.placement = SkyPlacement.standard,
+  });
   final CardScene scene;
   final SkyPlacement placement;
   @override
@@ -60,12 +70,15 @@ class CardSky extends StatefulWidget {
 
 class _CardSkyState extends State<CardSky> with SingleTickerProviderStateMixin {
   late final _clock = AnimationController(
-      vsync: this, duration: const Duration(milliseconds: 4200));
+    vsync: this,
+    duration: const Duration(milliseconds: 4200),
+  );
   bool? _play;
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    final play = !MediaQuery.disableAnimationsOf(context) &&
+    final play =
+        !MediaQuery.disableAnimationsOf(context) &&
         TickerMode.valuesOf(context).enabled;
     if (play == _play) return;
     _play = play;
@@ -84,9 +97,12 @@ class _CardSkyState extends State<CardSky> with SingleTickerProviderStateMixin {
 
   @override
   Widget build(BuildContext context) => IgnorePointer(
-      child: RepaintBoundary(
-          child: CustomPaint(
-              painter: _SkyPainter(widget.scene, widget.placement, _clock))));
+    child: RepaintBoundary(
+      child: CustomPaint(
+        painter: _SkyPainter(widget.scene, widget.placement, _clock),
+      ),
+    ),
+  );
 }
 
 class _SkyPainter extends CustomPainter {
@@ -107,14 +123,13 @@ class _SkyPainter extends CustomPainter {
         canvas.drawCircle(c, r, ink..color = Color(color));
     void glow(Offset c, double r) {
       canvas.drawCircle(
-          c,
-          r,
-          Paint()
-            ..shader = const RadialGradient(colors: [
-              Color(0x7744eadd),
-              Color(0x3465bbff),
-              Color(0x0065bbff)
-            ]).createShader(Rect.fromCircle(center: c, radius: r)));
+        c,
+        r,
+        Paint()
+          ..shader = const RadialGradient(
+            colors: [Color(0x7744eadd), Color(0x3465bbff), Color(0x0065bbff)],
+          ).createShader(Rect.fromCircle(center: c, radius: r)),
+      );
     }
 
     final orbit = scene == CardScene.orbit;
@@ -137,7 +152,9 @@ class _SkyPainter extends CustomPainter {
       glow(center, 46 * u);
       for (var i = 0; i < 17; i++) {
         final pos = Offset(
-            w * (.49 + (i * 37 % 49) / 100), h * (.05 + (i * 29 % 62) / 100));
+          w * (.49 + (i * 37 % 49) / 100),
+          h * (.05 + (i * 29 % 62) / 100),
+        );
         final r = (.82 + .4 * math.sin(i + clock.value * math.pi * 4)) * u;
         dot(pos, r, 0x77ceeeff);
         if (i % 5 == 1) {
@@ -151,14 +168,15 @@ class _SkyPainter extends CustomPainter {
               y = h * .28 + (i.isEven ? 5 : -2) * u;
           final wing = (2 + math.sin(clock.value * math.pi * 8 + i) * 1.9) * u;
           canvas.drawPath(
-              Path()
-                ..moveTo(x - 4 * u, y - wing)
-                ..quadraticBezierTo(x - u, y - wing, x, y)
-                ..quadraticBezierTo(x + u, y - wing, x + 4 * u, y - wing),
-              Paint()
-                ..style = PaintingStyle.stroke
-                ..strokeWidth = u
-                ..color = const Color(0xb3d2f9ff));
+            Path()
+              ..moveTo(x - 4 * u, y - wing)
+              ..quadraticBezierTo(x - u, y - wing, x, y)
+              ..quadraticBezierTo(x + u, y - wing, x + 4 * u, y - wing),
+            Paint()
+              ..style = PaintingStyle.stroke
+              ..strokeWidth = u
+              ..color = const Color(0xb3d2f9ff),
+          );
         }
       }
       if (orbit) {
@@ -169,23 +187,28 @@ class _SkyPainter extends CustomPainter {
         for (var i = 1; i <= 3; i++) {
           final a = (i * 14 + 12) * u, b = a * .42;
           canvas.drawOval(
-              Rect.fromCenter(center: Offset.zero, width: a * 2, height: b * 2),
-              Paint()
-                ..style = PaintingStyle.stroke
-                ..color = const Color(0x55b8dfff));
+            Rect.fromCenter(center: Offset.zero, width: a * 2, height: b * 2),
+            Paint()
+              ..style = PaintingStyle.stroke
+              ..color = const Color(0x55b8dfff),
+          );
           final angle = i * 2.4 + t * 3 / i;
-          dot(Offset(a * math.cos(angle), b * math.sin(angle)), (i + 1) * u,
-              0xff85f6ec);
+          dot(
+            Offset(a * math.cos(angle), b * math.sin(angle)),
+            (i + 1) * u,
+            0xff85f6ec,
+          );
         }
         canvas.restore();
       }
       if (flight) {
         final flightT = Curves.easeOutCubic.transform(clock.value);
-        final span = (beside
+        final span =
+            (beside
                 ? 58
                 : lower
-                    ? 48
-                    : 88) *
+                ? 48
+                : 88) *
             u;
         // Smooth, natural upward glide with a gentle dip (no steep nose-dive).
         final path = Path()
@@ -212,10 +235,13 @@ class _SkyPainter extends CustomPainter {
         final trailStart = math.max(0.0, distance - totalLen * 0.82);
         for (double d = trailStart; d < distance - 6 * u; d += step) {
           final segProgress =
-              ((d - trailStart) / math.max(1.0, distance - trailStart))
-                  .clamp(0.0, 1.0);
-          dashPaint.color = const Color(0xffbdfaf5)
-              .withValues(alpha: 0.14 + 0.56 * segProgress);
+              ((d - trailStart) / math.max(1.0, distance - trailStart)).clamp(
+                0.0,
+                1.0,
+              );
+          dashPaint.color = const Color(
+            0xffbdfaf5,
+          ).withValues(alpha: 0.14 + 0.56 * segProgress);
           canvas.drawPath(
             metric.extractPath(d, math.min(distance - 5 * u, d + dashLen)),
             dashPaint,
@@ -264,8 +290,10 @@ class _SkyPainter extends CustomPainter {
         final moonRadius = (orbit ? 9 : 12) * u * scale;
         if (orbit) {
           // Subtle 3D-shaded planet sphere inside the tilted orbit rings.
-          final planetRect =
-              Rect.fromCircle(center: center, radius: moonRadius);
+          final planetRect = Rect.fromCircle(
+            center: center,
+            radius: moonRadius,
+          );
           canvas.drawCircle(
             center,
             moonRadius,
@@ -310,35 +338,45 @@ class _SkyPainter extends CustomPainter {
               Offset(px, py),
               (1.3 + (i.isEven ? 0.5 : 0.0)) * u,
               Paint()
-                ..color =
-                    const Color(0xffb8fff3).withValues(alpha: alpha * 0.75),
+                ..color = const Color(
+                  0xffb8fff3,
+                ).withValues(alpha: alpha * 0.75),
             );
           }
         } else if (scene == CardScene.beacon || scene == CardScene.summit) {
           // Real crescent cutout shared for clean nocturnal balance.
           final outer = Path()
             ..addOval(
-                Rect.fromCircle(center: center, radius: moonRadius * 0.9));
+              Rect.fromCircle(center: center, radius: moonRadius * 0.9),
+            );
           final cutout = Path()
-            ..addOval(Rect.fromCircle(
-              center: center + const Offset(4, -3) * u * scale,
-              radius: moonRadius * 0.78,
-            ));
+            ..addOval(
+              Rect.fromCircle(
+                center: center + const Offset(4, -3) * u * scale,
+                radius: moonRadius * 0.78,
+              ),
+            );
           shape(outer, 0x16d9f5ff);
-          shape(Path.combine(PathOperation.difference, outer, cutout),
-              0xffd8faf6);
+          shape(
+            Path.combine(PathOperation.difference, outer, cutout),
+            0xffd8faf6,
+          );
         } else {
           // Real crescent cutout so it blends cleanly over any card background color.
           final outer = Path()
             ..addOval(Rect.fromCircle(center: center, radius: moonRadius));
           final cutout = Path()
-            ..addOval(Rect.fromCircle(
-              center: center + const Offset(4.5, -3.5) * u * scale,
-              radius: moonRadius * 0.88,
-            ));
+            ..addOval(
+              Rect.fromCircle(
+                center: center + const Offset(4.5, -3.5) * u * scale,
+                radius: moonRadius * 0.88,
+              ),
+            );
           shape(outer, 0x18d9f5ff);
-          shape(Path.combine(PathOperation.difference, outer, cutout),
-              0xffd8faf6);
+          shape(
+            Path.combine(PathOperation.difference, outer, cutout),
+            0xffd8faf6,
+          );
         }
       }
     }
@@ -353,41 +391,49 @@ class _SkyPainter extends CustomPainter {
       }
       ridge.lineTo(w, h);
       canvas.drawPath(
-          ridge,
-          Paint()
-            ..shader = LinearGradient(colors: [
+        ridge,
+        Paint()
+          ..shader = LinearGradient(
+            colors: [
               const Color(0x00172958),
-              Color(i == 0 ? 0x607b8adf : 0xbb182f65)
-            ], stops: const [
-              .32,
-              1
-            ]).createShader(Offset.zero & size));
+              Color(i == 0 ? 0x607b8adf : 0xbb182f65),
+            ],
+            stops: const [.32, 1],
+          ).createShader(Offset.zero & size),
+      );
     }
     if (scene == CardScene.campus) {
       for (var i = 0; i < 9; i++) {
         final x = w - (i + 1) * 14 * u, y = h - (14 + (i * 13) % 25) * u;
-        canvas.drawRect(Rect.fromLTRB(x, y, x + 15 * u, h),
-            ink..color = const Color(0xaa142657));
+        canvas.drawRect(
+          Rect.fromLTRB(x, y, x + 15 * u, h),
+          ink..color = const Color(0xaa142657),
+        );
         for (var j = 0; j < 3; j++) {
-          final twinkle = 0.45 +
+          final twinkle =
+              0.45 +
               0.55 *
                   (0.5 +
                       0.5 *
                           math.sin(
-                              clock.value * math.pi * 6 + i * 1.7 + j * 2.3));
+                            clock.value * math.pi * 6 + i * 1.7 + j * 2.3,
+                          ));
           final baseAlpha = week ? 0.35 : 0.72;
           canvas.drawCircle(
             Offset(x + (3 + j * 4) * u, y + 5 * u),
             u,
             Paint()
-              ..color = const Color(0xffffe5a1)
-                  .withValues(alpha: baseAlpha * twinkle),
+              ..color = const Color(
+                0xffffe5a1,
+              ).withValues(alpha: baseAlpha * twinkle),
           );
         }
       }
     } else if (coast) {
-      canvas.drawRect(Rect.fromLTWH(0, h - 14 * u, w, 14 * u),
-          ink..color = const Color(0x333cbae4));
+      canvas.drawRect(
+        Rect.fromLTWH(0, h - 14 * u, w, 14 * u),
+        ink..color = const Color(0x333cbae4),
+      );
       // Shimmering moonlight reflection aligned directly under the moon anchor.
       for (var i = 0; i < 5; i++) {
         final drift = math.sin(t * 7 + i * 1.4) * 2.5 * u;
@@ -422,11 +468,7 @@ class _SkyPainter extends CustomPainter {
           ..shader = const LinearGradient(
             begin: Alignment.centerRight,
             end: Alignment.centerLeft,
-            colors: [
-              Color(0x55fff3b8),
-              Color(0x1afff3b8),
-              Color(0x00fff3b8),
-            ],
+            colors: [Color(0x55fff3b8), Color(0x1afff3b8), Color(0x00fff3b8)],
           ).createShader(Rect.fromLTWH(-82 * u, -14 * u, 82 * u, 28 * u)),
       );
       canvas.restore();
@@ -448,8 +490,10 @@ class _SkyPainter extends CustomPainter {
         0xdd183068,
       );
       dot(Offset(bx, topY + 3 * u), 2.3 * u, 0xfffff4bd);
-      canvas.drawRect(Rect.fromLTWH(0, h - 7 * u, w, 7 * u),
-          ink..color = const Color(0x443cbae4));
+      canvas.drawRect(
+        Rect.fromLTWH(0, h - 7 * u, w, 7 * u),
+        ink..color = const Color(0x443cbae4),
+      );
     } else if (scene == CardScene.summit) {
       // Crisp stepped peaks with a subtle dotted trail climbing toward the top.
       for (var i = 0; i < 4; i++) {
@@ -484,12 +528,13 @@ class _SkyPainter extends CustomPainter {
         final x = w - i * 10 * u;
         final top = h - (12 + (i * 19) % 24) * u;
         shape(
-            Path()
-              ..moveTo(x, top)
-              ..lineTo(x - 8 * u, h)
-              ..lineTo(x + 8 * u, h)
-              ..close(),
-            0xaa122959);
+          Path()
+            ..moveTo(x, top)
+            ..lineTo(x - 8 * u, h)
+            ..lineTo(x + 8 * u, h)
+            ..close(),
+          0xaa122959,
+        );
       }
     }
   }

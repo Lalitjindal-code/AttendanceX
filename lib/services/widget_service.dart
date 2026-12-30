@@ -50,8 +50,10 @@ Future<void> widgetInteractiveCallback(Uri? uri) async {
     if (!await _initBackgroundSession()) return;
 
     final isar = IsarService.instance.isar;
-    final activeSemesterId = PreferencesService.instance
-        .getInt('active_semester_id', defaultValue: 1);
+    final activeSemesterId = PreferencesService.instance.getInt(
+      'active_semester_id',
+      defaultValue: 1,
+    );
     final schedule = await isar.schedules.get(scheduleId);
     final now = DateTime.now();
     if (schedule == null ||
@@ -113,17 +115,22 @@ class WidgetService {
   Future<void> updateWidget() async {
     if (!kIsWeb && Platform.isWindows) return;
     try {
-      final account =
-          PreferencesService.instance.prefs.getString('session_uid');
+      final account = PreferencesService.instance.prefs.getString(
+        'session_uid',
+      );
       if (account == null) return;
       final isar = IsarService.instance.isar;
       final now = DateTime.now();
       final todayWeekday = now.weekday; // 1=Mon … 7=Sun
 
-      final activeSemesterId = PreferencesService.instance
-          .getInt('active_semester_id', defaultValue: 1);
-      final activeProfileId = PreferencesService.instance
-          .getInt('active_profile_id', defaultValue: 1);
+      final activeSemesterId = PreferencesService.instance.getInt(
+        'active_semester_id',
+        defaultValue: 1,
+      );
+      final activeProfileId = PreferencesService.instance.getInt(
+        'active_profile_id',
+        defaultValue: 1,
+      );
 
       final activeSemester = await isar.semesters.get(activeSemesterId);
       final activeProfile = await isar.profiles.get(activeProfileId);
@@ -151,15 +158,19 @@ class WidgetService {
       final allAttendances = activeSemester == null
           ? rawAttendances
           : rawAttendances
-              .where((a) =>
-                  AttendanceEngine.isWithinSemester(a.date, activeSemester))
-              .toList();
+                .where(
+                  (a) =>
+                      AttendanceEngine.isWithinSemester(a.date, activeSemester),
+                )
+                .toList();
 
       final todayAttendances = allAttendances
-          .where((a) =>
-              a.date.year == now.year &&
-              a.date.month == now.month &&
-              a.date.day == now.day)
+          .where(
+            (a) =>
+                a.date.year == now.year &&
+                a.date.month == now.month &&
+                a.date.day == now.day,
+          )
           .toList();
 
       // Build per-subject attendance percentages & overall attendance
@@ -169,17 +180,21 @@ class WidgetService {
       int totalLecturesAll = 0;
 
       for (final subject in subjects) {
-        final subjectRecords =
-            allAttendances.where((a) => a.subjectId == subject.id).toList();
+        final subjectRecords = allAttendances
+            .where((a) => a.subjectId == subject.id)
+            .toList();
         final total = subjectRecords
-            .where((a) =>
-                a.status.name == 'present' ||
-                a.status.name == 'absent' ||
-                a.status.name == 'medical')
+            .where(
+              (a) =>
+                  a.status.name == 'present' ||
+                  a.status.name == 'absent' ||
+                  a.status.name == 'medical',
+            )
             .length;
         final present = subjectRecords
             .where(
-                (a) => a.status.name == 'present' || a.status.name == 'medical')
+              (a) => a.status.name == 'present' || a.status.name == 'medical',
+            )
             .length;
 
         if (subject.isIncludedInOverall) {
@@ -188,8 +203,9 @@ class WidgetService {
         }
 
         subjectHasData[subject.id] = total > 0;
-        subjectPercentages[subject.id] =
-            total == 0 ? 0.0 : (present / total) * 100.0;
+        subjectPercentages[subject.id] = total == 0
+            ? 0.0
+            : (present / total) * 100.0;
       }
 
       final hasAttendanceData = totalLecturesAll > 0;
@@ -200,12 +216,14 @@ class WidgetService {
       // Build the card list
       final List<Map<String, dynamic>> cards = [];
       for (final schedule in schedules) {
-        final subject =
-            subjects.firstWhereOrNull((s) => s.id == schedule.subjectId);
+        final subject = subjects.firstWhereOrNull(
+          (s) => s.id == schedule.subjectId,
+        );
         if (subject == null) continue;
 
-        final attendanceForSlot = todayAttendances
-            .firstWhereOrNull((a) => a.scheduleId == schedule.id);
+        final attendanceForSlot = todayAttendances.firstWhereOrNull(
+          (a) => a.scheduleId == schedule.id,
+        );
 
         cards.add({
           'scheduleId': schedule.id,
@@ -221,17 +239,21 @@ class WidgetService {
               ? (attendanceForSlot?.status.name ?? 'pending')
               : 'pending',
           'hasSubjectData': subjectHasData[subject.id] ?? false,
-          'attendancePercent':
-              (subjectPercentages[subject.id] ?? 0.0).toStringAsFixed(1),
+          'attendancePercent': (subjectPercentages[subject.id] ?? 0.0)
+              .toStringAsFixed(1),
           'goalPercent': subject.goalPercentage.toStringAsFixed(1),
         });
       }
 
       final prefs = PreferencesService.instance;
-      final isAmoled =
-          prefs.getBool(PreferencesService.keyIsAmoled, defaultValue: true);
-      final themeStr = prefs.getString(PreferencesService.keyThemeMode,
-          defaultValue: 'dark');
+      final isAmoled = prefs.getBool(
+        PreferencesService.keyIsAmoled,
+        defaultValue: true,
+      );
+      final themeStr = prefs.getString(
+        PreferencesService.keyThemeMode,
+        defaultValue: 'dark',
+      );
 
       bool isDarkMode = true;
       if (themeStr == 'light') {
