@@ -7,6 +7,8 @@ import '../../../core/widgets/app_dialog.dart';
 import '../../../core/widgets/account_widgets.dart';
 import '../../../navigation/app_routes.dart';
 import '../../auth/providers/auth_provider.dart';
+import '../../auth/services/account_deletion_service.dart';
+import '../../../services/preferences_service.dart';
 import '../../college/data/college_data.dart';
 import '../providers/active_profile_provider.dart';
 import '../../settings/providers/settings_provider.dart';
@@ -84,6 +86,131 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
       if (mounted) {
         setState(() => busy = false);
       }
+    }
+  }
+
+  Future<void> deleteAccount() async {
+    if (busy) return;
+    final auth = ref.read(authProvider);
+    String? password;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (c) {
+        var typed = '';
+        return StatefulBuilder(
+          builder: (c, setDialogState) => AlertDialog(
+            title: appDialogTitle(
+              c,
+              icon: Icons.delete_forever_rounded,
+              title: 'Delete account permanently?',
+              destructive: true,
+            ),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'This deletes your cloud backup, feedback, timetable '
+                  'requests and account, and removes Attendify data from '
+                  'this device. Exported backup files you saved elsewhere '
+                  'are not deleted. This cannot be undone.',
+                ),
+                const SizedBox(height: 12),
+                if (auth.usesPasswordProvider)
+                  TextField(
+                    obscureText: true,
+                    decoration: const InputDecoration(
+                      labelText: 'Confirm your password',
+                    ),
+                    onChanged: (value) {
+                      password = value;
+                      setDialogState(() {});
+                    },
+                  )
+                else
+                  TextField(
+                    decoration: const InputDecoration(
+                      labelText: 'Type DELETE to confirm',
+                    ),
+                    onChanged: (value) => setDialogState(() => typed = value),
+                  ),
+              ],
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(c, false),
+                child: const Text('Cancel'),
+              ),
+              FilledButton(
+                onPressed:
+                    (auth.usesPasswordProvider
+                        ? (password?.isNotEmpty ?? false)
+                        : typed == 'DELETE')
+                    ? () => Navigator.pop(c, true)
+                    : null,
+                child: const Text('Delete account'),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+    if (confirmed != true || !mounted) return;
+    setState(() => busy = true);
+    try {
+      final reauthed = await auth.reauthenticate(password: password);
+      if (!reauthed) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Confirmation cancelled. Account not deleted.'),
+            ),
+          );
+        }
+        return;
+      }
+      final result = await AccountDeletionService(
+        tokenProvider: auth.freshIdToken,
+      ).deleteAccount();
+      if (!mounted) return;
+      switch (result.outcome) {
+        case AccountDeletionOutcome.deleted:
+          // Wipe this account's local store during the session switch.
+          final raw = PreferencesService.instance.prefs;
+          final storeName = raw.getString('session_store');
+          if (storeName != null) {
+            await raw.setString('pending_local_wipe', storeName);
+          }
+          await auth.signOut();
+        case AccountDeletionOutcome.reauthRequired:
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Please confirm again to delete your account.'),
+            ),
+          );
+        case AccountDeletionOutcome.forbidden:
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('This account cannot be deleted from the app.'),
+            ),
+          );
+        case AccountDeletionOutcome.failed:
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Deletion failed. Nothing was removed; try again.'),
+            ),
+          );
+      }
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Deletion failed. Nothing was removed; try again.'),
+          ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => busy = false);
     }
   }
 
@@ -309,6 +436,21 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                           onPressed: busy ? null : logout,
                           icon: const Icon(Icons.logout_rounded, size: 18),
                           label: Text(busy ? 'Signing out…' : 'Sign out'),
+                        ),
+                        const SizedBox(height: 12),
+                        TextButton.icon(
+                          style: TextButton.styleFrom(
+                            foregroundColor: Theme.of(
+                              context,
+                            ).colorScheme.error,
+                            minimumSize: const Size.fromHeight(48),
+                          ),
+                          onPressed: busy ? null : deleteAccount,
+                          icon: const Icon(
+                            Icons.delete_forever_rounded,
+                            size: 18,
+                          ),
+                          label: const Text('Delete account'),
                         ),
                       ],
                     );

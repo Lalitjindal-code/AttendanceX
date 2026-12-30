@@ -206,6 +206,25 @@ Future<void> _openSession(String? uid) async {
     } catch (_) {}
   }
   await raw.remove('session_uid');
+  // Account deletion local wipe: remove the deleted account's store and
+  // its namespaced prefs during the signed-out session switch.
+  final pendingWipe = raw.getString('pending_local_wipe');
+  if (uid == null && pendingWipe != null) {
+    try {
+      await IsarService.instance.wipeStore(pendingWipe);
+    } catch (_) {}
+    final prefix = '$pendingWipe.';
+    for (final key in raw.getKeys().where((k) => k.startsWith(prefix))) {
+      await raw.remove(key);
+    }
+    if (pendingWipe == AppConfig.isarDbName) {
+      await raw.remove('legacy_owner');
+      await raw.remove(PreferencesService.keyIsOnboardingComplete);
+      await raw.remove('active_profile_id');
+      await raw.remove('active_semester_id');
+    }
+    await raw.remove('pending_local_wipe');
+  }
   store.namespace = legacy ? '' : '$name.';
   await IsarService.instance.initialize(name: name);
   await raw.setString('session_store', name);

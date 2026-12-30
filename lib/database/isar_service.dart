@@ -73,4 +73,12 @@ class IsarService {
     await _isar?.close();
     _isar = null;
   }
+
+  /// Deletes a named store from disk (account-deletion local wipe).
+  Future<void> wipeStore(String name) async {
+    await close();
+    await initialize(name: name);
+    await _isar?.close(deleteFromDisk: true);
+    _isar = null;
+  }
 }

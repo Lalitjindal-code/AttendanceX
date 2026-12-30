@@ -181,6 +181,44 @@ class AuthService {
     // Once signed in, return the UserCredential
     return await _auth!.signInWithCredential(credential);
   }
+
+  User? get currentUser => _auth?.currentUser;
+
+  bool get usesPasswordProvider =>
+      currentUser?.providerData.any((p) => p.providerId == 'password') ?? false;
+
+  /// Re-authenticates so destructive actions get a fresh auth_time claim.
+  /// Returns false when the user cancels the Google flow.
+  Future<bool> reauthenticate({String? password}) async {
+    final user = currentUser;
+    if (user == null) return false;
+    if (usesPasswordProvider) {
+      if (password == null || password.isEmpty || user.email == null) {
+        return false;
+      }
+      await user.reauthenticateWithCredential(
+        EmailAuthProvider.credential(email: user.email!, password: password),
+      );
+    } else {
+      final googleUser = await GoogleSignIn().signIn();
+      if (googleUser == null) return false;
+      final googleAuth = await googleUser.authentication;
+      await user.reauthenticateWithCredential(
+        GoogleAuthProvider.credential(
+          accessToken: googleAuth.accessToken,
+          idToken: googleAuth.idToken,
+        ),
+      );
+    }
+    await user.getIdToken(true);
+    return true;
+  }
+
+  Future<String?> freshIdToken() async {
+    final user = currentUser;
+    if (user == null) return null;
+    return user.getIdToken(true);
+  }
 }
 
 /// Authorized administrator emails for role-based access control.

@@ -67,7 +67,7 @@ Attendify ("the App") is an offline-first attendance tracker, timetable manager,
 You may:
 - Export a readable copy of your data anytime via **Storage & Backup → Export JSON** or **Create backup (.atfy)**.
 - Sign out anytime (which unlinks your FCM token, clears local notifications, and resets the home widget).
-- Request deletion of your account and associated cloud data by contacting **`lalitjindal519@gmail.com`**. *(Note: an in-app self-service account deletion flow is recommended before Google Play submission.)*
+- Delete your account and associated cloud data in the app via **Profile → Delete account** (password/Google confirmation required), or by contacting **`lalitjindal519@gmail.com`** if you cannot access the app.
 
 ---
 
