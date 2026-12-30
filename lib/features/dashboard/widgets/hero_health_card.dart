@@ -236,13 +236,11 @@ class _Gauge extends CustomPainter {
       canvas.drawArc(
           area,
           start,
-          2 * math.pi * value,
+          2 * math.pi * value.clamp(0.0, 1.0),
           false,
           paint
-            ..shader = SweepGradient(
-                    transform: const GradientRotation(start),
-                    colors: [accent.withValues(alpha: .6), accent])
-                .createShader(area));
+            ..shader = null
+            ..color = accent);
     }
     final delta = Offset.fromDirection(start + goal * 2 * math.pi);
     canvas.drawLine(

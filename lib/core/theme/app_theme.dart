@@ -463,6 +463,9 @@ abstract final class AppTheme {
       circularTrackColor: scheme.surfaceContainerHighest,
       linearMinHeight: 6,
       borderRadius: BorderRadius.circular(AppRadius.circular),
+      stopIndicatorColor: Colors.transparent,
+      trackGap: 0,
+      strokeCap: StrokeCap.round,
     );
   }
 

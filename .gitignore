@@ -4,6 +4,8 @@
 *.pyc
 *.swp
 .DS_Store
+Thumbs.db
+Desktop.ini
 .atom/
 .build/
 .buildlog/
@@ -37,39 +39,57 @@ npm-debug.log*
 /build/
 /coverage/
 
-# Symbolication related
+# Symbolication & obfuscation related
 app.*.symbols
-
-# Obfuscation related
 app.*.map.json
 
-# Android Studio build artifacts
+# Android Studio / Gradle build artifacts
 /android/app/debug
 /android/app/profile
 /android/app/release
 /android/build/
+/android/.gradle/
+/android/local.properties
 
 # Local database files, lock files, and DLLs
 *.isar
 *.isar-lck
 *_test_db*
+qr_test_db*
+schedule_test_db*
 isar.dll
 
-# Temporary and local test files
+# Temporary, scratch, and local test files
 analyze.txt
 test_google.dart
 fix_radius.dart
 check_db.dart
 test_output.log
+flutter_*.log
 scratch_*.dart
 test_*.dart
 resize*.ps1
 resize*.py
+*.tmp
+*.bak
+prompt
 
-# Firebase/Environment files
+# Release artifacts & signing secrets
+*.apk
+*.aab
+*.jks
+*.keystore
+key.properties
+android/key.properties
+
+# Firebase / Environment / Cloud secrets
 .env
+.env.*
 google-services.json
 GoogleService-Info.plist
 serviceAccountKey.json
 
+# Vercel deployment caches
 .vercel
+backend/.vercel
+landing/.vercel
