@@ -29,7 +29,8 @@ class VerifyRelease {
       signer.checkValidity();
       String fingerprint = HexFormat.of().formatHex(
           java.security.MessageDigest.getInstance("SHA-256").digest(signer.getEncoded()));
-      if (!fingerprint.equalsIgnoreCase(args[2]))
+      String expected = args[2].replace(":", "").trim();
+      if (expected.isEmpty() || !fingerprint.equalsIgnoreCase(expected))
         throw new IOException("APK and AAB signers differ");
       verifyNative(bundle, "base/lib/");
       verifyNative(apk, "lib/");
