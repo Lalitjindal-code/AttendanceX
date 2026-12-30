@@ -30,11 +30,14 @@ jobs:
       - name: Install dependencies
         run: flutter pub get --enforce-lockfile
 
+      - name: Check generated database schemas
+        run: dart tool/generate_isar.dart --check
+
       - name: Format
         run: dart format --output=none --set-exit-if-changed lib test
 
       - name: Analyze
-        run: flutter analyze --no-fatal-infos --no-fatal-warnings lib test
+        run: dart analyze lib test tool/generate_isar.dart tool/check_firebase.dart
 
       - name: Run Tests (Unit & Widget)
         run: flutter test --concurrency=1 --exclude-tags golden
@@ -44,11 +47,13 @@ jobs:
       - name: Render missing baseline candidates for review
         if: hashFiles('test/widget/goldens/**/*.png') == ''
         run: flutter test --concurrency=1 --tags golden --update-goldens test/widget
-      - uses: actions/upload-artifact@v4
+      - name: Upload golden review candidates
+        if: hashFiles('test/widget/goldens/**/*.png') == ''
+        uses: actions/upload-artifact@v4
         with:
           name: linux-golden-review
           path: test/widget/goldens/
-          if-no-files-found: error
+          if-no-files-found: warn
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -93,25 +98,38 @@ jobs:
           printf '%s' "$GOOGLE_SERVICES" | base64 --decode > android/app/google-services.json
           printf '%s' "$KEYSTORE" | base64 --decode > android/app/release.jks
           printf '%s' "$KEY_PROPERTIES" | base64 --decode > android/key.properties
-      # Build APK
-      - name: Build APK
-        run: flutter build apk --release
+      - name: Verify Android Firebase registration
+        run: dart tool/check_firebase.dart
 
-      - name: Upload APK
+      - name: Build signed Android artifacts
+        run: |
+          flutter build apk --release
+          flutter build appbundle --release
+
+      - name: Verify release signatures and page alignment
+        run: |
+          set -euo pipefail
+          sdk=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)
+          apk=build/app/outputs/flutter-apk/app-release.apk
+          aab=build/app/outputs/bundle/release/app-release.aab
+          "$sdk/apksigner" verify --verbose "$apk"
+          "$sdk/zipalign" -c -P 16 4 "$apk"
+          signer=$("$sdk/apksigner" verify --print-certs "$apk" | awk '/^Signer #1 certificate SHA-256 digest:/ {print $NF}')
+          java tool/VerifyRelease.java "$aab" "$apk" "$signer"
+
+      - name: Upload verified APK
         uses: actions/upload-artifact@v4
         with:
-          name: attendancex-apk
+          name: attendify-apk
           path: build/app/outputs/flutter-apk/app-release.apk
+          if-no-files-found: error
 
-      # Build AppBundle
-      - name: Build AppBundle
-        run: flutter build appbundle --release
-
-      - name: Upload AppBundle
+      - name: Upload verified bundle
         uses: actions/upload-artifact@v4
         with:
-          name: attendancex-aab
+          name: attendify-aab
           path: build/app/outputs/bundle/release/app-release.aab
+          if-no-files-found: error
 
   build_ios:
     name: Build iOS (No Codesign)

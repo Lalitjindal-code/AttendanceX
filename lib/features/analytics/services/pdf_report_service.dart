@@ -370,7 +370,8 @@ class PdfReportService {
                 children: [
                   pw.Text(
                     'Completed: ${state.plannerMetrics!.completedTasks} / ${state.plannerMetrics!.totalTasks}',
-                    style: pw.TextStyle(font: boldFont, fontSize: 10, color: _ink),
+                    style:
+                        pw.TextStyle(font: boldFont, fontSize: 10, color: _ink),
                   ),
                   pw.Text(
                     'Overdue: ${state.plannerMetrics!.overdueTasks}',
@@ -384,7 +385,8 @@ class PdfReportService {
                   ),
                   pw.Text(
                     'Upcoming: ${state.plannerMetrics!.upcomingTasks}',
-                    style: pw.TextStyle(font: font, fontSize: 10, color: _muted),
+                    style:
+                        pw.TextStyle(font: font, fontSize: 10, color: _muted),
                   ),
                   pw.Text(
                     'Completion: ${(state.plannerMetrics!.completionRate * 100).round()}%',
@@ -484,8 +486,7 @@ class PdfReportService {
                       'holiday' || 'gt' || 'exam' => _primary,
                       _ => _muted,
                     };
-                    final rowColor =
-                        idx % 2 == 0 ? PdfColors.white : _surface;
+                    final rowColor = idx % 2 == 0 ? PdfColors.white : _surface;
 
                     return pw.TableRow(
                       decoration: pw.BoxDecoration(color: rowColor),
@@ -548,10 +549,11 @@ class PdfReportService {
             mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
             children: [
               pw.Text(label,
-                  style: pw.TextStyle(font: boldFont, fontSize: 8.5, color: _ink)),
+                  style:
+                      pw.TextStyle(font: boldFont, fontSize: 8.5, color: _ink)),
               pw.Text('${pct.toStringAsFixed(1)}% ($countText)',
-                  style: pw.TextStyle(
-                      font: font, fontSize: 8.5, color: _muted)),
+                  style:
+                      pw.TextStyle(font: font, fontSize: 8.5, color: _muted)),
             ],
           ),
           pw.SizedBox(height: 3),
@@ -636,7 +638,8 @@ class PdfReportService {
                 style: pw.TextStyle(font: font, fontSize: 8, color: _muted)),
             pw.SizedBox(height: 4),
             pw.Text(value,
-                style: pw.TextStyle(font: boldFont, fontSize: 15, color: color)),
+                style:
+                    pw.TextStyle(font: boldFont, fontSize: 15, color: color)),
             pw.SizedBox(height: 2),
             pw.Text(subLabel,
                 style: pw.TextStyle(font: font, fontSize: 7.5, color: _muted)),

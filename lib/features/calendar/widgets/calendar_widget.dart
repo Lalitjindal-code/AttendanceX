@@ -49,14 +49,15 @@ class _CalendarWidgetState extends ConsumerState<CalendarWidget> {
         !isSameDay(widget.state.focusedDate, _focusedDay)) {
       _focusedDay = _clampDay(widget.state.focusedDate);
     }
-    if (!identical(
-            widget.state.attendanceMarkers, oldWidget.state.attendanceMarkers) ||
+    if (!identical(widget.state.attendanceMarkers,
+            oldWidget.state.attendanceMarkers) ||
         !identical(widget.state.taskMarkers, oldWidget.state.taskMarkers)) {
       _markerCache = _buildMarkerCache(widget.state);
     }
   }
 
-  static DateTime _localDateOnly(DateTime d) => DateTime(d.year, d.month, d.day);
+  static DateTime _localDateOnly(DateTime d) =>
+      DateTime(d.year, d.month, d.day);
 
   static DateTime _clampDay(DateTime day) {
     final normalized = DateTime.utc(day.year, day.month, day.day);
@@ -543,7 +544,8 @@ void _showAddManualAttendanceDialog(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                if (scheduledSubjects.isNotEmpty && extraSubjects.isNotEmpty) ...[
+                if (scheduledSubjects.isNotEmpty &&
+                    extraSubjects.isNotEmpty) ...[
                   SegmentedButton<bool>(
                     segments: const [
                       ButtonSegment<bool>(

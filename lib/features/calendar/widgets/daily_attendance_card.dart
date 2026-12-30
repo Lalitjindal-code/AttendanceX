@@ -207,8 +207,7 @@ class DailyAttendanceCard extends ConsumerWidget {
                                   const SizedBox(width: 4),
                                   Text(
                                     badgeLabel,
-                                    style:
-                                        theme.textTheme.labelSmall?.copyWith(
+                                    style: theme.textTheme.labelSmall?.copyWith(
                                       color: badgeColor,
                                       fontWeight: FontWeight.w700,
                                       letterSpacing: 0.3,
@@ -445,8 +444,7 @@ class _UpdateAttendanceSheetState extends State<_UpdateAttendanceSheet> {
         ..semesterId = widget.semesterId
         ..subjectId = widget.item.subject.id
         ..scheduleId = widget.item.schedule?.id
-        ..date =
-            DateTime(widget.date.year, widget.date.month, widget.date.day)
+        ..date = DateTime(widget.date.year, widget.date.month, widget.date.day)
         ..status = _selectedStatus
         ..examType =
             _selectedStatus == AttendanceStatus.exam ? _selectedExamType : null;
@@ -577,8 +575,7 @@ class _UpdateAttendanceSheetState extends State<_UpdateAttendanceSheet> {
                 IconButton(
                   icon: const Icon(Icons.close_rounded),
                   tooltip: 'Close',
-                  onPressed:
-                      _saving ? null : () => Navigator.of(context).pop(),
+                  onPressed: _saving ? null : () => Navigator.of(context).pop(),
                 ),
               ],
             ),
@@ -601,7 +598,8 @@ class _UpdateAttendanceSheetState extends State<_UpdateAttendanceSheet> {
                       color: colorScheme.surfaceContainerLow,
                       borderRadius: BorderRadius.circular(16),
                       border: Border.all(
-                        color: colorScheme.outlineVariant.withValues(alpha: 0.7),
+                        color:
+                            colorScheme.outlineVariant.withValues(alpha: 0.7),
                       ),
                     ),
                     child: Column(
@@ -750,8 +748,7 @@ class _UpdateAttendanceSheetState extends State<_UpdateAttendanceSheet> {
                           selected: selected,
                           onSelected: _saving
                               ? null
-                              : (_) =>
-                                  setState(() => _selectedExamType = type),
+                              : (_) => setState(() => _selectedExamType = type),
                         );
                       }).toList(),
                     ),
@@ -824,9 +821,7 @@ class _StatusOptionChip extends StatelessWidget {
         : theme.colorScheme.onSurface;
 
     return Material(
-      color: selected
-          ? color
-          : color.withValues(alpha: isDark ? 0.14 : 0.08),
+      color: selected ? color : color.withValues(alpha: isDark ? 0.14 : 0.08),
       borderRadius: BorderRadius.circular(14),
       child: InkWell(
         onTap: onTap,

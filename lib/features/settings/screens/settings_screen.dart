@@ -1392,9 +1392,7 @@ class _SemesterManagementDialogState extends State<_SemesterManagementDialog> {
       _switching = true;
       _activeSemesterId = id;
     });
-    await widget.ref
-        .read(semesterStateProvider.notifier)
-        .setActiveSemester(id);
+    await widget.ref.read(semesterStateProvider.notifier).setActiveSemester(id);
     if (!mounted) return;
     Navigator.pop(context);
   }
@@ -1615,8 +1613,7 @@ class _SemesterManagementDialogState extends State<_SemesterManagementDialog> {
                                     decoration: BoxDecoration(
                                       color: isCurrent
                                           ? colorScheme.primary
-                                          : colorScheme
-                                              .surfaceContainerHighest,
+                                          : colorScheme.surfaceContainerHighest,
                                       shape: BoxShape.circle,
                                     ),
                                     child: Icon(
@@ -1709,8 +1706,7 @@ class _SemesterManagementDialogState extends State<_SemesterManagementDialog> {
                                           _formatDateRange(sem),
                                           style: theme.textTheme.bodySmall
                                               ?.copyWith(
-                                            color:
-                                                colorScheme.onSurfaceVariant,
+                                            color: colorScheme.onSurfaceVariant,
                                           ),
                                         ),
                                       ],

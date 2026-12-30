@@ -83,7 +83,8 @@ class DayDetailPanel extends ConsumerWidget {
 
     if (items.isNotEmpty) {
       final markedCount = items
-          .where((i) => i.status != null && i.status != AttendanceStatus.pending)
+          .where(
+              (i) => i.status != null && i.status != AttendanceStatus.pending)
           .length;
       final unmarkedCount = items.length - markedCount;
 
@@ -121,8 +122,7 @@ class DayDetailPanel extends ConsumerWidget {
                 ),
               ),
               FilledButton.tonalIcon(
-                onPressed: () =>
-                    _showMarkDaySheet(context, ref, state),
+                onPressed: () => _showMarkDaySheet(context, ref, state),
                 icon: const Icon(Icons.edit_calendar_rounded, size: 17),
                 label: const Text(
                   'Mark Day',
@@ -365,7 +365,8 @@ class _MarkDaySheetState extends ConsumerState<_MarkDaySheet> {
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(dialogContext, false),
-              child: Text('Cancel', style: TextStyle(color: c.onSurfaceVariant)),
+              child:
+                  Text('Cancel', style: TextStyle(color: c.onSurfaceVariant)),
             ),
             TextButton(
               onPressed: () => Navigator.pop(dialogContext, true),
@@ -460,8 +461,7 @@ class _MarkDaySheetState extends ConsumerState<_MarkDaySheet> {
                 IconButton(
                   icon: const Icon(Icons.close_rounded),
                   tooltip: 'Close',
-                  onPressed:
-                      _saving ? null : () => Navigator.of(context).pop(),
+                  onPressed: _saving ? null : () => Navigator.of(context).pop(),
                 ),
               ],
             ),
@@ -487,7 +487,8 @@ class _MarkDaySheetState extends ConsumerState<_MarkDaySheet> {
                       color: colorScheme.surfaceContainerLow,
                       borderRadius: BorderRadius.circular(14),
                       border: Border.all(
-                        color: colorScheme.outlineVariant.withValues(alpha: 0.7),
+                        color:
+                            colorScheme.outlineVariant.withValues(alpha: 0.7),
                       ),
                     ),
                     child: Row(
@@ -594,8 +595,7 @@ class _MarkDaySheetState extends ConsumerState<_MarkDaySheet> {
                                         : item.subject.name,
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
-                                    style:
-                                        theme.textTheme.labelSmall?.copyWith(
+                                    style: theme.textTheme.labelSmall?.copyWith(
                                       color: colorScheme.onSurface,
                                       fontWeight: FontWeight.w600,
                                     ),
@@ -734,8 +734,7 @@ class _MarkDaySheetState extends ConsumerState<_MarkDaySheet> {
                           selected: _selectedExamType == type,
                           onSelected: _saving
                               ? null
-                              : (_) =>
-                                  setState(() => _selectedExamType = type),
+                              : (_) => setState(() => _selectedExamType = type),
                         );
                       }).toList(),
                     ),
