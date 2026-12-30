@@ -2,7 +2,7 @@ import '../features/dashboard/widgets/dashboard_prompts.dart';
 import '../core/widgets/motion.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import 'package:riverpod_annotation/riverpod_annotation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../features/analytics/screens/analytics_screen.dart';
 import '../features/dashboard/screens/dashboard_screen.dart';
@@ -35,25 +35,26 @@ import 'app_routes.dart';
 import 'shell_scaffold.dart';
 import '../features/splash/screens/splash_screen.dart';
 
-part 'app_router.g.dart';
-
 /// Global navigator key.
 final GlobalKey<NavigatorState> rootNavigatorKey = GlobalKey<NavigatorState>();
 
 /// Provider for the GoRouter instance.
 ///
-/// Ref is passed in case future requirements (like Auth) need to listen to
-/// state changes to trigger redirects.
-@riverpod
-GoRouter appRouter(AppRouterRef ref) {
-  final isOnboardingComplete = ref.watch(
+/// Created once per session scope. Auth/onboarding changes notify
+/// [refreshListenable] so redirects re-run without recreating the router
+/// (which reset navigation to splash and leaked the old router).
+final appRouterProvider = Provider<GoRouter>((ref) {
+  final refresh = ValueNotifier<int>(0);
+  ref.listen(
     settingsProvider.select((s) => s.isOnboardingComplete),
+    (_, __) => refresh.value++,
   );
-  final authState = ref.watch(authStateProvider);
+  ref.listen(authStateProvider, (_, __) => refresh.value++);
 
-  return GoRouter(
+  final router = GoRouter(
     navigatorKey: rootNavigatorKey,
     initialLocation: AppRoutes.splash,
+    refreshListenable: refresh,
     redirect: (context, state) async {
       if (const [
         AppRoutes.adminRequests,
@@ -69,6 +70,10 @@ GoRouter appRouter(AppRouterRef ref) {
           return AppRoutes.dashboard;
         }
       }
+      final isOnboardingComplete = ref.read(
+        settingsProvider.select((s) => s.isOnboardingComplete),
+      );
+      final authState = ref.read(authStateProvider);
       final isGoingToSplash = state.uri.path == AppRoutes.splash;
       final isGoingToOnboarding = state.uri.path == AppRoutes.onboarding;
       final isGoingToLogin = state.uri.path == AppRoutes.login;
@@ -267,4 +272,9 @@ GoRouter appRouter(AppRouterRef ref) {
       ),
     ],
   );
-}
+  ref.onDispose(() {
+    router.dispose();
+    refresh.dispose();
+  });
+  return router;
+});

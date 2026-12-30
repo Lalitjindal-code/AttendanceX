@@ -344,4 +344,81 @@ void main() {
       },
     );
   });
+
+  group('canonical calendar dates (local/UTC split)', () {
+    test(
+      'UTC-midnight mark updates local-midnight row, no duplicate',
+      () async {
+        final local = Attendance()
+          ..semesterId = 1
+          ..subjectId = 1
+          ..scheduleId = 7
+          ..date = DateTime(2026, 1, 5)
+          ..status = AttendanceStatus.present;
+        await isar.writeTxn(() async => isar.attendances.put(local));
+
+        final utcMark = Attendance()
+          ..semesterId = 1
+          ..subjectId = 1
+          ..scheduleId = 7
+          ..date = DateTime.utc(2026, 1, 5)
+          ..status = AttendanceStatus.absent;
+        await repository.upsertAttendance(utcMark);
+
+        final rows = await isar.attendances.where().findAll();
+        expect(rows, hasLength(1));
+        expect(rows.single.id, local.id);
+        expect(rows.single.status, AttendanceStatus.absent);
+        expect(rows.single.date, DateTime(2026, 1, 5));
+        expect(rows.single.date.isUtc, isFalse);
+      },
+    );
+
+    test('deleteAttendancesByDate removes both stored forms', () async {
+      final local = Attendance()
+        ..semesterId = 1
+        ..subjectId = 1
+        ..scheduleId = 7
+        ..date = DateTime(2026, 1, 5)
+        ..status = AttendanceStatus.present;
+      final utc = Attendance()
+        ..semesterId = 1
+        ..subjectId = 2
+        ..scheduleId = 8
+        ..date = DateTime.utc(2026, 1, 5)
+        ..status = AttendanceStatus.absent;
+      final otherDay = Attendance()
+        ..semesterId = 1
+        ..subjectId = 1
+        ..scheduleId = 7
+        ..date = DateTime(2026, 1, 6)
+        ..status = AttendanceStatus.present;
+      await isar.writeTxn(
+        () async => isar.attendances.putAll([local, utc, otherDay]),
+      );
+
+      await repository.deleteAttendancesByDate(DateTime(2026, 1, 5, 15, 30), 1);
+
+      final rows = await isar.attendances.where().findAll();
+      // In timezones west of UTC the UTC-midnight row displays as Jan 4,
+      // so it belongs to that calendar day and must survive a Jan 5 clear.
+      final utcDisplaysJan5 = DateTime.utc(2026, 1, 5).toLocal().day == 5;
+      expect(rows.map((r) => r.id), contains(otherDay.id));
+      expect(rows.map((r) => r.id), isNot(contains(local.id)));
+      expect(rows.map((r) => r.id).contains(utc.id), isNot(utcDisplaysJan5));
+    });
+
+    test('fromMap canonicalizes restored dates to local midnight', () {
+      final restored = Attendance.fromMap({
+        'id': 3,
+        'semesterId': 1,
+        'subjectId': 1,
+        'date': DateTime.utc(2026, 1, 5).millisecondsSinceEpoch,
+        'status': 'present',
+      });
+      expect(restored.date.isUtc, isFalse);
+      expect(restored.date.hour, 0);
+      expect(restored.date.minute, 0);
+    });
+  });
 }

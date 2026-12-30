@@ -29,6 +29,12 @@ class AttendanceRepository {
   static bool isSameCalendarDay(DateTime a, DateTime b) =>
       a.year == b.year && a.month == b.month && a.day == b.day;
 
+  /// Canonical stored form for an attendance date: local midnight of the
+  /// calendar day the caller meant. Legacy rows may hold UTC midnight;
+  /// queries match by calendar day so both forms are found, and rows
+  /// convert to canonical form on their next write. No migration.
+  static DateTime calendarDay(DateTime d) => DateTime(d.year, d.month, d.day);
+
   /// Returns an existing attendance record for [subjectId] on [date] within
   /// [semesterId], or `null` if none exists.
   Future<Attendance?> findExistingForSubjectOnDate({
@@ -136,6 +142,7 @@ class AttendanceRepository {
     Attendance attendance, {
     required bool dashboardMark,
   }) async {
+    attendance.date = calendarDay(attendance.date);
     final change = await _isar.writeTxn<AttendanceChange?>(() async {
       Attendance? existing;
 
@@ -143,14 +150,15 @@ class AttendanceRepository {
         existing = await _isar.attendances.get(attendance.id);
       } else if (attendance.scheduleId != null) {
         // Fallback for scheduled classes: check unique identity
-        existing = await _isar.attendances
+        final sameSlot = await _isar.attendances
             .filter()
             .semesterIdEqualTo(attendance.semesterId)
             .and()
-            .dateEqualTo(attendance.date)
-            .and()
             .scheduleIdEqualTo(attendance.scheduleId)
-            .findFirst();
+            .findAll();
+        existing = sameSlot
+            .where((r) => isSameCalendarDay(r.date, attendance.date))
+            .firstOrNull;
 
         if (existing != null) {
           attendance.id = existing.id;
@@ -297,12 +305,18 @@ class AttendanceRepository {
     DateTime start,
     DateTime end,
   ) {
+    final first = calendarDay(start);
+    final last = calendarDay(end);
     return _isar.attendances
         .filter()
         .semesterIdEqualTo(semesterId)
-        .and()
-        .dateBetween(start, end)
-        .watch(fireImmediately: true);
+        .watch(fireImmediately: true)
+        .map(
+          (rows) => rows.where((r) {
+            final day = calendarDay(r.date);
+            return !day.isBefore(first) && !day.isAfter(last);
+          }).toList(),
+        );
   }
 
   /// Returns a stream of all attendance records for a semester.
@@ -350,12 +364,13 @@ class AttendanceRepository {
   /// Clears all attendance records for a specific day transactionally.
   Future<void> deleteAttendancesByDate(DateTime date, int semesterId) async {
     await _isar.writeTxn(() async {
-      final toDelete = await _isar.attendances
+      final semesterRows = await _isar.attendances
           .filter()
           .semesterIdEqualTo(semesterId)
-          .and()
-          .dateEqualTo(date)
           .findAll();
+      final toDelete = semesterRows
+          .where((r) => isSameCalendarDay(r.date, date))
+          .toList();
 
       final ids = toDelete.map((a) => a.id).toList();
 
@@ -426,7 +441,7 @@ class AttendanceRepository {
     AttendanceStatus status, {
     ExamType? examType,
   }) async {
-    final todayUtc = DateTime.utc(date.year, date.month, date.day);
+    final day = calendarDay(date);
     final dayOfWeek = date.weekday;
 
     await _isar.writeTxn(() async {
@@ -439,12 +454,13 @@ class AttendanceRepository {
           .findAll();
 
       // 2. Fetch existing attendances for this day
-      final existingAttendances = await _isar.attendances
+      final semesterRows = await _isar.attendances
           .filter()
           .semesterIdEqualTo(semesterId)
-          .and()
-          .dateEqualTo(todayUtc)
           .findAll();
+      final existingAttendances = semesterRows
+          .where((r) => isSameCalendarDay(r.date, day))
+          .toList();
 
       for (final schedule in schedules) {
         final existing = existingAttendances
@@ -465,9 +481,10 @@ class AttendanceRepository {
               ..semesterId = semesterId
               ..scheduleId = schedule.id
               ..subjectId = schedule.subjectId
-              ..date = todayUtc
+              ..date = day
               ..createdAt = DateTime.now());
 
+        attendance.date = day;
         attendance.status = status;
         attendance.examType = examType;
         attendance.updatedAt = DateTime.now();
@@ -477,7 +494,7 @@ class AttendanceRepository {
           ..semesterId = semesterId
           ..attendanceId = attendance.id
           ..subjectId = schedule.subjectId
-          ..date = todayUtc
+          ..date = day
           ..previousStatus = previousStatus
           ..newStatus = status
           ..changedAt = attendance.updatedAt;
@@ -502,7 +519,7 @@ class AttendanceRepository {
             ..semesterId = semesterId
             ..attendanceId = attendance.id
             ..subjectId = attendance.subjectId
-            ..date = todayUtc
+            ..date = day
             ..previousStatus = previousStatus
             ..newStatus = status
             ..changedAt = attendance.updatedAt;
@@ -525,15 +542,16 @@ class AttendanceRepository {
     ExamType? examType,
   }) async {
     if (items.isEmpty) return;
-    final todayUtc = DateTime.utc(date.year, date.month, date.day);
+    final day = calendarDay(date);
 
     await _isar.writeTxn(() async {
-      final existingAttendances = await _isar.attendances
+      final semesterRows = await _isar.attendances
           .filter()
           .semesterIdEqualTo(semesterId)
-          .and()
-          .dateEqualTo(todayUtc)
           .findAll();
+      final existingAttendances = semesterRows
+          .where((r) => isSameCalendarDay(r.date, day))
+          .toList();
 
       for (final item in items) {
         Attendance? existing;
@@ -558,9 +576,10 @@ class AttendanceRepository {
               ..semesterId = semesterId
               ..scheduleId = item.scheduleId
               ..subjectId = item.subjectId
-              ..date = todayUtc
+              ..date = day
               ..createdAt = DateTime.now());
 
+        attendance.date = day;
         attendance.status = status;
         attendance.examType = examType;
         attendance.updatedAt = DateTime.now();

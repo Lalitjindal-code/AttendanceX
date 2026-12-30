@@ -71,7 +71,10 @@ class AttendanceHistory {
       ..attendanceId = map['attendanceId'] ?? 0
       ..subjectId = map['subjectId'] ?? 0
       ..date = map['date'] != null
-          ? DateTime.fromMillisecondsSinceEpoch(map['date'])
+          ? () {
+              final d = DateTime.fromMillisecondsSinceEpoch(map['date']);
+              return DateTime(d.year, d.month, d.day);
+            }()
           : DateTime.now()
       ..previousStatus = AttendanceStatus.values.firstWhere(
         (e) => e.name == map['previousStatus'],

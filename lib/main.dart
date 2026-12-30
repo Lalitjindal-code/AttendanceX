@@ -21,6 +21,7 @@ import 'package:flutter/services.dart' show rootBundle;
 import 'package:flutter/foundation.dart'
     show LicenseRegistry, LicenseEntryWithLineBreaks;
 import 'database/isar_service.dart';
+import 'database/legacy_claim.dart';
 import 'features/settings/providers/settings_provider.dart';
 import 'features/notifications/providers/notification_provider.dart';
 import 'navigation/app_router.dart';
@@ -131,9 +132,11 @@ Future<void> _start() async {
   }
   final auth = FirebaseAuth.instance;
   final prefs = PreferencesService.instance.prefs;
-  // Only the session already present at upgrade may keep the original database.
-  if (!prefs.containsKey('legacy_owner')) {
-    await prefs.setString('legacy_owner', auth.currentUser?.uid ?? '');
+  // Only the session already present at upgrade may keep the original
+  // database. If signed out, leave legacy_owner unset (unclaimed) so the
+  // first sign-in can still claim it; writing '' orphaned the data.
+  if (!prefs.containsKey('legacy_owner') && auth.currentUser != null) {
+    await prefs.setString('legacy_owner', auth.currentUser!.uid);
   }
   await for (final user in auth.authStateChanges()) {
     await _openSession(user?.uid);
@@ -161,6 +164,30 @@ void _showLaunch() {
 Future<void> _openSession(String? uid) async {
   final store = PreferencesService.instance;
   final raw = store.prefs;
+  // Rescue an unclaimed legacy store for the first signed-in account that
+  // has no data of its own. Onboarding flags are the data signal; no
+  // database is opened or deleted to decide this.
+  if (uid != null) {
+    final accountName = 'account_${sha256.convert(utf8.encode(uid))}';
+    final decision = decideLegacyClaim(
+      legacyOwner: raw.getString('legacy_owner'),
+      uid: uid,
+      legacyHasData:
+          raw.getBool(PreferencesService.keyIsOnboardingComplete) ?? false,
+      accountHasData:
+          raw.getBool(
+            '$accountName.${PreferencesService.keyIsOnboardingComplete}',
+          ) ??
+          false,
+    );
+    if (decision == LegacyClaimDecision.claim &&
+        FirebaseAuth.instance.currentUser?.uid == uid) {
+      await raw.setString('legacy_owner', uid);
+      // Do not immediately upload rescued data to the claimant account.
+      await raw.remove('sync_pending');
+      await raw.setBool('legacy_claimed_notice', true);
+    }
+  }
   final legacy = uid != null && raw.getString('legacy_owner') == uid;
   final name = legacy
       ? AppConfig.isarDbName

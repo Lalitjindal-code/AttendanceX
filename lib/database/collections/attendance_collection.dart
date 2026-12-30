@@ -78,7 +78,10 @@ class Attendance {
       ..id = map['id'] ?? Isar.autoIncrement
       ..semesterId = map['semesterId'] ?? 0
       ..date = map['date'] != null
-          ? DateTime.fromMillisecondsSinceEpoch(map['date'])
+          ? () {
+              final d = DateTime.fromMillisecondsSinceEpoch(map['date']);
+              return DateTime(d.year, d.month, d.day);
+            }()
           : DateTime.now()
       ..subjectId = map['subjectId'] ?? 0
       ..scheduleId = map['scheduleId']
