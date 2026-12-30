@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import '../../../core/ads/app_open_ad_manager.dart';
+import '../../../core/widgets/app_dialog.dart';
 import '../../../core/widgets/account_widgets.dart';
 import '../../../navigation/app_routes.dart';
 import '../providers/auth_provider.dart';
@@ -50,7 +51,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       final confirmed = await showDialog<bool>(
           context: context,
           builder: (c) => AlertDialog(
-                  title: const Text('Reset password?'),
+                  title: appDialogTitle(c,
+                      icon: Icons.lock_reset_rounded, title: 'Reset password?'),
                   content: Text('Send a password reset link to $address?'),
                   actions: [
                     TextButton(

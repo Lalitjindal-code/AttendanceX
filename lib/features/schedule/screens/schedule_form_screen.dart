@@ -1,15 +1,15 @@
+import '../../../core/widgets/app_dialog.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-
 import '../../../core/constants/app_spacing.dart';
 import '../../../core/enums/day_of_week.dart';
 import '../../../core/enums/lecture_type.dart';
 import '../../../core/errors/app_exception.dart';
 import '../../../database/collections/schedule_collection.dart';
 import '../../../engines/schedule_engine.dart';
-import 'package:attendify/features/schedule/providers/schedule_providers.dart';
-import 'package:attendify/features/settings/providers/semester_provider.dart';
+import '../../settings/providers/semester_provider.dart';
 import '../../subjects/providers/subject_providers.dart';
+import '../providers/schedule_providers.dart';
 
 class ScheduleFormSheet extends ConsumerStatefulWidget {
   final int? scheduleId;
@@ -67,7 +67,6 @@ class _ScheduleFormSheetState extends ConsumerState<ScheduleFormSheet> {
           throw const ValidationException('Class no longer available.');
         }
         _selectedSubjectId = _existingSchedule!.subjectId;
-
         _dayOfWeek = _existingSchedule!.dayOfWeek;
         _selectedType = _existingSchedule!.type;
         _startTime = _parseTime(_existingSchedule!.startTime);
@@ -94,6 +93,8 @@ class _ScheduleFormSheetState extends ConsumerState<ScheduleFormSheet> {
     return '${time.hour.toString().padLeft(2, '0')}:${time.minute.toString().padLeft(2, '0')}';
   }
 
+  int _toMinutes(TimeOfDay t) => t.hour * 60 + t.minute;
+
   @override
   void dispose() {
     _roomController.dispose();
@@ -119,6 +120,7 @@ class _ScheduleFormSheetState extends ConsumerState<ScheduleFormSheet> {
 
     if (picked != null && mounted) {
       setState(() {
+        _error = null;
         if (isStart) {
           _startTime = picked;
           if (_endTime == null && picked.hour < 23) {
@@ -129,6 +131,16 @@ class _ScheduleFormSheetState extends ConsumerState<ScheduleFormSheet> {
         }
       });
     }
+  }
+
+  void _applyQuickDuration(int hours) {
+    final start = _startTime ?? const TimeOfDay(hour: 9, minute: 0);
+    final endMinutes = (_toMinutes(start) + hours * 60).clamp(0, 23 * 60 + 59);
+    setState(() {
+      _error = null;
+      _startTime ??= start;
+      _endTime = TimeOfDay(hour: endMinutes ~/ 60, minute: endMinutes % 60);
+    });
   }
 
   Future<void> _save() async {
@@ -152,6 +164,21 @@ class _ScheduleFormSheetState extends ConsumerState<ScheduleFormSheet> {
         _error = null;
       });
       ScheduleEngine.validateTimeRange(startStr, endStr);
+
+      final daySlots =
+          ref.read(schedulesForDayProvider(_dayOfWeek)).valueOrNull ?? const [];
+      final newStart = _toMinutes(_startTime!);
+      final newEnd = _toMinutes(_endTime!);
+      for (final existing in daySlots) {
+        if (existing.id == _existingSchedule?.id) continue;
+        final exStart = _toMinutes(_parseTime(existing.startTime));
+        final exEnd = _toMinutes(_parseTime(existing.endTime));
+        if (newStart < exEnd && newEnd > exStart) {
+          throw ValidationException(
+            'Overlaps with an existing class (${existing.startTime} – ${existing.endTime}).',
+          );
+        }
+      }
 
       final repo = ref.read(scheduleRepositoryProvider);
 
@@ -186,7 +213,7 @@ class _ScheduleFormSheetState extends ConsumerState<ScheduleFormSheet> {
       if (mounted) Navigator.of(context).pop();
     } on AppException catch (e) {
       _showError(e.message);
-    } catch (e) {
+    } catch (_) {
       _showError('Could not save class. Please try again.');
     } finally {
       if (mounted) setState(() => _saving = false);
@@ -207,19 +234,24 @@ class _ScheduleFormSheetState extends ConsumerState<ScheduleFormSheet> {
   Future<void> _delete() async {
     if (_saving || _existingSchedule == null) return;
     final ok = await showDialog<bool>(
-        context: context,
-        builder: (dialog) => AlertDialog(
-                title: const Text('Remove recurring class?'),
-                content: const Text(
-                    'This removes the weekly time slot. Recorded attendance will be kept.'),
-                actions: [
-                  TextButton(
-                      onPressed: () => Navigator.pop(dialog, false),
-                      child: const Text('Cancel')),
-                  FilledButton(
-                      onPressed: () => Navigator.pop(dialog, true),
-                      child: const Text('Remove'))
-                ]));
+      context: context,
+      builder: (dialog) => AlertDialog(
+        title: appDialogTitle(dialog,
+            icon: Icons.event_busy_outlined,
+            title: 'Remove recurring class?',
+            destructive: true),
+        content: const Text(
+            'This removes the weekly time slot. Recorded attendance will be kept.'),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(dialog, false),
+              child: const Text('Cancel')),
+          FilledButton(
+              onPressed: () => Navigator.pop(dialog, true),
+              child: const Text('Remove'))
+        ],
+      ),
+    );
     if (!mounted ||
         ok != true ||
         ref.read(semesterStateProvider)?.id != _semesterId) {
@@ -239,263 +271,472 @@ class _ScheduleFormSheetState extends ConsumerState<ScheduleFormSheet> {
     }
   }
 
+  Widget _sectionCard(BuildContext context, {required Widget child}) {
+    final c = Theme.of(context).colorScheme;
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: c.surfaceContainerLow,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: c.outlineVariant.withValues(alpha: 0.6)),
+      ),
+      child: child,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final c = theme.colorScheme;
     final isEditing = widget.scheduleId != null;
     final stack = MediaQuery.sizeOf(context).width < 370 ||
         MediaQuery.textScalerOf(context).scale(16) > 18;
     final bottomInset = MediaQuery.of(context).viewInsets.bottom;
     final subjectsAsync = ref.watch(subjectsProvider);
 
-    return Container(
-      decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surface,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
-      ),
-      constraints: BoxConstraints(
-        maxHeight: MediaQuery.of(context).size.height * 0.9,
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Center(
+    final durationMinutes = (_startTime != null && _endTime != null)
+        ? _toMinutes(_endTime!) - _toMinutes(_startTime!)
+        : null;
+    final invalidRange = durationMinutes != null && durationMinutes <= 0;
+
+    return Padding(
+      padding: EdgeInsets.only(bottom: bottomInset),
+      child: Container(
+        decoration: BoxDecoration(
+          color: c.surface,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+        ),
+        constraints: BoxConstraints(
+          maxHeight: MediaQuery.of(context).size.height * 0.92,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Center(
               child: Container(
-                  width: 42,
-                  height: 5,
-                  margin: const EdgeInsets.symmetric(vertical: 12),
-                  decoration: BoxDecoration(
-                      color: Theme.of(context).colorScheme.outlineVariant,
-                      borderRadius: BorderRadius.circular(8)))),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
-            child: Row(
-              children: [
-                CircleAvatar(
-                    radius: 18,
-                    backgroundColor:
-                        Theme.of(context).colorScheme.primaryContainer,
-                    foregroundColor:
-                        Theme.of(context).colorScheme.onPrimaryContainer,
-                    child: const Icon(Icons.schedule, size: 20)),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Text(
-                    isEditing ? 'Edit Class' : 'Add Class',
-                    style: Theme.of(context).textTheme.titleLarge,
-                  ),
+                width: 40,
+                height: 4,
+                margin: const EdgeInsets.symmetric(vertical: 12),
+                decoration: BoxDecoration(
+                  color: c.outlineVariant,
+                  borderRadius: BorderRadius.circular(8),
                 ),
-                if (isEditing)
-                  IconButton(
-                    icon: Icon(Icons.delete_outline,
-                        color: Theme.of(context).colorScheme.error),
-                    tooltip: 'Delete Class',
-                    onPressed: _saving || _isLoading ? null : _delete,
-                  ),
-                IconButton(
-                  icon: const Icon(Icons.close),
-                  tooltip: 'Close',
-                  onPressed: () => Navigator.of(context).pop(),
-                ),
-              ],
+              ),
             ),
-          ),
-          const Divider(),
-          if (_error != null)
             Padding(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
-                child: Semantics(
-                    liveRegion: true,
-                    child: Text(_error!,
-                        style: TextStyle(
-                            color: Theme.of(context).colorScheme.error)))),
-          Flexible(
-            child: _isLoading
-                ? const Center(
-                    child: Padding(
-                    padding: EdgeInsets.all(AppSpacing.xxl),
-                    child: CircularProgressIndicator(),
-                  ))
-                : SingleChildScrollView(
-                    keyboardDismissBehavior:
-                        ScrollViewKeyboardDismissBehavior.onDrag,
-                    padding: EdgeInsets.only(
-                      left: AppSpacing.lg,
-                      right: AppSpacing.lg,
-                      top: AppSpacing.md,
-                      bottom: AppSpacing.xl + bottomInset,
+              padding: const EdgeInsets.fromLTRB(20, 0, 12, 12),
+              child: Row(
+                children: [
+                  Container(
+                    width: 42,
+                    height: 42,
+                    decoration: BoxDecoration(
+                      color: c.primaryContainer,
+                      borderRadius: BorderRadius.circular(12),
                     ),
-                    child: Form(
-                      key: _formKey,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          subjectsAsync.when(
-                            data: (subjects) {
-                              if (subjects.isEmpty) {
-                                return Text(
-                                  'You need to create a subject first.',
-                                  style: TextStyle(
-                                      color:
-                                          Theme.of(context).colorScheme.error),
-                                );
-                              }
-                              return DropdownButtonFormField<int>(
-                                decoration: const InputDecoration(
-                                    labelText: 'Subject *'),
-                                initialValue: subjects
-                                        .any((s) => s.id == _selectedSubjectId)
-                                    ? _selectedSubjectId
-                                    : null,
-                                isExpanded: true,
-                                items: subjects
-                                    .map((s) => DropdownMenuItem<int>(
-                                          value: s.id,
-                                          child: Text(s.name,
-                                              overflow: TextOverflow.ellipsis),
-                                        ))
-                                    .toList(),
-                                onChanged: (val) =>
-                                    setState(() => _selectedSubjectId = val),
-                                validator: (val) =>
-                                    val == null ? 'Required' : null,
-                              );
-                            },
-                            loading: () => const LinearProgressIndicator(),
-                            error: (_, __) =>
-                                const Text('Failed to load subjects'),
+                    child: Icon(
+                      Icons.schedule_rounded,
+                      size: 20,
+                      color: c.onPrimaryContainer,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          isEditing ? 'Edit Class' : 'Add Class',
+                          style: theme.textTheme.titleLarge?.copyWith(
+                            fontWeight: FontWeight.w800,
                           ),
-                          const SizedBox(height: AppSpacing.lg),
-                          Flex(
-                            direction: stack ? Axis.vertical : Axis.horizontal,
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Flexible(
-                                flex: stack ? 0 : 1,
-                                fit: stack ? FlexFit.loose : FlexFit.tight,
-                                child: DropdownButtonFormField<DayOfWeek>(
-                                  isExpanded: true,
-                                  decoration:
-                                      const InputDecoration(labelText: 'Day'),
-                                  initialValue: DayOfWeek.fromInt(_dayOfWeek),
-                                  items: DayOfWeek.values
-                                      .map((d) => DropdownMenuItem(
-                                          value: d,
-                                          child: Text(d.label,
-                                              overflow: TextOverflow.ellipsis)))
-                                      .toList(),
-                                  onChanged: (val) {
-                                    if (val != null) {
-                                      setState(() => _dayOfWeek = val.value);
-                                    }
-                                  },
-                                ),
-                              ),
-                              SizedBox(
-                                  width: stack ? 0 : 12,
-                                  height: stack ? 16 : 0),
-                              Flexible(
-                                flex: stack ? 0 : 1,
-                                fit: stack ? FlexFit.loose : FlexFit.tight,
-                                child: DropdownButtonFormField<LectureType>(
-                                  isExpanded: true,
-                                  decoration:
-                                      const InputDecoration(labelText: 'Type'),
-                                  initialValue: _selectedType,
-                                  items: LectureType.values
-                                      .map((t) => DropdownMenuItem(
-                                          value: t,
-                                          child: Text(
-                                              t.name[0].toUpperCase() +
-                                                  t.name.substring(1),
-                                              overflow: TextOverflow.ellipsis)))
-                                      .toList(),
-                                  onChanged: (val) {
-                                    if (val != null) {
-                                      setState(() => _selectedType = val);
-                                    }
-                                  },
-                                ),
-                              ),
-                            ],
+                        ),
+                        Text(
+                          isEditing
+                              ? 'Update weekly timetable slot'
+                              : 'Add a recurring class to your timetable',
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: c.onSurfaceVariant,
                           ),
-                          const SizedBox(height: AppSpacing.lg),
-                          Flex(
-                            direction: stack ? Axis.vertical : Axis.horizontal,
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Flexible(
-                                flex: stack ? 0 : 1,
-                                fit: stack ? FlexFit.loose : FlexFit.tight,
-                                child: InkWell(
-                                  onTap: () => _selectTime(context, true),
-                                  borderRadius: BorderRadius.circular(8),
-                                  child: InputDecorator(
-                                    decoration: const InputDecoration(
-                                      labelText: 'Start Time *',
-                                      suffixIcon:
-                                          Icon(Icons.access_time_outlined),
+                        ),
+                      ],
+                    ),
+                  ),
+                  if (isEditing)
+                    IconButton(
+                      icon: Icon(Icons.delete_outline_rounded, color: c.error),
+                      tooltip: 'Delete Class',
+                      onPressed: _saving || _isLoading ? null : _delete,
+                    ),
+                  IconButton(
+                    icon: const Icon(Icons.close_rounded),
+                    tooltip: 'Close',
+                    onPressed: () => Navigator.of(context).pop(),
+                  ),
+                ],
+              ),
+            ),
+            Divider(height: 1, color: c.outlineVariant.withValues(alpha: 0.6)),
+            if (_error != null)
+              Container(
+                margin: const EdgeInsets.fromLTRB(20, 12, 20, 0),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                decoration: BoxDecoration(
+                  color: c.errorContainer,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Semantics(
+                  liveRegion: true,
+                  child: Text(
+                    _error!,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: c.onErrorContainer,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ),
+            Flexible(
+              child: _isLoading
+                  ? const Center(
+                      child: Padding(
+                        padding: EdgeInsets.all(AppSpacing.xxl),
+                        child: CircularProgressIndicator(),
+                      ),
+                    )
+                  : SingleChildScrollView(
+                      keyboardDismissBehavior:
+                          ScrollViewKeyboardDismissBehavior.onDrag,
+                      padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
+                      child: Form(
+                        key: _formKey,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            _sectionCard(
+                              context,
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    'Subject & Format',
+                                    style: theme.textTheme.labelLarge?.copyWith(
+                                      color: c.primary,
+                                      fontWeight: FontWeight.w700,
                                     ),
-                                    child: Text(_startTime != null
-                                        ? _formatTime(_startTime!)
-                                        : 'Select Time'),
                                   ),
-                                ),
-                              ),
-                              SizedBox(
-                                  width: stack ? 0 : 12,
-                                  height: stack ? 16 : 0),
-                              Flexible(
-                                flex: stack ? 0 : 1,
-                                fit: stack ? FlexFit.loose : FlexFit.tight,
-                                child: InkWell(
-                                  onTap: () => _selectTime(context, false),
-                                  borderRadius: BorderRadius.circular(8),
-                                  child: InputDecorator(
-                                    decoration: const InputDecoration(
-                                      labelText: 'End Time *',
-                                      suffixIcon:
-                                          Icon(Icons.access_time_outlined),
+                                  const SizedBox(height: 12),
+                                  subjectsAsync.when(
+                                    data: (subjects) {
+                                      if (subjects.isEmpty) {
+                                        return Text(
+                                          'You need to create a subject first.',
+                                          style: TextStyle(color: c.error),
+                                        );
+                                      }
+                                      return DropdownButtonFormField<int>(
+                                        decoration: const InputDecoration(
+                                          labelText: 'Subject *',
+                                          prefixIcon:
+                                              Icon(Icons.auto_stories_outlined),
+                                        ),
+                                        initialValue: subjects.any((s) =>
+                                                s.id == _selectedSubjectId)
+                                            ? _selectedSubjectId
+                                            : null,
+                                        isExpanded: true,
+                                        items: subjects
+                                            .map((s) => DropdownMenuItem<int>(
+                                                  value: s.id,
+                                                  child: Row(
+                                                    children: [
+                                                      Container(
+                                                        width: 10,
+                                                        height: 10,
+                                                        decoration:
+                                                            BoxDecoration(
+                                                          shape:
+                                                              BoxShape.circle,
+                                                          color: Color(
+                                                              s.colorValue),
+                                                        ),
+                                                      ),
+                                                      const SizedBox(width: 10),
+                                                      Expanded(
+                                                        child: Text(
+                                                          s.name,
+                                                          overflow: TextOverflow
+                                                              .ellipsis,
+                                                        ),
+                                                      ),
+                                                    ],
+                                                  ),
+                                                ))
+                                            .toList(),
+                                        onChanged: (val) => setState(
+                                            () => _selectedSubjectId = val),
+                                        validator: (val) =>
+                                            val == null ? 'Required' : null,
+                                      );
+                                    },
+                                    loading: () =>
+                                        const LinearProgressIndicator(),
+                                    error: (_, __) =>
+                                        const Text('Failed to load subjects'),
+                                  ),
+                                  const SizedBox(height: 14),
+                                  Text(
+                                    'Day of Week',
+                                    style:
+                                        theme.textTheme.labelMedium?.copyWith(
+                                      color: c.onSurfaceVariant,
+                                      fontWeight: FontWeight.w600,
                                     ),
-                                    child: Text(_endTime != null
-                                        ? _formatTime(_endTime!)
-                                        : 'Select Time'),
                                   ),
-                                ),
+                                  const SizedBox(height: 8),
+                                  Row(
+                                    children: [
+                                      for (final d in DayOfWeek.values)
+                                        Expanded(
+                                          child: Padding(
+                                            padding: const EdgeInsets.symmetric(
+                                                horizontal: 2),
+                                            child: ChoiceChip(
+                                              label: Text(
+                                                d.shortLabel.substring(0, 1),
+                                                style: const TextStyle(
+                                                    fontWeight:
+                                                        FontWeight.w700),
+                                              ),
+                                              tooltip: d.label,
+                                              showCheckmark: false,
+                                              padding: EdgeInsets.zero,
+                                              selected: _dayOfWeek == d.value,
+                                              onSelected: (_) => setState(
+                                                  () => _dayOfWeek = d.value),
+                                            ),
+                                          ),
+                                        ),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 14),
+                                  Text(
+                                    'Class Type',
+                                    style:
+                                        theme.textTheme.labelMedium?.copyWith(
+                                      color: c.onSurfaceVariant,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 8),
+                                  Wrap(
+                                    spacing: 8,
+                                    children: [
+                                      for (final t in LectureType.values)
+                                        ChoiceChip(
+                                          label: Text(t.name[0].toUpperCase() +
+                                              t.name.substring(1)),
+                                          selected: _selectedType == t,
+                                          onSelected: (_) =>
+                                              setState(() => _selectedType = t),
+                                        ),
+                                    ],
+                                  ),
+                                ],
                               ),
-                            ],
-                          ),
-                          const SizedBox(height: AppSpacing.lg),
-                          TextFormField(
-                            controller: _roomController,
-                            decoration: const InputDecoration(
-                              labelText: 'Room (Optional)',
-                              prefixIcon: Icon(Icons.location_on_outlined),
                             ),
-                            textInputAction: TextInputAction.next,
-                          ),
-                          const SizedBox(height: AppSpacing.lg),
-                          TextFormField(
-                            controller: _facultyController,
-                            decoration: const InputDecoration(
-                              labelText: 'Faculty Override (Optional)',
-                              prefixIcon: Icon(Icons.person_outline),
+                            const SizedBox(height: 12),
+                            _sectionCard(
+                              context,
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Row(
+                                    children: [
+                                      Expanded(
+                                        child: Text(
+                                          'Time Slot',
+                                          style: theme.textTheme.labelLarge
+                                              ?.copyWith(
+                                            color: c.primary,
+                                            fontWeight: FontWeight.w700,
+                                          ),
+                                        ),
+                                      ),
+                                      if (durationMinutes != null)
+                                        Text(
+                                          invalidRange
+                                              ? 'Invalid range'
+                                              : durationMinutes < 60
+                                                  ? '${durationMinutes}m'
+                                                  : '${durationMinutes ~/ 60}h${durationMinutes % 60 == 0 ? '' : ' ${durationMinutes % 60}m'}',
+                                          style: theme.textTheme.labelMedium
+                                              ?.copyWith(
+                                            color: invalidRange
+                                                ? c.error
+                                                : c.onSurfaceVariant,
+                                            fontWeight: FontWeight.w700,
+                                          ),
+                                        ),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 12),
+                                  Flex(
+                                    direction:
+                                        stack ? Axis.vertical : Axis.horizontal,
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Flexible(
+                                        flex: stack ? 0 : 1,
+                                        fit: stack
+                                            ? FlexFit.loose
+                                            : FlexFit.tight,
+                                        child: InkWell(
+                                          onTap: () =>
+                                              _selectTime(context, true),
+                                          borderRadius:
+                                              BorderRadius.circular(12),
+                                          child: InputDecorator(
+                                            decoration: const InputDecoration(
+                                              labelText: 'Start Time *',
+                                              suffixIcon: Icon(
+                                                  Icons.access_time_outlined),
+                                            ),
+                                            child: Text(_startTime != null
+                                                ? _formatTime(_startTime!)
+                                                : 'Select Time'),
+                                          ),
+                                        ),
+                                      ),
+                                      SizedBox(
+                                        width: stack ? 0 : 12,
+                                        height: stack ? 14 : 0,
+                                      ),
+                                      Flexible(
+                                        flex: stack ? 0 : 1,
+                                        fit: stack
+                                            ? FlexFit.loose
+                                            : FlexFit.tight,
+                                        child: InkWell(
+                                          onTap: () =>
+                                              _selectTime(context, false),
+                                          borderRadius:
+                                              BorderRadius.circular(12),
+                                          child: InputDecorator(
+                                            decoration: InputDecoration(
+                                              labelText: 'End Time *',
+                                              errorText: invalidRange
+                                                  ? 'Must be after start'
+                                                  : null,
+                                              suffixIcon: const Icon(
+                                                  Icons.access_time_outlined),
+                                            ),
+                                            child: Text(_endTime != null
+                                                ? _formatTime(_endTime!)
+                                                : 'Select Time'),
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 10),
+                                  Wrap(
+                                    spacing: 8,
+                                    children: [
+                                      ActionChip(
+                                        label: const Text('+1h duration'),
+                                        visualDensity: VisualDensity.compact,
+                                        onPressed: () => _applyQuickDuration(1),
+                                      ),
+                                      ActionChip(
+                                        label: const Text('+2h lab'),
+                                        visualDensity: VisualDensity.compact,
+                                        onPressed: () => _applyQuickDuration(2),
+                                      ),
+                                    ],
+                                  ),
+                                ],
+                              ),
                             ),
-                            textInputAction: TextInputAction.done,
-                          ),
-                          const SizedBox(height: AppSpacing.xxl),
-                          FilledButton(
-                            onPressed: _saving ? null : _save,
-                            child:
-                                Text(isEditing ? 'Save Changes' : 'Add Class'),
-                          ),
-                        ],
+                            const SizedBox(height: 12),
+                            _sectionCard(
+                              context,
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    'Location & Instructor (Optional)',
+                                    style: theme.textTheme.labelLarge?.copyWith(
+                                      color: c.primary,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 12),
+                                  TextFormField(
+                                    controller: _roomController,
+                                    decoration: const InputDecoration(
+                                      labelText: 'Room / Lab',
+                                      hintText: 'e.g. Room 209 or CSE Lab',
+                                      prefixIcon:
+                                          Icon(Icons.location_on_outlined),
+                                    ),
+                                    textInputAction: TextInputAction.next,
+                                  ),
+                                  const SizedBox(height: 12),
+                                  TextFormField(
+                                    controller: _facultyController,
+                                    decoration: const InputDecoration(
+                                      labelText: 'Faculty Override',
+                                      prefixIcon: Icon(Icons.person_outline),
+                                    ),
+                                    textCapitalization:
+                                        TextCapitalization.words,
+                                    textInputAction: TextInputAction.done,
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
-                  ),
-          ),
-        ],
+            ),
+            Container(
+              padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
+              decoration: BoxDecoration(
+                color: c.surface,
+                border: Border(
+                  top: BorderSide(
+                      color: c.outlineVariant.withValues(alpha: 0.6)),
+                ),
+              ),
+              child: SafeArea(
+                top: false,
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton(
+                        onPressed:
+                            _saving ? null : () => Navigator.of(context).pop(),
+                        child: const Text('Cancel'),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      flex: 2,
+                      child: FilledButton(
+                        onPressed: _saving ? null : _save,
+                        child: Text(isEditing ? 'Save Changes' : 'Add Class'),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

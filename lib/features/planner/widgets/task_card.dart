@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../core/widgets/app_dialog.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_durations.dart';
 import '../../../core/constants/app_radius.dart';
@@ -27,7 +28,10 @@ class TaskCard extends ConsumerWidget {
           context: context,
           builder: (dialog) => AlertDialog(
                   scrollable: true,
-                  title: const Text('Delete task?'),
+                  title: appDialogTitle(dialog,
+                      icon: Icons.delete_outline_rounded,
+                      title: 'Delete task?',
+                      destructive: true),
                   content: Text(
                       '“${task.title}” and its reminders will be removed.'),
                   actions: [

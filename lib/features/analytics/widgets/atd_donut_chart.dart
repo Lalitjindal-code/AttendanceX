@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../core/constants/app_radius.dart';
+import '../../../core/constants/app_colors.dart';
+import '../../../core/enums/attendance_status.dart';
 import 'package:fl_chart/fl_chart.dart';
 import '../../../core/constants/app_spacing.dart';
 import 'package:attendify/features/dashboard/models/attendance_summary.dart';
@@ -66,7 +68,8 @@ class _AtdDonutChartState extends State<AtdDonutChart> {
               centerSpaceRadius: 65,
               sections: [
                 PieChartSectionData(
-                  color: const Color(0xFF00E676),
+                  color: AppColors.statusInk(
+                      AttendanceStatus.present, theme.brightness),
                   value: presentCount.toDouble(),
                   title: touchedIndex == 0 ? '$presentCount\nPresent' : '',
                   titleStyle: theme.textTheme.labelSmall?.copyWith(
@@ -74,13 +77,16 @@ class _AtdDonutChartState extends State<AtdDonutChart> {
                       color: theme.colorScheme.onSurface),
                   radius: touchedIndex == 0 ? 35.0 : 25.0,
                   badgeWidget: touchedIndex == 0
-                      ? const _Badge(
-                          icon: Icons.check, color: Color(0xFF00E676))
+                      ? _Badge(
+                          icon: Icons.check,
+                          color: AppColors.statusInk(
+                              AttendanceStatus.present, theme.brightness))
                       : null,
                   badgePositionPercentageOffset: .98,
                 ),
                 PieChartSectionData(
-                  color: const Color(0xFFFF5252),
+                  color: AppColors.statusInk(
+                      AttendanceStatus.absent, theme.brightness),
                   value: absentCount.toDouble(),
                   title: touchedIndex == 1 ? '$absentCount\nAbsent' : '',
                   titleStyle: theme.textTheme.labelSmall?.copyWith(
@@ -88,14 +94,17 @@ class _AtdDonutChartState extends State<AtdDonutChart> {
                       color: theme.colorScheme.onSurface),
                   radius: touchedIndex == 1 ? 35.0 : 25.0,
                   badgeWidget: touchedIndex == 1
-                      ? const _Badge(
-                          icon: Icons.close, color: Color(0xFFFF5252))
+                      ? _Badge(
+                          icon: Icons.close,
+                          color: AppColors.statusInk(
+                              AttendanceStatus.absent, theme.brightness))
                       : null,
                   badgePositionPercentageOffset: .98,
                 ),
                 if (otherCount > 0)
                   PieChartSectionData(
-                    color: const Color(0xFF448AFF),
+                    color: AppColors.statusInk(
+                        AttendanceStatus.gt, theme.brightness),
                     value: otherCount.toDouble(),
                     title: touchedIndex == 2 ? '$otherCount\nOther' : '',
                     titleStyle: theme.textTheme.labelSmall?.copyWith(

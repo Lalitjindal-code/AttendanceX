@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../core/constants/app_durations.dart';
 import '../../../core/constants/app_radius.dart';
+import '../../../core/widgets/app_dialog.dart';
 import '../../../core/widgets/scene_card.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -92,7 +93,10 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
     final ok = await showDialog<bool>(
         context: context,
         builder: (d) => AlertDialog(
-                title: const Text('Log out of Attendify?'),
+                title: appDialogTitle(d,
+                    icon: Icons.logout_rounded,
+                    title: 'Log out of Attendify?',
+                    destructive: true),
                 content: const Text(
                     'An automatic backup will be attempted before sign-out.'),
                 actions: [

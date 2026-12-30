@@ -1,4 +1,5 @@
 import '../../../core/widgets/account_widgets.dart';
+import '../../../core/widgets/app_dialog.dart';
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -52,11 +53,13 @@ class _RequestTimetableScreenState
           context: context,
           barrierDismissible: false,
           builder: (context) => AlertDialog(
-            title: const Text('Request Submitted!'),
+            title: appDialogTitle(context,
+                icon: Icons.check_circle_outline_rounded,
+                title: 'Request submitted'),
             content: const Text(
                 'Your timetable request has been successfully submitted. We will review it shortly. Thank you!'),
             actions: [
-              TextButton(
+              FilledButton(
                 onPressed: () {
                   Navigator.pop(context); // Close dialog
                   context.pop(); // Go back to College Zone

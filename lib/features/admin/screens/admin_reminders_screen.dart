@@ -1,5 +1,6 @@
 import '../../../core/constants/app_colors.dart';
 import '../../../core/enums/attendance_status.dart';
+import '../../../core/widgets/app_dialog.dart';
 import '../../../core/widgets/account_widgets.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -56,7 +57,8 @@ class _AdminRemindersScreenState extends State<AdminRemindersScreen>
         context: context,
         builder: (c) => AlertDialog(
                 scrollable: true,
-                title: const Text('Send notification?'),
+                title: appDialogTitle(c,
+                    icon: Icons.campaign_outlined, title: 'Send notification?'),
                 content: Text(
                     '${target == "all" ? "All users" : "Users with incomplete profiles"}\n\n$customTitle\n$customMessage'),
                 actions: [

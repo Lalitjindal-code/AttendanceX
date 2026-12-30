@@ -1,15 +1,16 @@
-import '../../../database/repositories/subject_repository.dart';
-import '../../settings/providers/settings_provider.dart';
+import '../../../core/widgets/app_dialog.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../core/ads/interstitial_ad_manager.dart';
 import '../../../core/constants/app_spacing.dart';
 import '../../../core/errors/app_exception.dart';
 import '../../../database/collections/subject_collection.dart';
+import '../../../database/repositories/subject_repository.dart';
 import '../../../engines/subject_validator.dart';
+import '../../settings/providers/semester_provider.dart';
+import '../../settings/providers/settings_provider.dart';
 import '../providers/subject_providers.dart';
 import '../widgets/subject_color_picker.dart';
-import '../../settings/providers/semester_provider.dart';
-import '../../../core/ads/interstitial_ad_manager.dart';
 
 class SubjectFormSheet extends ConsumerStatefulWidget {
   final int? subjectId;
@@ -59,21 +60,21 @@ class _SubjectFormSheetState extends ConsumerState<SubjectFormSheet> {
       if (!mounted) return;
       if (subject == null || subject.semesterId != _semesterId) {
         throw StateError('Missing subject');
-      } else {
-        _existingSubject = subject;
-        _nameController.text = subject.name;
-        _facultyNameController.text = subject.facultyName ?? '';
-        _facultyEmailController.text = subject.facultyEmail ?? '';
-        _facultyPhoneController.text = subject.facultyPhone ?? '';
-        _creditsController.text = subject.credits.toString();
-        _goalController.text = subject.goalPercentage.toString();
-        _notesController.text = subject.notes ?? '';
-        _selectedColor = subject.colorValue;
       }
+      _existingSubject = subject;
+      _nameController.text = subject.name;
+      _facultyNameController.text = subject.facultyName ?? '';
+      _facultyEmailController.text = subject.facultyEmail ?? '';
+      _facultyPhoneController.text = subject.facultyPhone ?? '';
+      _creditsController.text = subject.credits.toString();
+      _goalController.text = subject.goalPercentage.toString();
+      _notesController.text = subject.notes ?? '';
+      _selectedColor = subject.colorValue;
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Subject unavailable.')));
+          const SnackBar(content: Text('Subject unavailable.')),
+        );
         Navigator.pop(context);
       }
     } finally {
@@ -91,6 +92,13 @@ class _SubjectFormSheetState extends ConsumerState<SubjectFormSheet> {
     _goalController.dispose();
     _notesController.dispose();
     super.dispose();
+  }
+
+  String? _validateOptionalEmail(String? value) {
+    final v = value?.trim() ?? '';
+    if (v.isEmpty) return null;
+    final ok = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(v);
+    return ok ? null : 'Enter a valid email address';
   }
 
   Future<void> _save() async {
@@ -180,7 +188,10 @@ class _SubjectFormSheetState extends ConsumerState<SubjectFormSheet> {
     final confirm = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Delete Subject'),
+        title: appDialogTitle(context,
+            icon: Icons.delete_outline_rounded,
+            title: 'Delete subject?',
+            destructive: true),
         content: Text('This subject contains:\n\n'
             '• ${impact.schedulesCount} schedule entries\n'
             '• ${impact.attendancesCount} attendance records\n'
@@ -217,212 +228,368 @@ class _SubjectFormSheetState extends ConsumerState<SubjectFormSheet> {
         if (mounted) {
           setState(() => _isLoading = false);
           ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(content: Text('Could not delete subject.')));
+            const SnackBar(content: Text('Could not delete subject.')),
+          );
         }
         return;
       }
-      if (mounted) {
-        Navigator.of(context).pop(); // Pop form sheet
-      }
+      if (mounted) Navigator.of(context).pop();
     }
+  }
+
+  Widget _sectionCard(BuildContext context, {required Widget child}) {
+    final c = Theme.of(context).colorScheme;
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: c.surfaceContainerLow,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: c.outlineVariant.withValues(alpha: 0.6)),
+      ),
+      child: child,
+    );
   }
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final c = theme.colorScheme;
     final isEditing = widget.subjectId != null;
     final stack = MediaQuery.sizeOf(context).width < 370 ||
         MediaQuery.textScalerOf(context).scale(16) > 19;
     final bottomInset = MediaQuery.of(context).viewInsets.bottom;
+    final selectedColorObj = Color(_selectedColor);
 
     return Padding(
       padding: EdgeInsets.only(bottom: bottomInset),
       child: Container(
         decoration: BoxDecoration(
-          color: Theme.of(context).colorScheme.surface,
-          borderRadius: const BorderRadius.vertical(
-              top: Radius.circular(24)), // radius2XL equivalent
+          color: c.surface,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
         ),
         constraints: BoxConstraints(
-          maxHeight: MediaQuery.of(context).size.height * 0.9,
+          maxHeight: MediaQuery.of(context).size.height * 0.92,
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Center(
-                child: Container(
-                    width: 42,
-                    height: 5,
-                    margin: const EdgeInsets.symmetric(vertical: 12),
-                    decoration: BoxDecoration(
-                        color: Theme.of(context).colorScheme.outlineVariant,
-                        borderRadius: BorderRadius.circular(8)))),
+              child: Container(
+                width: 40,
+                height: 4,
+                margin: const EdgeInsets.symmetric(vertical: 12),
+                decoration: BoxDecoration(
+                  color: c.outlineVariant,
+                  borderRadius: BorderRadius.circular(8),
+                ),
+              ),
+            ),
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+              padding: const EdgeInsets.fromLTRB(20, 0, 12, 12),
               child: Row(
                 children: [
-                  CircleAvatar(
-                      radius: 18,
-                      backgroundColor:
-                          Theme.of(context).colorScheme.primaryContainer,
-                      foregroundColor:
-                          Theme.of(context).colorScheme.onPrimaryContainer,
-                      child: const Icon(Icons.auto_stories, size: 20)),
+                  Container(
+                    width: 42,
+                    height: 42,
+                    decoration: BoxDecoration(
+                      color: selectedColorObj.withValues(alpha: 0.16),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(
+                        color: selectedColorObj.withValues(alpha: 0.45),
+                      ),
+                    ),
+                    child: Icon(
+                      Icons.auto_stories_rounded,
+                      size: 20,
+                      color: selectedColorObj,
+                    ),
+                  ),
                   const SizedBox(width: 12),
                   Expanded(
-                    child: Text(
-                      isEditing ? 'Edit Subject' : 'Add Subject',
-                      style: Theme.of(context).textTheme.titleLarge,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          isEditing ? 'Edit Subject' : 'Add Subject',
+                          style: theme.textTheme.titleLarge?.copyWith(
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                        Text(
+                          isEditing
+                              ? 'Update course details and target'
+                              : 'Set up course name, goal & faculty',
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: c.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                   if (isEditing)
                     IconButton(
-                      icon: const Icon(Icons.delete_outline),
+                      icon: const Icon(Icons.delete_outline_rounded),
                       tooltip: 'Delete Subject',
-                      color: Theme.of(context).colorScheme.error,
+                      color: c.error,
                       onPressed: _isLoading ? null : _delete,
                     ),
                   IconButton(
-                    icon: const Icon(Icons.close),
+                    icon: const Icon(Icons.close_rounded),
                     tooltip: 'Close',
                     onPressed: () => Navigator.of(context).pop(),
                   ),
                 ],
               ),
             ),
-            const Divider(),
-            // Content
+            Divider(height: 1, color: c.outlineVariant.withValues(alpha: 0.6)),
             if (_error != null)
-              Padding(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
-                  child: Semantics(
-                      liveRegion: true,
-                      child: Text(_error!,
-                          style: TextStyle(
-                              color: Theme.of(context).colorScheme.error)))),
+              Container(
+                margin: const EdgeInsets.fromLTRB(20, 12, 20, 0),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                decoration: BoxDecoration(
+                  color: c.errorContainer,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Semantics(
+                  liveRegion: true,
+                  child: Text(
+                    _error!,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: c.onErrorContainer,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ),
             Flexible(
               child: _isLoading
                   ? const Center(
                       child: Padding(
-                      padding: EdgeInsets.all(AppSpacing.xxl),
-                      child: CircularProgressIndicator(),
-                    ))
+                        padding: EdgeInsets.all(AppSpacing.xxl),
+                        child: CircularProgressIndicator(),
+                      ),
+                    )
                   : SingleChildScrollView(
                       keyboardDismissBehavior:
                           ScrollViewKeyboardDismissBehavior.onDrag,
-                      padding: const EdgeInsets.only(
-                        left: AppSpacing.lg,
-                        right: AppSpacing.lg,
-                        top: AppSpacing.md,
-                        bottom: AppSpacing.xl,
-                      ),
+                      padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
                       child: Form(
                         key: _formKey,
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
-                            TextFormField(
-                              controller: _nameController,
-                              decoration: const InputDecoration(
-                                  labelText: 'Subject Name *',
-                                  hintText: 'e.g. Data Structures'),
-                              textCapitalization: TextCapitalization.words,
-                              textInputAction: TextInputAction.next,
-                              validator: SubjectValidator.validateName,
-                            ),
-                            const SizedBox(height: AppSpacing.lg),
-                            Flex(
-                              direction:
-                                  stack ? Axis.vertical : Axis.horizontal,
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Flexible(
-                                  flex: stack ? 0 : 1,
-                                  fit: stack ? FlexFit.loose : FlexFit.tight,
-                                  child: TextFormField(
-                                    controller: _creditsController,
+                            _sectionCard(
+                              context,
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    'Course Details',
+                                    style: theme.textTheme.labelLarge?.copyWith(
+                                      color: c.primary,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 12),
+                                  TextFormField(
+                                    controller: _nameController,
                                     decoration: const InputDecoration(
-                                        labelText: 'Credits *'),
-                                    keyboardType: TextInputType.number,
-                                    validator: SubjectValidator.validateCredits,
+                                      labelText: 'Subject Name *',
+                                      hintText: 'e.g. Data Structures',
+                                      prefixIcon: Icon(Icons.menu_book_rounded),
+                                    ),
+                                    textCapitalization:
+                                        TextCapitalization.words,
+                                    textInputAction: TextInputAction.next,
+                                    validator: SubjectValidator.validateName,
+                                  ),
+                                  const SizedBox(height: 14),
+                                  Flex(
+                                    direction:
+                                        stack ? Axis.vertical : Axis.horizontal,
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Flexible(
+                                        flex: stack ? 0 : 1,
+                                        fit: stack
+                                            ? FlexFit.loose
+                                            : FlexFit.tight,
+                                        child: TextFormField(
+                                          controller: _creditsController,
+                                          decoration: const InputDecoration(
+                                            labelText: 'Credits *',
+                                            prefixIcon: Icon(
+                                                Icons.star_outline_rounded),
+                                          ),
+                                          keyboardType: TextInputType.number,
+                                          validator:
+                                              SubjectValidator.validateCredits,
+                                          textInputAction: TextInputAction.next,
+                                        ),
+                                      ),
+                                      SizedBox(
+                                        width: stack ? 0 : 12,
+                                        height: stack ? 14 : 0,
+                                      ),
+                                      Flexible(
+                                        flex: stack ? 0 : 1,
+                                        fit: stack
+                                            ? FlexFit.loose
+                                            : FlexFit.tight,
+                                        child: TextFormField(
+                                          controller: _goalController,
+                                          decoration: const InputDecoration(
+                                            labelText: 'Goal % *',
+                                            prefixIcon: Icon(
+                                                Icons.track_changes_rounded),
+                                          ),
+                                          keyboardType: const TextInputType
+                                              .numberWithOptions(decimal: true),
+                                          validator:
+                                              SubjectValidator.validateGoal,
+                                          textInputAction: TextInputAction.next,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 10),
+                                  Wrap(
+                                    spacing: 8,
+                                    children: [
+                                      for (final g in [70, 75, 80, 85])
+                                        ActionChip(
+                                          label: Text('$g%'),
+                                          visualDensity: VisualDensity.compact,
+                                          onPressed: () {
+                                            setState(() {
+                                              _goalController.text = '$g.0';
+                                            });
+                                          },
+                                        ),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 14),
+                                  Text(
+                                    'Accent Color',
+                                    style:
+                                        theme.textTheme.labelMedium?.copyWith(
+                                      color: c.onSurfaceVariant,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 10),
+                                  SubjectColorPicker(
+                                    selectedColor: _selectedColor,
+                                    onColorSelected: (color) =>
+                                        setState(() => _selectedColor = color),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(height: 12),
+                            _sectionCard(
+                              context,
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    'Faculty Details (Optional)',
+                                    style: theme.textTheme.labelLarge?.copyWith(
+                                      color: c.primary,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 12),
+                                  TextFormField(
+                                    controller: _facultyNameController,
+                                    decoration: const InputDecoration(
+                                      labelText: 'Faculty Name',
+                                      prefixIcon: Icon(Icons.person_outline),
+                                    ),
+                                    textCapitalization:
+                                        TextCapitalization.words,
                                     textInputAction: TextInputAction.next,
                                   ),
-                                ),
-                                SizedBox(
-                                    width: stack ? 0 : AppSpacing.lg,
-                                    height: stack ? AppSpacing.lg : 0),
-                                Flexible(
-                                  flex: stack ? 0 : 1,
-                                  fit: stack ? FlexFit.loose : FlexFit.tight,
-                                  child: TextFormField(
-                                    controller: _goalController,
+                                  const SizedBox(height: 12),
+                                  TextFormField(
+                                    controller: _facultyEmailController,
                                     decoration: const InputDecoration(
-                                        labelText: 'Goal % *'),
-                                    keyboardType:
-                                        const TextInputType.numberWithOptions(
-                                            decimal: true),
-                                    validator: SubjectValidator.validateGoal,
+                                      labelText: 'Faculty Email',
+                                      prefixIcon: Icon(Icons.email_outlined),
+                                    ),
+                                    keyboardType: TextInputType.emailAddress,
+                                    validator: _validateOptionalEmail,
                                     textInputAction: TextInputAction.next,
                                   ),
+                                  const SizedBox(height: 12),
+                                  TextFormField(
+                                    controller: _facultyPhoneController,
+                                    decoration: const InputDecoration(
+                                      labelText: 'Faculty Phone',
+                                      prefixIcon: Icon(Icons.phone_outlined),
+                                    ),
+                                    keyboardType: TextInputType.phone,
+                                    textInputAction: TextInputAction.next,
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(height: 12),
+                            _sectionCard(
+                              context,
+                              child: TextFormField(
+                                controller: _notesController,
+                                decoration: const InputDecoration(
+                                  labelText: 'Notes (Optional)',
+                                  hintText: 'Syllabus, room, or textbook info',
+                                  prefixIcon: Icon(Icons.notes_rounded),
                                 ),
-                              ],
-                            ),
-                            const SizedBox(height: AppSpacing.xl),
-                            Text('Subject Color',
-                                style: Theme.of(context).textTheme.titleSmall),
-                            const SizedBox(height: AppSpacing.md),
-                            SubjectColorPicker(
-                              selectedColor: _selectedColor,
-                              onColorSelected: (color) =>
-                                  setState(() => _selectedColor = color),
-                            ),
-                            const SizedBox(height: AppSpacing.xl),
-                            const Divider(),
-                            const SizedBox(height: AppSpacing.md),
-                            Text('Faculty Details (Optional)',
-                                style: Theme.of(context).textTheme.titleSmall),
-                            const SizedBox(height: AppSpacing.md),
-                            TextFormField(
-                              controller: _facultyNameController,
-                              decoration: const InputDecoration(
-                                  labelText: 'Faculty Name'),
-                              textInputAction: TextInputAction.next,
-                            ),
-                            const SizedBox(height: AppSpacing.md),
-                            TextFormField(
-                              controller: _facultyEmailController,
-                              decoration: const InputDecoration(
-                                  labelText: 'Faculty Email'),
-                              keyboardType: TextInputType.emailAddress,
-                              textInputAction: TextInputAction.next,
-                            ),
-                            const SizedBox(height: AppSpacing.md),
-                            TextFormField(
-                              controller: _facultyPhoneController,
-                              decoration: const InputDecoration(
-                                  labelText: 'Faculty Phone'),
-                              keyboardType: TextInputType.phone,
-                              textInputAction: TextInputAction.next,
-                            ),
-                            const SizedBox(height: AppSpacing.xl),
-                            TextFormField(
-                              controller: _notesController,
-                              decoration: const InputDecoration(
-                                  labelText: 'Notes (Optional)'),
-                              maxLines: 3,
-                              validator: SubjectValidator.validateNotes,
-                              textInputAction: TextInputAction.done,
-                            ),
-                            const SizedBox(height: AppSpacing.xxl),
-                            FilledButton(
-                              onPressed: _save,
-                              child: const Text('Save Subject'),
+                                maxLines: 2,
+                                maxLength: 300,
+                                validator: SubjectValidator.validateNotes,
+                                textInputAction: TextInputAction.done,
+                              ),
                             ),
                           ],
                         ),
                       ),
                     ),
+            ),
+            Container(
+              padding: const EdgeInsets.fromLTRB(16, 10, 16, 16),
+              decoration: BoxDecoration(
+                color: c.surface,
+                border: Border(
+                  top: BorderSide(
+                      color: c.outlineVariant.withValues(alpha: 0.6)),
+                ),
+              ),
+              child: SafeArea(
+                top: false,
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton(
+                        onPressed: _isLoading
+                            ? null
+                            : () => Navigator.of(context).pop(),
+                        child: const Text('Cancel'),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      flex: 2,
+                      child: FilledButton(
+                        onPressed: _isLoading ? null : _save,
+                        child:
+                            Text(isEditing ? 'Save Changes' : 'Save Subject'),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
             ),
           ],
         ),
@@ -437,8 +604,7 @@ Future<void> showSubjectFormSheet(BuildContext context, {int? subjectId}) {
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
-    backgroundColor:
-        Colors.transparent, // Required to show container border radius
+    backgroundColor: Colors.transparent,
     builder: (context) => SubjectFormSheet(subjectId: subjectId),
   );
 }

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import '../../../core/constants/app_colors.dart';
+import '../../../core/widgets/app_dialog.dart';
 import '../../../core/widgets/account_widgets.dart';
 import '../../../navigation/app_routes.dart';
 import '../../auth/providers/auth_provider.dart';
@@ -24,15 +25,20 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
   Future<bool> confirm(String title, String detail) async =>
       await showDialog<bool>(
           context: context,
-          builder: (c) =>
-              AlertDialog(title: Text(title), content: Text(detail), actions: [
-                TextButton(
-                    onPressed: () => Navigator.pop(c),
-                    child: const Text('Cancel')),
-                FilledButton(
-                    onPressed: () => Navigator.pop(c, true),
-                    child: const Text('Sign out'))
-              ])) ??
+          builder: (c) => AlertDialog(
+                  title: appDialogTitle(c,
+                      icon: Icons.logout_rounded,
+                      title: title,
+                      destructive: true),
+                  content: Text(detail),
+                  actions: [
+                    TextButton(
+                        onPressed: () => Navigator.pop(c),
+                        child: const Text('Cancel')),
+                    FilledButton(
+                        onPressed: () => Navigator.pop(c, true),
+                        child: const Text('Sign out'))
+                  ])) ??
       false;
 
   Future<void> logout() async {

@@ -46,6 +46,10 @@ class _NativeAdWidgetState extends ConsumerState<NativeAdWidget> {
       listener: NativeAdListener(
         onAdLoaded: (Ad ad) {
           debugPrint('NativeAd loaded.');
+          if (!mounted) {
+            ad.dispose();
+            return;
+          }
           setState(() {
             _nativeAdIsLoaded = true;
           });
@@ -59,11 +63,11 @@ class _NativeAdWidgetState extends ConsumerState<NativeAdWidget> {
       ),
       nativeTemplateStyle: NativeTemplateStyle(
         templateType: TemplateType.medium,
-        mainBackgroundColor: const Color(0xFF1E1E2C),
+        mainBackgroundColor: const Color(0xFF141820),
         callToActionTextStyle: NativeTemplateTextStyle(
           size: 16.0,
           textColor: Colors.white,
-          backgroundColor: const Color(0xFF42A5F5),
+          backgroundColor: const Color(0xFF0F6E7A),
           style: NativeTemplateFontStyle.bold,
         ),
         primaryTextStyle: NativeTemplateTextStyle(
@@ -94,8 +98,16 @@ class _NativeAdWidgetState extends ConsumerState<NativeAdWidget> {
     final isAdMobActive =
         AdNetworkController.instance.activeNetwork == AdNetworkType.admob;
 
-    if (isAdFree ||
-        !_nativeAdIsLoaded ||
+    if (isAdFree) {
+      if (_nativeAd != null) {
+        _nativeAd?.dispose();
+        _nativeAd = null;
+        _nativeAdIsLoaded = false;
+      }
+      return const SizedBox.shrink();
+    }
+
+    if (!_nativeAdIsLoaded ||
         _nativeAd == null ||
         kIsWeb ||
         Platform.isWindows ||

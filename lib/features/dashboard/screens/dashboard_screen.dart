@@ -1,3 +1,4 @@
+import '../../../core/widgets/app_dialog.dart';
 import '../widgets/dashboard_prompts.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -610,7 +611,10 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
         final confirm = await showDialog<bool>(
             context: context,
             builder: (dialog) => AlertDialog(
-                    title: const Text('Clear all marks?'),
+                    title: appDialogTitle(dialog,
+                        icon: Icons.cleaning_services_outlined,
+                        title: 'Clear all marks?',
+                        destructive: true),
                     content: Text(
                         'This removes all attendance records for $label. This cannot be undone.'),
                     actions: [

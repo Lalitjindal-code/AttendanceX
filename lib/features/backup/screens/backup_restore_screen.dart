@@ -1,3 +1,4 @@
+import '../../../core/widgets/app_dialog.dart';
 import '../../../core/widgets/account_widgets.dart';
 import 'dart:io';
 import 'package:flutter/material.dart';
@@ -148,9 +149,10 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
           final theme = Theme.of(context);
           return AlertDialog(
             scrollable: true,
-            icon:
-                Icon(Icons.restore, color: theme.colorScheme.onSurfaceVariant),
-            title: const Text('Restore This Backup?'),
+            title: appDialogTitle(context,
+                icon: Icons.restore_rounded,
+                title: 'Restore this backup?',
+                destructive: true),
             content: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,

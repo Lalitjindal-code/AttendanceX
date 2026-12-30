@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
+import '../../../core/widgets/app_dialog.dart';
 import '../../../services/preferences_service.dart';
 import '../../auth/providers/auth_provider.dart';
 import '../../sync/services/firebase_sync_service.dart';
@@ -206,7 +207,9 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
           final restore = await showDialog<bool>(
               context: context,
               builder: (ctx) => AlertDialog(
-                    title: const Text('Restore your saved attendance?'),
+                    title: appDialogTitle(ctx,
+                        icon: Icons.cloud_download_outlined,
+                        title: 'Restore your saved attendance?'),
                     content: const Text(
                         'Use your cloud backup on this device? This replaces any local setup for this account.'),
                     actions: [

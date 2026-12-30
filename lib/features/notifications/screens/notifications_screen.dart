@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
+import '../../../core/widgets/app_dialog.dart';
 import '../../../core/widgets/account_widgets.dart';
 import '../../../navigation/app_routes.dart';
 import '../../../services/notification_service.dart';
@@ -77,8 +78,13 @@ class _CenterState extends State<NotificationsScreen>
     final ok = await showDialog<bool>(
         context: context,
         builder: (c) => AlertDialog(
-                title: Text(
-                    all ? 'Clear all reminders?' : 'Cancel this reminder?'),
+                title: appDialogTitle(c,
+                    icon: all
+                        ? Icons.notifications_off_outlined
+                        : Icons.alarm_off_rounded,
+                    title:
+                        all ? 'Clear all reminders?' : 'Cancel this reminder?',
+                    destructive: true),
                 content: Text(
                     '${item?.title ?? "This clears the current queue."}\n\nSchedule updates may add reminders again. To turn them off, use reminder settings.'),
                 actions: [

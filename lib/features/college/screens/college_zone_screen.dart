@@ -1,3 +1,4 @@
+import '../../../core/widgets/app_dialog.dart';
 import '../../../core/widgets/account_widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -201,7 +202,9 @@ class _CollegeZoneScreenState extends ConsumerState<CollegeZoneScreen> {
                     context: context,
                     builder: (c) => AlertDialog(
                             scrollable: true,
-                            title: const Text('Import timetable?'),
+                            title: appDialogTitle(c,
+                                icon: Icons.download_rounded,
+                                title: 'Import timetable?'),
                             content: Text(
                                 'Semester $_selectedSemester · $branch\n\nThis replaces all weekly classes in ${active?.name ?? "your active semester"} and updates its name and start date. Create a backup first if you need the old schedule.'),
                             actions: [
@@ -278,7 +281,9 @@ class _CollegeZoneScreenState extends ConsumerState<CollegeZoneScreen> {
       builder: (context) => AlertDialog(
         scrollable: true,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-        title: const Text('Request timetable'),
+        title: appDialogTitle(context,
+            icon: Icons.add_photo_alternate_outlined,
+            title: 'Request timetable'),
         content: Text(
           'Timetable for Semester $_selectedSemester · $branch is not uploaded yet. Check back later!',
           style: t.textTheme.bodyMedium?.copyWith(color: c.onSurfaceVariant),
