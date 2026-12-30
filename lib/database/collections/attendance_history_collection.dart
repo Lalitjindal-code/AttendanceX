@@ -1,4 +1,4 @@
-import 'package:isar/isar.dart';
+import 'package:isar_community/isar.dart';
 import '../../core/enums/attendance_status.dart';
 
 part 'attendance_history_collection.g.dart';

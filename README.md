@@ -4,60 +4,69 @@
 
 **Offline-first attendance tracker, timetable manager, and academic planner for college students.**
 
-[![Flutter CI](https://github.com/Lalitjindal-code/AttendanceX/actions/workflows/ci.yml/badge.svg)](https://github.com/Lalitjindal-code/AttendanceX/actions/workflows/ci.yml)
-[![Flutter](https://img.shields.io/badge/Flutter-3.19+-02569B?logo=flutter&logoColor=white)](https://flutter.dev/)
+[![Flutter CI](https://github.com/Lalitjindal-code/Attendify/actions/workflows/ci.yml/badge.svg)](https://github.com/Lalitjindal-code/Attendify/actions/workflows/ci.yml)
+[![Flutter](https://img.shields.io/badge/Flutter-3.22+-02569B?logo=flutter&logoColor=white)](https://flutter.dev/)
 [![Dart](https://img.shields.io/badge/Dart-3.3+-0175C2?logo=dart&logoColor=white)](https://dart.dev/)
-[![Release](https://img.shields.io/badge/Release-v1.1.2-0F6E7A)](https://github.com/Lalitjindal-code/AttendanceX/releases/tag/v1.1.2)
+[![Version](https://img.shields.io/badge/Version-1.2.0%2B6-0F6E7A)](docs/CHANGELOG.md)
 [![License: MIT](https://img.shields.io/badge/License-MIT-0F6E7A.svg)](LICENSE)
 
-[Live Landing Page](https://attendify-official.vercel.app) · [Download Latest APK](https://github.com/Lalitjindal-code/AttendanceX/releases/tag/v1.1.2) · [Report a Bug](https://github.com/Lalitjindal-code/AttendanceX/issues)
+[Live Landing Page](https://attendify-official.vercel.app) · [Releases](https://github.com/Lalitjindal-code/Attendify/releases) · [Privacy Policy](https://attendify-official.vercel.app/privacy) · [Report a Bug](https://github.com/Lalitjindal-code/Attendify/issues)
 
 </div>
 
 ---
 
 <div align="center">
-  <img src="assets/screenshots/dashboard.jpg" width="210" alt="Attendify Dashboard" />
-  <img src="assets/screenshots/analytics.jpg" width="210" alt="Attendify Analytics" />
-  <img src="assets/screenshots/calendar.jpg" width="210" alt="Attendify Calendar" />
-  <img src="assets/screenshots/bunk-simulator.jpg" width="210" alt="Attendify Bunk Simulator" />
+  <img src="assets/screenshots/dashboard.jpg" width="195" alt="Attendify Dashboard" />
+  <img src="assets/screenshots/analytics.jpg" width="195" alt="Attendify Analytics" />
+  <img src="assets/screenshots/calendar.jpg" width="195" alt="Attendify Calendar" />
+  <img src="assets/screenshots/bunk-simulator.jpg" width="195" alt="Attendify Bunk Simulator" />
+</div>
+
+<br />
+
+<div align="center">
+  <img src="assets/screenshots/subjects.jpg" width="195" alt="Attendify Subjects" />
+  <img src="assets/screenshots/schedule.jpg" width="195" alt="Attendify Schedule" />
+  <img src="assets/screenshots/planner.jpg" width="195" alt="Attendify Planner" />
+  <img src="assets/screenshots/settings.jpg" width="195" alt="Attendify Settings" />
 </div>
 
 ---
 
 ## Overview
 
-Attendify helps college students stay on top of attendance goals without spreadsheets or guesswork. Built with **Flutter**, **Riverpod**, **Isar NoSQL**, and **Firebase**, it combines fast local-first persistence with per-account cloud sync, an Android home screen widget, OCR/QR timetable imports, and detailed analytics.
+Attendify helps college students stay on top of attendance goals without spreadsheets or guesswork. Built with **Flutter**, **Riverpod**, **Isar Community NoSQL**, and **Firebase**, it combines fast local-first persistence with per-account cloud sync, an Android Jetpack Glance home screen widget, OCR/QR timetable imports, and detailed analytics.
 
 ---
 
 ## Key Features
 
-- **Smart Dashboard**: Real-time breakdown of today's classes, swipe-to-mark attendance with undo, overall attendance ring, live/upcoming class focus, and quick period stats (`Today`, `This week`, `This month`).
+- **Smart Dashboard**: Real-time breakdown of today's classes, swipe-to-mark attendance with undo, overall attendance ring, live/upcoming class focus, and period stats (`Today`, `This week`, `This month`).
 - **Attendance Engine & Bunk Simulator**:
-  - Uses scaled integer math for exact goal boundaries (`75%`, `80%`, `100%`, etc.).
-  - Calculates safe bunks available or consecutive classes needed to recover.
+  - Scaled integer math for exact goal boundaries (`75%`, `80%`, `100%`, etc.).
+  - Safe bunks available or consecutive classes needed to recover.
   - Supports **Medical** (counts as Present), **GT / Duty Leave**, **Holiday**, and **Exam** day tracking.
   - Interactive **Classes** and **Leave Dates** simulator previews projected attendance before taking leave.
 - **Subjects & Timetable**:
   - Subject cards with per-subject attendance goals, credits, exclusion toggles, and full attendance history.
   - Weekly schedule with conflict validation, **OCR photo import**, **QR code share/scan**, and **College Zone** presets.
 - **Calendar & Academic Planner**:
-  - Smooth month/week/2-week calendar with attendance markers, manual attendance, and bulk **Mark Day** controls.
+  - Month/week/2-week calendar with attendance markers, manual attendance, and bulk **Mark Day** controls.
   - Task & deadline planner with filters, priority badges, and reminders.
 - **Analytics & PDF Export**:
   - Trend overview, activity heatmap, subject comparisons, and brief or detailed **PDF attendance reports**.
 - **Android Home Screen Widget (Jetpack Glance)**:
   - Live/upcoming class preview, overall attendance pill, and quick **Present / Absent** marking directly from the home screen.
-  - Synced to Light, Dark, and AMOLED themes with automatic stale-day rollover protection.
+  - Synced to Light, Dark, and AMOLED themes with automatic same-day rollover reset.
 - **Cloud Sync, Backup & Security**:
   - Per-account isolated Isar databases (`account_<sha256>`) with Firebase Auth (Email/Password & Google Sign-In).
-  - Chunked SHA-256 verified Firestore cloud sync with conflict detection and reconnect auto-flush.
-  - Local `.atfy` (GZIP + SHA-256 checksum) and readable `.json` export/import with transactional rollback and automatic pruning (keeps the latest 3 auto-backups per account).
+  - Chunked SHA-256 verified Firestore cloud sync with conflict detection, reconnect auto-flush, and server-enforced backup quotas (`0..63` chunks × `512 KiB`).
+  - Local `.atfy` (GZIP + SHA-256 checksum) and readable `.json` export/import with transactional rollback and automatic pruning (retains the latest 3 auto-backups per account).
   - Optional app lock via device biometrics/PIN.
 - **Notifications & Admin Tools**:
   - Local class, missed-attendance, and deadline reminders with deep-link tap routing.
-  - Rate-limited FCM broadcast backend (`backend/api/remind.js`) and paginated user directory (`backend/api/users.js`), enforced by Firestore security rules.
+  - Rate-limited FCM broadcast backend (`backend/api/remind.js`) and paginated user directory (`backend/api/users.js`), enforced by hardened Firestore security rules.
 
 ---
 
@@ -65,23 +74,26 @@ Attendify helps college students stay on top of attendance goals without spreads
 
 | Layer | Technology |
 |---|---|
-| **App Framework** | Flutter (Material 3, Dart 3.3+) |
+| **App Framework** | Flutter `>= 3.22` (CI pinned `3.41.9`), Material 3, Dart `>= 3.3` |
 | **State & Routing** | Riverpod (`flutter_riverpod`, `riverpod_annotation`), GoRouter |
-| **Local Database** | Isar (`isar_community`) — 7 collections, offline-first |
-| **Cloud & Auth** | Firebase Auth, Cloud Firestore, Firebase Messaging, Remote Config |
-| **Android Widget** | Kotlin, Jetpack Glance, AlarmManager |
+| **Local Database** | Isar (`isar_community` `3.3.2`) — 7 collections, offline-first |
+| **Cloud & Auth** | Firebase Auth, Cloud Firestore, Firebase Messaging, Remote Config, Crashlytics |
+| **Monetization** | Google Mobile Ads (AdMob), Unity Ads (optional rewarded ad-free window) |
+| **Android Widget** | Kotlin, Jetpack Glance, WorkManager, AlarmManager |
 | **Backend API** | Node.js serverless functions (`backend/api/`) on Vercel |
-| **CI/CD** | GitHub Actions (`dart format`, `dart analyze`, unit/widget tests, release APK) |
+| **CI/CD** | GitHub Actions (`generate_isar --check`, `dart format`, `dart analyze`, tests, release APK/AAB) |
 
 ---
 
 ## Project Structure
 
 ```text
-attendify/
+Attendify/
 ├── android/app/src/main/kotlin/.../widget/   # Jetpack Glance home widget & scheduler
+├── assets/screenshots/                       # README preview screenshots
 ├── backend/api/                              # Serverless admin endpoints (remind, users)
-├── landing/                                  # Marketing landing page
+├── docs/                                     # Security, privacy, audit, changelog & release docs
+├── landing/                                  # Marketing landing page & hosted privacy/terms
 ├── lib/
 │   ├── core/                                 # Theme, tokens, shared widgets, ads, icons
 │   ├── database/                             # Isar service, collections & repositories
@@ -92,8 +104,9 @@ attendify/
 │   │                                         #   profile, notifications, support, admin)
 │   ├── navigation/                           # GoRouter routes, guards & shell scaffold
 │   └── services/                             # Widget, notification, FCM, update & prefs
-├── test/                                     # 228+ unit, widget, and golden tests
-└── firestore.rules                           # Role-based Firestore security rules
+├── test/                                     # Unit, widget, and golden tests (231 tests)
+├── tool/                                     # Isolated Isar codegen, Firebase & release checks
+└── firestore.rules                           # Role-based Firestore rules & backup quota checks
 ```
 
 ---
@@ -102,27 +115,39 @@ attendify/
 
 ### Prerequisites
 
-- [Flutter SDK](https://flutter.dev/docs/get-started/install) `>= 3.19`
-- Dart SDK `>= 3.3`
-- Android Studio / VS Code with Android SDK (for widget & device builds)
-- Firebase project configured with `google-services.json` (Android) / `GoogleService-Info.plist` (iOS)
+- [Flutter SDK](https://flutter.dev/docs/get-started/install) `>= 3.22.0` (CI uses `3.41.9`)
+- Dart SDK `>= 3.3.0`
+- Android Studio / VS Code with Android SDK (compileSdk `36`, Java `17`)
+- Node.js `>= 22` (only for `backend/` tests and Firestore rules checks)
+- Firebase configuration files (**not committed**): `android/app/google-services.json` and `android/key.properties` (for signed release builds)
 
 ### Setup
 
 ```bash
 # 1. Clone the repository
-git clone https://github.com/Lalitjindal-code/AttendanceX.git
-cd AttendanceX
+git clone https://github.com/Lalitjindal-code/Attendify.git
+cd Attendify
 
-# 2. Install dependencies
-flutter pub get
+# 2. Install Flutter dependencies
+flutter pub get --enforce-lockfile
 
-# 3. Generate code (Riverpod & Isar)
+# 3. Place Firebase config (from your Firebase project)
+#    android/app/google-services.json
+
+# 4. Generate code (Riverpod & isolated Isar schemas)
 dart run build_runner build --delete-conflicting-outputs
 dart tool/generate_isar.dart
 
-# 4. Run on a connected device
+# 5. Run on a connected device
 flutter run
+```
+
+### Backend Tests (Optional)
+
+```bash
+cd backend
+npm ci --ignore-scripts
+npm test
 ```
 
 ---
@@ -130,29 +155,36 @@ flutter run
 ## Testing & Quality
 
 ```bash
+# Schema sync check
+dart tool/generate_isar.dart --check
+
 # Format check
 dart format --output=none --set-exit-if-changed lib test
 
 # Static analysis
 dart analyze lib
 
-# Run all unit & widget tests
+# Unit & widget tests
 flutter test
+
+# Firestore security rules & backup quota checks (requires Firebase CLI + Java)
+firebase emulators:exec --only firestore --project demo-attendify "node backend/rules-check.js"
 ```
 
-Latest verified local test counts:
-- **Flutter Tests (`flutter test` — unit, widget & goldens):** 231 passed, 0 failed, 0 skipped (229 passed in full suite run + both failures fixed & re-verified: `notification_provider_test.dart` and `calendar_screen_test.dart`)
-- **Backend Tests (`backend/` `npm test`):** 7 passed, 0 failed, 0 skipped
+Latest verified counts:
+- **Flutter Tests:** 231 passed, 0 failed, 0 skipped
+- **Backend Tests (`backend/`):** 7 passed, 0 failed, 0 skipped
+- **Firestore Emulator Rules (`backend/rules-check.js`):** 19 passed, 0 failed
 - **Static Analysis (`dart analyze lib`):** 0 issues
-- **Firestore Rules Emulator (`backend/rules-check.js`):** All 19 security & backup quota checks passed (exit code 0)
 
 ---
 
 ## Documentation
 
-- [Production Readiness Audit](docs/PRODUCTION_READINESS_AUDIT.md)
+- [Live Privacy Policy](https://attendify-official.vercel.app/privacy) · [Privacy Policy & Play Data Safety Checklist](docs/PRIVACY_POLICY.md)
 - [Security & Backup Quota Policy](docs/SECURITY.md)
-- [Privacy Policy (Draft) & Play Data Safety Checklist](docs/PRIVACY_POLICY.md)
+- [Production Readiness Audit](docs/PRODUCTION_READINESS_AUDIT.md)
+- [Final Release Readiness Audit](docs/FINAL_RELEASE_READINESS.md)
 - [Dependency Audit](docs/DEPENDENCY_AUDIT.md)
 - [Changelog](docs/CHANGELOG.md)
 - [Design System](DESIGN_SYSTEM.md)
@@ -160,19 +192,27 @@ Latest verified local test counts:
 
 ---
 
+## Permissions & Privacy
+
+| Permission / Service | Why It Is Used |
+|---|---|
+| `CAMERA` | Scanning timetable photos (OCR) and QR codes |
+| System Photo Picker | Single-image selection only — **no** `READ_MEDIA_IMAGES` / `READ_EXTERNAL_STORAGE` requested |
+| `POST_NOTIFICATIONS` & `SCHEDULE_EXACT_ALARM` | Class, attendance, and task reminders |
+| `USE_BIOMETRIC` / `USE_FINGERPRINT` | Optional app lock |
+| `INTERNET` & `ACCESS_NETWORK_STATE` | Cloud sync, Firebase Auth/FCM/Crashlytics, updates, and ads |
+| `REQUEST_INSTALL_PACKAGES` | Optional in-app APK updates (sideload distribution) |
+| **Advertising & Diagnostics** | Google Mobile Ads (AdMob), Unity Ads, and Firebase Crashlytics |
+
+All attendance data is stored locally on-device first and syncs only to the signed-in user's private Firestore path.
+
+---
+
 ## Contributing
 
 1. Fork the repository and create a feature branch.
 2. Keep changes focused and preserve existing attendance calculation rules and backward data compatibility.
-3. Run `dart format --output=none --set-exit-if-changed lib test`, `dart analyze lib`, and `flutter test` before opening a pull request.
-
----
-
-## Privacy & Permissions
-
-- **Camera**: Used only when scanning timetable photos (OCR) or QR codes.
-- **Gallery**: Uses the **Android System Photo Picker** — Attendify does **not** request broad gallery permissions (`READ_MEDIA_IMAGES` / `READ_EXTERNAL_STORAGE`) and only accesses the single image the user selects.
-- **Data Ownership**: All attendance data lives locally on-device first and syncs only to the signed-in user's private Firestore path.
+3. Run `dart tool/generate_isar.dart --check`, `dart format --output=none --set-exit-if-changed lib test`, `dart analyze lib`, and `flutter test` before opening a pull request.
 
 ---
 
@@ -183,5 +223,5 @@ This project is licensed under the **MIT License** — see the [LICENSE](LICENSE
 ---
 
 <div align="center">
-  Built with care by <a href="https://github.com/Lalitjindal-code">Lalit Jindal</a>
+  Built by <a href="https://github.com/Lalitjindal-code">Lalit Jindal</a>
 </div>

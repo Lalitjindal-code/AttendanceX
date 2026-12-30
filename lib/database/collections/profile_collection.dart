@@ -1,4 +1,4 @@
-import 'package:isar/isar.dart';
+import 'package:isar_community/isar.dart';
 import '../../core/enums/gt_mode.dart';
 
 part 'profile_collection.g.dart';

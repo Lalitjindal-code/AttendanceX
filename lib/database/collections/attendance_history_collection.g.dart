@@ -27,11 +27,7 @@ const AttendanceHistorySchema = CollectionSchema(
       name: r'changedAt',
       type: IsarType.dateTime,
     ),
-    r'date': PropertySchema(
-      id: 2,
-      name: r'date',
-      type: IsarType.dateTime,
-    ),
+    r'date': PropertySchema(id: 2, name: r'date', type: IsarType.dateTime),
     r'newStatus': PropertySchema(
       id: 3,
       name: r'newStatus',
@@ -53,7 +49,7 @@ const AttendanceHistorySchema = CollectionSchema(
       id: 6,
       name: r'subjectId',
       type: IsarType.long,
-    )
+    ),
   },
   estimateSize: _attendanceHistoryEstimateSize,
   serialize: _attendanceHistorySerialize,
@@ -71,7 +67,7 @@ const AttendanceHistorySchema = CollectionSchema(
           name: r'semesterId',
           type: IndexType.value,
           caseSensitive: false,
-        )
+        ),
       ],
     ),
     r'attendanceId': IndexSchema(
@@ -84,7 +80,7 @@ const AttendanceHistorySchema = CollectionSchema(
           name: r'attendanceId',
           type: IndexType.value,
           caseSensitive: false,
-        )
+        ),
       ],
     ),
     r'subjectId': IndexSchema(
@@ -97,7 +93,7 @@ const AttendanceHistorySchema = CollectionSchema(
           name: r'subjectId',
           type: IndexType.value,
           caseSensitive: false,
-        )
+        ),
       ],
     ),
     r'date': IndexSchema(
@@ -110,16 +106,16 @@ const AttendanceHistorySchema = CollectionSchema(
           name: r'date',
           type: IndexType.value,
           caseSensitive: false,
-        )
+        ),
       ],
-    )
+    ),
   },
   links: {},
   embeddedSchemas: {},
   getId: _attendanceHistoryGetId,
   getLinks: _attendanceHistoryGetLinks,
   attach: _attendanceHistoryAttach,
-  version: '3.1.0+1',
+  version: '3.3.2',
 );
 
 int _attendanceHistoryEstimateSize(
@@ -159,12 +155,16 @@ AttendanceHistory _attendanceHistoryDeserialize(
   object.changedAt = reader.readDateTime(offsets[1]);
   object.date = reader.readDateTime(offsets[2]);
   object.id = id;
-  object.newStatus = _AttendanceHistorynewStatusValueEnumMap[
-          reader.readStringOrNull(offsets[3])] ??
-      AttendanceStatus.present;
-  object.previousStatus = _AttendanceHistorypreviousStatusValueEnumMap[
-          reader.readStringOrNull(offsets[4])] ??
-      AttendanceStatus.present;
+  object.newStatus =
+      _AttendanceHistorynewStatusValueEnumMap[reader.readStringOrNull(
+            offsets[3],
+          )] ??
+          AttendanceStatus.present;
+  object.previousStatus =
+      _AttendanceHistorypreviousStatusValueEnumMap[reader.readStringOrNull(
+            offsets[4],
+          )] ??
+          AttendanceStatus.present;
   object.semesterId = reader.readLong(offsets[5]);
   object.subjectId = reader.readLong(offsets[6]);
   return object;
@@ -184,8 +184,9 @@ P _attendanceHistoryDeserializeProp<P>(
     case 2:
       return (reader.readDateTime(offset)) as P;
     case 3:
-      return (_AttendanceHistorynewStatusValueEnumMap[
-              reader.readStringOrNull(offset)] ??
+      return (_AttendanceHistorynewStatusValueEnumMap[reader.readStringOrNull(
+            offset,
+          )] ??
           AttendanceStatus.present) as P;
     case 4:
       return (_AttendanceHistorypreviousStatusValueEnumMap[
@@ -242,12 +243,16 @@ Id _attendanceHistoryGetId(AttendanceHistory object) {
 }
 
 List<IsarLinkBase<dynamic>> _attendanceHistoryGetLinks(
-    AttendanceHistory object) {
+  AttendanceHistory object,
+) {
   return [];
 }
 
 void _attendanceHistoryAttach(
-    IsarCollection<dynamic> col, Id id, AttendanceHistory object) {
+  IsarCollection<dynamic> col,
+  Id id,
+  AttendanceHistory object,
+) {
   object.id = id;
 }
 
@@ -300,10 +305,7 @@ extension AttendanceHistoryQueryWhere
   QueryBuilder<AttendanceHistory, AttendanceHistory, QAfterWhereClause>
       idEqualTo(Id id) {
     return QueryBuilder.apply(this, (query) {
-      return query.addWhereClause(IdWhereClause.between(
-        lower: id,
-        upper: id,
-      ));
+      return query.addWhereClause(IdWhereClause.between(lower: id, upper: id));
     });
   }
 
@@ -356,22 +358,23 @@ extension AttendanceHistoryQueryWhere
     bool includeUpper = true,
   }) {
     return QueryBuilder.apply(this, (query) {
-      return query.addWhereClause(IdWhereClause.between(
-        lower: lowerId,
-        includeLower: includeLower,
-        upper: upperId,
-        includeUpper: includeUpper,
-      ));
+      return query.addWhereClause(
+        IdWhereClause.between(
+          lower: lowerId,
+          includeLower: includeLower,
+          upper: upperId,
+          includeUpper: includeUpper,
+        ),
+      );
     });
   }
 
   QueryBuilder<AttendanceHistory, AttendanceHistory, QAfterWhereClause>
       semesterIdEqualTo(int semesterId) {
     return QueryBuilder.apply(this, (query) {
-      return query.addWhereClause(IndexWhereClause.equalTo(
-        indexName: r'semesterId',
-        value: [semesterId],
-      ));
+      return query.addWhereClause(
+        IndexWhereClause.equalTo(indexName: r'semesterId', value: [semesterId]),
+      );
     });
   }
 
@@ -380,63 +383,69 @@ extension AttendanceHistoryQueryWhere
     return QueryBuilder.apply(this, (query) {
       if (query.whereSort == Sort.asc) {
         return query
-            .addWhereClause(IndexWhereClause.between(
-              indexName: r'semesterId',
-              lower: [],
-              upper: [semesterId],
-              includeUpper: false,
-            ))
-            .addWhereClause(IndexWhereClause.between(
-              indexName: r'semesterId',
-              lower: [semesterId],
-              includeLower: false,
-              upper: [],
-            ));
+            .addWhereClause(
+              IndexWhereClause.between(
+                indexName: r'semesterId',
+                lower: [],
+                upper: [semesterId],
+                includeUpper: false,
+              ),
+            )
+            .addWhereClause(
+              IndexWhereClause.between(
+                indexName: r'semesterId',
+                lower: [semesterId],
+                includeLower: false,
+                upper: [],
+              ),
+            );
       } else {
         return query
-            .addWhereClause(IndexWhereClause.between(
-              indexName: r'semesterId',
-              lower: [semesterId],
-              includeLower: false,
-              upper: [],
-            ))
-            .addWhereClause(IndexWhereClause.between(
-              indexName: r'semesterId',
-              lower: [],
-              upper: [semesterId],
-              includeUpper: false,
-            ));
+            .addWhereClause(
+              IndexWhereClause.between(
+                indexName: r'semesterId',
+                lower: [semesterId],
+                includeLower: false,
+                upper: [],
+              ),
+            )
+            .addWhereClause(
+              IndexWhereClause.between(
+                indexName: r'semesterId',
+                lower: [],
+                upper: [semesterId],
+                includeUpper: false,
+              ),
+            );
       }
     });
   }
 
   QueryBuilder<AttendanceHistory, AttendanceHistory, QAfterWhereClause>
-      semesterIdGreaterThan(
-    int semesterId, {
-    bool include = false,
-  }) {
+      semesterIdGreaterThan(int semesterId, {bool include = false}) {
     return QueryBuilder.apply(this, (query) {
-      return query.addWhereClause(IndexWhereClause.between(
-        indexName: r'semesterId',
-        lower: [semesterId],
-        includeLower: include,
-        upper: [],
-      ));
+      return query.addWhereClause(
+        IndexWhereClause.between(
+          indexName: r'semesterId',
+          lower: [semesterId],
+          includeLower: include,
+          upper: [],
+        ),
+      );
     });
   }
 
   QueryBuilder<AttendanceHistory, AttendanceHistory, QAfterWhereClause>
-      semesterIdLessThan(
-    int semesterId, {
-    bool include = false,
-  }) {
+      semesterIdLessThan(int semesterId, {bool include = false}) {
     return QueryBuilder.apply(this, (query) {
-      return query.addWhereClause(IndexWhereClause.between(
-        indexName: r'semesterId',
-        lower: [],
-        upper: [semesterId],
-        includeUpper: include,
-      ));
+      return query.addWhereClause(
+        IndexWhereClause.between(
+          indexName: r'semesterId',
+          lower: [],
+          upper: [semesterId],
+          includeUpper: include,
+        ),
+      );
     });
   }
 
@@ -448,23 +457,27 @@ extension AttendanceHistoryQueryWhere
     bool includeUpper = true,
   }) {
     return QueryBuilder.apply(this, (query) {
-      return query.addWhereClause(IndexWhereClause.between(
-        indexName: r'semesterId',
-        lower: [lowerSemesterId],
-        includeLower: includeLower,
-        upper: [upperSemesterId],
-        includeUpper: includeUpper,
-      ));
+      return query.addWhereClause(
+        IndexWhereClause.between(
+          indexName: r'semesterId',
+          lower: [lowerSemesterId],
+          includeLower: includeLower,
+          upper: [upperSemesterId],
+          includeUpper: includeUpper,
+        ),
+      );
     });
   }
 
   QueryBuilder<AttendanceHistory, AttendanceHistory, QAfterWhereClause>
       attendanceIdEqualTo(int attendanceId) {
     return QueryBuilder.apply(this, (query) {
-      return query.addWhereClause(IndexWhereClause.equalTo(
-        indexName: r'attendanceId',
-        value: [attendanceId],
-      ));
+      return query.addWhereClause(
+        IndexWhereClause.equalTo(
+          indexName: r'attendanceId',
+          value: [attendanceId],
+        ),
+      );
     });
   }
 
@@ -473,63 +486,69 @@ extension AttendanceHistoryQueryWhere
     return QueryBuilder.apply(this, (query) {
       if (query.whereSort == Sort.asc) {
         return query
-            .addWhereClause(IndexWhereClause.between(
-              indexName: r'attendanceId',
-              lower: [],
-              upper: [attendanceId],
-              includeUpper: false,
-            ))
-            .addWhereClause(IndexWhereClause.between(
-              indexName: r'attendanceId',
-              lower: [attendanceId],
-              includeLower: false,
-              upper: [],
-            ));
+            .addWhereClause(
+              IndexWhereClause.between(
+                indexName: r'attendanceId',
+                lower: [],
+                upper: [attendanceId],
+                includeUpper: false,
+              ),
+            )
+            .addWhereClause(
+              IndexWhereClause.between(
+                indexName: r'attendanceId',
+                lower: [attendanceId],
+                includeLower: false,
+                upper: [],
+              ),
+            );
       } else {
         return query
-            .addWhereClause(IndexWhereClause.between(
-              indexName: r'attendanceId',
-              lower: [attendanceId],
-              includeLower: false,
-              upper: [],
-            ))
-            .addWhereClause(IndexWhereClause.between(
-              indexName: r'attendanceId',
-              lower: [],
-              upper: [attendanceId],
-              includeUpper: false,
-            ));
+            .addWhereClause(
+              IndexWhereClause.between(
+                indexName: r'attendanceId',
+                lower: [attendanceId],
+                includeLower: false,
+                upper: [],
+              ),
+            )
+            .addWhereClause(
+              IndexWhereClause.between(
+                indexName: r'attendanceId',
+                lower: [],
+                upper: [attendanceId],
+                includeUpper: false,
+              ),
+            );
       }
     });
   }
 
   QueryBuilder<AttendanceHistory, AttendanceHistory, QAfterWhereClause>
-      attendanceIdGreaterThan(
-    int attendanceId, {
-    bool include = false,
-  }) {
+      attendanceIdGreaterThan(int attendanceId, {bool include = false}) {
     return QueryBuilder.apply(this, (query) {
-      return query.addWhereClause(IndexWhereClause.between(
-        indexName: r'attendanceId',
-        lower: [attendanceId],
-        includeLower: include,
-        upper: [],
-      ));
+      return query.addWhereClause(
+        IndexWhereClause.between(
+          indexName: r'attendanceId',
+          lower: [attendanceId],
+          includeLower: include,
+          upper: [],
+        ),
+      );
     });
   }
 
   QueryBuilder<AttendanceHistory, AttendanceHistory, QAfterWhereClause>
-      attendanceIdLessThan(
-    int attendanceId, {
-    bool include = false,
-  }) {
+      attendanceIdLessThan(int attendanceId, {bool include = false}) {
     return QueryBuilder.apply(this, (query) {
-      return query.addWhereClause(IndexWhereClause.between(
-        indexName: r'attendanceId',
-        lower: [],
-        upper: [attendanceId],
-        includeUpper: include,
-      ));
+      return query.addWhereClause(
+        IndexWhereClause.between(
+          indexName: r'attendanceId',
+          lower: [],
+          upper: [attendanceId],
+          includeUpper: include,
+        ),
+      );
     });
   }
 
@@ -541,23 +560,24 @@ extension AttendanceHistoryQueryWhere
     bool includeUpper = true,
   }) {
     return QueryBuilder.apply(this, (query) {
-      return query.addWhereClause(IndexWhereClause.between(
-        indexName: r'attendanceId',
-        lower: [lowerAttendanceId],
-        includeLower: includeLower,
-        upper: [upperAttendanceId],
-        includeUpper: includeUpper,
-      ));
+      return query.addWhereClause(
+        IndexWhereClause.between(
+          indexName: r'attendanceId',
+          lower: [lowerAttendanceId],
+          includeLower: includeLower,
+          upper: [upperAttendanceId],
+          includeUpper: includeUpper,
+        ),
+      );
     });
   }
 
   QueryBuilder<AttendanceHistory, AttendanceHistory, QAfterWhereClause>
       subjectIdEqualTo(int subjectId) {
     return QueryBuilder.apply(this, (query) {
-      return query.addWhereClause(IndexWhereClause.equalTo(
-        indexName: r'subjectId',
-        value: [subjectId],
-      ));
+      return query.addWhereClause(
+        IndexWhereClause.equalTo(indexName: r'subjectId', value: [subjectId]),
+      );
     });
   }
 
@@ -566,63 +586,69 @@ extension AttendanceHistoryQueryWhere
     return QueryBuilder.apply(this, (query) {
       if (query.whereSort == Sort.asc) {
         return query
-            .addWhereClause(IndexWhereClause.between(
-              indexName: r'subjectId',
-              lower: [],
-              upper: [subjectId],
-              includeUpper: false,
-            ))
-            .addWhereClause(IndexWhereClause.between(
-              indexName: r'subjectId',
-              lower: [subjectId],
-              includeLower: false,
-              upper: [],
-            ));
+            .addWhereClause(
+              IndexWhereClause.between(
+                indexName: r'subjectId',
+                lower: [],
+                upper: [subjectId],
+                includeUpper: false,
+              ),
+            )
+            .addWhereClause(
+              IndexWhereClause.between(
+                indexName: r'subjectId',
+                lower: [subjectId],
+                includeLower: false,
+                upper: [],
+              ),
+            );
       } else {
         return query
-            .addWhereClause(IndexWhereClause.between(
-              indexName: r'subjectId',
-              lower: [subjectId],
-              includeLower: false,
-              upper: [],
-            ))
-            .addWhereClause(IndexWhereClause.between(
-              indexName: r'subjectId',
-              lower: [],
-              upper: [subjectId],
-              includeUpper: false,
-            ));
+            .addWhereClause(
+              IndexWhereClause.between(
+                indexName: r'subjectId',
+                lower: [subjectId],
+                includeLower: false,
+                upper: [],
+              ),
+            )
+            .addWhereClause(
+              IndexWhereClause.between(
+                indexName: r'subjectId',
+                lower: [],
+                upper: [subjectId],
+                includeUpper: false,
+              ),
+            );
       }
     });
   }
 
   QueryBuilder<AttendanceHistory, AttendanceHistory, QAfterWhereClause>
-      subjectIdGreaterThan(
-    int subjectId, {
-    bool include = false,
-  }) {
+      subjectIdGreaterThan(int subjectId, {bool include = false}) {
     return QueryBuilder.apply(this, (query) {
-      return query.addWhereClause(IndexWhereClause.between(
-        indexName: r'subjectId',
-        lower: [subjectId],
-        includeLower: include,
-        upper: [],
-      ));
+      return query.addWhereClause(
+        IndexWhereClause.between(
+          indexName: r'subjectId',
+          lower: [subjectId],
+          includeLower: include,
+          upper: [],
+        ),
+      );
     });
   }
 
   QueryBuilder<AttendanceHistory, AttendanceHistory, QAfterWhereClause>
-      subjectIdLessThan(
-    int subjectId, {
-    bool include = false,
-  }) {
+      subjectIdLessThan(int subjectId, {bool include = false}) {
     return QueryBuilder.apply(this, (query) {
-      return query.addWhereClause(IndexWhereClause.between(
-        indexName: r'subjectId',
-        lower: [],
-        upper: [subjectId],
-        includeUpper: include,
-      ));
+      return query.addWhereClause(
+        IndexWhereClause.between(
+          indexName: r'subjectId',
+          lower: [],
+          upper: [subjectId],
+          includeUpper: include,
+        ),
+      );
     });
   }
 
@@ -634,23 +660,24 @@ extension AttendanceHistoryQueryWhere
     bool includeUpper = true,
   }) {
     return QueryBuilder.apply(this, (query) {
-      return query.addWhereClause(IndexWhereClause.between(
-        indexName: r'subjectId',
-        lower: [lowerSubjectId],
-        includeLower: includeLower,
-        upper: [upperSubjectId],
-        includeUpper: includeUpper,
-      ));
+      return query.addWhereClause(
+        IndexWhereClause.between(
+          indexName: r'subjectId',
+          lower: [lowerSubjectId],
+          includeLower: includeLower,
+          upper: [upperSubjectId],
+          includeUpper: includeUpper,
+        ),
+      );
     });
   }
 
   QueryBuilder<AttendanceHistory, AttendanceHistory, QAfterWhereClause>
       dateEqualTo(DateTime date) {
     return QueryBuilder.apply(this, (query) {
-      return query.addWhereClause(IndexWhereClause.equalTo(
-        indexName: r'date',
-        value: [date],
-      ));
+      return query.addWhereClause(
+        IndexWhereClause.equalTo(indexName: r'date', value: [date]),
+      );
     });
   }
 
@@ -659,63 +686,69 @@ extension AttendanceHistoryQueryWhere
     return QueryBuilder.apply(this, (query) {
       if (query.whereSort == Sort.asc) {
         return query
-            .addWhereClause(IndexWhereClause.between(
-              indexName: r'date',
-              lower: [],
-              upper: [date],
-              includeUpper: false,
-            ))
-            .addWhereClause(IndexWhereClause.between(
-              indexName: r'date',
-              lower: [date],
-              includeLower: false,
-              upper: [],
-            ));
+            .addWhereClause(
+              IndexWhereClause.between(
+                indexName: r'date',
+                lower: [],
+                upper: [date],
+                includeUpper: false,
+              ),
+            )
+            .addWhereClause(
+              IndexWhereClause.between(
+                indexName: r'date',
+                lower: [date],
+                includeLower: false,
+                upper: [],
+              ),
+            );
       } else {
         return query
-            .addWhereClause(IndexWhereClause.between(
-              indexName: r'date',
-              lower: [date],
-              includeLower: false,
-              upper: [],
-            ))
-            .addWhereClause(IndexWhereClause.between(
-              indexName: r'date',
-              lower: [],
-              upper: [date],
-              includeUpper: false,
-            ));
+            .addWhereClause(
+              IndexWhereClause.between(
+                indexName: r'date',
+                lower: [date],
+                includeLower: false,
+                upper: [],
+              ),
+            )
+            .addWhereClause(
+              IndexWhereClause.between(
+                indexName: r'date',
+                lower: [],
+                upper: [date],
+                includeUpper: false,
+              ),
+            );
       }
     });
   }
 
   QueryBuilder<AttendanceHistory, AttendanceHistory, QAfterWhereClause>
-      dateGreaterThan(
-    DateTime date, {
-    bool include = false,
-  }) {
+      dateGreaterThan(DateTime date, {bool include = false}) {
     return QueryBuilder.apply(this, (query) {
-      return query.addWhereClause(IndexWhereClause.between(
-        indexName: r'date',
-        lower: [date],
-        includeLower: include,
-        upper: [],
-      ));
+      return query.addWhereClause(
+        IndexWhereClause.between(
+          indexName: r'date',
+          lower: [date],
+          includeLower: include,
+          upper: [],
+        ),
+      );
     });
   }
 
   QueryBuilder<AttendanceHistory, AttendanceHistory, QAfterWhereClause>
-      dateLessThan(
-    DateTime date, {
-    bool include = false,
-  }) {
+      dateLessThan(DateTime date, {bool include = false}) {
     return QueryBuilder.apply(this, (query) {
-      return query.addWhereClause(IndexWhereClause.between(
-        indexName: r'date',
-        lower: [],
-        upper: [date],
-        includeUpper: include,
-      ));
+      return query.addWhereClause(
+        IndexWhereClause.between(
+          indexName: r'date',
+          lower: [],
+          upper: [date],
+          includeUpper: include,
+        ),
+      );
     });
   }
 
@@ -727,13 +760,15 @@ extension AttendanceHistoryQueryWhere
     bool includeUpper = true,
   }) {
     return QueryBuilder.apply(this, (query) {
-      return query.addWhereClause(IndexWhereClause.between(
-        indexName: r'date',
-        lower: [lowerDate],
-        includeLower: includeLower,
-        upper: [upperDate],
-        includeUpper: includeUpper,
-      ));
+      return query.addWhereClause(
+        IndexWhereClause.between(
+          indexName: r'date',
+          lower: [lowerDate],
+          includeLower: includeLower,
+          upper: [upperDate],
+          includeUpper: includeUpper,
+        ),
+      );
     });
   }
 }
@@ -743,38 +778,35 @@ extension AttendanceHistoryQueryFilter
   QueryBuilder<AttendanceHistory, AttendanceHistory, QAfterFilterCondition>
       attendanceIdEqualTo(int value) {
     return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(FilterCondition.equalTo(
-        property: r'attendanceId',
-        value: value,
-      ));
+      return query.addFilterCondition(
+        FilterCondition.equalTo(property: r'attendanceId', value: value),
+      );
     });
   }
 
   QueryBuilder<AttendanceHistory, AttendanceHistory, QAfterFilterCondition>
-      attendanceIdGreaterThan(
-    int value, {
-    bool include = false,
-  }) {
+      attendanceIdGreaterThan(int value, {bool include = false}) {
     return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(FilterCondition.greaterThan(
-        include: include,
-        property: r'attendanceId',
-        value: value,
-      ));
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(
+          include: include,
+          property: r'attendanceId',
+          value: value,
+        ),
+      );
     });
   }
 
   QueryBuilder<AttendanceHistory, AttendanceHistory, QAfterFilterCondition>
-      attendanceIdLessThan(
-    int value, {
-    bool include = false,
-  }) {
+      attendanceIdLessThan(int value, {bool include = false}) {
     return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(FilterCondition.lessThan(
-        include: include,
-        property: r'attendanceId',
-        value: value,
-      ));
+      return query.addFilterCondition(
+        FilterCondition.lessThan(
+          include: include,
+          property: r'attendanceId',
+          value: value,
+        ),
+      );
     });
   }
 
@@ -786,51 +818,50 @@ extension AttendanceHistoryQueryFilter
     bool includeUpper = true,
   }) {
     return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(FilterCondition.between(
-        property: r'attendanceId',
-        lower: lower,
-        includeLower: includeLower,
-        upper: upper,
-        includeUpper: includeUpper,
-      ));
+      return query.addFilterCondition(
+        FilterCondition.between(
+          property: r'attendanceId',
+          lower: lower,
+          includeLower: includeLower,
+          upper: upper,
+          includeUpper: includeUpper,
+        ),
+      );
     });
   }
 
   QueryBuilder<AttendanceHistory, AttendanceHistory, QAfterFilterCondition>
       changedAtEqualTo(DateTime value) {
     return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(FilterCondition.equalTo(
-        property: r'changedAt',
-        value: value,
-      ));
+      return query.addFilterCondition(
+        FilterCondition.equalTo(property: r'changedAt', value: value),
+      );
     });
   }
 
   QueryBuilder<AttendanceHistory, AttendanceHistory, QAfterFilterCondition>
-      changedAtGreaterThan(
-    DateTime value, {
-    bool include = false,
-  }) {
+      changedAtGreaterThan(DateTime value, {bool include = false}) {
     return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(FilterCondition.greaterThan(
-        include: include,
-        property: r'changedAt',
-        value: value,
-      ));
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(
+          include: include,
+          property: r'changedAt',
+          value: value,
+        ),
+      );
     });
   }
 
   QueryBuilder<AttendanceHistory, AttendanceHistory, QAfterFilterCondition>
-      changedAtLessThan(
-    DateTime value, {
-    bool include = false,
-  }) {
+      changedAtLessThan(DateTime value, {bool include = false}) {
     return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(FilterCondition.lessThan(
-        include: include,
-        property: r'changedAt',
-        value: value,
-      ));
+      return query.addFilterCondition(
+        FilterCondition.lessThan(
+          include: include,
+          property: r'changedAt',
+          value: value,
+        ),
+      );
     });
   }
 
@@ -842,51 +873,50 @@ extension AttendanceHistoryQueryFilter
     bool includeUpper = true,
   }) {
     return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(FilterCondition.between(
-        property: r'changedAt',
-        lower: lower,
-        includeLower: includeLower,
-        upper: upper,
-        includeUpper: includeUpper,
-      ));
+      return query.addFilterCondition(
+        FilterCondition.between(
+          property: r'changedAt',
+          lower: lower,
+          includeLower: includeLower,
+          upper: upper,
+          includeUpper: includeUpper,
+        ),
+      );
     });
   }
 
   QueryBuilder<AttendanceHistory, AttendanceHistory, QAfterFilterCondition>
       dateEqualTo(DateTime value) {
     return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(FilterCondition.equalTo(
-        property: r'date',
-        value: value,
-      ));
+      return query.addFilterCondition(
+        FilterCondition.equalTo(property: r'date', value: value),
+      );
     });
   }
 
   QueryBuilder<AttendanceHistory, AttendanceHistory, QAfterFilterCondition>
-      dateGreaterThan(
-    DateTime value, {
-    bool include = false,
-  }) {
+      dateGreaterThan(DateTime value, {bool include = false}) {
     return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(FilterCondition.greaterThan(
-        include: include,
-        property: r'date',
-        value: value,
-      ));
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(
+          include: include,
+          property: r'date',
+          value: value,
+        ),
+      );
     });
   }
 
   QueryBuilder<AttendanceHistory, AttendanceHistory, QAfterFilterCondition>
-      dateLessThan(
-    DateTime value, {
-    bool include = false,
-  }) {
+      dateLessThan(DateTime value, {bool include = false}) {
     return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(FilterCondition.lessThan(
-        include: include,
-        property: r'date',
-        value: value,
-      ));
+      return query.addFilterCondition(
+        FilterCondition.lessThan(
+          include: include,
+          property: r'date',
+          value: value,
+        ),
+      );
     });
   }
 
@@ -898,51 +928,50 @@ extension AttendanceHistoryQueryFilter
     bool includeUpper = true,
   }) {
     return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(FilterCondition.between(
-        property: r'date',
-        lower: lower,
-        includeLower: includeLower,
-        upper: upper,
-        includeUpper: includeUpper,
-      ));
+      return query.addFilterCondition(
+        FilterCondition.between(
+          property: r'date',
+          lower: lower,
+          includeLower: includeLower,
+          upper: upper,
+          includeUpper: includeUpper,
+        ),
+      );
     });
   }
 
   QueryBuilder<AttendanceHistory, AttendanceHistory, QAfterFilterCondition>
       idEqualTo(Id value) {
     return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(FilterCondition.equalTo(
-        property: r'id',
-        value: value,
-      ));
+      return query.addFilterCondition(
+        FilterCondition.equalTo(property: r'id', value: value),
+      );
     });
   }
 
   QueryBuilder<AttendanceHistory, AttendanceHistory, QAfterFilterCondition>
-      idGreaterThan(
-    Id value, {
-    bool include = false,
-  }) {
+      idGreaterThan(Id value, {bool include = false}) {
     return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(FilterCondition.greaterThan(
-        include: include,
-        property: r'id',
-        value: value,
-      ));
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(
+          include: include,
+          property: r'id',
+          value: value,
+        ),
+      );
     });
   }
 
   QueryBuilder<AttendanceHistory, AttendanceHistory, QAfterFilterCondition>
-      idLessThan(
-    Id value, {
-    bool include = false,
-  }) {
+      idLessThan(Id value, {bool include = false}) {
     return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(FilterCondition.lessThan(
-        include: include,
-        property: r'id',
-        value: value,
-      ));
+      return query.addFilterCondition(
+        FilterCondition.lessThan(
+          include: include,
+          property: r'id',
+          value: value,
+        ),
+      );
     });
   }
 
@@ -954,27 +983,28 @@ extension AttendanceHistoryQueryFilter
     bool includeUpper = true,
   }) {
     return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(FilterCondition.between(
-        property: r'id',
-        lower: lower,
-        includeLower: includeLower,
-        upper: upper,
-        includeUpper: includeUpper,
-      ));
+      return query.addFilterCondition(
+        FilterCondition.between(
+          property: r'id',
+          lower: lower,
+          includeLower: includeLower,
+          upper: upper,
+          includeUpper: includeUpper,
+        ),
+      );
     });
   }
 
   QueryBuilder<AttendanceHistory, AttendanceHistory, QAfterFilterCondition>
-      newStatusEqualTo(
-    AttendanceStatus value, {
-    bool caseSensitive = true,
-  }) {
+      newStatusEqualTo(AttendanceStatus value, {bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(FilterCondition.equalTo(
-        property: r'newStatus',
-        value: value,
-        caseSensitive: caseSensitive,
-      ));
+      return query.addFilterCondition(
+        FilterCondition.equalTo(
+          property: r'newStatus',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
     });
   }
 
@@ -985,12 +1015,14 @@ extension AttendanceHistoryQueryFilter
     bool caseSensitive = true,
   }) {
     return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(FilterCondition.greaterThan(
-        include: include,
-        property: r'newStatus',
-        value: value,
-        caseSensitive: caseSensitive,
-      ));
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(
+          include: include,
+          property: r'newStatus',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
     });
   }
 
@@ -1001,12 +1033,14 @@ extension AttendanceHistoryQueryFilter
     bool caseSensitive = true,
   }) {
     return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(FilterCondition.lessThan(
-        include: include,
-        property: r'newStatus',
-        value: value,
-        caseSensitive: caseSensitive,
-      ));
+      return query.addFilterCondition(
+        FilterCondition.lessThan(
+          include: include,
+          property: r'newStatus',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
     });
   }
 
@@ -1019,98 +1053,100 @@ extension AttendanceHistoryQueryFilter
     bool caseSensitive = true,
   }) {
     return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(FilterCondition.between(
-        property: r'newStatus',
-        lower: lower,
-        includeLower: includeLower,
-        upper: upper,
-        includeUpper: includeUpper,
-        caseSensitive: caseSensitive,
-      ));
+      return query.addFilterCondition(
+        FilterCondition.between(
+          property: r'newStatus',
+          lower: lower,
+          includeLower: includeLower,
+          upper: upper,
+          includeUpper: includeUpper,
+          caseSensitive: caseSensitive,
+        ),
+      );
     });
   }
 
   QueryBuilder<AttendanceHistory, AttendanceHistory, QAfterFilterCondition>
-      newStatusStartsWith(
-    String value, {
-    bool caseSensitive = true,
-  }) {
+      newStatusStartsWith(String value, {bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(FilterCondition.startsWith(
-        property: r'newStatus',
-        value: value,
-        caseSensitive: caseSensitive,
-      ));
+      return query.addFilterCondition(
+        FilterCondition.startsWith(
+          property: r'newStatus',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
     });
   }
 
   QueryBuilder<AttendanceHistory, AttendanceHistory, QAfterFilterCondition>
-      newStatusEndsWith(
-    String value, {
-    bool caseSensitive = true,
-  }) {
+      newStatusEndsWith(String value, {bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(FilterCondition.endsWith(
-        property: r'newStatus',
-        value: value,
-        caseSensitive: caseSensitive,
-      ));
+      return query.addFilterCondition(
+        FilterCondition.endsWith(
+          property: r'newStatus',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
     });
   }
 
   QueryBuilder<AttendanceHistory, AttendanceHistory, QAfterFilterCondition>
       newStatusContains(String value, {bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(FilterCondition.contains(
-        property: r'newStatus',
-        value: value,
-        caseSensitive: caseSensitive,
-      ));
+      return query.addFilterCondition(
+        FilterCondition.contains(
+          property: r'newStatus',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
     });
   }
 
   QueryBuilder<AttendanceHistory, AttendanceHistory, QAfterFilterCondition>
       newStatusMatches(String pattern, {bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(FilterCondition.matches(
-        property: r'newStatus',
-        wildcard: pattern,
-        caseSensitive: caseSensitive,
-      ));
+      return query.addFilterCondition(
+        FilterCondition.matches(
+          property: r'newStatus',
+          wildcard: pattern,
+          caseSensitive: caseSensitive,
+        ),
+      );
     });
   }
 
   QueryBuilder<AttendanceHistory, AttendanceHistory, QAfterFilterCondition>
       newStatusIsEmpty() {
     return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(FilterCondition.equalTo(
-        property: r'newStatus',
-        value: '',
-      ));
+      return query.addFilterCondition(
+        FilterCondition.equalTo(property: r'newStatus', value: ''),
+      );
     });
   }
 
   QueryBuilder<AttendanceHistory, AttendanceHistory, QAfterFilterCondition>
       newStatusIsNotEmpty() {
     return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(FilterCondition.greaterThan(
-        property: r'newStatus',
-        value: '',
-      ));
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(property: r'newStatus', value: ''),
+      );
     });
   }
 
   QueryBuilder<AttendanceHistory, AttendanceHistory, QAfterFilterCondition>
-      previousStatusEqualTo(
-    AttendanceStatus value, {
-    bool caseSensitive = true,
-  }) {
+      previousStatusEqualTo(AttendanceStatus value,
+          {bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(FilterCondition.equalTo(
-        property: r'previousStatus',
-        value: value,
-        caseSensitive: caseSensitive,
-      ));
+      return query.addFilterCondition(
+        FilterCondition.equalTo(
+          property: r'previousStatus',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
     });
   }
 
@@ -1121,12 +1157,14 @@ extension AttendanceHistoryQueryFilter
     bool caseSensitive = true,
   }) {
     return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(FilterCondition.greaterThan(
-        include: include,
-        property: r'previousStatus',
-        value: value,
-        caseSensitive: caseSensitive,
-      ));
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(
+          include: include,
+          property: r'previousStatus',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
     });
   }
 
@@ -1137,12 +1175,14 @@ extension AttendanceHistoryQueryFilter
     bool caseSensitive = true,
   }) {
     return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(FilterCondition.lessThan(
-        include: include,
-        property: r'previousStatus',
-        value: value,
-        caseSensitive: caseSensitive,
-      ));
+      return query.addFilterCondition(
+        FilterCondition.lessThan(
+          include: include,
+          property: r'previousStatus',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
     });
   }
 
@@ -1155,122 +1195,121 @@ extension AttendanceHistoryQueryFilter
     bool caseSensitive = true,
   }) {
     return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(FilterCondition.between(
-        property: r'previousStatus',
-        lower: lower,
-        includeLower: includeLower,
-        upper: upper,
-        includeUpper: includeUpper,
-        caseSensitive: caseSensitive,
-      ));
+      return query.addFilterCondition(
+        FilterCondition.between(
+          property: r'previousStatus',
+          lower: lower,
+          includeLower: includeLower,
+          upper: upper,
+          includeUpper: includeUpper,
+          caseSensitive: caseSensitive,
+        ),
+      );
     });
   }
 
   QueryBuilder<AttendanceHistory, AttendanceHistory, QAfterFilterCondition>
-      previousStatusStartsWith(
-    String value, {
-    bool caseSensitive = true,
-  }) {
+      previousStatusStartsWith(String value, {bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(FilterCondition.startsWith(
-        property: r'previousStatus',
-        value: value,
-        caseSensitive: caseSensitive,
-      ));
+      return query.addFilterCondition(
+        FilterCondition.startsWith(
+          property: r'previousStatus',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
     });
   }
 
   QueryBuilder<AttendanceHistory, AttendanceHistory, QAfterFilterCondition>
-      previousStatusEndsWith(
-    String value, {
-    bool caseSensitive = true,
-  }) {
+      previousStatusEndsWith(String value, {bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(FilterCondition.endsWith(
-        property: r'previousStatus',
-        value: value,
-        caseSensitive: caseSensitive,
-      ));
+      return query.addFilterCondition(
+        FilterCondition.endsWith(
+          property: r'previousStatus',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
     });
   }
 
   QueryBuilder<AttendanceHistory, AttendanceHistory, QAfterFilterCondition>
       previousStatusContains(String value, {bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(FilterCondition.contains(
-        property: r'previousStatus',
-        value: value,
-        caseSensitive: caseSensitive,
-      ));
+      return query.addFilterCondition(
+        FilterCondition.contains(
+          property: r'previousStatus',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
     });
   }
 
   QueryBuilder<AttendanceHistory, AttendanceHistory, QAfterFilterCondition>
       previousStatusMatches(String pattern, {bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(FilterCondition.matches(
-        property: r'previousStatus',
-        wildcard: pattern,
-        caseSensitive: caseSensitive,
-      ));
+      return query.addFilterCondition(
+        FilterCondition.matches(
+          property: r'previousStatus',
+          wildcard: pattern,
+          caseSensitive: caseSensitive,
+        ),
+      );
     });
   }
 
   QueryBuilder<AttendanceHistory, AttendanceHistory, QAfterFilterCondition>
       previousStatusIsEmpty() {
     return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(FilterCondition.equalTo(
-        property: r'previousStatus',
-        value: '',
-      ));
+      return query.addFilterCondition(
+        FilterCondition.equalTo(property: r'previousStatus', value: ''),
+      );
     });
   }
 
   QueryBuilder<AttendanceHistory, AttendanceHistory, QAfterFilterCondition>
       previousStatusIsNotEmpty() {
     return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(FilterCondition.greaterThan(
-        property: r'previousStatus',
-        value: '',
-      ));
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(property: r'previousStatus', value: ''),
+      );
     });
   }
 
   QueryBuilder<AttendanceHistory, AttendanceHistory, QAfterFilterCondition>
       semesterIdEqualTo(int value) {
     return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(FilterCondition.equalTo(
-        property: r'semesterId',
-        value: value,
-      ));
+      return query.addFilterCondition(
+        FilterCondition.equalTo(property: r'semesterId', value: value),
+      );
     });
   }
 
   QueryBuilder<AttendanceHistory, AttendanceHistory, QAfterFilterCondition>
-      semesterIdGreaterThan(
-    int value, {
-    bool include = false,
-  }) {
+      semesterIdGreaterThan(int value, {bool include = false}) {
     return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(FilterCondition.greaterThan(
-        include: include,
-        property: r'semesterId',
-        value: value,
-      ));
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(
+          include: include,
+          property: r'semesterId',
+          value: value,
+        ),
+      );
     });
   }
 
   QueryBuilder<AttendanceHistory, AttendanceHistory, QAfterFilterCondition>
-      semesterIdLessThan(
-    int value, {
-    bool include = false,
-  }) {
+      semesterIdLessThan(int value, {bool include = false}) {
     return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(FilterCondition.lessThan(
-        include: include,
-        property: r'semesterId',
-        value: value,
-      ));
+      return query.addFilterCondition(
+        FilterCondition.lessThan(
+          include: include,
+          property: r'semesterId',
+          value: value,
+        ),
+      );
     });
   }
 
@@ -1282,51 +1321,50 @@ extension AttendanceHistoryQueryFilter
     bool includeUpper = true,
   }) {
     return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(FilterCondition.between(
-        property: r'semesterId',
-        lower: lower,
-        includeLower: includeLower,
-        upper: upper,
-        includeUpper: includeUpper,
-      ));
+      return query.addFilterCondition(
+        FilterCondition.between(
+          property: r'semesterId',
+          lower: lower,
+          includeLower: includeLower,
+          upper: upper,
+          includeUpper: includeUpper,
+        ),
+      );
     });
   }
 
   QueryBuilder<AttendanceHistory, AttendanceHistory, QAfterFilterCondition>
       subjectIdEqualTo(int value) {
     return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(FilterCondition.equalTo(
-        property: r'subjectId',
-        value: value,
-      ));
+      return query.addFilterCondition(
+        FilterCondition.equalTo(property: r'subjectId', value: value),
+      );
     });
   }
 
   QueryBuilder<AttendanceHistory, AttendanceHistory, QAfterFilterCondition>
-      subjectIdGreaterThan(
-    int value, {
-    bool include = false,
-  }) {
+      subjectIdGreaterThan(int value, {bool include = false}) {
     return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(FilterCondition.greaterThan(
-        include: include,
-        property: r'subjectId',
-        value: value,
-      ));
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(
+          include: include,
+          property: r'subjectId',
+          value: value,
+        ),
+      );
     });
   }
 
   QueryBuilder<AttendanceHistory, AttendanceHistory, QAfterFilterCondition>
-      subjectIdLessThan(
-    int value, {
-    bool include = false,
-  }) {
+      subjectIdLessThan(int value, {bool include = false}) {
     return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(FilterCondition.lessThan(
-        include: include,
-        property: r'subjectId',
-        value: value,
-      ));
+      return query.addFilterCondition(
+        FilterCondition.lessThan(
+          include: include,
+          property: r'subjectId',
+          value: value,
+        ),
+      );
     });
   }
 
@@ -1338,13 +1376,15 @@ extension AttendanceHistoryQueryFilter
     bool includeUpper = true,
   }) {
     return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(FilterCondition.between(
-        property: r'subjectId',
-        lower: lower,
-        includeLower: includeLower,
-        upper: upper,
-        includeUpper: includeUpper,
-      ));
+      return query.addFilterCondition(
+        FilterCondition.between(
+          property: r'subjectId',
+          lower: lower,
+          includeLower: includeLower,
+          upper: upper,
+          includeUpper: includeUpper,
+        ),
+      );
     });
   }
 }
@@ -1603,8 +1643,10 @@ extension AttendanceHistoryQueryWhereDistinct
   QueryBuilder<AttendanceHistory, AttendanceHistory, QDistinct>
       distinctByPreviousStatus({bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
-      return query.addDistinctBy(r'previousStatus',
-          caseSensitive: caseSensitive);
+      return query.addDistinctBy(
+        r'previousStatus',
+        caseSensitive: caseSensitive,
+      );
     });
   }
 

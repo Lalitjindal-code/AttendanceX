@@ -1,4 +1,4 @@
-import 'package:isar/isar.dart';
+import 'package:isar_community/isar.dart';
 import '../../core/enums/task_type.dart';
 import '../../core/enums/task_priority.dart';
 import '../../core/enums/task_status.dart';

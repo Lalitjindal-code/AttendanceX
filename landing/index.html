@@ -3,16 +3,12 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Attendify — Free Attendance Tracker & Bunk Calculator for College Students</title>
-  <meta name="description" content="Attendify is the #1 free offline Android attendance tracker for college students. Calculate safe bunks, manage timetables, predict attendance percentage & mark exam days — no login, no internet needed." />
-  <meta name="keywords" content="attendance tracker, attendance app, college attendance tracker, bunk calculator, safe bunk predictor, attendance calculator, attendance percentage calculator, how to calculate attendance, attendify, attendance management app, timetable app, college app, student app, android attendance app, free attendance app, offline attendance tracker, bunk predictor, how many classes can i skip, attendance shortage alert, flutter attendance app" />
+  <title>Attendify — Attendance Tracker &amp; Bunk Calculator for College Students</title>
+  <meta name="description" content="Attendify is a free, offline-first Android attendance tracker for college students. Track daily classes, calculate safe bunks, manage timetables, import schedules with OCR, and mark exam days." />
   <meta name="author" content="Lalit Jindal" />
-  <meta name="theme-color" content="#0a0a0f" />
+  <meta name="theme-color" content="#0a0a0b" />
   <meta name="application-name" content="Attendify" />
   <meta name="category" content="Education" />
-  <meta name="classification" content="Education" />
-  <meta name="coverage" content="Worldwide" />
-  <meta name="target" content="college students, university students" />
   <link rel="canonical" href="https://attendify-official.vercel.app/" />
   <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
   <!-- Google Search Console Verification -->
@@ -23,15 +19,24 @@
   <meta property="og:url" content="https://attendify-official.vercel.app/" />
   <meta property="og:site_name" content="Attendify" />
   <meta property="og:locale" content="en_US" />
-  <meta property="og:title" content="Attendify — Smart Attendance Tracker & Bunk Predictor" />
-  <meta property="og:description" content="Never miss a class — or attend one too many. Premium, offline-first college attendance tracker with safe bunk prediction & exam marking." />
-  <meta property="og:image" content="https://attendify-official.vercel.app/screenshot/dashboard.jpg" />
+  <meta property="og:title" content="Attendify — Smart Attendance Tracker &amp; Bunk Predictor" />
+  <meta property="og:description" content="Offline-first Android attendance tracker for college students with safe bunk prediction, bunk simulator, exam day marking, OCR timetable import, and home screen widget." />
+  <meta property="og:image" content="https://attendify-official.vercel.app/og-image.jpg" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="Attendify — Offline-first Android attendance tracker with dashboard and analytics previews" />
 
   <!-- Twitter Cards -->
   <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:title" content="Attendify — Smart Attendance Tracker & Bunk Predictor" />
-  <meta name="twitter:description" content="Never miss a class — or attend one too many. Premium, offline-first college attendance tracker with safe bunk prediction & exam marking." />
-  <meta name="twitter:image" content="https://attendify-official.vercel.app/screenshot/dashboard.jpg" />
+  <meta name="twitter:title" content="Attendify — Smart Attendance Tracker &amp; Bunk Predictor" />
+  <meta name="twitter:description" content="Offline-first Android attendance tracker for college students with safe bunk prediction, exam day marking, OCR timetable import, and home screen widget." />
+  <meta name="twitter:image" content="https://attendify-official.vercel.app/og-image.jpg" />
+  <meta name="twitter:image:alt" content="Attendify — Offline-first Android attendance tracker with dashboard and analytics previews" />
+
+  <!-- Fonts: matches Flutter app typography (Plus Jakarta Sans + Inter) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" />
 
   <!-- Schema.org JSON-LD — SoftwareApplication -->
   <script type="application/ld+json">
@@ -41,57 +46,53 @@
     "name": "Attendify",
     "url": "https://attendify-official.vercel.app/",
     "logo": "https://attendify-official.vercel.app/icon.png",
-    "operatingSystem": "Android 6.0+",
+    "operatingSystem": "Android",
     "applicationCategory": "EducationApplication",
     "applicationSubCategory": "Attendance Tracker",
-    "downloadUrl": "https://github.com/Lalitjindal-code/AttendanceX/releases",
+    "downloadUrl": "https://github.com/Lalitjindal-code/Attendify/releases/download/v1.1.2%2B5/app-release.apk",
     "softwareVersion": "1.1.2",
-    "releaseNotes": "Admin Reminders, FCM Push Notifications, Firebase Remote Config updates, offline-first architecture",
+    "releaseNotes": "Admin reminders, FCM push notifications, Firebase Remote Config in-app updates, and offline-first architecture.",
     "offers": {
       "@type": "Offer",
       "price": "0",
       "priceCurrency": "USD",
       "availability": "https://schema.org/InStock"
     },
-    "aggregateRating": {
-      "@type": "AggregateRating",
-      "ratingValue": "4.9",
-      "ratingCount": "128",
-      "bestRating": "5",
-      "worstRating": "1"
-    },
     "author": {
       "@type": "Person",
       "name": "Lalit Jindal",
-      "email": "lalitjindal.dev@gmail.com"
+      "email": "lalitjindal.dev@gmail.com",
+      "url": "https://github.com/Lalitjindal-code"
     },
-    "description": "Attendify is a free, offline-first Android attendance tracker for college students. Track attendance percentage, calculate safe bunks, predict how many classes you can skip, auto-generate weekly timetables, and mark exam days — all without internet.",
-    "keywords": "attendance tracker, bunk calculator, attendance calculator, college app, timetable app",
+    "description": "Attendify is a free, offline-first Android attendance tracker for college students. Track daily attendance, calculate safe bunks, simulate attendance scenarios, import timetables with OCR, mark exam days, export PDF reports, and optionally sync backups via Firebase.",
     "screenshot": [
       "https://attendify-official.vercel.app/screenshot/dashboard.jpg",
       "https://attendify-official.vercel.app/screenshot/analytics.jpg",
-      "https://attendify-official.vercel.app/screenshot/calender.jpg"
+      "https://attendify-official.vercel.app/screenshot/calender.jpg",
+      "https://attendify-official.vercel.app/screenshot/bunk%20simulator.jpg"
     ],
     "featureList": [
-      "Offline attendance tracking",
-      "Safe bunk prediction",
-      "Attendance percentage calculator",
-      "Weekly timetable auto-generation",
-      "Exam day marking",
-      "Smart notifications and alerts",
-      "Color-coded attendance calendar"
+      "Offline-first attendance tracking with Isar database",
+      "Safe bunk prediction and interactive Bunk Simulator",
+      "Weekly timetable auto-generation and OCR timetable import",
+      "Exam day marking excluded from regular calculations",
+      "Color-coded attendance calendar and task planner",
+      "Android home screen widget",
+      "PDF export, QR attendance sharing, and biometric app lock",
+      "Optional Google sign-in and Firebase cloud backup/sync",
+      "Smart class reminders and FCM push notifications"
     ]
   }
   </script>
 
-  <!-- Schema.org JSON-LD — WebSite (enables Google Sitelinks Search) -->
+  <!-- Schema.org JSON-LD — WebSite -->
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
     "@type": "WebSite",
     "name": "Attendify",
     "url": "https://attendify-official.vercel.app/",
-    "description": "Free offline attendance tracker and bunk calculator for college students",
+    "description": "Free, offline-first Android attendance tracker and bunk calculator for college students.",
     "publisher": {
       "@type": "Person",
       "name": "Lalit Jindal"
@@ -99,7 +100,7 @@
   }
   </script>
 
-  <!-- Schema.org JSON-LD — FAQPage (targets Google Featured Snippets & PAA boxes) -->
+  <!-- Schema.org JSON-LD — FAQPage -->
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
@@ -110,7 +111,7 @@
         "name": "What is Attendify?",
         "acceptedAnswer": {
           "@type": "Answer",
-          "text": "Attendify is a free, offline-first Android app for college students to track their class attendance, calculate attendance percentage, predict how many classes they can safely skip (bunk), manage their weekly timetable, and mark exam days. It requires no internet connection, no login, and no account."
+          "text": "Attendify is a free, offline-first Android app for college students to track class attendance, calculate attendance percentages, predict safe bunks, manage weekly timetables, and mark exam days. Core tracking works offline on your device, with optional sign-in and cloud backup features."
         }
       },
       {
@@ -118,7 +119,7 @@
         "name": "How do I calculate my attendance percentage?",
         "acceptedAnswer": {
           "@type": "Answer",
-          "text": "Attendance percentage = (Classes Attended ÷ Total Classes Held) × 100. For example, if you attended 42 out of 50 classes, your attendance is 84%. Attendify calculates this automatically for every subject and shows it in real-time on your dashboard."
+          "text": "Attendance percentage = (Classes Attended ÷ Total Classes Held) × 100. For example, if you attended 42 out of 50 classes, your attendance is 84%. Attendify calculates this automatically for every subject on your dashboard."
         }
       },
       {
@@ -126,23 +127,7 @@
         "name": "How many classes can I safely bunk?",
         "acceptedAnswer": {
           "@type": "Answer",
-          "text": "To maintain 75% attendance, you can bunk at most (Total Classes × 0.25 − Classes Missed) more classes. Attendify's Prediction Engine calculates your exact safe bunk count in real-time, so you always know the limit without doing manual math."
-        }
-      },
-      {
-        "@type": "Question",
-        "name": "Is Attendify free to download?",
-        "acceptedAnswer": {
-          "@type": "Answer",
-          "text": "Yes, Attendify is 100% free. There are no subscriptions, no in-app purchases, and no hidden costs. Download the APK directly from GitHub Releases — no Play Store account needed."
-        }
-      },
-      {
-        "@type": "Question",
-        "name": "Does Attendify work without internet?",
-        "acceptedAnswer": {
-          "@type": "Answer",
-          "text": "Yes. Attendify is built with an offline-first architecture using Isar NoSQL database. All your attendance data is stored locally on your phone. You never need an internet connection to mark attendance, view analytics, or use any feature."
+          "text": "To maintain 75% attendance, you can skip up to floor((Classes Attended ÷ 0.75) − Total Classes Held) more classes. Attendify's Prediction Engine and Bunk Simulator calculate this automatically for each subject."
         }
       },
       {
@@ -150,140 +135,157 @@
         "name": "How do I maintain 75% attendance?",
         "acceptedAnswer": {
           "@type": "Answer",
-          "text": "To maintain 75% attendance, you need to attend at least 3 out of every 4 classes. Attendify shows you a real-time count of how many classes you need to attend versus how many you can skip for each subject, so you never accidentally fall below the 75% threshold."
+          "text": "To maintain 75% attendance, you need to attend at least 3 out of every 4 classes. Attendify highlights low-attendance subjects and shows how many consecutive classes you need to attend to reach your target."
         }
       },
       {
         "@type": "Question",
-        "name": "Does Attendify work on Android?",
+        "name": "Is Attendify free? Does it show ads?",
         "acceptedAnswer": {
           "@type": "Answer",
-          "text": "Yes. Attendify is an Android app built with Flutter. It supports Android 6.0 and above. An iOS version is not currently available."
+          "text": "Yes, Attendify is free to download and use with no subscription required. The Android app is supported by ads (with an optional rewarded ad to remove ads for 24 hours). You can download the APK directly from GitHub Releases."
         }
       },
       {
         "@type": "Question",
-        "name": "How do I download Attendify?",
+        "name": "Does Attendify work without internet?",
         "acceptedAnswer": {
           "@type": "Answer",
-          "text": "Download the latest Attendify APK directly from the GitHub Releases page or click the Download button on attendify-official.vercel.app. Enable 'Install from unknown sources' in your Android settings, then open the downloaded APK to install."
+          "text": "Yes, core attendance tracking, timetables, calendar history, and analytics work offline using the local Isar database. Optional features such as Google sign-in, cloud backup and sync, feedback uploads, remote updates, ads, and push notifications require an internet connection."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "How is my data handled?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Attendance records are stored locally on your device by default. If you sign in and use cloud backup or sync, data syncs through Firebase. Feedback attachments are uploaded to Cloudinary. The app also uses Firebase Analytics, Crashlytics, FCM, and ad SDKs (Google Mobile Ads / Unity Ads). See the Privacy Policy for full details."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "How do I install the Attendify APK?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Download the latest APK from the GitHub Releases link on this page. Enable Install unknown apps for your browser or file manager in Android Settings, then open the downloaded APK file to install."
         }
       }
     ]
   }
   </script>
 
-  <!-- AdSense Script -->
-  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-5407045445327207" crossorigin="anonymous"></script>
-
   <link rel="stylesheet" href="style.css" />
   <link rel="icon" type="image/png" href="icon.png" />
-
 </head>
 <body>
 
-<!-- ── Animated Background ── -->
-<div class="bg-gradient"></div>
-<canvas id="particles-canvas"></canvas>
+<a href="#main-content" class="skip-link">Skip to main content</a>
+
+<!-- ── Subtle Background ── -->
+<div class="bg-gradient" aria-hidden="true"></div>
 
 <!-- ════════════════════════════════════════════════
      NAVIGATION
 ════════════════════════════════════════════════ -->
-<nav id="main-nav" role="navigation" aria-label="Main navigation">
-  <a href="#" class="nav-logo" aria-label="Attendify Home">
-    <img src="icon.png" alt="Attendify App Icon" />
-    <span>Attendify</span>
-  </a>
+<header>
+  <nav id="main-nav" aria-label="Main navigation">
+    <a href="#" class="nav-logo" aria-label="Attendify Home">
+      <img src="icon.png" alt="Attendify App Icon" width="32" height="32" decoding="async" />
+      <span>Attendify</span>
+    </a>
 
-  <ul class="nav-links">
-    <li><a href="#features">Features</a></li>
-    <li><a href="#screenshots">Screenshots</a></li>
-    <li><a href="#how-it-works">How It Works</a></li>
-    <li><a href="#faq">FAQ</a></li>
-    <li><a href="#releases">Releases</a></li>
-    <li><a href="https://github.com/Lalitjindal-code/AttendanceX" target="_blank" rel="noopener">GitHub</a></li>
-    <li>
-      <a href="https://github.com/Lalitjindal-code/AttendanceX/releases/download/v1.1.2%2B5/app-release.apk"
-         class="btn-nav-cta" id="nav-download-btn" aria-label="Download Attendify APK">
-        ⬇ Download Free
-      </a>
-    </li>
-  </ul>
+    <ul class="nav-links">
+      <li><a href="#features">Features</a></li>
+      <li><a href="#screenshots">Screenshots</a></li>
+      <li><a href="#how-it-works">How It Works</a></li>
+      <li><a href="#faq">FAQ</a></li>
+      <li><a href="#releases">Releases</a></li>
+      <li><a href="https://github.com/Lalitjindal-code/Attendify" target="_blank" rel="noopener noreferrer">GitHub</a></li>
+      <li>
+        <a href="https://github.com/Lalitjindal-code/Attendify/releases/download/v1.1.2%2B5/app-release.apk"
+           class="btn-nav-cta" id="nav-download-btn" aria-label="Download Attendify v1.1.2 APK">
+          ⬇ Download APK
+        </a>
+      </li>
+    </ul>
 
-  <button class="hamburger" id="hamburger-btn" aria-label="Toggle mobile menu" aria-expanded="false">
-    <span></span><span></span><span></span>
-  </button>
-</nav>
+    <button class="hamburger" id="hamburger-btn" type="button" aria-label="Toggle mobile menu" aria-expanded="false" aria-controls="mobile-menu">
+      <span></span><span></span><span></span>
+    </button>
+  </nav>
+</header>
 
 <!-- Mobile Menu -->
-<div class="mobile-menu" id="mobile-menu" role="dialog" aria-label="Mobile navigation">
+<div class="mobile-menu" id="mobile-menu" role="navigation" aria-label="Mobile navigation" aria-hidden="true">
   <a href="#features">Features</a>
   <a href="#screenshots">Screenshots</a>
   <a href="#how-it-works">How It Works</a>
   <a href="#faq">FAQ</a>
   <a href="#releases">Releases</a>
-  <a href="https://github.com/Lalitjindal-code/AttendanceX" target="_blank" rel="noopener">GitHub ↗</a>
-  <a href="https://github.com/Lalitjindal-code/AttendanceX/releases/download/v1.1.2%2B5/app-release.apk"
-     id="mobile-download-btn">⬇ Download Free APK</a>
+  <a href="https://github.com/Lalitjindal-code/Attendify" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+  <a href="https://github.com/Lalitjindal-code/Attendify/releases/download/v1.1.2%2B5/app-release.apk"
+     id="mobile-download-btn">⬇ Download APK (v1.1.2)</a>
 </div>
 
 <!-- ════════════════════════════════════════════════
      HERO
 ════════════════════════════════════════════════ -->
-<main>
+<main id="main-content">
 <section class="hero" id="hero" aria-label="Hero section">
   <!-- Left: Text -->
   <div class="hero-content">
     <div class="hero-badge reveal">
-      <span class="pulse"></span>
-      Now Available — v1.1.2
+      <span class="pulse" aria-hidden="true"></span>
+      Latest Release — v1.1.2+5
     </div>
 
     <h1 class="hero-title reveal reveal-delay-1">
       Never Miss a Class<br/>
       — Or Attend<br/>
-      <span class="gradient-text">One Too Many.</span>
+      <span class="hl">One Too Many.</span>
     </h1>
 
     <p class="hero-subtitle reveal reveal-delay-2">
-      Attendify is a premium, offline-first attendance tracker built for college students.
-      Smart analytics, exam day marking, safe bunk predictions — all without an internet connection.
+      Attendify is an offline-first Android attendance tracker built for college students.
+      Track daily classes, predict safe bunks, mark exam days, import timetables with OCR,
+      and keep your schedule on your home screen.
     </p>
 
     <div class="hero-cta-group reveal reveal-delay-3">
-      <a href="https://github.com/Lalitjindal-code/AttendanceX/releases/download/v1.1.2%2B5/app-release.apk"
+      <a href="https://github.com/Lalitjindal-code/Attendify/releases/download/v1.1.2%2B5/app-release.apk"
          class="btn-primary" id="hero-download-btn" aria-label="Download Attendify v1.1.2 APK">
         ⬇ Download APK
         <span class="version-tag">v1.1.2</span>
       </a>
-      <a href="https://github.com/Lalitjindal-code/AttendanceX" target="_blank" rel="noopener"
+      <a href="https://github.com/Lalitjindal-code/Attendify" target="_blank" rel="noopener noreferrer"
          class="btn-secondary" id="hero-github-btn">
         ⭐ View on GitHub
       </a>
-      <a href="https://chat.whatsapp.com/JuejidlVtPpFTv4E1P4SF7" target="_blank" rel="noopener" class="btn-whatsapp" id="hero-whatsapp-btn" aria-label="Join WhatsApp Group">
-        💬 Join WhatsApp
+      <a href="https://chat.whatsapp.com/JuejidlVtPpFTv4E1P4SF7" target="_blank" rel="noopener noreferrer"
+         class="btn-whatsapp" id="hero-whatsapp-btn" aria-label="Join Attendify WhatsApp Community">
+        💬 Join Community
       </a>
     </div>
 
     <div class="hero-stats reveal reveal-delay-4">
       <div class="stat-item">
-        <span class="stat-value" data-count="100" data-suffix="%">0%</span>
-        <span class="stat-label">Free Forever</span>
+        <span class="stat-value">Free</span>
+        <span class="stat-label">Ad-Supported App</span>
       </div>
-      <div class="stat-divider"></div>
-      <div class="stat-item">
-        <span class="stat-value">Zero</span>
-        <span class="stat-label">Login Required</span>
-      </div>
-      <div class="stat-divider"></div>
+      <div class="stat-divider" aria-hidden="true"></div>
       <div class="stat-item">
         <span class="stat-value">Offline</span>
-        <span class="stat-label">First Architecture</span>
+        <span class="stat-label">Core Tracking</span>
       </div>
-      <div class="stat-divider"></div>
+      <div class="stat-divider" aria-hidden="true"></div>
       <div class="stat-item">
-        <span class="stat-value" data-count="89" data-suffix="+">0+</span>
-        <span class="stat-label">Unit Tests</span>
+        <span class="stat-value">Cloud</span>
+        <span class="stat-label">Optional Sync</span>
+      </div>
+      <div class="stat-divider" aria-hidden="true"></div>
+      <div class="stat-item">
+        <span class="stat-value">Android</span>
+        <span class="stat-label">Flutter + Material 3</span>
       </div>
     </div>
   </div>
@@ -291,53 +293,41 @@
   <!-- Right: Phone Mockup -->
   <div class="hero-visual">
     <div class="phone-mockup-wrapper">
-      <div class="phone-glow"></div>
-      <div class="phone-frame" role="img" aria-label="Attendify app screenshots">
-        <div class="phone-notch"></div>
+      <div class="phone-glow" aria-hidden="true"></div>
+      <div class="phone-frame" role="region" aria-label="Attendify app preview screenshots">
+        <div class="phone-notch" aria-hidden="true"></div>
         <div class="phone-screen">
           <div class="phone-screen-carousel" id="phone-carousel">
-            <img src="screenshot/dashboard.jpg" alt="Attendify Dashboard" loading="eager" />
-            <img src="screenshot/analytics.jpg" alt="Attendify Analytics" loading="lazy" />
-            <img src="screenshot/calender.jpg" alt="Attendify Calendar" loading="lazy" />
-            <img src="screenshot/schedule.jpg" alt="Attendify Schedule" loading="lazy" />
+            <img src="screenshot/dashboard.jpg" alt="Attendify Dashboard showing today's schedule" width="1080" height="2400" loading="eager" decoding="async" />
+            <img src="screenshot/analytics.jpg" alt="Attendify Analytics charts and percentages" width="1080" height="2400" loading="lazy" decoding="async" />
+            <img src="screenshot/calender.jpg" alt="Attendify color-coded attendance calendar" width="1080" height="2400" loading="lazy" decoding="async" />
+            <img src="screenshot/schedule.jpg" alt="Attendify weekly timetable schedule" width="1080" height="2400" loading="lazy" decoding="async" />
           </div>
         </div>
       </div>
 
-      <!-- Floating Chips -->
-      <div class="hero-chip chip-1">
-        <span class="chip-icon">✅</span> 84.5% Present
+      <!-- Floating Chips (decorative) -->
+      <div class="hero-chip chip-1" aria-hidden="true">
+        <span class="chip-icon">✅</span> Live % Tracking
       </div>
-      <div class="hero-chip chip-2">
-        <span class="chip-icon">🎯</span> 3 Safe Bunks
+      <div class="hero-chip chip-2" aria-hidden="true">
+        <span class="chip-icon">🎯</span> Bunk Simulator
       </div>
-      <div class="hero-chip chip-3">
-        <span class="chip-icon">📅</span> Exam Day Marked
+      <div class="hero-chip chip-3" aria-hidden="true">
+        <span class="chip-icon">📅</span> Exam Day Marking
       </div>
     </div>
   </div>
 </section>
 
 <!-- ════════════════════════════════════════════════
-     AD SLOT 1 — Leaderboard (Below Hero)
+     AD SLOT 1 — Adsterra Native Banner (Below Hero)
 ════════════════════════════════════════════════ -->
-<div class="ad-section" aria-hidden="true">
+<div class="ad-section" aria-label="Advertisement">
+  <span class="ad-label">Ad · Sponsored</span>
   <div class="ad-unit" id="ad-leaderboard-hero">
-    <!-- Adsterra Native Banner -->
     <script async="async" data-cfasync="false" src="https://pl31201895.profitableratecpmnetwork.com/05eee5d57bf316e233a8b8140593ca39/invoke.js"></script>
     <div id="container-05eee5d57bf316e233a8b8140593ca39"></div>
-    
-    <!-- AdSense Leaderboard 728x90 (Temporarily Disabled)
-    <ins class="adsbygoogle"
-         style="display:block"
-         data-ad-client="ca-pub-5407045445327207"
-         data-ad-slot="XXXXXXXXXX"
-         data-ad-format="auto"
-         data-full-width-responsive="true"></ins>
-    <script>(adsbygoogle = window.adsbygoogle || []).push({});</script>
-    -->
-    <!-- Placeholder visible before AdSense activated -->
-    <span>Ad · Sponsored</span>
   </div>
 </div>
 
@@ -348,65 +338,83 @@
   <div class="section-header">
     <span class="section-eyebrow reveal">✦ Core Features</span>
     <h2 class="section-title reveal reveal-delay-1" id="features-heading">
-      Everything a Student Needs
+      Built for Real College Schedules
     </h2>
     <p class="section-sub reveal reveal-delay-2">
-      Powerful tools to keep your attendance on track — from smart dashboards to exam day marking.
+      Practical tools for daily attendance, planning, backups, and exam weeks — all inside one Flutter app.
     </p>
   </div>
 
   <div class="features-grid">
     <div class="feature-card reveal reveal-delay-1">
-      <div class="feature-icon-wrap violet">📊</div>
+      <div class="feature-icon-wrap violet" aria-hidden="true">📊</div>
       <h3 class="feature-title">Smart Dashboard</h3>
       <p class="feature-desc">
-        See today's full class schedule at a glance. Mark attendance with one tap. Dashboard auto-splits
-        pending and marked lectures with live attendance percentage.
+        See today's schedule at a glance with pending and marked classes separated clearly. Mark Present, Absent, Medical, GT, or Holiday in a tap.
       </p>
     </div>
 
     <div class="feature-card reveal reveal-delay-2">
-      <div class="feature-icon-wrap cyan">🧠</div>
-      <h3 class="feature-title">Prediction Engine</h3>
+      <div class="feature-icon-wrap cyan" aria-hidden="true">🧠</div>
+      <h3 class="feature-title">Prediction &amp; Bunk Simulator</h3>
       <p class="feature-desc">
-        Know exactly how many classes you can safely skip. Get real-time predictions on safe bunks,
-        classes needed, and end-of-semester projected attendance.
+        Calculate safe bunks and classes needed to reach your target percentage, and simulate future attendance scenarios before skipping a class.
       </p>
     </div>
 
     <div class="feature-card reveal reveal-delay-3">
-      <div class="feature-icon-wrap green">⚡</div>
-      <h3 class="feature-title">100% Offline First</h3>
+      <div class="feature-icon-wrap green" aria-hidden="true">⚡</div>
+      <h3 class="feature-title">Offline-First Database</h3>
       <p class="feature-desc">
-        Built on Isar NoSQL — the fastest Flutter database. All data lives on your phone. Zero internet
-        required. Sub-100ms response times guaranteed.
+        Powered by Isar NoSQL so attendance tracking, timetables, calendar history, and analytics stay fast and usable without an internet connection.
       </p>
     </div>
 
     <div class="feature-card reveal reveal-delay-1">
-      <div class="feature-icon-wrap orange">📅</div>
-      <h3 class="feature-title">Calendar & Timetable</h3>
+      <div class="feature-icon-wrap orange" aria-hidden="true">📅</div>
+      <h3 class="feature-title">Timetable, OCR &amp; Calendar</h3>
       <p class="feature-desc">
-        Set up your weekly timetable once and forget. The app auto-generates today's classes every day.
-        View full attendance history on a color-coded calendar.
+        Set your weekly timetable once or import it with OCR. Auto-generate daily classes and inspect history on a color-coded monthly calendar.
       </p>
     </div>
 
     <div class="feature-card reveal reveal-delay-2">
-      <div class="feature-icon-wrap red">🎓</div>
+      <div class="feature-icon-wrap red" aria-hidden="true">🎓</div>
       <h3 class="feature-title">Exam Day Marking</h3>
       <p class="feature-desc">
-        Mark Mid Sem 1, Mid Sem 2, End Sem, and Practical Exam days. Exam days are intelligently excluded
-        from regular attendance calculations automatically.
+        Mark Mid Sem 1, Mid Sem 2, End Sem, and Practical Exam days. Exam days are excluded from regular attendance calculations automatically.
       </p>
     </div>
 
     <div class="feature-card reveal reveal-delay-3">
-      <div class="feature-icon-wrap pink">🔔</div>
-      <h3 class="feature-title">Smart Notifications</h3>
+      <div class="feature-icon-wrap pink" aria-hidden="true">🔔</div>
+      <h3 class="feature-title">Reminders &amp; Home Widget</h3>
       <p class="feature-desc">
-        Timely reminders before each class. Attendance shortage alerts. Goal achievement celebrations.
-        Auto daily backups keep your data safe.
+        Get class reminders, low-attendance alerts, and admin push notifications. Glance at upcoming classes right from the Android home screen widget.
+      </p>
+    </div>
+
+    <div class="feature-card reveal reveal-delay-1">
+      <div class="feature-icon-wrap violet" aria-hidden="true">☁️</div>
+      <h3 class="feature-title">Optional Backup &amp; Cloud Sync</h3>
+      <p class="feature-desc">
+        Export and import local backups anytime, or optionally sign in to sync and restore your records across devices using Firebase.
+      </p>
+    </div>
+
+    <div class="feature-card reveal reveal-delay-2">
+      <div class="feature-icon-wrap cyan" aria-hidden="true">📄</div>
+      <h3 class="feature-title">PDF Reports &amp; QR Sharing</h3>
+      <p class="feature-desc">
+        Generate printable PDF attendance summaries, share or scan schedules via QR, and organize assignments inside the built-in Task Planner.
+      </p>
+    </div>
+
+    <div class="feature-card reveal reveal-delay-3">
+      <div class="feature-icon-wrap green" aria-hidden="true">🔐</div>
+      <h3 class="feature-title">Biometric App Lock &amp; Support</h3>
+      <p class="feature-desc">
+        Lock the app with device biometrics, switch between light, dark, and AMOLED themes, and send feedback or track support tickets in-app.
       </p>
     </div>
   </div>
@@ -419,67 +427,65 @@
   <div class="section-header">
     <span class="section-eyebrow reveal">✦ App Screenshots</span>
     <h2 class="section-title reveal reveal-delay-1" id="screenshots-heading">
-      Beautiful by Design
+      Inside Attendify
     </h2>
     <p class="section-sub reveal reveal-delay-2">
-      Material 3 design with smooth 60fps animations, haptic feedback, and a strict dark-first UI.
+      Material 3 interface using Plus Jakarta Sans typography, deep indigo accents, and light, dark, and AMOLED themes.
     </p>
   </div>
 
-  <div class="screenshots-track" id="screenshots-track" role="list" aria-label="App screenshots">
-    <div class="screenshot-card" role="listitem">
-      <img src="screenshot/dashboard.jpg" alt="Attendify Dashboard" loading="lazy" />
+  <div class="screenshots-track" id="screenshots-track" role="region" aria-label="Scrollable app screenshots">
+    <div class="screenshot-card">
+      <img src="screenshot/dashboard.jpg" alt="Attendify Dashboard screen" width="1080" height="2400" loading="lazy" decoding="async" />
     </div>
-    <div class="screenshot-card" role="listitem">
-      <img src="screenshot/analytics.jpg" alt="Attendify Analytics" loading="lazy" />
+    <div class="screenshot-card">
+      <img src="screenshot/analytics.jpg" alt="Attendify Analytics screen" width="1080" height="2400" loading="lazy" decoding="async" />
     </div>
-    <div class="screenshot-card" role="listitem">
-      <img src="screenshot/calender.jpg" alt="Attendify Calendar" loading="lazy" />
+    <div class="screenshot-card">
+      <img src="screenshot/calender.jpg" alt="Attendify Calendar screen" width="1080" height="2400" loading="lazy" decoding="async" />
     </div>
-    <div class="screenshot-card" role="listitem">
-      <img src="screenshot/subjects.jpg" alt="Attendify Subjects" loading="lazy" />
+    <div class="screenshot-card">
+      <img src="screenshot/subjects.jpg" alt="Attendify Subjects screen" width="1058" height="2350" loading="lazy" decoding="async" />
     </div>
-    <div class="screenshot-card" role="listitem">
-      <img src="screenshot/schedule.jpg" alt="Attendify Schedule" loading="lazy" />
+    <div class="screenshot-card">
+      <img src="screenshot/schedule.jpg" alt="Attendify Schedule screen" width="1080" height="2400" loading="lazy" decoding="async" />
     </div>
-    <div class="screenshot-card" role="listitem">
-      <img src="screenshot/bunk simulator.jpg" alt="Attendify Bunk Simulator" loading="lazy" />
+    <div class="screenshot-card">
+      <img src="screenshot/bunk%20simulator.jpg" alt="Attendify Bunk Simulator screen" width="1080" height="2400" loading="lazy" decoding="async" />
     </div>
-    <div class="screenshot-card" role="listitem">
-      <img src="screenshot/planner.jpg" alt="Attendify Planner" loading="lazy" />
+    <div class="screenshot-card">
+      <img src="screenshot/planner.jpg" alt="Attendify Task Planner screen" width="1080" height="2400" loading="lazy" decoding="async" />
     </div>
-    <div class="screenshot-card" role="listitem">
-      <img src="screenshot/more screen.jpg" alt="Attendify More" loading="lazy" />
+    <div class="screenshot-card">
+      <img src="screenshot/more%20screen.jpg" alt="Attendify More menu screen" width="1080" height="2400" loading="lazy" decoding="async" />
     </div>
-    <div class="screenshot-card" role="listitem">
-      <img src="screenshot/setting.jpg" alt="Attendify Settings" loading="lazy" />
+    <div class="screenshot-card">
+      <img src="screenshot/setting.jpg" alt="Attendify Settings screen" width="1080" height="2400" loading="lazy" decoding="async" />
     </div>
   </div>
 
-  <!-- Scroll hint + dots -->
-  <div class="screenshots-dots" id="screenshots-dots" aria-hidden="true">
-    <span class="active"></span>
-    <span></span>
-    <span></span>
-    <span></span>
-    <span></span>
-    <span></span>
-    <span></span>
-    <span></span>
-    <span></span>
+  <!-- Interactive dots -->
+  <div class="screenshots-dots" id="screenshots-dots" role="tablist" aria-label="Jump to screenshot">
+    <button type="button" class="active" aria-label="View Dashboard screenshot" aria-current="true"></button>
+    <button type="button" aria-label="View Analytics screenshot"></button>
+    <button type="button" aria-label="View Calendar screenshot"></button>
+    <button type="button" aria-label="View Subjects screenshot"></button>
+    <button type="button" aria-label="View Schedule screenshot"></button>
+    <button type="button" aria-label="View Bunk Simulator screenshot"></button>
+    <button type="button" aria-label="View Planner screenshot"></button>
+    <button type="button" aria-label="View More screenshot"></button>
+    <button type="button" aria-label="View Settings screenshot"></button>
   </div>
-  <p style="text-align:center;font-size:.75rem;color:var(--text-muted);margin-top:.75rem;letter-spacing:.05em;">
-    ← Swipe or drag to explore →
-  </p>
+  <p class="swipe-hint">← Swipe or drag to explore →</p>
 </section>
 
 <!-- ════════════════════════════════════════════════
-     AD SLOT 2 — Rectangle (Mid-page)
+     AD SLOT 2 — Adsterra 300x250 Banners (Mid-page)
 ════════════════════════════════════════════════ -->
-<div class="ad-mid" aria-hidden="true">
+<div class="ad-mid" aria-label="Advertisement">
+  <span class="ad-label">Ad · Sponsored</span>
   <div class="ad-mid-inner">
     <div class="ad-unit ad-unit-rect" id="ad-rect-mid">
-      <!-- Adsterra 300x250 Banner -->
       <script>
         atOptions = {
           'key' : '64079788bc0cb36dbc34a805fa76922c',
@@ -490,19 +496,8 @@
         };
       </script>
       <script src="https://www.highrevenueformat.com/64079788bc0cb36dbc34a805fa76922c/invoke.js"></script>
-      
-      <!-- AdSense Rectangle 300x250 (Temporarily Disabled)
-      <ins class="adsbygoogle"
-           style="display:block"
-           data-ad-client="ca-pub-5407045445327207"
-           data-ad-slot="XXXXXXXXXX"
-           data-ad-format="rectangle"></ins>
-      <script>(adsbygoogle = window.adsbygoogle || []).push({});</script>
-      -->
-      <span>Ad · Sponsored</span>
     </div>
     <div class="ad-unit ad-unit-rect" id="ad-rect-mid-2">
-      <!-- Adsterra 300x250 Banner -->
       <script>
         atOptions = {
           'key' : '64079788bc0cb36dbc34a805fa76922c',
@@ -513,16 +508,6 @@
         };
       </script>
       <script src="https://www.highrevenueformat.com/64079788bc0cb36dbc34a805fa76922c/invoke.js"></script>
-
-      <!-- AdSense Rectangle 300x250 (Temporarily Disabled)
-      <ins class="adsbygoogle"
-           style="display:block"
-           data-ad-client="ca-pub-5407045445327207"
-           data-ad-slot="XXXXXXXXXX"
-           data-ad-format="rectangle"></ins>
-      <script>(adsbygoogle = window.adsbygoogle || []).push({});</script>
-      -->
-      <span>Ad · Sponsored</span>
     </div>
   </div>
 </div>
@@ -537,7 +522,7 @@
       All Versions
     </h2>
     <p class="section-sub reveal reveal-delay-2">
-      Full changelog for every release. Direct APK downloads — no account, no Play Store.
+      Direct APK downloads from GitHub Releases with full release history.
     </p>
   </div>
 
@@ -550,19 +535,19 @@
           <span class="release-version">v1.1.2+5</span>
           <span class="release-date">📅 September 3, 2026</span>
         </div>
-        <div style="display:flex;flex-direction:column;gap:6px;align-items:flex-end">
+        <div class="release-badges">
           <span class="badge latest">⚡ Latest</span>
         </div>
       </div>
       <ul class="release-changelog">
-        <li>Admin Reminders — Get push notifications for updates and important alerts</li>
-        <li>FCM Integration with Firebase Cloud Messaging</li>
+        <li>Admin Reminders — receive push notifications for updates and important alerts</li>
+        <li>FCM integration with Firebase Cloud Messaging</li>
         <li>In-app update engine with Firebase Remote Config</li>
         <li>Performance improvements and UI polish</li>
       </ul>
-      <a href="https://github.com/Lalitjindal-code/AttendanceX/releases/download/v1.1.2%2B5/app-release.apk"
+      <a href="https://github.com/Lalitjindal-code/Attendify/releases/download/v1.1.2%2B5/app-release.apk"
          class="btn-download primary" id="release-v112-download"
-         aria-label="Download Attendify v1.1.2">
+         aria-label="Download Attendify v1.1.2 APK">
         ⬇ Download APK (v1.1.2)
       </a>
     </div>
@@ -574,20 +559,20 @@
           <span class="release-version">v1.1.0-beta.3</span>
           <span class="release-date">📅 September 2, 2026</span>
         </div>
-        <div style="display:flex;flex-direction:column;gap:6px;align-items:flex-end">
+        <div class="release-badges">
           <span class="badge old">Previous</span>
           <span class="badge beta">Beta</span>
         </div>
       </div>
       <ul class="release-changelog">
         <li>Exam Day Marking — Mid Sem 1, Mid Sem 2, End Sem, Practical Exam</li>
-        <li>Exam days intelligently excluded from attendance calculations</li>
-        <li>Auto APK download and install via GitHub Releases</li>
-        <li>89/89 unit tests passing — rock-solid stability</li>
+        <li>Exam days excluded from regular attendance calculations</li>
+        <li>Auto APK download and install flow via GitHub Releases</li>
+        <li>Unit and widget test coverage across core engines</li>
       </ul>
-      <a href="https://github.com/Lalitjindal-code/AttendanceX/releases/tag/v1.1.0-beta.3"
+      <a href="https://github.com/Lalitjindal-code/Attendify/releases/tag/v1.1.0-beta.3"
          class="btn-download secondary" id="release-v110-download"
-         target="_blank" rel="noopener"
+         target="_blank" rel="noopener noreferrer"
          aria-label="View v1.1.0-beta.3 on GitHub">
         View on GitHub Releases ↗
       </a>
@@ -596,11 +581,10 @@
   </div>
 
   <!-- GitHub all releases link -->
-  <div style="text-align:center;margin-top:2.5rem" class="reveal">
-    <a href="https://github.com/Lalitjindal-code/AttendanceX/releases"
-       target="_blank" rel="noopener"
-       class="btn-secondary" id="all-releases-btn"
-       style="display:inline-flex">
+  <div class="releases-footer-cta reveal">
+    <a href="https://github.com/Lalitjindal-code/Attendify/releases"
+       target="_blank" rel="noopener noreferrer"
+       class="btn-secondary" id="all-releases-btn">
       📦 View All Releases on GitHub ↗
     </a>
   </div>
@@ -616,40 +600,40 @@
       How Attendify Works
     </h2>
     <p class="section-sub reveal reveal-delay-2">
-      From install to tracking in under 2 minutes. No account, no internet — just open and go.
+      Set up once and track daily attendance offline in seconds.
     </p>
   </div>
 
   <div class="steps-grid">
     <div class="step-card reveal reveal-delay-1">
-      <div class="step-number">01</div>
-      <div class="step-icon">📲</div>
-      <h3 class="step-title">Download & Install</h3>
-      <p class="step-desc">Download the free APK from GitHub Releases. Enable "Install from unknown sources" and open the file — done in 30 seconds.</p>
+      <div class="step-number" aria-hidden="true">01</div>
+      <div class="step-icon" aria-hidden="true">📲</div>
+      <h3 class="step-title">Download &amp; Install</h3>
+      <p class="step-desc">Download the APK from GitHub Releases, allow installs from unknown sources for your browser or file manager, and open the file to install.</p>
     </div>
     <div class="step-card reveal reveal-delay-2">
-      <div class="step-number">02</div>
-      <div class="step-icon">📋</div>
+      <div class="step-number" aria-hidden="true">02</div>
+      <div class="step-icon" aria-hidden="true">📋</div>
       <h3 class="step-title">Set Up Your Timetable</h3>
-      <p class="step-desc">Add your subjects and set your weekly schedule once. Attendify auto-generates today's class list every morning — no manual input daily.</p>
+      <p class="step-desc">Add subjects manually or import your schedule with OCR. Attendify generates each day's class list automatically.</p>
     </div>
     <div class="step-card reveal reveal-delay-3">
-      <div class="step-number">03</div>
-      <div class="step-icon">✅</div>
+      <div class="step-number" aria-hidden="true">03</div>
+      <div class="step-icon" aria-hidden="true">✅</div>
       <h3 class="step-title">Mark Attendance Daily</h3>
-      <p class="step-desc">One tap to mark Present, Absent, Medical, GT or Holiday. Your attendance percentage updates instantly, offline.</p>
+      <p class="step-desc">Mark Present, Absent, Medical, GT, or Holiday with one tap. Percentages update immediately on your device, even offline.</p>
     </div>
     <div class="step-card reveal reveal-delay-1">
-      <div class="step-number">04</div>
-      <div class="step-icon">🎯</div>
-      <h3 class="step-title">See Your Safe Bunks</h3>
-      <p class="step-desc">The Prediction Engine calculates exactly how many classes you can safely skip to stay above 75%. Know your limit before you bunk.</p>
+      <div class="step-number" aria-hidden="true">04</div>
+      <div class="step-icon" aria-hidden="true">🎯</div>
+      <h3 class="step-title">Plan With Safe Bunks</h3>
+      <p class="step-desc">Check safe bunks and classes needed per subject, or test scenarios in the Bunk Simulator before skipping a lecture.</p>
     </div>
   </div>
 </section>
 
 <!-- ════════════════════════════════════════════════
-     FAQ SECTION — targets Google Featured Snippets
+     FAQ SECTION
 ════════════════════════════════════════════════ -->
 <section class="section faq-section" id="faq" aria-labelledby="faq-heading">
   <div class="section-header">
@@ -658,88 +642,104 @@
       Frequently Asked Questions
     </h2>
     <p class="section-sub reveal reveal-delay-2">
-      Everything you need to know about Attendify, attendance tracking, and bunk calculation.
+      Accurate answers about features, offline support, ads, data handling, and installation.
     </p>
   </div>
 
   <div class="faq-grid">
     <div class="faq-item reveal reveal-delay-1">
-      <button class="faq-question" aria-expanded="false">
+      <button class="faq-question" type="button" id="faq-q-1" aria-expanded="false" aria-controls="faq-a-1">
         <span>How do I calculate my attendance percentage?</span>
-        <span class="faq-icon">+</span>
+        <span class="faq-icon" aria-hidden="true">+</span>
       </button>
-      <div class="faq-answer">
-        <p>Attendance % = (Classes Attended ÷ Total Classes Held) × 100. If you attended <strong>42 out of 50</strong> classes, your attendance is <strong>84%</strong>. Attendify calculates this <em>automatically</em> per subject in real-time — no math needed.</p>
+      <div class="faq-answer" id="faq-a-1" role="region" aria-labelledby="faq-q-1">
+        <div class="faq-answer-inner">
+          <p>Attendance % = (Classes Attended ÷ Total Classes Held) × 100. If you attended <strong>42 out of 50</strong> classes, your attendance is <strong>84%</strong>. Attendify calculates this automatically per subject on your dashboard.</p>
+        </div>
       </div>
     </div>
 
     <div class="faq-item reveal reveal-delay-2">
-      <button class="faq-question" aria-expanded="false">
+      <button class="faq-question" type="button" id="faq-q-2" aria-expanded="false" aria-controls="faq-a-2">
         <span>How many classes can I safely bunk?</span>
-        <span class="faq-icon">+</span>
+        <span class="faq-icon" aria-hidden="true">+</span>
       </button>
-      <div class="faq-answer">
-        <p>To stay above 75% attendance: <strong>Safe Bunks = (Total Classes × 0.25) − Classes Already Missed</strong>. Attendify's Prediction Engine shows this number live for every subject, so you always know exactly how many classes you can skip without risking attendance shortage.</p>
+      <div class="faq-answer" id="faq-a-2" role="region" aria-labelledby="faq-q-2">
+        <div class="faq-answer-inner">
+          <p>To stay at or above 75% attendance: <strong>Safe Bunks = floor((Classes Attended ÷ 0.75) − Total Classes Held)</strong>. Attendify's Prediction Engine and Bunk Simulator calculate this automatically for each subject based on your goal.</p>
+        </div>
       </div>
     </div>
 
     <div class="faq-item reveal reveal-delay-3">
-      <button class="faq-question" aria-expanded="false">
+      <button class="faq-question" type="button" id="faq-q-3" aria-expanded="false" aria-controls="faq-a-3">
         <span>How do I maintain 75% attendance?</span>
-        <span class="faq-icon">+</span>
+        <span class="faq-icon" aria-hidden="true">+</span>
       </button>
-      <div class="faq-answer">
-        <p>You need to attend at least <strong>3 out of every 4 classes</strong> to maintain 75%. Attendify shows a real-time alert when you're approaching the danger zone and tells you exactly how many consecutive classes you must attend to recover your percentage.</p>
+      <div class="faq-answer" id="faq-a-3" role="region" aria-labelledby="faq-q-3">
+        <div class="faq-answer-inner">
+          <p>You need to attend at least <strong>3 out of every 4 classes</strong> to maintain 75%. Attendify flags subjects nearing your target threshold and shows how many consecutive classes you need to attend to recover.</p>
+        </div>
       </div>
     </div>
 
     <div class="faq-item reveal reveal-delay-1">
-      <button class="faq-question" aria-expanded="false">
-        <span>Is Attendify free? Do I need an account?</span>
-        <span class="faq-icon">+</span>
+      <button class="faq-question" type="button" id="faq-q-4" aria-expanded="false" aria-controls="faq-a-4">
+        <span>Is Attendify free? Does it show ads?</span>
+        <span class="faq-icon" aria-hidden="true">+</span>
       </button>
-      <div class="faq-answer">
-        <p><strong>100% free, forever. No account, no login, no subscription.</strong> Download the APK directly — no Play Store needed. All data stays on your phone. No data is ever sent to any server.</p>
+      <div class="faq-answer" id="faq-a-4" role="region" aria-labelledby="faq-q-4">
+        <div class="faq-answer-inner">
+          <p>Yes — Attendify is free to download and use with <strong>no subscription required</strong>. The Android app is supported by ads (Google Mobile Ads / Unity Ads) and includes an optional rewarded ad to hide ads for 24 hours.</p>
+        </div>
       </div>
     </div>
 
     <div class="faq-item reveal reveal-delay-2">
-      <button class="faq-question" aria-expanded="false">
+      <button class="faq-question" type="button" id="faq-q-5" aria-expanded="false" aria-controls="faq-a-5">
         <span>Does Attendify work without internet?</span>
-        <span class="faq-icon">+</span>
+        <span class="faq-icon" aria-hidden="true">+</span>
       </button>
-      <div class="faq-answer">
-        <p>After setup, attendance tracking and analytics work offline on your device. Sign-in, cloud backups, feedback and push notifications need internet access. Signed-in records sync to Firebase. Feedback attachments are uploaded to Cloudinary. This site loads third-party advertising.</p>
+      <div class="faq-answer" id="faq-a-5" role="region" aria-labelledby="faq-q-5">
+        <div class="faq-answer-inner">
+          <p>Core attendance tracking, timetables, calendar history, and analytics work offline on your device using Isar. Optional features — Google sign-in, cloud backups/sync, feedback submissions, remote updates, ads, and push notifications — require internet access.</p>
+        </div>
       </div>
     </div>
 
     <div class="faq-item reveal reveal-delay-3">
-      <button class="faq-question" aria-expanded="false">
-        <span>What Android version does Attendify support?</span>
-        <span class="faq-icon">+</span>
+      <button class="faq-question" type="button" id="faq-q-6" aria-expanded="false" aria-controls="faq-a-6">
+        <span>How is my data stored and shared?</span>
+        <span class="faq-icon" aria-hidden="true">+</span>
       </button>
-      <div class="faq-answer">
-        <p>Attendify works on <strong>Android 6.0 (Marshmallow) and above</strong>. It's built with Flutter so it runs smoothly on both old and new Android devices. An iOS version is not available yet.</p>
+      <div class="faq-answer" id="faq-a-6" role="region" aria-labelledby="faq-q-6">
+        <div class="faq-answer-inner">
+          <p>Attendance records are stored locally on your device by default. Signed-in cloud backups and sync use <strong>Firebase</strong>; feedback attachments upload to <strong>Cloudinary</strong>; the app integrates <strong>Firebase Analytics, Crashlytics, Cloud Messaging</strong>, and ad SDKs (Google Mobile Ads / Unity Ads). This website loads <strong>Adsterra</strong> ads. Read the <a href="privacy.html">Privacy Policy</a> for details.</p>
+        </div>
       </div>
     </div>
 
     <div class="faq-item reveal reveal-delay-1">
-      <button class="faq-question" aria-expanded="false">
-        <span>How do I install Attendify APK?</span>
-        <span class="faq-icon">+</span>
+      <button class="faq-question" type="button" id="faq-q-7" aria-expanded="false" aria-controls="faq-a-7">
+        <span>How do I install the Attendify APK?</span>
+        <span class="faq-icon" aria-hidden="true">+</span>
       </button>
-      <div class="faq-answer">
-        <p>1. Click <strong>Download APK</strong> on this page. 2. Open your Android Settings → Security → Enable <strong>"Install from unknown sources"</strong>. 3. Open the downloaded APK file and tap Install. Done — Attendify is ready to use in under a minute.</p>
+      <div class="faq-answer" id="faq-a-7" role="region" aria-labelledby="faq-q-7">
+        <div class="faq-answer-inner">
+          <p>1. Tap <strong>Download APK</strong> on this page. 2. In Android Settings, allow <strong>Install unknown apps</strong> for your browser or file manager. 3. Open the downloaded APK and tap Install.</p>
+        </div>
       </div>
     </div>
 
     <div class="faq-item reveal reveal-delay-2">
-      <button class="faq-question" aria-expanded="false">
+      <button class="faq-question" type="button" id="faq-q-8" aria-expanded="false" aria-controls="faq-a-8">
         <span>What is a bunk calculator / bunk predictor?</span>
-        <span class="faq-icon">+</span>
+        <span class="faq-icon" aria-hidden="true">+</span>
       </button>
-      <div class="faq-answer">
-        <p>A bunk calculator tells you how many classes you can skip while keeping your attendance above a minimum threshold (usually 75%). Attendify's built-in bunk predictor does this <em>per subject</em>, in real-time, so you never accidentally cross the line.</p>
+      <div class="faq-answer" id="faq-a-8" role="region" aria-labelledby="faq-q-8">
+        <div class="faq-answer-inner">
+          <p>A bunk calculator estimates how many classes you can skip while staying above a minimum attendance target (commonly 75%). Attendify computes this per subject and lets you simulate upcoming days in the Bunk Simulator.</p>
+        </div>
       </div>
     </div>
   </div>
@@ -750,32 +750,32 @@
 ════════════════════════════════════════════════ -->
 <div class="tech-strip reveal" role="list" aria-label="Technology stack">
   <span class="tech-label">Built with</span>
-  <a href="https://flutter.dev" target="_blank" rel="noopener" class="tech-badge" role="listitem">
-    <span>🐦</span> Flutter
+  <a href="https://flutter.dev" target="_blank" rel="noopener noreferrer" class="tech-badge" role="listitem">
+    <span aria-hidden="true">🐦</span> Flutter
   </a>
-  <a href="https://dart.dev" target="_blank" rel="noopener" class="tech-badge" role="listitem">
-    <span>🎯</span> Dart
+  <a href="https://dart.dev" target="_blank" rel="noopener noreferrer" class="tech-badge" role="listitem">
+    <span aria-hidden="true">🎯</span> Dart
   </a>
-  <a href="https://isar.dev" target="_blank" rel="noopener" class="tech-badge" role="listitem">
-    <span>⚡</span> Isar DB
+  <a href="https://isar.dev" target="_blank" rel="noopener noreferrer" class="tech-badge" role="listitem">
+    <span aria-hidden="true">⚡</span> Isar DB
   </a>
-  <a href="https://firebase.google.com" target="_blank" rel="noopener" class="tech-badge" role="listitem">
-    <span>🔥</span> Firebase
+  <a href="https://firebase.google.com" target="_blank" rel="noopener noreferrer" class="tech-badge" role="listitem">
+    <span aria-hidden="true">🔥</span> Firebase
   </a>
-  <a href="https://riverpod.dev" target="_blank" rel="noopener" class="tech-badge" role="listitem">
-    <span>🌊</span> Riverpod
+  <a href="https://riverpod.dev" target="_blank" rel="noopener noreferrer" class="tech-badge" role="listitem">
+    <span aria-hidden="true">🌊</span> Riverpod
   </a>
-  <a href="https://pub.dev/packages/go_router" target="_blank" rel="noopener" class="tech-badge" role="listitem">
-    <span>🗺️</span> GoRouter
+  <a href="https://pub.dev/packages/go_router" target="_blank" rel="noopener noreferrer" class="tech-badge" role="listitem">
+    <span aria-hidden="true">🗺️</span> GoRouter
   </a>
 </div>
 
 <!-- ════════════════════════════════════════════════
-     AD SLOT 3 — Leaderboard (Above Footer)
+     AD SLOT 3 — Adsterra 728x90 Banner (Above Footer)
 ════════════════════════════════════════════════ -->
-<div class="ad-section" aria-hidden="true">
-  <div class="ad-unit" id="ad-leaderboard-footer">
-    <!-- Adsterra 728x90 Banner -->
+<div class="ad-section" aria-label="Advertisement">
+  <span class="ad-label">Ad · Sponsored</span>
+  <div class="ad-unit ad-unit-leader" id="ad-leaderboard-footer">
     <script>
       atOptions = {
         'key' : '6b9f62f9c4c89356915e32078ed21388',
@@ -786,17 +786,6 @@
       };
     </script>
     <script src="https://www.highrevenueformat.com/6b9f62f9c4c89356915e32078ed21388/invoke.js"></script>
-
-    <!-- AdSense Leaderboard 728x90 (Temporarily Disabled)
-    <ins class="adsbygoogle"
-         style="display:block"
-         data-ad-client="ca-pub-5407045445327207"
-         data-ad-slot="XXXXXXXXXX"
-         data-ad-format="auto"
-         data-full-width-responsive="true"></ins>
-    <script>(adsbygoogle = window.adsbygoogle || []).push({});</script>
-    -->
-    <span>Ad · Sponsored</span>
   </div>
 </div>
 
@@ -808,21 +797,25 @@
 <footer>
   <div class="footer-left">
     <span class="footer-brand">Attendify</span>
-    <span class="footer-credit">Made with ❤️ by Lalit Jindal · © 2026</span>
+    <span class="footer-credit">Made by Lalit Jindal · © 2026</span>
   </div>
 
   <nav class="footer-links" aria-label="Footer navigation">
-    <a href="https://github.com/Lalitjindal-code/AttendanceX" target="_blank" rel="noopener">GitHub</a>
-    <a href="https://github.com/Lalitjindal-code/AttendanceX/releases" target="_blank" rel="noopener">Releases</a>
-    <a href="https://github.com/Lalitjindal-code/AttendanceX/blob/main/PRIVACY_POLICY.md" target="_blank" rel="noopener">Privacy</a>
+    <a href="https://github.com/Lalitjindal-code/Attendify" target="_blank" rel="noopener noreferrer">GitHub</a>
+    <a href="https://github.com/Lalitjindal-code/Attendify/releases" target="_blank" rel="noopener noreferrer">Releases</a>
+    <a href="privacy.html">Privacy</a>
+    <a href="terms.html">Terms</a>
     <a href="mailto:lalitjindal.dev@gmail.com">Contact</a>
+    <a href="https://www.linkedin.com/in/lalitjindal-ai/" target="_blank" rel="noopener noreferrer">LinkedIn</a>
+    <a href="https://www.instagram.com/lalitjindal__/" target="_blank" rel="noopener noreferrer">Instagram</a>
+    <a href="https://buymeacoffee.com/lalitjindal" target="_blank" rel="noopener noreferrer">Buy Me a Coffee</a>
   </nav>
 
   <div class="footer-version">
-    <span>🟢</span> Current: v1.1.2
+    <span aria-hidden="true">🟢</span> Current: v1.1.2+5
   </div>
 </footer>
 
-<script src="script.js"></script>
+<script src="script.js" defer></script>
 </body>
 </html>

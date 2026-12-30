@@ -1,4 +1,4 @@
-import 'package:isar/isar.dart';
+import 'package:isar_community/isar.dart';
 import '../../core/enums/lecture_type.dart';
 
 part 'schedule_collection.g.dart';
