@@ -67,13 +67,6 @@ class PlannerEngine {
     return '${d.day}/${d.month}/${d.year}';
   }
 
-  static List<String> generateWeekendPlan(List<AcademicTask> pendingTasks) {
-    final tasks = getDashboardUpcomingDeadlines(pendingTasks);
-    return tasks.isEmpty
-        ? ['You have no pending tasks. Enjoy your weekend!']
-        : [for (final t in tasks) 'Finish ${t.title} (${t.type.name})'];
-  }
-
   static List<ScheduledNotification> generateTaskNotifications(
     List<AcademicTask> tasks,
     List<Subject> subjects,

@@ -50,8 +50,6 @@ class MockNotificationService implements NotificationService {
   Future<List<PendingNotificationRequest>> getPendingNotifications() async =>
       [];
   @override
-  Future<void> showTestNotification() async {}
-
   @override
   Future<void> cancelNotification(int id) async {}
 

@@ -53,6 +53,7 @@ class _CollegeZoneScreenState extends ConsumerState<CollegeZoneScreen> {
           ),
           leading: _selectedSemester != null
               ? IconButton(
+                  tooltip: 'Back',
                   icon: Icon(
                     Icons.arrow_back,
                     color: Theme.of(context).colorScheme.onSurface,
@@ -60,6 +61,7 @@ class _CollegeZoneScreenState extends ConsumerState<CollegeZoneScreen> {
                   onPressed: () => setState(() => _selectedSemester = null),
                 )
               : IconButton(
+                  tooltip: 'Close',
                   icon: Icon(
                     Icons.close,
                     color: Theme.of(context).colorScheme.onSurface,

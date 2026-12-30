@@ -189,38 +189,6 @@ class NotificationService {
     return await _flutterLocalNotificationsPlugin.pendingNotificationRequests();
   }
 
-  /// Shows an immediate test notification.
-  Future<void> showTestNotification() async {
-    if (!_isInitialized) await init();
-
-    const AndroidNotificationDetails androidPlatformChannelSpecifics =
-        AndroidNotificationDetails(
-          'test_channel',
-          'Test Notifications',
-          channelDescription: 'Used for testing if notifications work',
-          importance: Importance.max,
-          priority: Priority.high,
-          ticker: 'ticker',
-        );
-    const DarwinNotificationDetails iOSPlatformChannelSpecifics =
-        DarwinNotificationDetails(
-          presentAlert: true,
-          presentBadge: true,
-          presentSound: true,
-        );
-    const NotificationDetails platformChannelSpecifics = NotificationDetails(
-      android: androidPlatformChannelSpecifics,
-      iOS: iOSPlatformChannelSpecifics,
-    );
-    await _flutterLocalNotificationsPlugin.show(
-      0,
-      'Test Notification 🚀',
-      'If you see this, notifications are working properly!',
-      platformChannelSpecifics,
-      payload: 'test_payload',
-    );
-  }
-
   /// Cancels a specific pending notification by ID.
   Future<void> cancelNotification(int id) async {
     if (!_isInitialized) await init();

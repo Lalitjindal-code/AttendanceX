@@ -50,6 +50,7 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
         title: const Text('Users'),
         actions: [
           IconButton(
+            tooltip: 'Refresh users',
             icon: const Icon(Icons.refresh),
             onPressed: () {
               setState(() {
