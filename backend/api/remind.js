@@ -63,7 +63,13 @@ async function send(req,res,admin,uid) {
       const snapshot = await db.collection("fcm_devices").where("uid","in",batch).get();
       snapshot.forEach(doc=>{
         const token = doc.data().token;
-        if (token) devices.set(token,doc);
+        // Skip malformed (non-string) tokens: one bad doc must not throw
+        // the whole multicast chunk. Keep every doc per token so dead
+        // tokens can be cleaned up completely, not one duplicate at a time.
+        if (typeof token === "string" && token.length >= 10) {
+          if (!devices.has(token)) devices.set(token,[]);
+          devices.get(token).push(doc);
+        }
       });
     }
   } while(pageToken);
@@ -78,8 +84,9 @@ async function send(req,res,admin,uid) {
     failed+=result.failureCount;
     await Promise.all(result.responses.map(async (r,index)=>{
       if (["messaging/registration-token-not-registered","messaging/invalid-registration-token"].includes(r.error?.code)) {
-        const doc=devices.get(chunk[index]);
-        await doc.ref.delete({lastUpdateTime:doc.updateTime}).catch(()=>{});
+        const docs=devices.get(chunk[index]) || [];
+        await Promise.all(docs.map(doc =>
+          doc.ref.delete({lastUpdateTime:doc.updateTime}).catch(()=>{})));
       }
     }));
   }

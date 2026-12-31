@@ -13,8 +13,11 @@ function fakeAdmin(count) {
     id: `u${String(i).padStart(3, '0')}`,
     data: () => ({name: `User ${i}`, email: `u${i}@example.com`, branch: 'CSE', semester: 3}),
   }));
+  const audit = [];
   const firestore = () => ({
-    collection: () => ({
+    collection: name => name === 'admin_access_log'
+      ? ({add: async entry => { audit.push(entry); }})
+      : ({
       orderBy: () => ({
         startAfter: cursor => ({
           limit: n => ({get: async () => ({docs: docs.filter(d => d.id > cursor).slice(0, n)})}),
@@ -23,6 +26,7 @@ function fakeAdmin(count) {
       }),
     }),
   });
+  firestore.audit = audit;
   firestore.FieldPath = {documentId: () => '__name__'};
   return {firestore};
 }
@@ -56,4 +60,14 @@ test('only exposes directory fields', async () => {
   await listUsers({query: {}}, res, fakeAdmin(1));
   assert.deepEqual(Object.keys(res.body.users[0]).sort(),
     ['branch', 'email', 'id', 'name', 'semester', 'updatedAt']);
+});
+
+test('writes audit log entry for directory export', async () => {
+  const admin = fakeAdmin(3);
+  const res = response();
+  await listUsers({query: {}}, res, admin, 'admin-uid');
+  assert.equal(res.code, 200);
+  assert.equal(admin.firestore.audit.length, 1);
+  assert.equal(admin.firestore.audit[0].uid, 'admin-uid');
+  assert.equal(admin.firestore.audit[0].count, 3);
 });

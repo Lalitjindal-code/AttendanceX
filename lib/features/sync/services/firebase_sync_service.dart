@@ -363,6 +363,7 @@ class FirebaseSyncService {
         'semester': profile['currentSemester'],
         'complete': [
           profile['name'],
+          _auth!.currentUser?.email,
           profile['branch'],
           profile['currentSemester'],
         ].every((x) => x != null && x.toString().trim().isNotEmpty),

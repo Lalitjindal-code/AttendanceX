@@ -25,6 +25,11 @@ service cloud.firestore {
     function validCloudinaryOrNull(val) {
       return val == null || (val is string && val.size() <= 1024 && val.matches('^https://res\\.cloudinary\\.com/ygcexv3a/.+'));
     }
+    // Server-written timestamps only: client must use serverTimestamp(),
+    // so backdated/future-dated records cannot break ordering or triage.
+    function validServerTime(data, key) {
+      return !(key in data) || data[key] == request.time;
+    }
     function validSha256(val) {
       return val is string && val.matches('^[a-f0-9]{64}$');
     }
@@ -61,8 +66,10 @@ service cloud.firestore {
         && item.keys().hasOnly(['sender', 'timestamp', 'text'])
         && item.sender == 'user'
         && item.timestamp is timestamp
+        && item.timestamp <= request.time + duration.value(5, 'm')
+        && item.timestamp >= request.time - duration.value(30, 'd')
         && validString(item.text, 1, 4000)
-        && (!('updatedAt' in request.resource.data) || request.resource.data.updatedAt is timestamp);
+        && validServerTime(request.resource.data, 'updatedAt');
     }
 
     // ── User Directory & Cloud Backups ───────────────────────────────────────
@@ -77,10 +84,19 @@ service cloud.firestore {
         && validOptionalString(request.resource.data, 'branch', 120)
         && validOptionalString(request.resource.data, 'semester', 120)
         && (!('complete' in request.resource.data) || request.resource.data.complete is bool)
-        && (!('updatedAt' in request.resource.data) || request.resource.data.updatedAt is timestamp);
+        && (
+          request.resource.data.get('complete', false) != true
+          || (
+            validString(request.resource.data.get('name', ''), 1, 120)
+            && validString(request.resource.data.get('email', ''), 1, 254)
+            && validString(request.resource.data.get('branch', ''), 1, 120)
+            && validString(request.resource.data.get('semester', ''), 1, 120)
+          )
+        )
+        && validServerTime(request.resource.data, 'updatedAt');
 
       match /backups/latest {
-        allow get: if owner(uid);
+        allow get, delete: if owner(uid);
         allow create, update: if owner(uid)
           && request.resource.data.keys().hasOnly([
             'previousRevision', 'previousCount', 'uid', 'schema', 'revision', 'count', 'lastSynced'
@@ -105,14 +121,14 @@ service cloud.firestore {
               && request.resource.data.previousCount <= 64
             )
           )
-          && (!('lastSynced' in request.resource.data) || request.resource.data.lastSynced is timestamp);
+          && validServerTime(request.resource.data, 'lastSynced');
 
         // Strict server-side backup chunk quota enforcement:
         // - Index strictly bounded to 0..63 (max 64 chunks × 512 KiB = 32 MiB/revision)
         // - Each chunk must belong to the active manifest revision written in the same transaction
         // - Chunk index must be strictly less than manifest.count
         match /chunks/{part} {
-          allow get, delete: if owner(uid);
+          allow get, list, delete: if owner(uid);
           allow create, update: if owner(uid)
             && part.matches('^[a-f0-9]{64}-([0-9]|[1-5][0-9]|6[0-3])$')
             && request.resource.data.keys().hasOnly(['data'])
@@ -131,7 +147,7 @@ service cloud.firestore {
         && device.matches('^[a-f0-9]{48}$')
         && request.resource.data.keys().hasOnly(['uid', 'token', 'updatedAt'])
         && validString(request.resource.data.token, 10, 4096)
-        && (!('updatedAt' in request.resource.data) || request.resource.data.updatedAt is timestamp)
+        && validServerTime(request.resource.data, 'updatedAt')
         && (resource == null || owner(resource.data.uid));
       allow delete: if owner(resource.data.uid);
     }
@@ -152,7 +168,7 @@ service cloud.firestore {
         )
         && validString(request.resource.data.message, 1, 5000)
         && (!('imageUrl' in request.resource.data) || validCloudinaryOrNull(request.resource.data.imageUrl))
-        && (!('createdAt' in request.resource.data) || request.resource.data.createdAt is timestamp);
+        && validServerTime(request.resource.data, 'createdAt');
       allow update: if admin() || appendMessage();
       allow delete: if admin();
     }
@@ -176,8 +192,8 @@ service cloud.firestore {
         && validString(request.resource.data.semester, 1, 40)
         && validCloudinaryOrNull(request.resource.data.imageUrl)
         && validOptionalString(request.resource.data, 'userMessage', 2000)
-        && (!('createdAt' in request.resource.data) || request.resource.data.createdAt is timestamp)
-        && (!('updatedAt' in request.resource.data) || request.resource.data.updatedAt is timestamp);
+        && validServerTime(request.resource.data, 'createdAt')
+        && validServerTime(request.resource.data, 'updatedAt');
       allow update: if admin()
         || appendMessage()
         || (
@@ -185,7 +201,7 @@ service cloud.firestore {
           && !resource.data.get('isChatClosed', false)
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['userMessage', 'updatedAt'])
           && validOptionalString(request.resource.data, 'userMessage', 2000)
-          && (!('updatedAt' in request.resource.data) || request.resource.data.updatedAt is timestamp)
+          && validServerTime(request.resource.data, 'updatedAt')
         );
       allow delete: if admin();
     }
@@ -193,10 +209,30 @@ service cloud.firestore {
     // ── Global Schedules & Admin Broadcast Audit ─────────────────────────────
     match /global_schedules/{id} {
       allow read: if signed();
-      allow write: if admin();
+      // Bounded admin catalog writes: a mistaken/compromised admin write
+      // must not publish unbounded fields to every signed-in user.
+      allow create, update: if admin()
+        && request.resource.data.keys().size() <= 32
+        && validOptionalString(request.resource.data, 'branch', 120)
+        && validOptionalString(request.resource.data, 'semester', 120)
+        && validOptionalString(request.resource.data, 'title', 200)
+        && (!('imageUrl' in request.resource.data)
+            || validCloudinaryOrNull(request.resource.data.imageUrl));
+      allow delete: if admin();
     }
     match /sent_reminders/{id} {
-      allow read, create: if admin();
+      allow read: if admin();
+      allow create: if admin()
+        && request.resource.data.keys().hasOnly([
+          'title', 'message', 'target', 'apiUrl', 'sentAt', 'success', 'response'
+        ])
+        && validString(request.resource.data.title, 1, 200)
+        && validString(request.resource.data.message, 1, 4000)
+        && request.resource.data.target in ['all', 'incomplete']
+        && validOptionalString(request.resource.data, 'apiUrl', 1024)
+        && validOptionalString(request.resource.data, 'response', 2000)
+        && request.resource.data.success is bool
+        && validServerTime(request.resource.data, 'sentAt');
     }
   }
 }

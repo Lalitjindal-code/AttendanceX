@@ -2,7 +2,16 @@ const admin = require("firebase-admin");
 function services() {
   if (!admin.apps.length) {
     const key = process.env.FIREBASE_SERVICE_ACCOUNT;
-    admin.initializeApp(key ? {credential:admin.credential.cert(JSON.parse(key))} : {});
+    if (!key) {
+      // Fail fast: silently falling back to ambient ADC can run with the
+      // wrong identity or fail opaquely per-request.
+      throw new Error("FIREBASE_SERVICE_ACCOUNT is not configured");
+    }
+    let parsed;
+    try { parsed = JSON.parse(key); } catch (_) {
+      throw new Error("FIREBASE_SERVICE_ACCOUNT is not valid JSON");
+    }
+    admin.initializeApp({credential:admin.credential.cert(parsed)});
   }
   return admin;
 }

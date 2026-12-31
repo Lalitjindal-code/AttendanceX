@@ -137,6 +137,75 @@ async function commit(uid, writes, opts = {}) {
   });
   await check('b', 'feedbacks/one', 403);
 
+
+  // ── Schedule requests ──
+  await check('a', 'schedule_requests/one', 200, {
+    userId: { stringValue: 'a' },
+    userEmail: { stringValue: 'a@example.com' },
+    branch: { stringValue: 'CSE' },
+    semester: { stringValue: '3' },
+    imageUrl: { nullValue: null },
+    status: { stringValue: 'pending' },
+    adminMessage: { stringValue: '' },
+  }, { email: 'a@example.com', emailVerified: true });
+  await check('b', 'schedule_requests/one', 403);
+  await check('a', 'schedule_requests/spoof', 403, {
+    userId: { stringValue: 'a' },
+    userEmail: { stringValue: 'victim@example.com' },
+    branch: { stringValue: 'CSE' },
+    semester: { stringValue: '3' },
+    imageUrl: { nullValue: null },
+    status: { stringValue: 'pending' },
+    adminMessage: { stringValue: '' },
+  }, { email: 'a@example.com', emailVerified: true });
+
+  // ── Server timestamps + complete profile (SEC2-03) ──
+  await check('a', 'users/a', 403, {
+    updatedAt: { timestampValue: '2020-01-01T00:00:00Z' },
+  }, { email: 'a@example.com', emailVerified: true }); // backdated
+  await check('c', 'users/c', 403, {
+    complete: { booleanValue: true },
+  }, { email: 'c@example.com', emailVerified: true }); // complete w/o fields
+
+  // ── Backup delete/list + chunk 63 boundary (SEC2-06) ──
+  const rev2 = 'c'.repeat(64);
+  const commit64 = await commit('a', [
+    {
+      update: {
+        name: docBase,
+        fields: {
+          schema: { integerValue: '2' },
+          uid: { stringValue: 'a' },
+          revision: { stringValue: rev2 },
+          count: { integerValue: '64' },
+        },
+      },
+    },
+    {
+      update: {
+        name: `${docBase}/chunks/${rev2}-63`,
+        fields: { data: { bytesValue: 'AQID' } },
+      },
+    },
+  ]);
+  assert.equal(commit64.status, 200, await commit64.text());
+  await check('b', 'users/a/backups/latest', 403);
+
+  // ── Global schedules / sent reminders schema (SEC2-05) ──
+  await check('a', 'global_schedules/CSE_3', 403, {
+    branch: { stringValue: 'CSE' },
+  }); // non-admin write
+  await check('admin1', 'global_schedules/CSE_3', 200, {
+    branch: { stringValue: 'CSE' },
+    semester: { stringValue: '3' },
+  }, { admin: true });
+  await check('admin1', 'sent_reminders/one', 403, {
+    title: { stringValue: 'Hi' },
+    message: { stringValue: 'Body' },
+    target: { stringValue: 'everyone' },
+    success: { booleanValue: true },
+  }, { admin: true }); // invalid target
+
   console.log('All Firestore emulator security & quota checks passed');
 })().catch((e) => {
   console.error(e);

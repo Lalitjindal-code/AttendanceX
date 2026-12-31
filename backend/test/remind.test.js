@@ -19,7 +19,7 @@ test('paginate, deduplicate, split sends and throttle repeats',async()=>{
     }),
     collection:name=>({
       doc:()=>({name,update:async()=>{}}),
-      where:(_k,_op,ids)=>({get:async()=>ids.map(uid=>({data:()=>({token:uid})}))})
+      where:(_k,_op,ids)=>({get:async()=>ids.map(uid=>({data:()=>({token:'token-'+uid.padStart(10,'0')})}))})
     })
   };
   const fake={
@@ -58,7 +58,7 @@ test('idempotency key replays finished result without resending', async () => {
         name,
         update: async value => { if (name === 'broadcast_requests') request = {...request, ...value}; },
       }),
-      where: (_k, _op, ids) => ({get: async () => ids.map(uid => ({data: () => ({token: uid})}))}),
+      where: (_k, _op, ids) => ({get: async () => ids.map(uid => ({data: () => ({token: 'token-1234567890'})}))}),
     }),
   };
   const fake = {
@@ -80,4 +80,38 @@ test('idempotency key replays finished result without resending', async () => {
   const conflict = response();
   await send({body: {...req.body, message: 'C'}}, conflict, fake, 'owner');
   assert.equal(conflict.code, 409);
+});
+
+test('malformed tokens skipped, dead token deletes all duplicate docs', async () => {
+  const deleted = [];
+  const mkDoc = (token, id) => ({
+    data: () => ({token}),
+    updateTime: 't',
+    ref: {delete: async () => { deleted.push(id); }},
+  });
+  const docs = [mkDoc('valid-token-123', 'd1'), mkDoc('valid-token-123', 'd2'),
+    mkDoc(42, 'bad'), mkDoc(null, 'bad2')];
+  let throttle;
+  const db = {
+    runTransaction: fn => fn({
+      get: async () => ({data: () => throttle}),
+      set: (ref, value) => { if (ref.name === 'broadcast_limits') throttle = value; },
+    }),
+    collection: name => ({
+      doc: () => ({name, update: async () => {}}),
+      where: () => ({get: async () => docs}),
+    }),
+  };
+  const fake = {
+    firestore: () => db,
+    auth: () => ({listUsers: async () => ({users: [{uid: '1'}]})}),
+    messaging: () => ({sendEachForMulticast: async ({tokens}) => ({
+      successCount: 0, failureCount: tokens.length,
+      responses: tokens.map(() => ({error: {code: 'messaging/registration-token-not-registered'}})),
+    })}),
+  };
+  const res = response();
+  await send({body: {target: 'all', title: 'A', message: 'B'}}, res, fake, 'owner');
+  assert.equal(res.body.failed, 1);
+  assert.deepEqual(deleted.sort(), ['d1', 'd2']);
 });
