@@ -117,7 +117,7 @@ Attendify/
 │   │                                         #   profile, notifications, support, admin)
 │   ├── navigation/                           # GoRouter routes, guards & shell scaffold
 │   └── services/                             # Widget, notification, FCM, update & prefs
-├── test/                                     # Unit, widget, and golden tests (231 tests)
+├── test/                                     # Unit, widget, and golden tests (267 tests)
 ├── tool/                                     # Isolated Isar codegen, Firebase & release checks
 └── firestore.rules                           # Role-based Firestore rules & backup quota checks
 ```
@@ -185,8 +185,8 @@ firebase emulators:exec --only firestore --project demo-attendify "node backend/
 ```
 
 Latest verified counts:
-- **Flutter Tests:** 231 passed, 0 failed, 0 skipped
-- **Backend Tests (`backend/`):** 7 passed, 0 failed, 0 skipped
+- **Flutter Tests:** 267 passed, 0 failed, 0 skipped
+- **Backend Tests (`backend/`):** 20 passed, 0 failed, 0 skipped
 - **Firestore Emulator Rules (`backend/rules-check.js`):** 19 passed, 0 failed
 - **Static Analysis (`dart analyze lib`):** 0 issues
 
