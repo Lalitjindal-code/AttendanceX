@@ -88,6 +88,9 @@ android/key.properties
 google-services.json
 GoogleService-Info.plist
 serviceAccountKey.json
+*firebase-adminsdk*.json
+*service-account*.json
+coverage/
 
 # Vercel deployment caches
 .vercel
