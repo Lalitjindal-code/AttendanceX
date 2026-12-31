@@ -22,6 +22,9 @@ service cloud.firestore {
     function validOptionalString(data, key, maxLen) {
       return !(key in data) || data[key] == null || (data[key] is string && data[key].size() <= maxLen);
     }
+    // Pinned to Attendify's own Cloudinary cloud: image URLs from any
+    // other cloud (or host) are rejected, so a client cannot point the
+    // admin UI / account-deletion destroy call at a foreign tenant.
     function validCloudinaryOrNull(val) {
       return val == null || (val is string && val.size() <= 1024 && val.matches('^https://res\\.cloudinary\\.com/ygcexv3a/.+'));
     }

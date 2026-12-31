@@ -154,7 +154,24 @@ async function commit(uid, writes, opts = {}) {
     status: { stringValue: 'new' },
   });
   await check('b', 'feedbacks/one', 403);
-
+  // Cloudinary URLs are pinned to Attendify's own cloud (ygcexv3a):
+  // another cloud name on the same host is rejected, ours is accepted.
+  await check('a', 'feedbacks/foreign_cloud', 403, {
+    userId: { stringValue: 'a' },
+    name: { stringValue: 'Alice' },
+    email: { stringValue: 'No Email Provided' },
+    message: { stringValue: 'Foreign cloud image' },
+    imageUrl: { stringValue: 'https://res.cloudinary.com/othercloud/image/upload/v1/x.png' },
+    status: { stringValue: 'new' },
+  });
+  await check('a', 'feedbacks/own_cloud', 200, {
+    userId: { stringValue: 'a' },
+    name: { stringValue: 'Alice' },
+    email: { stringValue: 'No Email Provided' },
+    message: { stringValue: 'Own cloud image' },
+    imageUrl: { stringValue: 'https://res.cloudinary.com/ygcexv3a/image/upload/v1/x.png' },
+    status: { stringValue: 'new' },
+  });
 
   // ── Schedule requests ──
   await check('a', 'schedule_requests/one', 200, {
