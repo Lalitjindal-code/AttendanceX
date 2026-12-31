@@ -10,6 +10,29 @@ import '../core/constants/app_icons.dart';
 import '../core/constants/app_strings.dart';
 import '../features/tutorials/providers/tutorial_provider.dart';
 
+/// Keeps phone-first screens readable on tablets instead of stretching
+/// content edge-to-edge. Below [maxWidth] this is a no-op.
+class TabletContentConstraint extends StatelessWidget {
+  const TabletContentConstraint({
+    super.key,
+    required this.child,
+    this.maxWidth = 1100,
+  });
+
+  final Widget child;
+  final double maxWidth;
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: ConstrainedBox(
+        constraints: BoxConstraints(maxWidth: maxWidth),
+        child: child,
+      ),
+    );
+  }
+}
+
 /// The root scaffold for the application's bottom navigation bar.
 ///
 /// Meridian-styled: top border separator, pill indicator, custom icons.
@@ -73,11 +96,13 @@ class _ShellScaffoldState extends ConsumerState<ShellScaffold> {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     return Scaffold(
-      body: DashboardVisibility(
-        visible:
-            (ModalRoute.isCurrentOf(context) ?? true) &&
-            widget.navigationShell.currentIndex == 0,
-        child: widget.navigationShell,
+      body: TabletContentConstraint(
+        child: DashboardVisibility(
+          visible:
+              (ModalRoute.isCurrentOf(context) ?? true) &&
+              widget.navigationShell.currentIndex == 0,
+          child: widget.navigationShell,
+        ),
       ),
       bottomNavigationBar: SwipeSteps(
         onStep: (delta) {
