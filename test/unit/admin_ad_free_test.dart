@@ -69,6 +69,14 @@ void main() {
       expect(AdEligibilityService.isAdFree, isTrue);
     });
 
+    test('expired reward does not make user ad-free', () async {
+      await PreferencesService.instance.setString(
+        PreferencesService.keyAdFreeUntil,
+        DateTime.now().subtract(const Duration(minutes: 1)).toIso8601String(),
+      );
+      expect(AdEligibilityService.isAdFree, isFalse);
+    });
+
     test('reward never shortens a longer existing grant', () async {
       final longer = DateTime.now().add(const Duration(days: 7));
       await PreferencesService.instance.setString(

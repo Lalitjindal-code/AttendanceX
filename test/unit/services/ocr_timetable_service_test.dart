@@ -182,6 +182,13 @@ void main() {
         expect(mon3.subjectName, 'Discrete Mathematics');
         expect(mon3.faculty, 'Prof. Poonam Lata Prabhakar');
 
+        final wedMorning = entries[3];
+        expect(wedMorning.dayOfWeek, 3);
+        expect(wedMorning.startTime, '10:30');
+        expect(wedMorning.endTime, '11:30');
+        expect(wedMorning.subjectName, 'Discrete Mathematics');
+        expect(wedMorning.room, 'Room No 209');
+
         // WED 14:30-16:30 merged 2h lab AI-306 -> Web Application Development
         final wedLab = entries[4];
         expect(wedLab.dayOfWeek, 3);
@@ -207,6 +214,18 @@ void main() {
       );
       expect(evening.single.startTime, '20:00');
       expect(evening.single.endTime, '21:00');
+    });
+
+    test('empty and garbage text produce no entries', () {
+      expect(OcrTimetableService.parseText(''), isEmpty);
+      expect(OcrTimetableService.parseText('hello world\nno classes'), isEmpty);
+    });
+
+    test('acronyms are preserved in subject names', () {
+      final entries = OcrTimetableService.parseText(
+        'Monday\nAI DBMS 10:00 - 11:00',
+      );
+      expect(entries.single.subjectName, 'AI DBMS');
     });
 
     test('single meridiem is inherited by the other endpoint', () {

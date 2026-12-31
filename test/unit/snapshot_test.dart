@@ -23,10 +23,9 @@ void main() {
     'schedules': [],
     'tasks': [],
   };
-  test(
-    'complete snapshot includes attendance history',
-    () => validateSnapshot(sample()),
-  );
+  test('complete snapshot includes attendance history', () {
+    expect(() => validateSnapshot(sample()), returnsNormally);
+  });
   test('reject missing history before clearing data', () {
     expect(
       () => validateSnapshot(sample()..remove('history')),
@@ -42,6 +41,34 @@ void main() {
     final data = sample();
     data['history'][0]['attendanceId'] = 99;
     expect(() => validateSnapshot(data), throwsFormatException);
+  });
+
+  test('reject duplicate ids, orphan rows and wrong types', () {
+    final duplicate = sample();
+    duplicate['subjects'].add({'id': 3, 'semesterId': 2});
+    expect(() => validateSnapshot(duplicate), throwsFormatException);
+
+    final orphanSubject = sample();
+    orphanSubject['subjects'][0]['semesterId'] = 99;
+    expect(() => validateSnapshot(orphanSubject), throwsFormatException);
+
+    final orphanSchedule = sample();
+    orphanSchedule['schedules'].add({
+      'id': 6,
+      'semesterId': 2,
+      'subjectId': 99,
+    });
+    expect(() => validateSnapshot(orphanSchedule), throwsFormatException);
+
+    final orphanTask = sample();
+    orphanTask['tasks'].add({'id': 7, 'semesterId': 99, 'subjectId': 3});
+    expect(() => validateSnapshot(orphanTask), throwsFormatException);
+
+    final wrongType = sample();
+    wrongType['profiles'] = [
+      {'id': '1'},
+    ];
+    expect(() => validateSnapshot(wrongType), throwsFormatException);
   });
 
   test('restore selection survives profile with no semester (FEAT-65)', () {
