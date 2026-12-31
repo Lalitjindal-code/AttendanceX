@@ -29,9 +29,13 @@ class VerifyRelease {
       signer.checkValidity();
       String fingerprint = HexFormat.of().formatHex(
           java.security.MessageDigest.getInstance("SHA-256").digest(signer.getEncoded()));
-      String expected = args[2].replace(":", "").trim();
-      if (expected.isEmpty() || !fingerprint.equalsIgnoreCase(expected))
-        throw new IOException("APK and AAB signers differ");
+      String expected = args[2].replaceAll("[:\\s-]", "").toLowerCase(Locale.ROOT);
+      if (!expected.matches("^[0-9a-f]{64}$"))
+        throw new IllegalArgumentException(
+            "Malformed or empty expected APK signer SHA-256 fingerprint: '" + args[2] + "'");
+      if (!fingerprint.equals(expected))
+        throw new IOException(
+            "APK and AAB signers differ (APK=" + expected + ", AAB=" + fingerprint + ")");
       verifyNative(bundle, "base/lib/");
       verifyNative(apk, "lib/");
       System.out.println("AAB signature and 64-bit ELF alignment checks passed");
