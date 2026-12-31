@@ -115,3 +115,30 @@ test('malformed tokens skipped, dead token deletes all duplicate docs', async ()
   assert.equal(res.body.failed, 1);
   assert.deepEqual(deleted.sort(), ['d1', 'd2']);
 });
+
+test('multicast failure marks audit/request failed, returns 502', async () => {
+  let throttle; let request; const updates = [];
+  const db = {
+    runTransaction: fn => fn({
+      get: async ref => ({data: () => ref.name === 'broadcast_requests' ? request : throttle}),
+      set: (ref, value) => {
+        if (ref.name === 'broadcast_requests') request = value;
+        if (ref.name === 'broadcast_limits') throttle = value;
+      },
+    }),
+    collection: name => ({
+      doc: () => ({name, update: async v => { updates.push([name, v.state]); if (name === 'broadcast_requests') request = {...request, ...v}; }}),
+      where: () => ({get: async () => [{data: () => ({token: 'valid-token-123'})}]}),
+    }),
+  };
+  const fake = {
+    firestore: () => db,
+    auth: () => ({listUsers: async () => ({users: [{uid: '1'}]})}),
+    messaging: () => ({sendEachForMulticast: async () => { throw new Error('fcm down'); }}),
+  };
+  const res = response();
+  await send({body: {target: 'all', title: 'A', message: 'B', idempotencyKey: 'request_key_123456'}}, res, fake, 'owner');
+  assert.equal(res.code, 502);
+  assert.equal(request.state, 'failed');
+  assert.ok(updates.some(([n, s]) => n === 'broadcast_audit' && s === 'failed'));
+});

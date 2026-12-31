@@ -4,7 +4,7 @@
   "description": "Backend API for Attendify",
   "scripts": {
     "test": "node --test",
-    "check": "node --check guard.js && node --check api/remind.js && node --check api/users.js && node --check api/account.js"
+    "check": "node --check guard.js && node --check api/remind.js && node --check api/users.js && node --check api/account.js && node --check rules-check.js"
   },
   "dependencies": {
     "firebase-admin": "^12.0.0"

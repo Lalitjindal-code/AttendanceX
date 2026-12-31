@@ -150,3 +150,23 @@ test("authenticate rejects wrong method", async () => {
   await route({method: "GET", headers: {}}, res);
   assert.equal(res.code, 405);
 });
+
+test("foreign-cloud images are retained, never sent signed destroy", async () => {
+  const admin = fakeAdmin();
+  const oldFetch = global.fetch;
+  const oldKey = process.env.CLOUDINARY_API_KEY;
+  const oldSecret = process.env.CLOUDINARY_API_SECRET;
+  let fetchCalls = 0;
+  global.fetch = async () => { fetchCalls++; throw new Error("must not be called"); };
+  process.env.CLOUDINARY_API_KEY = "test-key";
+  process.env.CLOUDINARY_API_SECRET = "test-secret";
+  try {
+    const result = await deleteAccount(admin, "u1");
+    assert.equal(result.retainedImages, 1);
+    assert.equal(fetchCalls, 0);
+  } finally {
+    global.fetch = oldFetch;
+    if (oldKey === undefined) delete process.env.CLOUDINARY_API_KEY; else process.env.CLOUDINARY_API_KEY = oldKey;
+    if (oldSecret === undefined) delete process.env.CLOUDINARY_API_SECRET; else process.env.CLOUDINARY_API_SECRET = oldSecret;
+  }
+});

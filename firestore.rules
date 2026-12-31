@@ -51,11 +51,11 @@ service cloud.firestore {
       return owner(request.resource.data.userId)
         && !request.resource.data.keys().hasAny(['messages', 'isChatClosed']);
     }
-    function appendMessage() {
+    function appendMessage(sender) {
       let old = resource.data.get('messages', []);
       let next = request.resource.data.messages;
       let item = next[old.size()];
-      return mine()
+      return (sender == 'user' ? mine() : admin())
         && !resource.data.get('isChatClosed', false)
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['messages', 'updatedAt'])
         && next is list
@@ -65,11 +65,26 @@ service cloud.firestore {
         && item is map
         && item.keys().hasOnly(['sender', 'timestamp', 'text', 'id'])
         && (!('id' in item) || validString(item.id, 1, 80))
-        && item.sender == 'user'
+        && item.sender == sender
         && item.timestamp is timestamp
         && item.timestamp <= request.time + duration.value(5, 'm')
         && item.timestamp >= request.time - duration.value(30, 'd')
         && validString(item.text, 1, 4000)
+        && validServerTime(request.resource.data, 'updatedAt');
+    }
+    // Admin ticket triage may only move status/close state (and the admin
+    // note on schedule requests). Identity and user content fields are
+    // immutable for everyone, including a compromised admin session.
+    function adminTicketMeta(statuses, allowAdminMessage) {
+      return admin()
+        && request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly(allowAdminMessage
+              ? ['status', 'isChatClosed', 'adminMessage', 'updatedAt']
+              : ['status', 'isChatClosed', 'updatedAt'])
+        && request.resource.data.get('status', '') in statuses
+        && (!('isChatClosed' in request.resource.data)
+            || request.resource.data.isChatClosed is bool)
+        && validOptionalString(request.resource.data, 'adminMessage', 2000)
         && validServerTime(request.resource.data, 'updatedAt');
     }
 
@@ -170,7 +185,8 @@ service cloud.firestore {
         && validString(request.resource.data.message, 1, 5000)
         && (!('imageUrl' in request.resource.data) || validCloudinaryOrNull(request.resource.data.imageUrl))
         && validServerTime(request.resource.data, 'createdAt');
-      allow update: if admin() || appendMessage();
+      allow update: if appendMessage('user') || appendMessage('admin')
+        || adminTicketMeta(['new', 'resolved'], false);
       allow delete: if admin();
     }
 
@@ -195,8 +211,8 @@ service cloud.firestore {
         && validOptionalString(request.resource.data, 'userMessage', 2000)
         && validServerTime(request.resource.data, 'createdAt')
         && validServerTime(request.resource.data, 'updatedAt');
-      allow update: if admin()
-        || appendMessage()
+      allow update: if appendMessage('user') || appendMessage('admin')
+        || adminTicketMeta(['pending', 'approved', 'rejected', 'resolved'], true)
         || (
           mine()
           && !resource.data.get('isChatClosed', false)
@@ -213,7 +229,10 @@ service cloud.firestore {
       // Bounded admin catalog writes: a mistaken/compromised admin write
       // must not publish unbounded fields to every signed-in user.
       allow create, update: if admin()
-        && request.resource.data.keys().size() <= 32
+        && request.resource.data.keys().hasOnly([
+          'branch', 'semester', 'title', 'imageUrl', 'updatedAt'
+        ])
+        && validServerTime(request.resource.data, 'updatedAt')
         && validOptionalString(request.resource.data, 'branch', 120)
         && validOptionalString(request.resource.data, 'semester', 120)
         && validOptionalString(request.resource.data, 'title', 200)
@@ -230,10 +249,12 @@ service cloud.firestore {
         && validString(request.resource.data.title, 1, 200)
         && validString(request.resource.data.message, 1, 4000)
         && request.resource.data.target in ['all', 'incomplete']
-        && validOptionalString(request.resource.data, 'apiUrl', 1024)
+        && (!('apiUrl' in request.resource.data)
+            || request.resource.data.apiUrl == 'https://attendify-backend-one.vercel.app/api/remind')
         && validOptionalString(request.resource.data, 'response', 2000)
         && request.resource.data.success is bool
         && validServerTime(request.resource.data, 'sentAt');
+      allow delete: if admin();
     }
   }
 }

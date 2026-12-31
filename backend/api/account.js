@@ -49,7 +49,7 @@ async function deleteAccount(admin, uid) {
   await db.collection("broadcast_limits").doc(uid).delete();
 
   let retainedImages = imageUrls.length;
-  if (process.env.CLOUDINARY_API_SECRET && imageUrls.length) {
+  if (process.env.CLOUDINARY_API_SECRET && process.env.CLOUDINARY_API_KEY && imageUrls.length) {
     retainedImages = await destroyCloudinaryImages(imageUrls);
   }
 
@@ -63,6 +63,14 @@ async function destroyCloudinaryImages(imageUrls) {
   for (const url of imageUrls) {
     try {
       const parsed = new URL(url);
+      // Never send a signed destroy to a foreign cloud: only our pinned
+      // tenant (same pin as firestore.rules) may receive credentials.
+      if (parsed.protocol !== "https:" ||
+          parsed.hostname !== "res.cloudinary.com" ||
+          !parsed.pathname.startsWith("/ygcexv3a/")) {
+        retained++;
+        continue;
+      }
       const parts = parsed.pathname.split("/").filter(Boolean);
       // /<cloud>/image/upload/v<version>/<public_id>.<ext>
       const uploadIndex = parts.indexOf("upload");
@@ -86,7 +94,7 @@ async function destroyCloudinaryImages(imageUrls) {
       });
       const response = await fetch(
         `https://api.cloudinary.com/v1_1/${cloud}/image/destroy`,
-        {method: "POST", body},
+        {method: "POST", body, signal: AbortSignal.timeout(10000)},
       );
       const result = await response.json().catch(() => ({}));
       if (result.result !== "ok" && result.result !== "not found") {

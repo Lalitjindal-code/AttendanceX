@@ -206,6 +206,62 @@ async function commit(uid, writes, opts = {}) {
     success: { booleanValue: true },
   }, { admin: true }); // invalid target
 
+  // ── Admin ticket schema: identity/content immutable ──
+  const feedbackDoc = {
+    userId: { stringValue: 'a' },
+    name: { stringValue: 'Alice' },
+    email: { stringValue: 'No Email Provided' },
+    message: { stringValue: 'Great app!' },
+    status: { stringValue: 'resolved' },
+    isChatClosed: { booleanValue: true },
+  };
+  await check('admin1', 'feedbacks/one', 200, feedbackDoc, { admin: true });
+  await check('admin1', 'feedbacks/one', 403, {
+    ...feedbackDoc,
+    userId: { stringValue: 'victim' },
+  }, { admin: true }); // admin cannot reassign ticket owner
+  await check('admin1', 'feedbacks/one', 403, {
+    ...feedbackDoc,
+    message: { stringValue: 'rewritten' },
+  }, { admin: true }); // admin cannot rewrite user content
+  await check('admin1', 'feedbacks/one', 403, {
+    ...feedbackDoc,
+    status: { stringValue: 'bogus' },
+  }, { admin: true }); // status enum
+  const requestDoc = {
+    userId: { stringValue: 'a' },
+    userEmail: { stringValue: 'a@example.com' },
+    branch: { stringValue: 'CSE' },
+    semester: { stringValue: '3' },
+    imageUrl: { nullValue: null },
+    status: { stringValue: 'approved' },
+    adminMessage: { stringValue: 'Done' },
+  };
+  await check('admin1', 'schedule_requests/one', 200, requestDoc, { admin: true });
+  await check('admin1', 'schedule_requests/one', 403, {
+    ...requestDoc,
+    adminMessage: { stringValue: 'x'.repeat(2001) },
+  }, { admin: true }); // adminMessage bounded
+  await check('admin1', 'global_schedules/CSE_3', 403, {
+    branch: { stringValue: 'CSE' },
+    semester: { stringValue: '3' },
+    injected: { stringValue: 'nope' },
+  }, { admin: true }); // global schedule schema pinned
+  await check('admin1', 'sent_reminders/two', 403, {
+    title: { stringValue: 'Hi' },
+    message: { stringValue: 'Body' },
+    target: { stringValue: 'all' },
+    apiUrl: { stringValue: 'https://evil.example/api/remind' },
+    success: { booleanValue: true },
+  }, { admin: true }); // apiUrl pinned to backend host
+  await check('admin1', 'sent_reminders/two', 200, {
+    title: { stringValue: 'Hi' },
+    message: { stringValue: 'Body' },
+    target: { stringValue: 'all' },
+    apiUrl: { stringValue: 'https://attendify-backend-one.vercel.app/api/remind' },
+    success: { booleanValue: true },
+  }, { admin: true });
+
   console.log('All Firestore emulator security & quota checks passed');
 })().catch((e) => {
   console.error(e);

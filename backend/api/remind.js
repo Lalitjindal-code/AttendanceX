@@ -47,6 +47,14 @@ async function send(req,res,admin,uid) {
     }
     return res.status(429).json({error:"Please wait before sending again"});
   }
+  // A failure after the throttle transaction must not leave the audit /
+  // idempotency records stuck in "started" (same key would 429 forever).
+  let sent=0, failed=0;
+  const markFailed = async () => {
+    await log.update({sent,failed,state:"failed"}).catch(()=>{});
+    if (request) await request.update({sent,failed,state:"failed"}).catch(()=>{});
+  };
+  try {
   const devices = new Map();
   let pageToken;
   do {
@@ -74,7 +82,13 @@ async function send(req,res,admin,uid) {
     }
   } while(pageToken);
   const tokens = [...devices.keys()];
-  let sent=0, failed=0;
+  // Explicit pre-send cap: an audience too large for one serverless run
+  // fails loudly before anything is sent, never a silent partial send.
+  const MAX_BROADCAST_TOKENS = 10000;
+  if (tokens.length > MAX_BROADCAST_TOKENS) {
+    await markFailed();
+    return res.status(413).json({error:"Audience too large for one broadcast"});
+  }
   for(let i=0;i<tokens.length;i+=500) {
     const chunk=tokens.slice(i,i+500);
     const result=await admin.messaging().sendEachForMulticast({
@@ -93,6 +107,10 @@ async function send(req,res,admin,uid) {
   await log.update({sent,failed,state:"finished"});
   if (request) await request.update({sent,failed,state:"finished"});
   return res.status(200).json({sent,failed,message:"Delivered to FCM: "+sent+", failed: "+failed});
+  } catch (_) {
+    await markFailed();
+    return res.status(502).json({error:"Broadcast failed",sent,failed});
+  }
 }
 module.exports = protect("POST",send);
 module.exports.send = send;
