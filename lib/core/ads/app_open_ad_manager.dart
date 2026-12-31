@@ -23,6 +23,7 @@ class AppOpenAdManager {
   final String _testAdUnitIdIOS = 'ca-app-pub-3940256099942544/5575463023';
 
   String get _adUnitId {
+    if (kIsWeb || Platform.isWindows) return '';
     if (kDebugMode) {
       return Platform.isAndroid ? _testAdUnitIdAndroid : _testAdUnitIdIOS;
     }
@@ -39,6 +40,10 @@ class AppOpenAdManager {
     VoidCallback? onAdLoaded,
     VoidCallback? onAdFailedToLoad,
   }) {
+    if (kIsWeb || Platform.isWindows) {
+      onAdFailedToLoad?.call();
+      return;
+    }
     if (AdEligibilityService.isAdFree) {
       debugPrint('Ad-Free is active. Skipping AppOpenAd load.');
       onAdFailedToLoad?.call();

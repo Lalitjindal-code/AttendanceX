@@ -109,6 +109,7 @@ class NotificationService {
   void deliverPendingLaunch() => _deliverPendingLaunch();
 
   Future<bool?> requestPermissions() async {
+    if (kIsWeb) return false;
     if (Platform.isIOS) {
       return await _flutterLocalNotificationsPlugin
           .resolvePlatformSpecificImplementation<

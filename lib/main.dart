@@ -240,6 +240,14 @@ Future<void> _openSession(String? uid) async {
     }
     await raw.remove('pending_local_wipe');
   }
+  // Auth may have changed while the previous store was closing. Do not
+  // open the stale account's database; the queued auth event will open
+  // the current session next.
+  if (!kIsWeb &&
+      !Platform.isWindows &&
+      FirebaseAuth.instance.currentUser?.uid != uid) {
+    return;
+  }
   store.namespace = legacy ? '' : '$name.';
   await IsarService.instance.initialize(name: name);
   await raw.setString('session_store', name);

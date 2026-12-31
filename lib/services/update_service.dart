@@ -2,7 +2,7 @@ import 'dart:io';
 import 'package:crypto/crypto.dart';
 import 'package:dio/dio.dart';
 import 'package:firebase_remote_config/firebase_remote_config.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
 import 'package:open_filex/open_filex.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:path_provider/path_provider.dart';
@@ -68,6 +68,7 @@ class UpdateService {
     final apkSha256 = _remoteConfig.getString('latest_apk_sha256').trim();
 
     final isAvailable =
+        !kIsWeb &&
         Platform.isAndroid &&
         isNewerVersion(remoteVersion, currentVersion) &&
         validUpdateUrl(apkUrl);
@@ -123,7 +124,8 @@ class UpdateService {
     required ValueChanged<String> onError,
     String expectedSha256 = '',
   }) async {
-    if (!Platform.isAndroid ||
+    if (kIsWeb ||
+        !Platform.isAndroid ||
         !validUpdateUrl(url) ||
         !RegExp(r'^attendify_update_[0-9.+]+\.apk$').hasMatch(fileName)) {
       onError('Invalid Android update link.');
