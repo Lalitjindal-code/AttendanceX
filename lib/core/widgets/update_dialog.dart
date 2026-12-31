@@ -52,6 +52,7 @@ class _UpdateDialogState extends ConsumerState<UpdateDialog> {
     await widget.updateService.downloadAndInstallUpdate(
       url: widget.updateInfo.apkUrl,
       fileName: fileName,
+      expectedSha256: widget.updateInfo.apkSha256,
       onProgress: (progress) {
         if (mounted) {
           setState(() => _progress = progress);
@@ -85,7 +86,9 @@ class _UpdateDialogState extends ConsumerState<UpdateDialog> {
     final percent = (_progress * 100).clamp(0, 100).toStringAsFixed(1);
 
     return PopScope(
-      canPop: !info.isMandatory && !_isDownloading,
+      canPop:
+          !_isDownloading &&
+          (!info.isMandatory || _error != null || _installerOpened),
       child: AlertDialog(
         scrollable: true,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
@@ -301,7 +304,8 @@ class _UpdateDialogState extends ConsumerState<UpdateDialog> {
           ],
         ),
         actions: [
-          if (!info.isMandatory && !_isDownloading)
+          if (!_isDownloading &&
+              (!info.isMandatory || _error != null || _installerOpened))
             TextButton(
               onPressed: () => Navigator.of(context).pop(),
               child: const Text('Later'),

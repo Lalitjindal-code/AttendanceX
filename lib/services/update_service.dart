@@ -41,6 +41,7 @@ class UpdateService {
       ),
     );
     await _remoteConfig.setDefaults(const {
+      'active_ad_network': 'unity',
       'latest_app_version': '1.0.0',
       'latest_apk_url': '',
       'update_release_notes': '',

@@ -22,6 +22,12 @@ class AdNetworkController {
 
       await _remoteConfig.setDefaults(const {
         'active_ad_network': 'unity', // Default to unity while AdMob is pending
+        // setDefaults replaces all defaults; keep update keys too.
+        'latest_app_version': '1.0.0',
+        'latest_apk_url': '',
+        'update_release_notes': '',
+        'is_update_mandatory': false,
+        'latest_apk_sha256': '',
       });
 
       await _remoteConfig.fetchAndActivate();

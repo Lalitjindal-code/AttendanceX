@@ -8,6 +8,10 @@ import 'package:firebase_auth/firebase_auth.dart';
 final feedbackServiceProvider = Provider((ref) => FeedbackService());
 
 class FeedbackService {
+  String? _lastUploadKey;
+  String? _lastUploadUrl;
+  String? _lastSubmissionKey;
+  String? _lastSubmissionId;
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
   final FirebaseAuth _auth = FirebaseAuth.instance;
 
@@ -16,9 +20,15 @@ class FeedbackService {
   static const String _uploadPreset = 'attendify_preset';
 
   Future<String?> uploadImageToCloudinary(File imageFile) async {
-    if (_auth.currentUser == null ||
-        await imageFile.length() > 5 * 1024 * 1024) {
+    final length = await imageFile.length();
+    if (_auth.currentUser == null || length > 5 * 1024 * 1024) {
       throw Exception('Sign in and select an image up to 5 MB.');
+    }
+    final stat = await imageFile.stat();
+    final uploadKey =
+        '${imageFile.path}|$length|${stat.modified.millisecondsSinceEpoch}';
+    if (_lastUploadKey == uploadKey && _lastUploadUrl != null) {
+      return _lastUploadUrl;
     }
     final uri = Uri.parse(
       'https://api.cloudinary.com/v1_1/$_cloudName/image/upload',
@@ -32,7 +42,10 @@ class FeedbackService {
     if (response.statusCode == 200) {
       final responseData = await response.stream.bytesToString();
       final json = jsonDecode(responseData);
-      return json['secure_url'] as String?;
+      final url = json['secure_url'] as String?;
+      _lastUploadKey = uploadKey;
+      _lastUploadUrl = url;
+      return url;
     } else {
       throw Exception('Failed to upload image to Cloudinary');
     }
@@ -51,16 +64,24 @@ class FeedbackService {
     }
 
     final user = _auth.currentUser;
-
-    await _firestore.collection('feedbacks').add({
-      'name': name,
-      'email': email.isNotEmpty ? email : 'No Email Provided',
-      'message': message,
-      'imageUrl': imageUrl,
-      'userId': user?.uid,
-      'createdAt': FieldValue.serverTimestamp(),
-      'status': 'new', // For admin panel tracking
-    });
+    final submissionKey = '${user?.uid}|$name|$email|$message|$imageUrl';
+    if (_lastSubmissionKey != submissionKey || _lastSubmissionId == null) {
+      _lastSubmissionKey = submissionKey;
+      _lastSubmissionId = _firestore.collection('feedbacks').doc().id;
+    }
+    await _firestore
+        .collection('feedbacks')
+        .doc(_lastSubmissionId)
+        .set({
+          'name': name,
+          'email': email.isNotEmpty ? email : 'No Email Provided',
+          'message': message,
+          'imageUrl': imageUrl,
+          'userId': user?.uid,
+          'createdAt': FieldValue.serverTimestamp(),
+          'status': 'new', // For admin panel tracking
+        })
+        .timeout(const Duration(seconds: 20));
   }
 
   Stream<QuerySnapshot<Map<String, dynamic>>> watchAllFeedbacks() {
@@ -83,12 +104,21 @@ class FeedbackService {
     String sender,
     String text,
   ) async {
-    await _firestore.collection('feedbacks').doc(feedbackId).update({
-      'messages': FieldValue.arrayUnion([
-        {'sender': sender, 'text': text, 'timestamp': Timestamp.now()},
-      ]),
-      'updatedAt': FieldValue.serverTimestamp(),
-    });
+    await _firestore
+        .collection('feedbacks')
+        .doc(feedbackId)
+        .update({
+          'messages': FieldValue.arrayUnion([
+            {
+              'id': '${DateTime.now().microsecondsSinceEpoch}-${text.hashCode}',
+              'sender': sender,
+              'text': text,
+              'timestamp': Timestamp.now(),
+            },
+          ]),
+          'updatedAt': FieldValue.serverTimestamp(),
+        })
+        .timeout(const Duration(seconds: 20));
   }
 
   Future<void> closeChatSession(String feedbackId) async {
