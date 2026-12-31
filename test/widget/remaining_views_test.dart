@@ -6,7 +6,7 @@ import 'package:attendify/features/auth/screens/login_screen.dart';
 import 'package:attendify/features/onboarding/widgets/onboarding_page.dart';
 import 'package:attendify/features/college/screens/college_zone_screen.dart';
 import 'package:attendify/features/schedule/screens/request_timetable_screen.dart';
-import 'package:attendify/features/settings/models/app_settings.dart';
+import 'package:attendify/core/models/app_settings.dart';
 import 'package:attendify/features/settings/providers/settings_provider.dart';
 import 'package:attendify/database/collections/attendance_history_collection.dart';
 import 'package:attendify/core/enums/attendance_status.dart';

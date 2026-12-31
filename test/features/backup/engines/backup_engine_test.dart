@@ -2,7 +2,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:attendify/features/backup/engines/backup_engine.dart';
 import 'package:attendify/features/backup/repositories/local_storage_repository.dart';
-import 'package:attendify/features/settings/models/app_settings.dart';
+import 'package:attendify/core/models/app_settings.dart';
 import 'package:attendify/core/enums/attendance_status.dart';
 import 'package:attendify/core/enums/task_type.dart';
 import 'package:attendify/database/collections/academic_task_collection.dart';

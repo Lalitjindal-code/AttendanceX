@@ -7,7 +7,7 @@ import '../engines/backup_engine.dart';
 import '../repositories/local_storage_repository.dart';
 import '../../../services/preferences_service.dart';
 import '../../../services/widget_service.dart';
-import '../../settings/models/app_settings.dart';
+import 'package:attendify/core/models/app_settings.dart';
 import '../../settings/providers/settings_provider.dart';
 import '../../../database/collections/academic_task_collection.dart';
 import '../../../database/collections/attendance_collection.dart';

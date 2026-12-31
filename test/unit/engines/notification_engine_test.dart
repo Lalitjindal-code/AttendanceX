@@ -1,12 +1,12 @@
-import 'package:attendify/features/notifications/models/reminder_payload.dart';
-import 'package:attendify/features/notifications/models/scheduled_notification.dart';
+import 'package:attendify/core/models/reminder_payload.dart';
+import 'package:attendify/core/models/scheduled_notification.dart';
 import 'package:attendify/core/enums/attendance_status.dart';
 import 'package:attendify/database/collections/attendance_collection.dart';
 import 'package:attendify/database/collections/schedule_collection.dart';
 import 'package:attendify/database/collections/subject_collection.dart';
 import 'package:attendify/database/collections/semester_collection.dart';
 import 'package:attendify/features/notifications/engines/notification_engine.dart';
-import 'package:attendify/features/settings/models/app_settings.dart';
+import 'package:attendify/core/models/app_settings.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

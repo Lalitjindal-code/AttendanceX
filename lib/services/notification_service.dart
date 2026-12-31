@@ -1,5 +1,5 @@
-import '../features/notifications/models/reminder_payload.dart';
-import 'package:attendify/features/notifications/models/scheduled_notification.dart';
+import 'package:attendify/core/models/reminder_payload.dart';
+import 'package:attendify/core/models/scheduled_notification.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:timezone/data/latest_all.dart' as tz;
 import 'package:timezone/timezone.dart' as tz;

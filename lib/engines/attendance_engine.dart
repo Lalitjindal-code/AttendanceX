@@ -3,9 +3,9 @@ import '../core/enums/gt_mode.dart';
 import '../core/enums/lecture_type.dart';
 import '../database/collections/attendance_collection.dart';
 import '../database/collections/schedule_collection.dart';
-import '../features/dashboard/models/attendance_summary.dart';
-import '../features/dashboard/models/smart_suggestion.dart';
-import '../features/settings/models/app_settings.dart';
+import 'package:attendify/core/models/attendance_summary.dart';
+import 'package:attendify/core/models/smart_suggestion.dart';
+import 'package:attendify/core/models/app_settings.dart';
 
 import '../database/collections/semester_collection.dart';
 

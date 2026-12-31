@@ -2,7 +2,7 @@ import 'package:go_router/go_router.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_radius.dart';
 import '../../../navigation/app_routes.dart';
-import '../../settings/models/app_settings.dart';
+import 'package:attendify/core/models/app_settings.dart';
 import '../../settings/providers/settings_provider.dart';
 import '../widgets/attendance_patterns.dart';
 import '../widgets/attendance_overview.dart';

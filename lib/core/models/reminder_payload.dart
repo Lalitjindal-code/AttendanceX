@@ -1,5 +1,5 @@
 import 'dart:convert';
-import 'scheduled_notification.dart';
+import 'package:attendify/core/models/scheduled_notification.dart';
 
 class ReminderPayload {
   const ReminderPayload(this.type, this.when);

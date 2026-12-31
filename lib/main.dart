@@ -28,7 +28,7 @@ import 'navigation/app_router.dart';
 import 'navigation/app_routes.dart';
 import 'services/preferences_service.dart';
 import 'services/notification_service.dart';
-import 'features/notifications/models/reminder_payload.dart';
+import 'package:attendify/core/models/reminder_payload.dart';
 import 'features/sync/services/firebase_sync_service.dart';
 import 'features/security/widgets/app_lock_wrapper.dart';
 import 'core/utils/widget_refresh.dart';

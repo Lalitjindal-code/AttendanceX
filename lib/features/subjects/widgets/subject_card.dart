@@ -4,7 +4,7 @@ import '../../../core/constants/app_durations.dart';
 import '../../../core/constants/app_radius.dart';
 import '../../../core/enums/attendance_status.dart';
 import '../../../database/collections/subject_collection.dart';
-import '../../dashboard/models/attendance_summary.dart';
+import 'package:attendify/core/models/attendance_summary.dart';
 
 class SubjectCard extends StatelessWidget {
   const SubjectCard({

@@ -8,7 +8,7 @@ import 'package:attendify/features/analytics/models/attendance_forecast.dart';
 import 'package:attendify/features/analytics/models/subject_statistics.dart';
 import 'package:attendify/features/analytics/services/pdf_report_service.dart';
 import 'package:attendify/features/analytics/widgets/attendance_activity_heatmap.dart';
-import 'package:attendify/features/dashboard/models/attendance_summary.dart';
+import 'package:attendify/core/models/attendance_summary.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();

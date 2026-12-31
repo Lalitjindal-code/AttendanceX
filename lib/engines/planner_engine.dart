@@ -1,7 +1,7 @@
 import 'package:intl/intl.dart';
 import '../core/enums/task_status.dart';
 import '../database/collections/academic_task_collection.dart';
-import '../features/notifications/models/scheduled_notification.dart';
+import 'package:attendify/core/models/scheduled_notification.dart';
 import '../database/collections/subject_collection.dart';
 
 class PlannerEngine {

@@ -9,7 +9,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:attendify/features/settings/providers/settings_provider.dart';
-import 'package:attendify/features/settings/models/app_settings.dart';
+import 'package:attendify/core/models/app_settings.dart';
 import 'package:golden_toolkit/golden_toolkit.dart';
 import '../helpers/golden_helper.dart';
 import 'package:attendify/database/repositories/semester_repository.dart';

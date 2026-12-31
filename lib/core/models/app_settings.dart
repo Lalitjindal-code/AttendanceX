@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
-import '../../../core/config/app_config.dart';
-import '../../../core/enums/gt_mode.dart';
-import '../../../core/utils/map_coercion.dart';
+import '../config/app_config.dart';
+import '../enums/gt_mode.dart';
+import '../utils/map_coercion.dart';
 
 /// Immutable model representing the current user configuration state.
 @immutable

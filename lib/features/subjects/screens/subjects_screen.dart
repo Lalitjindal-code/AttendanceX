@@ -12,7 +12,7 @@ import '../../../database/collections/subject_collection.dart';
 import '../../../engines/attendance_engine.dart';
 import '../../../navigation/app_routes.dart';
 import '../../attendance/providers/attendance_providers.dart';
-import '../../dashboard/models/attendance_summary.dart';
+import 'package:attendify/core/models/attendance_summary.dart';
 import '../../settings/providers/semester_provider.dart';
 import '../../settings/providers/settings_provider.dart';
 import '../../tutorials/providers/tutorial_provider.dart';

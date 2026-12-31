@@ -6,7 +6,7 @@ import '../../../core/widgets/app_dialog.dart';
 import '../../../core/widgets/account_widgets.dart';
 import '../../../navigation/app_routes.dart';
 import '../../../services/notification_service.dart';
-import '../models/reminder_payload.dart';
+import 'package:attendify/core/models/reminder_payload.dart';
 
 class NotificationsScreen extends StatefulWidget {
   const NotificationsScreen({super.key});

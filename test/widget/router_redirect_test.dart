@@ -1,7 +1,7 @@
 import 'dart:async';
 
 import 'package:attendify/features/auth/providers/auth_provider.dart';
-import 'package:attendify/features/settings/models/app_settings.dart';
+import 'package:attendify/core/models/app_settings.dart';
 import 'package:attendify/features/settings/providers/settings_provider.dart';
 import 'package:attendify/navigation/app_router.dart';
 import 'package:attendify/navigation/app_routes.dart';

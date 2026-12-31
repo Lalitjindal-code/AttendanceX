@@ -1,7 +1,7 @@
 import 'package:local_auth/local_auth.dart';
 import 'package:attendify/core/constants/app_colors.dart';
 import 'package:attendify/core/theme/app_color_scheme.dart';
-import 'package:attendify/features/settings/models/app_settings.dart';
+import 'package:attendify/core/models/app_settings.dart';
 import 'package:attendify/services/notification_service.dart';
 import 'package:flutter/material.dart';
 import '../../../core/widgets/app_dialog.dart';

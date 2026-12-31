@@ -5,7 +5,7 @@ import '../../../database/repositories/subject_repository.dart';
 import '../../settings/providers/settings_provider.dart';
 import '../../settings/providers/semester_provider.dart';
 import '../../attendance/providers/attendance_providers.dart';
-import '../../dashboard/models/attendance_summary.dart';
+import 'package:attendify/core/models/attendance_summary.dart';
 import '../../../engines/attendance_engine.dart';
 
 part 'subject_providers.g.dart';

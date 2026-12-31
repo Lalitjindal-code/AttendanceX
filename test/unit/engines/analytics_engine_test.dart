@@ -1,8 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:attendify/features/analytics/engines/analytics_engine.dart';
 import 'package:attendify/features/analytics/models/analytics_trend.dart';
-import 'package:attendify/features/dashboard/models/attendance_summary.dart';
-import 'package:attendify/features/settings/models/app_settings.dart';
+import 'package:attendify/core/models/attendance_summary.dart';
+import 'package:attendify/core/models/app_settings.dart';
 import 'package:attendify/database/collections/attendance_collection.dart';
 import 'package:attendify/database/collections/semester_collection.dart';
 import 'package:attendify/core/enums/attendance_status.dart';

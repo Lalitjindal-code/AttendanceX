@@ -15,7 +15,7 @@ import '../../../engines/leave_projection.dart';
 import '../../../navigation/app_routes.dart';
 import '../../analytics/widgets/attendance_overview.dart';
 import '../../attendance/providers/attendance_providers.dart';
-import '../../settings/models/app_settings.dart';
+import 'package:attendify/core/models/app_settings.dart';
 import '../../settings/providers/semester_provider.dart';
 import '../../settings/providers/settings_provider.dart';
 import '../../subjects/providers/subject_providers.dart';

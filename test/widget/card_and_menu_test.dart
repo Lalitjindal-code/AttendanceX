@@ -11,7 +11,7 @@ import 'package:attendify/core/widgets/scene_card.dart';
 import 'package:attendify/core/enums/day_of_week.dart';
 import 'package:attendify/features/settings/providers/semester_provider.dart';
 import 'package:attendify/features/settings/providers/settings_provider.dart';
-import 'package:attendify/features/settings/models/app_settings.dart';
+import 'package:attendify/core/models/app_settings.dart';
 import 'package:attendify/features/subjects/providers/subject_providers.dart';
 import 'package:attendify/database/collections/subject_collection.dart';
 import 'package:attendify/database/collections/semester_collection.dart';

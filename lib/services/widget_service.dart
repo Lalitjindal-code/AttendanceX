@@ -17,7 +17,7 @@ import '../database/isar_service.dart';
 import '../database/repositories/attendance_repository.dart';
 import '../engines/attendance_engine.dart';
 import '../core/utils/widget_refresh.dart';
-import '../features/settings/models/app_settings.dart';
+import 'package:attendify/core/models/app_settings.dart';
 
 Future<bool> _initBackgroundSession() async {
   if (!kDebugMode) debugPrint = (message, {wrapWidth}) {};

@@ -11,7 +11,7 @@ import '../../../database/collections/schedule_collection.dart';
 import '../../../database/collections/subject_collection.dart';
 import '../../../database/collections/profile_collection.dart';
 import '../../../database/collections/semester_collection.dart';
-import '../../settings/models/app_settings.dart';
+import 'package:attendify/core/models/app_settings.dart';
 
 class BackupEngine {
   BackupEngine(this._repository);

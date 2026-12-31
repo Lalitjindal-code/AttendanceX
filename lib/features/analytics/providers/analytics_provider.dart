@@ -6,7 +6,7 @@ import 'package:attendify/engines/attendance_engine.dart';
 import 'package:attendify/features/analytics/engines/analytics_engine.dart';
 import 'package:attendify/features/analytics/models/analytics_state.dart';
 import 'package:attendify/features/analytics/models/subject_statistics.dart';
-import 'package:attendify/features/dashboard/models/attendance_summary.dart';
+import 'package:attendify/core/models/attendance_summary.dart';
 import 'package:attendify/features/settings/providers/settings_provider.dart';
 import 'package:attendify/features/settings/providers/semester_provider.dart';
 import 'package:attendify/features/attendance/providers/attendance_providers.dart';

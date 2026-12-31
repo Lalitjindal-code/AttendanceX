@@ -7,7 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:attendify/core/theme/app_theme.dart';
 import 'package:attendify/database/collections/subject_collection.dart';
 import 'package:attendify/database/collections/schedule_collection.dart';
-import 'package:attendify/features/dashboard/models/attendance_summary.dart';
+import 'package:attendify/core/models/attendance_summary.dart';
 import 'package:attendify/features/subjects/screens/subjects_screen.dart';
 import 'package:attendify/features/schedule/screens/schedule_screen.dart';
 

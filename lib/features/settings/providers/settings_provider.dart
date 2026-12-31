@@ -7,7 +7,7 @@ import '../../../services/preferences_service.dart';
 import '../../../database/database_providers.dart';
 import '../../../database/collections/profile_collection.dart';
 import '../../../database/repositories/profile_repository.dart';
-import '../models/app_settings.dart';
+import 'package:attendify/core/models/app_settings.dart';
 import '../../../services/widget_service.dart';
 
 part 'settings_provider.g.dart';

@@ -3,7 +3,7 @@ import 'package:attendify/core/enums/gt_mode.dart';
 import 'package:attendify/database/collections/attendance_collection.dart';
 import 'package:attendify/database/collections/semester_collection.dart';
 import 'package:attendify/engines/attendance_engine.dart';
-import 'package:attendify/features/settings/models/app_settings.dart';
+import 'package:attendify/core/models/app_settings.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 

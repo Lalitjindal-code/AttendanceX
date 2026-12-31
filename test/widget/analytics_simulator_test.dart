@@ -11,7 +11,7 @@ import 'package:attendify/database/collections/semester_collection.dart';
 import 'package:attendify/database/collections/subject_collection.dart';
 import 'package:attendify/engines/attendance_engine.dart';
 import 'package:attendify/engines/leave_projection.dart';
-import 'package:attendify/features/settings/models/app_settings.dart';
+import 'package:attendify/core/models/app_settings.dart';
 import 'package:attendify/features/analytics/engines/analytics_engine.dart';
 import 'package:attendify/features/analytics/models/analytics_state.dart';
 import 'package:attendify/features/analytics/models/analytics_trend.dart';

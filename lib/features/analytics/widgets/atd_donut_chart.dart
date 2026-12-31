@@ -4,7 +4,7 @@ import '../../../core/constants/app_colors.dart';
 import '../../../core/enums/attendance_status.dart';
 import 'package:fl_chart/fl_chart.dart';
 import '../../../core/constants/app_spacing.dart';
-import 'package:attendify/features/dashboard/models/attendance_summary.dart';
+import 'package:attendify/core/models/attendance_summary.dart';
 
 class AtdDonutChart extends StatefulWidget {
   final OverallAttendanceSummary summary;

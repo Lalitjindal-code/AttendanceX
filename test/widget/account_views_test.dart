@@ -8,15 +8,15 @@ import 'package:attendify/features/profile/screens/profile_screen.dart';
 import 'package:attendify/features/profile/providers/active_profile_provider.dart';
 import 'package:attendify/features/settings/providers/semester_provider.dart';
 import 'package:attendify/features/settings/providers/settings_provider.dart';
-import 'package:attendify/features/settings/models/app_settings.dart';
+import 'package:attendify/core/models/app_settings.dart';
 import 'package:attendify/features/subjects/providers/subject_providers.dart';
 import 'package:attendify/database/collections/subject_collection.dart';
 import 'package:attendify/database/collections/semester_collection.dart';
 import 'package:attendify/database/collections/profile_collection.dart';
 import 'package:attendify/features/notifications/screens/notifications_screen.dart';
 import 'package:attendify/features/notifications/screens/notification_manager_screen.dart';
-import 'package:attendify/features/notifications/models/scheduled_notification.dart';
-import 'package:attendify/features/notifications/models/reminder_payload.dart';
+import 'package:attendify/core/models/scheduled_notification.dart';
+import 'package:attendify/core/models/reminder_payload.dart';
 import 'package:attendify/services/notification_service.dart';
 import '../helpers/calendar_settings_preview.dart';
 

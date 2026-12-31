@@ -5,7 +5,7 @@ import 'package:rxdart/rxdart.dart' hide Subject;
 
 import '../../../core/enums/attendance_status.dart';
 import '../../../database/collections/semester_collection.dart';
-import '../../settings/models/app_settings.dart';
+import 'package:attendify/core/models/app_settings.dart';
 import '../../../core/enums/day_of_week.dart';
 import '../../../database/collections/attendance_collection.dart';
 import '../../../database/collections/schedule_collection.dart';
@@ -20,8 +20,8 @@ import '../../planner/providers/planner_provider.dart';
 import '../../../engines/planner_engine.dart';
 import '../../../database/collections/academic_task_collection.dart';
 import '../models/dashboard_state.dart'; // Provides LectureCardModel
-import '../models/attendance_summary.dart'; // Provides SubjectAttendanceSummary
-import '../models/smart_suggestion.dart'; // Provides SmartSuggestion
+import 'package:attendify/core/models/attendance_summary.dart'; // Provides SubjectAttendanceSummary
+import 'package:attendify/core/models/smart_suggestion.dart'; // Provides SmartSuggestion
 import '../../../database/repositories/attendance_repository.dart';
 
 part 'dashboard_provider.g.dart';

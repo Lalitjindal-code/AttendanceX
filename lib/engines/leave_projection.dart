@@ -3,7 +3,7 @@ import '../core/enums/gt_mode.dart';
 import '../database/collections/attendance_collection.dart';
 import '../database/collections/schedule_collection.dart';
 import '../database/collections/semester_collection.dart';
-import '../features/dashboard/models/smart_suggestion.dart';
+import 'package:attendify/core/models/smart_suggestion.dart';
 import 'attendance_engine.dart';
 
 DateTime calendarDay(DateTime date) =>

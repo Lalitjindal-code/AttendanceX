@@ -1,4 +1,4 @@
-import 'package:attendify/features/dashboard/models/attendance_summary.dart';
+import 'package:attendify/core/models/attendance_summary.dart';
 import 'package:attendify/database/collections/subject_collection.dart';
 import 'analytics_trend.dart';
 import 'attendance_forecast.dart';

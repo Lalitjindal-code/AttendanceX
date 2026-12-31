@@ -4,7 +4,7 @@ import '../../../core/constants/app_colors.dart';
 import '../../../core/widgets/scene_card.dart';
 import 'package:intl/intl.dart';
 import '../../../engines/attendance_engine.dart';
-import '../../dashboard/models/smart_suggestion.dart';
+import 'package:attendify/core/models/smart_suggestion.dart';
 
 String goalLabel(double goal) => '${NumberFormat('0.##').format(goal)}%';
 

@@ -1,5 +1,5 @@
-import 'package:attendify/features/notifications/models/reminder_payload.dart';
-import 'package:attendify/features/notifications/models/scheduled_notification.dart';
+import 'package:attendify/core/models/reminder_payload.dart';
+import 'package:attendify/core/models/scheduled_notification.dart';
 import 'package:attendify/services/widget_service.dart';
 import 'package:flutter_test/flutter_test.dart';
 

@@ -11,7 +11,7 @@ import 'package:attendify/database/collections/profile_collection.dart';
 import 'package:attendify/database/collections/schedule_collection.dart';
 import 'package:attendify/database/collections/semester_collection.dart';
 import 'package:attendify/database/collections/subject_collection.dart';
-import 'package:attendify/features/settings/models/app_settings.dart';
+import 'package:attendify/core/models/app_settings.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

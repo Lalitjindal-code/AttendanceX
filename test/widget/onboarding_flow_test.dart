@@ -1,5 +1,5 @@
 import 'package:attendify/features/onboarding/screens/onboarding_screen.dart';
-import 'package:attendify/features/settings/models/app_settings.dart';
+import 'package:attendify/core/models/app_settings.dart';
 import 'package:attendify/features/settings/providers/settings_provider.dart';
 import 'package:attendify/features/settings/providers/semester_provider.dart';
 import 'package:attendify/features/college/providers/college_auth_provider.dart';

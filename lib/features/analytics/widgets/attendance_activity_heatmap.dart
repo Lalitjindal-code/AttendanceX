@@ -4,7 +4,7 @@ import '../../../core/constants/app_colors.dart';
 import '../../../core/enums/attendance_status.dart';
 import '../../../core/enums/gt_mode.dart';
 import '../../../database/collections/attendance_collection.dart';
-import '../../settings/models/app_settings.dart';
+import 'package:attendify/core/models/app_settings.dart';
 
 class DayAttendanceStats {
   final int present;

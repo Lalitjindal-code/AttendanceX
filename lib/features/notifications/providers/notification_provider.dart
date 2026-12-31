@@ -4,7 +4,7 @@ import 'package:attendify/database/collections/subject_collection.dart';
 import 'package:attendify/features/attendance/providers/attendance_providers.dart';
 import 'package:attendify/features/notifications/engines/notification_engine.dart';
 import 'package:attendify/features/schedule/providers/schedule_providers.dart';
-import 'package:attendify/features/settings/models/app_settings.dart';
+import 'package:attendify/core/models/app_settings.dart';
 import 'package:attendify/features/settings/providers/settings_provider.dart';
 import 'package:attendify/features/subjects/providers/subject_providers.dart';
 import 'package:attendify/services/notification_service.dart';
