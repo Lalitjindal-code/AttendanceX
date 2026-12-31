@@ -1,3 +1,4 @@
+import '../../auth/providers/auth_provider.dart';
 import '../../settings/providers/settings_provider.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'dart:async';
@@ -90,6 +91,9 @@ final firebaseSyncServiceProvider = Provider<FirebaseSyncService>((ref) {
 
 final firebaseSyncOrchestratorProvider = Provider<void>((ref) {
   final service = ref.watch(firebaseSyncServiceProvider);
+  // Rebuild on sign-in/sign-out so a signed-out first build does not
+  // permanently prevent sync from starting.
+  ref.watch(authStateProvider);
   service.startListeningToLocalChanges();
 });
 

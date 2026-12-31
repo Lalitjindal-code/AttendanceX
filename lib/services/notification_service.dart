@@ -119,6 +119,12 @@ class NotificationService {
     // Pending requests expose no fire date. Persist it in the payload so
     // changing only the alert time also replaces the scheduled request.
     for (final desired in desiredMap.values) {
+      // One stale/invalid item must not abort the whole sync.
+      if (!desired.scheduledDate.isAfter(DateTime.now()) ||
+          desired.id < 0 ||
+          desired.id > 2147483647) {
+        continue;
+      }
       final pending = pendingMap[desired.id];
       final payload = ReminderPayload.encode(desired);
       if (pending == null ||
@@ -153,31 +159,36 @@ class NotificationService {
             payload: payload,
           );
         } catch (e) {
-          // Fallback to inexact if exact alarm permission is denied
-          await _flutterLocalNotificationsPlugin.zonedSchedule(
-            desired.id,
-            desired.title,
-            desired.body,
-            tzDate,
-            const NotificationDetails(
-              android: AndroidNotificationDetails(
-                'Attendify_channel',
-                'Reminders',
-                channelDescription: 'Lecture and attendance reminders',
-                importance: Importance.high,
-                priority: Priority.high,
+          // Fallback to inexact if exact alarm permission is denied.
+          // If that also fails, skip this item and keep scheduling the rest.
+          try {
+            await _flutterLocalNotificationsPlugin.zonedSchedule(
+              desired.id,
+              desired.title,
+              desired.body,
+              tzDate,
+              const NotificationDetails(
+                android: AndroidNotificationDetails(
+                  'Attendify_channel',
+                  'Reminders',
+                  channelDescription: 'Lecture and attendance reminders',
+                  importance: Importance.high,
+                  priority: Priority.high,
+                ),
+                iOS: DarwinNotificationDetails(
+                  presentAlert: true,
+                  presentBadge: true,
+                  presentSound: true,
+                ),
               ),
-              iOS: DarwinNotificationDetails(
-                presentAlert: true,
-                presentBadge: true,
-                presentSound: true,
-              ),
-            ),
-            androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
-            uiLocalNotificationDateInterpretation:
-                UILocalNotificationDateInterpretation.absoluteTime,
-            payload: payload,
-          );
+              androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+              uiLocalNotificationDateInterpretation:
+                  UILocalNotificationDateInterpretation.absoluteTime,
+              payload: payload,
+            );
+          } catch (_) {
+            continue;
+          }
         }
       }
     }

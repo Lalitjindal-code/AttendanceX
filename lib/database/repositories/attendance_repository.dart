@@ -148,6 +148,19 @@ class AttendanceRepository {
 
       if (attendance.id != Isar.autoIncrement) {
         existing = await _isar.attendances.get(attendance.id);
+        if (existing == null) {
+          throw const ValidationException(
+            'This attendance record no longer exists.',
+          );
+        }
+        if (existing.semesterId != attendance.semesterId ||
+            existing.subjectId != attendance.subjectId ||
+            existing.scheduleId != attendance.scheduleId ||
+            !isSameCalendarDay(existing.date, attendance.date)) {
+          throw const ValidationException(
+            'Attendance identity cannot be changed.',
+          );
+        }
       } else if (attendance.scheduleId != null) {
         // Fallback for scheduled classes: check unique identity
         final sameSlot = await _isar.attendances
@@ -202,14 +215,25 @@ class AttendanceRepository {
 
       // Do nothing if status hasn't changed (prevents duplicate history entries)
       if (existing != null && previousStatus == attendance.status) {
-        // We still save notes or other fields if they changed, but no history log.
+        // Preserve fields the caller did not explicitly set; a fresh
+        // same-status object must not wipe notes/exam type/createdAt.
+        attendance.notes ??= existing.notes;
+        attendance.holidayReason ??= existing.holidayReason;
+        attendance.examType ??= existing.examType;
+        attendance.createdAt = existing.createdAt;
         attendance.updatedAt = DateTime.now();
         await _isar.attendances.put(attendance);
         return null;
       }
+      if (existing != null) {
+        attendance.createdAt = existing.createdAt;
+      }
 
       attendance.updatedAt = DateTime.now();
       await _isar.attendances.put(attendance);
+      if (existing == null && attendance.status == AttendanceStatus.pending) {
+        return null;
+      }
 
       // Log history for the status change
       final history = AttendanceHistory()

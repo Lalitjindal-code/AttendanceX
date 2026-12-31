@@ -37,10 +37,14 @@ class UserSupportScreen extends ConsumerWidget {
           ),
         ],
       ),
-      body: StreamBuilder<List<QuerySnapshot<Map<String, dynamic>>>>(
+      body: StreamBuilder<List<QuerySnapshot<Map<String, dynamic>>?>>(
         stream: Rx.combineLatest2(
-          feedbacksStream,
-          requestsStream,
+          feedbacksStream
+              .cast<QuerySnapshot<Map<String, dynamic>>?>()
+              .startWith(null),
+          requestsStream.cast<QuerySnapshot<Map<String, dynamic>>?>().startWith(
+            null,
+          ),
           (a, b) => [a, b],
         ),
         builder: (context, snapshot) {
@@ -54,8 +58,8 @@ class UserSupportScreen extends ConsumerWidget {
             );
           }
 
-          final feedbacks = snapshot.data?[0].docs ?? [];
-          final requests = snapshot.data?[1].docs ?? [];
+          final feedbacks = snapshot.data?[0]?.docs ?? [];
+          final requests = snapshot.data?[1]?.docs ?? [];
 
           // Combine and sort by createdAt
           final allTickets = <Map<String, dynamic>>[];
@@ -77,12 +81,15 @@ class UserSupportScreen extends ConsumerWidget {
           }
 
           allTickets.sort((a, b) {
-            final ta =
-                (a['data']['createdAt'] as Timestamp?)?.toDate() ??
-                DateTime.fromMillisecondsSinceEpoch(0);
-            final tb =
-                (b['data']['createdAt'] as Timestamp?)?.toDate() ??
-                DateTime.fromMillisecondsSinceEpoch(0);
+            DateTime when(Map<String, dynamic> ticket) {
+              final value = (ticket['data'] as Map)['createdAt'];
+              return value is Timestamp
+                  ? value.toDate()
+                  : DateTime.fromMillisecondsSinceEpoch(0);
+            }
+
+            final ta = when(a);
+            final tb = when(b);
             return tb.compareTo(ta); // Descending
           });
 
