@@ -169,7 +169,7 @@ class SubjectStatisticsCard extends StatelessWidget {
                 style: theme.textTheme.bodyMedium,
               )
             else if (stats.forecast.safeBunksRemaining > 0 &&
-                stats.forecast.safeBunksRemaining != 999)
+                stats.forecast.safeBunksRemaining >= 0)
               Text(
                 'You can safely bunk ${stats.forecast.safeBunksRemaining} class(es).',
                 style: theme.textTheme.bodyMedium,

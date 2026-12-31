@@ -175,7 +175,7 @@ class _SimulatorPanelState extends State<SimulatorPanel> {
           ),
           items: [
             const DropdownMenuItem(value: 0, child: Text('Overall attendance')),
-            for (final s in widget.subjects)
+            for (final s in widget.subjects.where((s) => s.isActive))
               DropdownMenuItem(
                 value: s.id,
                 child: Text(s.name, overflow: TextOverflow.ellipsis),

@@ -209,6 +209,9 @@ class _AgendaState extends State<PlannerAgenda> {
         if (f.priority != null && e.priority != f.priority) return false;
         if (f.status != null && e.status != f.status) return false;
         if (f.type != null && e.type != f.type) return false;
+        if (f.hideCompleted && e.status == TaskStatus.completed && tab != 2) {
+          return false;
+        }
         if (f.dueFilter != null) {
           final diff = PlannerEngine.daysUntil(e, now);
           switch (f.dueFilter!) {
@@ -219,7 +222,7 @@ class _AgendaState extends State<PlannerAgenda> {
               if (diff != 0) return false;
               break;
             case DueDateFilter.thisWeek:
-              if (diff < 0 || diff > 7) return false;
+              if (diff < 0 || diff > 6) return false;
               break;
             case DueDateFilter.upcoming:
               if (diff <= 0) return false;

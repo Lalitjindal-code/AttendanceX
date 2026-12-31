@@ -190,34 +190,47 @@ class DashboardNotifier extends _$DashboardNotifier {
           semester,
           todayUtc,
         );
-        // Calculate weekday with most absences (e.g. Friday)
+        // Weekday with the highest absence rate (not raw count, which favours
+        // weekdays with more scheduled classes).
         String? patternInsight;
         final absencesByWeekday = <int, int>{};
+        final markedByWeekday = <int, int>{};
         for (final attendance in includedAttendances) {
+          if (attendance.status == AttendanceStatus.pending) continue;
+          final wd = attendance.date.weekday;
+          markedByWeekday[wd] = (markedByWeekday[wd] ?? 0) + 1;
           if (attendance.status == AttendanceStatus.absent) {
-            final wd = attendance.date.weekday;
             absencesByWeekday[wd] = (absencesByWeekday[wd] ?? 0) + 1;
           }
         }
-        if (absencesByWeekday.isNotEmpty) {
-          final sortedAbsences = absencesByWeekday.entries.toList()
-            ..sort((a, b) => b.value.compareTo(a.value));
-          final entry = sortedAbsences.first;
-          if (entry.value >= 2) {
-            // Find name of day
-            final weekdays = [
-              'Monday',
-              'Tuesday',
-              'Wednesday',
-              'Thursday',
-              'Friday',
-              'Saturday',
-              'Sunday',
-            ];
-            final dayName = weekdays[entry.key - 1];
-            patternInsight =
-                'Most absences fell on ${dayName}s (${entry.value} total).';
-          }
+        final candidates =
+            absencesByWeekday.entries
+                .where(
+                  (e) => e.value >= 2 && (markedByWeekday[e.key] ?? 0) >= 3,
+                )
+                .toList()
+              ..sort((a, b) {
+                final rateA = a.value / markedByWeekday[a.key]!;
+                final rateB = b.value / markedByWeekday[b.key]!;
+                final byRate = rateB.compareTo(rateA);
+                return byRate != 0 ? byRate : a.key.compareTo(b.key);
+              });
+        if (candidates.isNotEmpty) {
+          final entry = candidates.first;
+          const weekdays = [
+            'Monday',
+            'Tuesday',
+            'Wednesday',
+            'Thursday',
+            'Friday',
+            'Saturday',
+            'Sunday',
+          ];
+          final rate = (entry.value / markedByWeekday[entry.key]! * 100)
+              .round();
+          patternInsight =
+              'Absences are most frequent on ${weekdays[entry.key - 1]}s '
+              '(${entry.value} of ${markedByWeekday[entry.key]}, $rate%).';
         }
 
         return (List<AcademicTask> upcomingTasks) => DashboardState(

@@ -120,11 +120,9 @@ class NotificationEngine {
         continue;
       }
 
-      // Calculate start time
-      final timeParts = schedule.startTime.split(':');
-      if (timeParts.length != 2) continue;
-      final hour = int.tryParse(timeParts[0]) ?? 0;
-      final minute = int.tryParse(timeParts[1]) ?? 0;
+      final start = _parseTime(schedule.startTime);
+      if (start == null) continue;
+      final (hour, minute) = start;
 
       final lectureTime = DateTime(
         targetDate.year,
@@ -151,7 +149,9 @@ class NotificationEngine {
           ScheduledNotification(
             id: id,
             title: 'Upcoming Class: ${subject.name}',
-            body: 'Starts at ${schedule.startTime} in ${schedule.room}',
+            body: (schedule.room?.trim().isEmpty ?? true)
+                ? 'Starts at ${schedule.startTime}'
+                : 'Starts at ${schedule.startTime} in ${schedule.room!.trim()}',
             scheduledDate: alertTime,
             payload: payload,
           ),
@@ -180,11 +180,9 @@ class NotificationEngine {
       }
     }
 
-    // Parse daily reminder time
-    final timeParts = settings.dailyReminderTime.split(':');
-    if (timeParts.length != 2) return null;
-    final hour = int.tryParse(timeParts[0]) ?? 0;
-    final minute = int.tryParse(timeParts[1]) ?? 0;
+    final reminder = _parseTime(settings.dailyReminderTime);
+    if (reminder == null) return null;
+    final (hour, minute) = reminder;
 
     final reminderTime = DateTime(
       targetDate.year,
@@ -208,11 +206,15 @@ class NotificationEngine {
 
     int missedCount = 0;
 
+    final optedOut = subjects
+        .where((s) => !s.classNotificationsEnabled)
+        .map((s) => s.id)
+        .toSet();
     for (final schedule in todaysSchedules) {
-      final endTimeParts = schedule.endTime.split(':');
-      if (endTimeParts.length != 2) continue;
-      final endHour = int.tryParse(endTimeParts[0]) ?? 0;
-      final endMinute = int.tryParse(endTimeParts[1]) ?? 0;
+      if (optedOut.contains(schedule.subjectId)) continue;
+      final end = _parseTime(schedule.endTime);
+      if (end == null) continue;
+      final (endHour, endMinute) = end;
 
       final endTime = DateTime(
         targetDate.year,
@@ -257,6 +259,7 @@ class NotificationEngine {
           .toList();
 
       for (final schedule in pastSchedules) {
+        if (optedOut.contains(schedule.subjectId)) continue;
         final attendance = pastAttendances
             .where((a) => a.scheduleId == schedule.id)
             .firstOrNull;
@@ -288,6 +291,16 @@ class NotificationEngine {
     }
 
     return null;
+  }
+
+  static (int, int)? _parseTime(String value) {
+    final parts = value.trim().split(':');
+    if (parts.length != 2) return null;
+    final hour = int.tryParse(parts[0]);
+    final minute = int.tryParse(parts[1]);
+    if (hour == null || minute == null) return null;
+    if (hour < 0 || hour > 23 || minute < 0 || minute > 59) return null;
+    return (hour, minute);
   }
 
   static DateTime _normalizeDate(DateTime date) {

@@ -199,7 +199,10 @@ void main() {
     test('Forecast with 0% goal', () {
       final summary = createSummary(5, 10); // 50%
       final forecast = AnalyticsEngine.calculateForecast(summary, 0.0);
-      expect(forecast.safeBunksRemaining, 999);
+      expect(
+        forecast.safeBunksRemaining,
+        -1,
+      ); // no-goal sentinel, never rendered as a count
       expect(forecast.classesNeededToReachGoal, 0);
     });
 

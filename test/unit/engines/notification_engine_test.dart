@@ -285,5 +285,70 @@ void main() {
         expect(result, isEmpty);
       },
     );
+    test('Malformed times are skipped and blank room is omitted', () {
+      for (final bad in ['ab:cd', '25:00', '9:99', '-1:30']) {
+        final schedule = Schedule()
+          ..id = 201
+          ..subjectId = 1
+          ..dayOfWeek = 4
+          ..startTime = bad
+          ..endTime = '15:00';
+        final result = NotificationEngine.generateNotifications(
+          subjects: [dummySubject],
+          schedules: [schedule],
+          attendances: [],
+          settings: const AppSettings(dailyReminderEnabled: false),
+          now: now,
+          semester: dummySemester,
+        );
+        expect(
+          result.where((e) => e.title.startsWith('Upcoming')),
+          isEmpty,
+          reason: bad,
+        );
+      }
+      final noRoom = Schedule()
+        ..id = 202
+        ..subjectId = 1
+        ..dayOfWeek = 4
+        ..startTime = '14:00'
+        ..endTime = '15:00'
+        ..room = '  ';
+      final result = NotificationEngine.generateNotifications(
+        subjects: [dummySubject],
+        schedules: [noRoom],
+        attendances: [],
+        settings: const AppSettings(dailyReminderEnabled: false),
+        now: now,
+        semester: dummySemester,
+      );
+      expect(result.first.body, 'Starts at 14:00');
+      expect(result.first.body, isNot(contains('null')));
+    });
+
+    test('Daily missed count respects per-subject opt-out', () {
+      final optedOut = Subject()
+        ..id = 3
+        ..name = 'Muted'
+        ..classNotificationsEnabled = false;
+      final schedule = Schedule()
+        ..id = 203
+        ..subjectId = 3
+        ..dayOfWeek = 4
+        ..startTime = '09:00'
+        ..endTime = '10:00';
+      final result = NotificationEngine.generateNotifications(
+        subjects: [optedOut],
+        schedules: [schedule],
+        attendances: [],
+        settings: const AppSettings(dailyReminderTime: '20:00'),
+        now: now,
+        semester: dummySemester,
+      );
+      final daily = result.where(
+        (e) => e.scheduledDate == DateTime(2026, 1, 1, 20),
+      );
+      expect(daily, isEmpty);
+    });
   });
 }

@@ -194,6 +194,8 @@ class PdfReportService {
                     : 'Safe Bunks Left',
                 value: (forecast?.classesNeededToReachGoal ?? 0) > 0
                     ? '${forecast!.classesNeededToReachGoal}'
+                    : (forecast?.safeBunksRemaining ?? 0) < 0
+                    ? 'No goal'
                     : '${forecast?.safeBunksRemaining ?? 0}',
                 subLabel: (forecast?.classesNeededToReachGoal ?? 0) > 0
                     ? 'To reach $goalLabel%'
@@ -252,6 +254,8 @@ class PdfReportService {
                     : '${stats.labSummary.effectivePresent}/${stats.labSummary.effectiveTotal}';
                 final bufferStr = stats.forecast.classesNeededToReachGoal > 0
                     ? 'Need ${stats.forecast.classesNeededToReachGoal}'
+                    : stats.forecast.safeBunksRemaining < 0
+                    ? 'No goal'
                     : '${stats.forecast.safeBunksRemaining} safe';
                 final trendStr = _trendLabel(stats.trend);
 

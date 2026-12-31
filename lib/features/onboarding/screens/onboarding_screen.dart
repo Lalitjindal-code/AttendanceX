@@ -120,7 +120,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
 
   @override
   Widget build(BuildContext context) {
-    const total = 5;
+    const total = 6;
     final number = (_step + 1).clamp(1, total);
     final theme = Theme.of(context);
     final duration = MediaQuery.disableAnimationsOf(context)

@@ -162,7 +162,7 @@ class AnalyticsEngine {
       goalPercentage: goalPercentage * 100,
     );
     final safeBunks = goalPercentage <= 0
-        ? 999
+        ? -1
         : advice.type == SmartSuggestionType.safeBunk
         ? advice.classes
         : 0;
