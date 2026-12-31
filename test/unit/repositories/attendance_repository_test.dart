@@ -22,8 +22,8 @@ void main() {
         ScheduleSchema,
         SubjectSchema,
       ],
-      directory: '',
-      name: 'attendance_test_db',
+      directory: await testIsarDirectory(),
+      name: 'attendance_test_db_${DateTime.now().microsecondsSinceEpoch}',
     );
     repository = AttendanceRepository(isar);
   });

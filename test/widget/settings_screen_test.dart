@@ -125,7 +125,8 @@ class FakeEnabledSettings extends Settings {
 
 void main() {
   setUpAll(() async {
-    ShowcaseView.register();
+    final tour = ShowcaseView.register();
+    addTearDown(tour.unregister);
     PackageInfo.setMockInitialValues(
       appName: 'Attendify',
       packageName: 'attendify',

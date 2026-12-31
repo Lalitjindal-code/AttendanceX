@@ -85,7 +85,8 @@ class FakeAttendanceRepository implements AttendanceRepository {
 
 void main() {
   setUpAll(() async {
-    ShowcaseView.register();
+    final tour = ShowcaseView.register();
+    addTearDown(tour.unregister);
     SharedPreferences.setMockInitialValues({});
     await PreferencesService.instance.initialize();
     await PreferencesService.instance.setBool(

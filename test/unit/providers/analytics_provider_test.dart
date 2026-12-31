@@ -42,7 +42,7 @@ void main() {
         AttendanceHistorySchema,
         AcademicTaskSchema,
       ],
-      directory: '',
+      directory: await testIsarDirectory(),
       name: 'analytics_test_db_${DateTime.now().microsecondsSinceEpoch}',
     );
 

@@ -140,8 +140,8 @@ void main() {
     await initializeTestIsar();
     final db = await Isar.open(
       [SubjectSchema, SemesterSchema, ScheduleSchema],
-      directory: '',
-      name: 'qr_test_db',
+      directory: await testIsarDirectory(),
+      name: 'qr_test_db_${DateTime.now().microsecondsSinceEpoch}',
     );
     addTearDown(() => db.close(deleteFromDisk: true));
     await db.writeTxn(() async {

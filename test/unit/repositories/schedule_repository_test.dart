@@ -16,8 +16,8 @@ void main() {
     await initializeTestIsar();
     isar = await Isar.open(
       [ScheduleSchema, AttendanceSchema, SubjectSchema],
-      directory: '',
-      name: 'schedule_test_db',
+      directory: await testIsarDirectory(),
+      name: 'schedule_test_db_${DateTime.now().microsecondsSinceEpoch}',
     );
     repository = ScheduleRepository(isar);
   });

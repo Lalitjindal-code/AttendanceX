@@ -35,6 +35,16 @@ async function check(uid, path, expected, fields, opts = {}) {
   assert.equal(result.status, expected, await result.text());
 }
 
+
+async function checkDelete(uid, path, expected, opts = {}) {
+  const result = await fetch(`${base}/${path}`, {
+    headers: authHeader(uid, opts),
+    method: 'DELETE',
+  });
+  console.log(`${uid ?? 'anon'} DELETE ${path} -> ${result.status}`);
+  assert.equal(result.status, expected, await result.text());
+}
+
 async function commit(uid, writes, opts = {}) {
   const result = await fetch(`${base}:commit`, {
     headers: authHeader(uid, opts),
@@ -261,6 +271,16 @@ async function commit(uid, writes, opts = {}) {
     apiUrl: { stringValue: 'https://attendify-backend-one.vercel.app/api/remind' },
     success: { booleanValue: true },
   }, { admin: true });
+
+  // ── Update/delete distinctions (TEST2-11) ──
+  await check('a', `fcm_devices/${dev}`, 200, {
+    uid: { stringValue: 'a' },
+    token: { stringValue: 'rotated-token-1234567890' },
+  }); // owner token rotation (update path)
+  await checkDelete('b', `fcm_devices/${dev}`, 403); // cross-user delete
+  await checkDelete('a', `fcm_devices/${dev}`, 200); // owner delete
+  await checkDelete('a', 'feedbacks/one', 403); // owner cannot delete ticket
+  await checkDelete('admin1', 'feedbacks/one', 200, { admin: true });
 
   console.log('All Firestore emulator security & quota checks passed');
 })().catch((e) => {

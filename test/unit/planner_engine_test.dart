@@ -71,7 +71,7 @@ void main() {
   );
   group('PlannerEngine Tests', () {
     test('isOverdue correctly identifies overdue tasks', () {
-      final now = DateTime.now();
+      final now = DateTime(2026, 12, 7, 12);
 
       final taskOverdue = AcademicTask()
         ..title = 'Old'
@@ -91,13 +91,13 @@ void main() {
         ..status = TaskStatus.completed
         ..type = TaskType.assignment;
 
-      expect(PlannerEngine.isOverdue(taskOverdue), isTrue);
-      expect(PlannerEngine.isOverdue(taskFuture), isFalse);
-      expect(PlannerEngine.isOverdue(taskCompletedOverdue), isFalse);
+      expect(PlannerEngine.isOverdue(taskOverdue, now: now), isTrue);
+      expect(PlannerEngine.isOverdue(taskFuture, now: now), isFalse);
+      expect(PlannerEngine.isOverdue(taskCompletedOverdue, now: now), isFalse);
     });
 
     test('generateDueLabel returns correct labels', () {
-      final now = DateTime.now();
+      final now = DateTime(2026, 12, 7, 12);
 
       final taskToday = AcademicTask()
         ..dueDate = now
@@ -112,10 +112,19 @@ void main() {
         ..dueDate = now
         ..status = TaskStatus.completed;
 
-      expect(PlannerEngine.generateDueLabel(taskToday), 'Today');
-      expect(PlannerEngine.generateDueLabel(taskTomorrow), 'Tomorrow');
-      expect(PlannerEngine.generateDueLabel(taskOverdue), 'Overdue by 2 Days');
-      expect(PlannerEngine.generateDueLabel(taskCompleted), 'Completed');
+      expect(PlannerEngine.generateDueLabel(taskToday, now: now), 'Today');
+      expect(
+        PlannerEngine.generateDueLabel(taskTomorrow, now: now),
+        'Tomorrow',
+      );
+      expect(
+        PlannerEngine.generateDueLabel(taskOverdue, now: now),
+        'Overdue by 2 Days',
+      );
+      expect(
+        PlannerEngine.generateDueLabel(taskCompleted, now: now),
+        'Completed',
+      );
     });
 
     test(

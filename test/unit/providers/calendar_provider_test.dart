@@ -44,7 +44,7 @@ void main() {
         AttendanceHistorySchema,
         AcademicTaskSchema,
       ],
-      directory: '',
+      directory: await testIsarDirectory(),
       name: 'calendar_test_db_${DateTime.now().microsecondsSinceEpoch}',
     );
 

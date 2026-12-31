@@ -21,3 +21,11 @@ Future<void> initializeTestIsar() async {
   final path = Directory.fromUri(root).uri.resolve(binary).toFilePath();
   await Isar.initializeIsarCore(libraries: {Abi.current(): path});
 }
+
+/// Creates a unique temp directory for a test Isar instance so test runs
+/// never write database files into the repo working tree and parallel or
+/// sharded runs cannot collide (TEST2-08).
+Future<String> testIsarDirectory() async {
+  final dir = await Directory.systemTemp.createTemp('attendify_test_isar');
+  return dir.path;
+}
