@@ -32,6 +32,8 @@ class PreferencesService {
   static const String keyThemeMode = 'theme_mode';
   static const String keyDefaultGoal = 'default_goal_percentage';
   static const String keyMedicalCountsAsPresent = 'medical_counts_as_present';
+  static const String keyMedicalDefaultMigratedV1 =
+      'medical_default_migrated_v1';
   static const String keyGtMode = 'gt_mode';
   static const String keySemesterStart = 'semester_start_date';
   static const String keySemesterEnd = 'semester_end_date';

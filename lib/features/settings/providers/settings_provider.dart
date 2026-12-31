@@ -48,6 +48,26 @@ class Settings extends _$Settings {
 
     final existing = _isar.profiles.getSync(activeProfileId);
     if (existing != null) {
+      // One-time migration: previous builds defaulted medicalCountsAsPresent
+      // to false while the engine ignored it. Reset stored false -> true once
+      // so users keep their expected attendance count; afterwards respect any
+      // explicit toggle.
+      final migrated = _prefs.getBool(
+        PreferencesService.keyMedicalDefaultMigratedV1,
+        defaultValue: false,
+      );
+      if (!migrated) {
+        if (!existing.medicalCountsAsPresent) {
+          existing.medicalCountsAsPresent = true;
+          existing.updatedAt = DateTime.now();
+          _isar.writeTxnSync(() {
+            _isar.profiles.putSync(existing);
+          });
+        }
+        unawaited(
+          _prefs.setBool(PreferencesService.keyMedicalDefaultMigratedV1, true),
+        );
+      }
       _activeProfile = existing;
     } else {
       final legacyGoal = _prefs.getDouble(
@@ -59,6 +79,14 @@ class Settings extends _$Settings {
         ..name = ''
         ..isDefault = true
         ..defaultGoalPercentage = _sanitizeGoal(legacyGoal);
+      if (!_prefs.getBool(
+        PreferencesService.keyMedicalDefaultMigratedV1,
+        defaultValue: false,
+      )) {
+        unawaited(
+          _prefs.setBool(PreferencesService.keyMedicalDefaultMigratedV1, true),
+        );
+      }
     }
 
     final enabledTaskTypes = _prefs.getStringList(
