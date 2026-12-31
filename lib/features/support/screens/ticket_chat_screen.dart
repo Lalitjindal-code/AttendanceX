@@ -57,6 +57,16 @@ class _TicketChatScreenState extends ConsumerState<TicketChatScreen> {
     super.dispose();
   }
 
+  @override
+  void didUpdateWidget(covariant TicketChatScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.ticketId != widget.ticketId ||
+        oldWidget.ticketType != widget.ticketType) {
+      _ticket = _getStream();
+      _count = -1;
+    }
+  }
+
   void _retry() {
     setState(() {
       _ticket = _getStream();
@@ -80,9 +90,17 @@ class _TicketChatScreenState extends ConsumerState<TicketChatScreen> {
 
   Stream<DocumentSnapshot<Map<String, dynamic>>> _getStream() {
     final firestore = FirebaseFirestore.instance;
-    final collection = widget.ticketType == 'feedback'
-        ? 'feedbacks'
-        : 'schedule_requests';
+    final collection = switch (widget.ticketType) {
+      'feedback' => 'feedbacks',
+      'request' ||
+      'schedule_request' ||
+      'schedule_requests' => 'schedule_requests',
+      _ => throw ArgumentError.value(
+        widget.ticketType,
+        'ticketType',
+        'Unknown ticket type',
+      ),
+    };
     return firestore.collection(collection).doc(widget.ticketId).snapshots();
   }
 
@@ -95,7 +113,9 @@ class _TicketChatScreenState extends ConsumerState<TicketChatScreen> {
         await ref
             .read(feedbackServiceProvider)
             .sendChatMessage(widget.ticketId, 'user', text);
-      } else {
+      } else if (widget.ticketType == 'request' ||
+          widget.ticketType == 'schedule_request' ||
+          widget.ticketType == 'schedule_requests') {
         await ref
             .read(scheduleRequestServiceProvider)
             .sendChatMessage(widget.ticketId, 'user', text);

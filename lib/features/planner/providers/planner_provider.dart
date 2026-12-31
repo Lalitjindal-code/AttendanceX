@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../database/database_providers.dart';
 import '../../../database/repositories/planner_repository.dart';
@@ -32,19 +33,27 @@ class PlannerNotifier extends StateNotifier<AsyncValue<void>> {
   PlannerNotifier(this._repository, this.ref)
     : super(const AsyncValue.data(null));
 
-  Future<bool> _write(int semesterId, Future<void> Function() operation) async {
-    if (state.isLoading || ref.read(semesterStateProvider)?.id != semesterId) {
-      return false;
-    }
-    state = const AsyncValue.loading();
-    try {
-      await operation();
-      if (mounted) state = const AsyncValue.data(null);
-      return true;
-    } catch (e, st) {
-      if (mounted) state = AsyncValue.error(e, st);
-      return false;
-    }
+  Future<void> _tail = Future.value();
+
+  Future<bool> _write(int semesterId, Future<void> Function() operation) {
+    // Serialize writes instead of silently rejecting concurrent toggles.
+    final completer = Completer<bool>();
+    _tail = _tail.then((_) async {
+      if (ref.read(semesterStateProvider)?.id != semesterId) {
+        completer.complete(false);
+        return;
+      }
+      state = const AsyncValue.loading();
+      try {
+        await operation();
+        if (mounted) state = const AsyncValue.data(null);
+        completer.complete(true);
+      } catch (e, st) {
+        if (mounted) state = AsyncValue.error(e, st);
+        completer.complete(false);
+      }
+    });
+    return completer.future;
   }
 
   Future<bool> saveTask(AcademicTask task) =>

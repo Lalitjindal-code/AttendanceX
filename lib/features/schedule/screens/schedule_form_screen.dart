@@ -162,8 +162,11 @@ class _ScheduleFormSheetState extends ConsumerState<ScheduleFormSheet> {
       });
       ScheduleEngine.validateTimeRange(startStr, endStr);
 
-      final daySlots =
-          ref.read(schedulesForDayProvider(_dayOfWeek)).valueOrNull ?? const [];
+      // Never treat loading/error as an empty day: overlap validation
+      // must see the real slots or block the save.
+      final daySlots = await ref.read(
+        schedulesForDayProvider(_dayOfWeek).future,
+      );
       final newStart = _toMinutes(_startTime!);
       final newEnd = _toMinutes(_endTime!);
       for (final existing in daySlots) {

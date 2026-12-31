@@ -190,12 +190,19 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
     if (!mounted) return;
     final prefs = PreferencesService.instance;
     final uid = prefs.prefs.getString('session_uid');
+    final offeredKey = 'restore_offered_$uid';
+    final checkedKey = 'restore_checked_$uid';
+    final lastChecked = prefs.prefs.getInt(checkedKey) ?? 0;
+    final negativeFresh =
+        DateTime.now().millisecondsSinceEpoch - lastChecked <
+        const Duration(days: 7).inMilliseconds;
     if (uid != null &&
         !prefs.getBool(
           PreferencesService.keyIsOnboardingComplete,
           defaultValue: false,
         ) &&
-        !prefs.getBool('restore_offered', defaultValue: false)) {
+        !prefs.getBool(offeredKey, defaultValue: false) &&
+        !negativeFresh) {
       try {
         final doc = await FirebaseFirestore.instance
             .collection('users')
@@ -241,14 +248,22 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
                 PreferencesService.keyIsOnboardingComplete,
                 true,
               );
+              await prefs.setBool(offeredKey, true);
               ref.invalidate(settingsProvider);
             } else {
+              // Failure: do not mark offered, so next launch can retry.
               ScaffoldMessenger.of(
                 context,
               ).showSnackBar(SnackBar(content: Text(result)));
             }
+          } else if (restore == false) {
+            await prefs.setBool(offeredKey, true);
           }
-          if (mounted) await prefs.setBool('restore_offered', true);
+        } else {
+          await prefs.prefs.setInt(
+            checkedKey,
+            DateTime.now().millisecondsSinceEpoch,
+          );
         }
       } catch (_) {
         if (mounted) {

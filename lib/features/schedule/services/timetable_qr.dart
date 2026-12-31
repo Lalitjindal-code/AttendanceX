@@ -82,7 +82,7 @@ class TimetableQr {
   static const maxLength = 1100;
   static const maxRows = 80;
 
-  static List<SharedClass> exportRows(
+  static ({List<SharedClass> rows, int skipped}) exportResult(
     List<Subject> subjects,
     List<Schedule> slots,
     int semesterId,
@@ -92,42 +92,99 @@ class TimetableQr {
         if (s.isActive && s.semesterId == semesterId) s.id: s.name,
     };
     final rows = <SharedClass>[];
+    var skipped = 0;
     for (final slot in slots) {
       final name = names[slot.subjectId];
       if (slot.semesterId != semesterId || name == null) continue;
-      rows.add(
-        SharedClass.parse([
-          name,
-          slot.dayOfWeek,
-          slot.startTime,
-          slot.endTime,
-          slot.type.name,
-          slot.room ?? '',
-        ]),
-      );
+      try {
+        rows.add(
+          SharedClass.parse([
+            name,
+            slot.dayOfWeek,
+            slot.startTime,
+            slot.endTime,
+            slot.type.name,
+            slot.room ?? '',
+          ]),
+        );
+      } on FormatException {
+        // One legacy invalid row must not block sharing the rest.
+        skipped++;
+      }
     }
     rows.sort(
       (a, b) =>
           a.day != b.day ? a.day.compareTo(b.day) : a.start.compareTo(b.start),
     );
-    return rows;
+    return (rows: rows, skipped: skipped);
   }
+
+  static List<SharedClass> exportRows(
+    List<Subject> subjects,
+    List<Schedule> slots,
+    int semesterId,
+  ) => exportResult(subjects, slots, semesterId).rows;
 
   static List<String> pages(List<SharedClass> rows) {
     if (rows.isEmpty) return [];
-    if (rows.length <= maxRows) {
-      final json = jsonEncode(rows.map((row) => row.fields).toList());
-      final text = prefix + base64Url.encode(zlib.encode(utf8.encode(json)));
-      if (text.length <= maxLength) return [text];
+    final chunks = _chunks(rows);
+    final setId = _setId(rows);
+    return [
+      for (var i = 0; i < chunks.length; i++)
+        prefix +
+            base64Url.encode(
+              zlib.encode(
+                utf8.encode(
+                  jsonEncode({
+                    'v': 2,
+                    'set': setId,
+                    'page': i + 1,
+                    'pages': chunks.length,
+                    'rows': chunks[i].map((row) => row.fields).toList(),
+                  }),
+                ),
+              ),
+            ),
+    ];
+  }
+
+  static String _setId(List<SharedClass> rows) {
+    var hash = 0x811c9dc5;
+    for (final byte in utf8.encode(
+      jsonEncode(rows.map((r) => r.fields).toList()),
+    )) {
+      hash ^= byte;
+      hash = (hash * 0x01000193) & 0xffffffff;
     }
+    return hash.toRadixString(16).padLeft(8, '0');
+  }
+
+  static List<List<SharedClass>> _chunks(List<SharedClass> rows) {
+    bool fits(List<SharedClass> chunk) {
+      if (chunk.length > maxRows) return false;
+      // Reserve room for v2 metadata.
+      final json = jsonEncode({
+        'v': 2,
+        'set': '00000000',
+        'page': 99,
+        'pages': 99,
+        'rows': chunk.map((row) => row.fields).toList(),
+      });
+      return prefix.length +
+              base64Url.encode(zlib.encode(utf8.encode(json))).length <=
+          maxLength;
+    }
+
+    if (fits(rows)) return [rows];
     if (rows.length == 1) {
       throw const FormatException('Class details too long.');
     }
     final mid = rows.length ~/ 2;
-    return [...pages(rows.sublist(0, mid)), ...pages(rows.sublist(mid))];
+    return [..._chunks(rows.sublist(0, mid)), ..._chunks(rows.sublist(mid))];
   }
 
-  static List<SharedClass> decode(String raw) {
+  static ({List<SharedClass> rows, String? setId, int page, int pages})
+  decodePage(String raw) {
     if (!raw.startsWith(prefix) || raw.length > maxLength) {
       throw const FormatException('Choose an Attendify timetable QR.');
     }
@@ -137,14 +194,49 @@ class TimetableQr {
       decoder.add(base64Url.decode(raw.substring(prefix.length)));
       decoder.close();
       final value = jsonDecode(utf8.decode(sink.bytes));
-      if (value is! List || value.isEmpty || value.length > maxRows) {
-        throw const FormatException();
+      if (value is List) {
+        // Legacy v1 page: no identity/completeness metadata.
+        if (value.isEmpty || value.length > maxRows) {
+          throw const FormatException();
+        }
+        return (
+          rows: List.unmodifiable(value.map(SharedClass.parse)),
+          setId: null,
+          page: 1,
+          pages: 1,
+        );
       }
-      return List.unmodifiable(value.map(SharedClass.parse));
+      if (value is Map<String, dynamic> && value['v'] == 2) {
+        final rows = value['rows'];
+        final page = value['page'];
+        final pages = value['pages'];
+        final setId = value['set'];
+        if (rows is! List ||
+            rows.isEmpty ||
+            rows.length > maxRows ||
+            page is! int ||
+            pages is! int ||
+            page < 1 ||
+            pages < page ||
+            pages > 100 ||
+            setId is! String ||
+            !RegExp(r'^[a-f0-9]{8}$').hasMatch(setId)) {
+          throw const FormatException();
+        }
+        return (
+          rows: List.unmodifiable(rows.map(SharedClass.parse)),
+          setId: setId,
+          page: page,
+          pages: pages,
+        );
+      }
+      throw const FormatException();
     } catch (_) {
       throw const FormatException('Unreadable timetable. Ask for a new QR.');
     }
   }
+
+  static List<SharedClass> decode(String raw) => decodePage(raw).rows;
 }
 
 enum SlotDecision { add, duplicate, conflict, archived }

@@ -110,18 +110,38 @@ class _TimetableQrScreenState extends ConsumerState<TimetableQrScreen> {
       share = const LinearProgressIndicator();
     } else {
       try {
-        final rows = TimetableQr.exportRows(
+        final exported = TimetableQr.exportResult(
           subjects.requireValue,
           schedules.requireValue,
           semester.id,
         );
+        final rows = exported.rows;
         final pages = TimetableQr.pages(rows);
         share = pages.isEmpty
             ? const Text('Add a class or import a QR to start sharing.')
-            : _Codes(
-                key: ValueKey(pages.join('|')),
-                pages: pages,
-                total: rows.length,
+            : Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (exported.skipped > 0)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: Text(
+                        '${exported.skipped} class(es) skipped: check subject names, rooms and times.',
+                      ),
+                    ),
+                  if (pages.length > 1)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: Text(
+                        'This timetable has ${pages.length} QR pages. Share and scan every page.',
+                      ),
+                    ),
+                  _Codes(
+                    key: ValueKey(pages.join('|')),
+                    pages: pages,
+                    total: rows.length,
+                  ),
+                ],
               );
       } on FormatException {
         share = const Text(

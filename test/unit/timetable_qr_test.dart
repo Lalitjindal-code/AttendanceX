@@ -63,6 +63,37 @@ void main() {
       isNot(contains('private')),
     );
   });
+  test('pages carry set identity and export skips invalid rows', () {
+    final pages = TimetableQr.pages(List.generate(180, (i) => rows[i % 2]));
+    final first = TimetableQr.decodePage(pages.first);
+    final last = TimetableQr.decodePage(pages.last);
+    expect(first.setId, isNotNull);
+    expect(first.setId, last.setId);
+    expect(first.page, 1);
+    expect(last.page, pages.length);
+    expect(first.pages, pages.length);
+
+    final good = Subject()
+      ..id = 1
+      ..semesterId = 1
+      ..name = 'Physics';
+    final bad = Subject()
+      ..id = 2
+      ..semesterId = 1
+      ..name = 'x' * 61;
+    Schedule slot(int subjectId) => Schedule()
+      ..semesterId = 1
+      ..subjectId = subjectId
+      ..startTime = '09:00'
+      ..endTime = '10:00';
+    final exported = TimetableQr.exportResult(
+      [good, bad],
+      [slot(1), slot(2)],
+      1,
+    );
+    expect(exported.rows.length, 1);
+    expect(exported.skipped, 1);
+  });
   test('reject invalid scans, oversized content and times', () {
     for (final raw in [
       'https://example.org',

@@ -735,7 +735,8 @@ class OcrTimetableService {
 
     final unique = <String, ParsedScheduleEntry>{};
     for (final e in entries) {
-      final key = '${e.dayOfWeek}_${e.subjectName}';
+      final key =
+          '${e.dayOfWeek}_${e.subjectName}_${e.startTime}_${e.endTime}_${e.type.name}';
       unique.putIfAbsent(key, () => e);
     }
 
@@ -747,11 +748,16 @@ class OcrTimetableService {
         .replaceAll(RegExp(r'\s+'), ' ')
         .trim()
         .split(' ')
-        .map(
-          (w) => w.isNotEmpty
-              ? '${w[0].toUpperCase()}${w.substring(1).toLowerCase()}'
-              : '',
-        )
+        .map((w) {
+          if (w.isEmpty) return '';
+          // Preserve acronyms such as AI, DBMS, OS.
+          if (w.length > 1 &&
+              w == w.toUpperCase() &&
+              RegExp(r'[A-Z]').hasMatch(w)) {
+            return w;
+          }
+          return '${w[0].toUpperCase()}${w.substring(1).toLowerCase()}';
+        })
         .join(' ');
   }
 
