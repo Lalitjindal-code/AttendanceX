@@ -654,3 +654,5 @@ footer{
   .reveal{opacity:1!important;transform:none!important}
   .phone-mockup-wrapper{transform:none!important}
 }
+
+section[id],main[id]{scroll-margin-top:80px}

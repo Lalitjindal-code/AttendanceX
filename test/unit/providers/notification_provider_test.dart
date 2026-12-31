@@ -45,6 +45,9 @@ class MockNotificationService implements NotificationService {
   Future<void> init() async {}
 
   @override
+  void deliverPendingLaunch() {}
+
+  @override
   Future<bool?> requestPermissions() async => true;
   @override
   Future<List<PendingNotificationRequest>> getPendingNotifications() async =>
