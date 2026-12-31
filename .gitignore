@@ -96,3 +96,9 @@ coverage/
 .vercel
 backend/.vercel
 landing/.vercel
+*.pem
+*.key
+*.p8
+*.p12
+*.mobileprovision
+credentials.json
