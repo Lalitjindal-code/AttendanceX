@@ -5,9 +5,9 @@ import android.content.Context
 import android.content.Intent
 
 /**
- * Reschedules WorkManager widget-update jobs after device reboot.
+ * Reschedules AlarmManager widget-update jobs after device reboot.
  *
- * WorkManager jobs do not survive reboots by default, so this receiver
+ * AlarmManager alarms do not survive reboots, so this receiver
  * re-enqueues them via [WidgetScheduler.scheduleAll].
  */
 class WidgetBootReceiver : BroadcastReceiver() {
