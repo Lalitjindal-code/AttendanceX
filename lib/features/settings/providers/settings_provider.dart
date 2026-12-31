@@ -116,6 +116,16 @@ class Settings extends _$Settings {
   int get _activeProfileId =>
       _prefs.getInt('active_profile_id', defaultValue: 1);
 
+  Future<void> _profileQueue = Future.value();
+
+  /// Serializes load-mutate-save profile updates so overlapping toggles
+  /// cannot revert each other's fields.
+  Future<void> _serialized(Future<void> Function() action) {
+    final run = _profileQueue.then((_) => action());
+    _profileQueue = run.catchError((_) {});
+    return run;
+  }
+
   double _sanitizeGoal(double value) {
     if (!value.isFinite) return AppConfig.defaultGoalPercentage;
     return value
@@ -170,7 +180,7 @@ class Settings extends _$Settings {
     WidgetService.instance.updateWidget();
   }
 
-  Future<void> updateDefaultGoal(double goal) async {
+  Future<void> updateDefaultGoal(double goal) => _serialized(() async {
     if (!goal.isFinite ||
         goal < AppConfig.minGoalPercentage ||
         goal > AppConfig.maxGoalPercentage) {
@@ -189,66 +199,72 @@ class Settings extends _$Settings {
     await _prefs.setDouble(PreferencesService.keyDefaultGoal, normalized);
     state = state.copyWith(defaultGoalPercentage: normalized);
     WidgetService.instance.updateWidget();
-  }
+  });
 
-  Future<void> updateMedicalPolicy(bool countsAsPresent) async {
-    final profile = await _loadOrCreateActiveProfile();
-    profile.medicalCountsAsPresent = countsAsPresent;
-    await _saveActiveProfile(profile);
-    state = state.copyWith(medicalCountsAsPresent: countsAsPresent);
-  }
+  Future<void> updateMedicalPolicy(bool countsAsPresent) =>
+      _serialized(() async {
+        final profile = await _loadOrCreateActiveProfile();
+        profile.medicalCountsAsPresent = countsAsPresent;
+        await _saveActiveProfile(profile);
+        state = state.copyWith(medicalCountsAsPresent: countsAsPresent);
+      });
 
-  Future<void> updateGtMode(GtMode mode) async {
+  Future<void> updateGtMode(GtMode mode) => _serialized(() async {
     final profile = await _loadOrCreateActiveProfile();
     profile.gtMode = mode;
     await _saveActiveProfile(profile);
     state = state.copyWith(gtMode: mode);
-  }
+  });
 
   Future<void> updateSemesterDates(DateTime? start, DateTime? end) async {
     // Deprecated in SettingsProvider, now managed by SemesterProvider.
     // Keeping method signature to prevent breakage until fully migrated.
   }
 
-  Future<void> updateNotificationsEnabled(bool enabled) async {
-    final profile = await _loadOrCreateActiveProfile();
-    profile.notificationsEnabled = enabled;
-    await _saveActiveProfile(profile);
-    await _prefs.setBool(PreferencesService.keyNotificationsEnabled, enabled);
-    state = state.copyWith(notificationsEnabled: enabled);
-  }
+  Future<void> updateNotificationsEnabled(bool enabled) => _serialized(
+    () async {
+      final profile = await _loadOrCreateActiveProfile();
+      profile.notificationsEnabled = enabled;
+      await _saveActiveProfile(profile);
+      await _prefs.setBool(PreferencesService.keyNotificationsEnabled, enabled);
+      state = state.copyWith(notificationsEnabled: enabled);
+    },
+  );
 
-  Future<void> updateDailyReminderEnabled(bool enabled) async {
-    final profile = await _loadOrCreateActiveProfile();
-    profile.dailyReminderEnabled = enabled;
-    await _saveActiveProfile(profile);
-    state = state.copyWith(dailyReminderEnabled: enabled);
-  }
+  Future<void> updateDailyReminderEnabled(bool enabled) =>
+      _serialized(() async {
+        final profile = await _loadOrCreateActiveProfile();
+        profile.dailyReminderEnabled = enabled;
+        await _saveActiveProfile(profile);
+        state = state.copyWith(dailyReminderEnabled: enabled);
+      });
 
-  Future<void> updateDailyReminderTime(String time) async {
+  Future<void> updateDailyReminderTime(String time) => _serialized(() async {
     final profile = await _loadOrCreateActiveProfile();
     profile.dailyReminderTime = time;
     await _saveActiveProfile(profile);
     state = state.copyWith(dailyReminderTime: time);
-  }
+  });
 
   Future<void> updatePlannerReminderTime(String time) async {
     // Note: not currently used, but kept for future compatibility
   }
 
-  Future<void> updateLectureReminderMinutes(int minutes) async {
-    final profile = await _loadOrCreateActiveProfile();
-    profile.lectureReminderMinutes = minutes;
-    await _saveActiveProfile(profile);
-    state = state.copyWith(lectureReminderMinutes: minutes);
-  }
+  Future<void> updateLectureReminderMinutes(int minutes) =>
+      _serialized(() async {
+        final profile = await _loadOrCreateActiveProfile();
+        profile.lectureReminderMinutes = minutes;
+        await _saveActiveProfile(profile);
+        state = state.copyWith(lectureReminderMinutes: minutes);
+      });
 
-  Future<void> updateDefaultTaskReminderOffsets(List<int> offsets) async {
-    final profile = await _loadOrCreateActiveProfile();
-    profile.defaultTaskReminderOffsets = offsets;
-    await _saveActiveProfile(profile);
-    state = state.copyWith(defaultTaskReminderOffsets: offsets);
-  }
+  Future<void> updateDefaultTaskReminderOffsets(List<int> offsets) =>
+      _serialized(() async {
+        final profile = await _loadOrCreateActiveProfile();
+        profile.defaultTaskReminderOffsets = offsets;
+        await _saveActiveProfile(profile);
+        state = state.copyWith(defaultTaskReminderOffsets: offsets);
+      });
 
   /// Toggle the AMOLED true-black theme.
   /// Only takes visual effect when [ThemeMode] is dark.
@@ -288,7 +304,7 @@ class Settings extends _$Settings {
     String? name,
     String? branch,
     String? currentSemester,
-  }) async {
+  }) => _serialized(() async {
     final profile = await _loadOrCreateActiveProfile();
     if (name != null) profile.name = name;
     if (branch != null) profile.branch = branch;
@@ -301,7 +317,7 @@ class Settings extends _$Settings {
     // We update state with a new AppSettings instance to trigger a rebuild
     // even though name/branch are not currently in AppSettings
     state = state.copyWith();
-  }
+  });
 
   Future<void> updateEnabledTaskTypes(List<String> types) async {
     state = state.copyWith(enabledTaskTypes: types);

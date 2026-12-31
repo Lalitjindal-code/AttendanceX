@@ -140,8 +140,9 @@ class AttendanceEngine {
     // Filter attendances that match the subject and the desired lecture type
     final filteredAttendances = attendances.where((a) {
       if (a.subjectId != subjectId) return false;
-      final aType = scheduleTypeMap[a.scheduleId] ?? LectureType.lecture;
-      return aType == type;
+      // Manual/orphaned records have no lecture type; do not attribute
+      // them to lectures.
+      return scheduleTypeMap[a.scheduleId] == type;
     }).toList();
 
     return calculateSubjectSummary(
@@ -243,6 +244,10 @@ class AttendanceEngine {
     required int effectiveTotal,
     required double goalPercentage,
   }) {
+    // Impossible inputs must not produce impossible advice.
+    effectiveTotal = effectiveTotal < 0 ? 0 : effectiveTotal;
+    effectivePresent = effectivePresent.clamp(0, effectiveTotal);
+    if (!goalPercentage.isFinite) goalPercentage = 0;
     if (effectiveTotal == 0) {
       return SmartSuggestion(
         type: SmartSuggestionType.noData,
@@ -263,7 +268,9 @@ class AttendanceEngine {
 
     // Compare scaled integers so exact boundaries never round up.
     const scale = 1000000;
-    final goal = (goalPercentage.clamp(0, 100) * scale / 100).round();
+    final goal = goalPercentage >= 100
+        ? scale
+        : (goalPercentage.clamp(0, 100) * scale / 100).floor();
     final deficit = goal * effectiveTotal - scale * effectivePresent;
     if (deficit <= 0) {
       final safeBunks = goal == 0 ? 0 : (-deficit) ~/ goal;

@@ -542,6 +542,15 @@ class AttendanceRepository {
     ExamType? examType,
   }) async {
     if (items.isEmpty) return;
+    // The same slot twice in one call must not create two records.
+    final seen = <String>{};
+    items = [
+      for (final item in items)
+        if (seen.add(
+          '${item.attendanceId ?? ''}:${item.scheduleId ?? ''}:${item.subjectId}',
+        ))
+          item,
+    ];
     final day = calendarDay(date);
 
     await _isar.writeTxn(() async {
@@ -595,6 +604,7 @@ class AttendanceRepository {
           ..changedAt = attendance.updatedAt;
 
         await _isar.attendanceHistorys.put(history);
+        if (existing == null) existingAttendances.add(attendance);
       }
     });
 

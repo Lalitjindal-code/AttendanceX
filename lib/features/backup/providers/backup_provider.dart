@@ -35,17 +35,44 @@ class BackupController extends _$BackupController {
     return null; // null means idle, double means progress 0.0 - 1.0
   }
 
+  /// One read transaction for every collection, so a backup taken while
+  /// another screen edits cannot contain orphaned rows.
+  ({
+    List<Profile> profiles,
+    List<Semester> semesters,
+    List<Subject> subjects,
+    List<Schedule> schedules,
+    List<Attendance> attendances,
+    List<AttendanceHistory> history,
+    List<AcademicTask> tasks,
+  })
+  _snapshot(Isar isar) => isar.txnSync(
+    () => (
+      profiles: isar.profiles.where().findAllSync(),
+      semesters: isar.semesters.where().findAllSync(),
+      subjects: isar.subjects.where().findAllSync(),
+      schedules: isar.schedules.where().findAllSync(),
+      attendances: isar.attendances.where().findAllSync(),
+      history: isar.attendanceHistorys.where().findAllSync(),
+      tasks: isar.academicTasks.where().findAllSync(),
+    ),
+  );
+
   Future<void> createBackup(String customPath) async {
     state = 0.0;
     try {
       final isar = ref.read(isarProvider);
-      final profiles = await isar.profiles.where().findAll();
-      final semesters = await isar.semesters.where().findAll();
-      final subjects = await isar.subjects.where().findAll();
-      final schedules = await isar.schedules.where().findAll();
-      final attendances = await isar.attendances.where().findAll();
-      final history = await isar.attendanceHistorys.where().findAll();
-      final tasks = await isar.academicTasks.where().findAll();
+      final (
+        :profiles,
+        :semesters,
+        :subjects,
+        :schedules,
+        :attendances,
+        :history,
+        :tasks,
+      ) = _snapshot(
+        isar,
+      );
       final currentSettings = ref.read(settingsProvider);
 
       await _engine.exportBackup(
@@ -74,13 +101,17 @@ class BackupController extends _$BackupController {
     state = 0.0;
     try {
       final isar = ref.read(isarProvider);
-      final profiles = await isar.profiles.where().findAll();
-      final semesters = await isar.semesters.where().findAll();
-      final subjects = await isar.subjects.where().findAll();
-      final schedules = await isar.schedules.where().findAll();
-      final attendances = await isar.attendances.where().findAll();
-      final history = await isar.attendanceHistorys.where().findAll();
-      final tasks = await isar.academicTasks.where().findAll();
+      final (
+        :profiles,
+        :semesters,
+        :subjects,
+        :schedules,
+        :attendances,
+        :history,
+        :tasks,
+      ) = _snapshot(
+        isar,
+      );
       final currentSettings = ref.read(settingsProvider);
 
       return await _engine.getBackupBytes(
@@ -108,13 +139,17 @@ class BackupController extends _$BackupController {
     state = 0.0;
     try {
       final isar = ref.read(isarProvider);
-      final profiles = await isar.profiles.where().findAll();
-      final semesters = await isar.semesters.where().findAll();
-      final subjects = await isar.subjects.where().findAll();
-      final schedules = await isar.schedules.where().findAll();
-      final attendances = await isar.attendances.where().findAll();
-      final history = await isar.attendanceHistorys.where().findAll();
-      final tasks = await isar.academicTasks.where().findAll();
+      final (
+        :profiles,
+        :semesters,
+        :subjects,
+        :schedules,
+        :attendances,
+        :history,
+        :tasks,
+      ) = _snapshot(
+        isar,
+      );
       final currentSettings = ref.read(settingsProvider);
 
       await _engine.exportJsonBackup(
@@ -143,13 +178,17 @@ class BackupController extends _$BackupController {
     state = 0.0;
     try {
       final isar = ref.read(isarProvider);
-      final profiles = await isar.profiles.where().findAll();
-      final semesters = await isar.semesters.where().findAll();
-      final subjects = await isar.subjects.where().findAll();
-      final schedules = await isar.schedules.where().findAll();
-      final attendances = await isar.attendances.where().findAll();
-      final history = await isar.attendanceHistorys.where().findAll();
-      final tasks = await isar.academicTasks.where().findAll();
+      final (
+        :profiles,
+        :semesters,
+        :subjects,
+        :schedules,
+        :attendances,
+        :history,
+        :tasks,
+      ) = _snapshot(
+        isar,
+      );
       final currentSettings = ref.read(settingsProvider);
 
       return await _engine.getJsonBackupBytes(
@@ -195,13 +234,17 @@ class BackupController extends _$BackupController {
     state = 0.0;
     try {
       final isar = ref.read(isarProvider);
-      final profiles = await isar.profiles.where().findAll();
-      final semesters = await isar.semesters.where().findAll();
-      final subjects = await isar.subjects.where().findAll();
-      final schedules = await isar.schedules.where().findAll();
-      final attendances = await isar.attendances.where().findAll();
-      final history = await isar.attendanceHistorys.where().findAll();
-      final tasks = await isar.academicTasks.where().findAll();
+      final (
+        :profiles,
+        :semesters,
+        :subjects,
+        :schedules,
+        :attendances,
+        :history,
+        :tasks,
+      ) = _snapshot(
+        isar,
+      );
       final currentSettings = ref.read(settingsProvider);
 
       final dir = await getApplicationDocumentsDirectory();
