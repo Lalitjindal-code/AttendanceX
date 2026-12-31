@@ -20,7 +20,7 @@
 - **Calendar & Academic Planner**: Month/week/2-week calendar with attendance markers, bulk **Mark Day** controls, and task/deadline planner with filters and reminders.
 - **Analytics & PDF Reports**: Trend overview, activity heatmap, subject comparisons, and brief or detailed PDF attendance exports.
 - **Android Home Screen Widget (Jetpack Glance)**: Live/upcoming class preview, attendance percentage pill, and quick **Present / Absent** marking directly from the home screen (Light, Dark, and AMOLED themes).
-- **Offline-First & Cloud Sync**: Per-account isolated Isar databases (`account_<sha256>`), optional Firebase Auth (Email/Password & Google Sign-In), chunked SHA-256 verified Firestore backups with server-enforced quotas (`0..63` chunks x `512 KiB`), and local `.atfy` / `.json` export/import.
+- **Offline-First & Cloud Sync**: Per-account isolated Isar databases (`account_<sha256>`), Firebase Auth sign-in required (Email/Password & Google Sign-In); works offline after sign-in, chunked SHA-256 verified Firestore backups with server-enforced quotas (`0..63` chunks x `512 KiB`), and local `.atfy` / `.json` export/import.
 - **Notifications & Security**: Local class, missed-attendance, and deadline reminders with deep-link tap routing, optional biometric/PIN app lock, and hardened Firestore security rules.
 
 ## Privacy & Monetization

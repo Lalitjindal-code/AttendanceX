@@ -113,7 +113,6 @@ flutter:
     - assets/fonts/Inter-OFL.txt
     - assets/images/
     - assets/icons/
-    - shorebird.yaml
 
 flutter_launcher_icons:
   android: "ic_launcher"
