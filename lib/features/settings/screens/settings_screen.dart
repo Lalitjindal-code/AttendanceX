@@ -18,6 +18,7 @@ import '../../../navigation/app_routes.dart';
 import '../providers/settings_provider.dart';
 import '../../sync/services/firebase_sync_service.dart';
 import '../../backup/screens/backup_restore_screen.dart';
+import '../../backup/providers/backup_provider.dart';
 import '../providers/semester_provider.dart';
 import '../../../database/collections/semester_collection.dart';
 import '../../../database/repositories/semester_repository.dart';
@@ -83,8 +84,12 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         await showDialog<void>(
           context: context,
           barrierDismissible: !info.isMandatory,
-          builder: (_) =>
-              UpdateDialog(updateInfo: info, updateService: updateService),
+          builder: (_) => UpdateDialog(
+            updateInfo: info,
+            updateService: updateService,
+            createAutoBackup: () =>
+                ref.read(backupControllerProvider.notifier).createAutoBackup(),
+          ),
         );
       } else {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -253,7 +258,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                                         ? 'SEMESTER ENDED'
                                         : 'ACADEMIC PROFILE',
                                     style: const TextStyle(
-                                      color: Color(0xffd8e4ff),
+                                      color: AppColors.heroText,
                                       fontSize: 11,
                                       letterSpacing: 1.4,
                                       fontWeight: FontWeight.w800,
@@ -271,7 +276,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                                   Text(
                                     'Goal ${NumberFormat("0.##").format(settings.defaultGoalPercentage)}%   ·   Alerts ${settings.notificationsEnabled ? "on" : "off"}',
                                     style: const TextStyle(
-                                      color: Color(0xffe0e7ff),
+                                      color: AppColors.heroTextSoft,
                                       fontWeight: FontWeight.w600,
                                     ),
                                   ),
@@ -370,8 +375,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                       Expanded(
                         child: ColoredBox(
                           color: dark
-                              ? const Color(0xff141820)
-                              : const Color(0xfff4f6fa),
+                              ? AppColors.panelDark
+                              : AppColors.panelLight,
                           child: Column(
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
@@ -381,8 +386,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                                     : Icons.wb_sunny_rounded,
                                 size: 20,
                                 color: dark
-                                    ? const Color(0xff7aa2f7)
-                                    : const Color(0xff2952a3),
+                                    ? AppColors.accentPeriwinkle
+                                    : AppColors.accentDeepBlue,
                               ),
                               const SizedBox(height: 7),
                               Container(
@@ -501,7 +506,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             ListTile(
               leading: _buildIcon(
                 Icons.dark_mode_rounded,
-                const Color(0xFF42A5F5),
+                AppColors.accentBlue,
               ),
               title: const Text('AMOLED Dark Mode'),
               subtitle: const Text('Use true black backgrounds'),
@@ -650,7 +655,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               ListTile(
                 leading: _buildIcon(
                   Icons.date_range_rounded,
-                  const Color(0xFF26A69A),
+                  AppColors.accentTeal,
                 ),
                 title: const Text('Semester Start Date'),
                 subtitle: Text(dateFormat.format(semester.startDate)),
@@ -708,7 +713,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               ListTile(
                 leading: _buildIcon(
                   Icons.event_available_rounded,
-                  const Color(0xFFEF5350),
+                  AppColors.accentRed,
                 ),
                 title: const Text('Semester End Date'),
                 subtitle: Text(
@@ -841,7 +846,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             ListTile(
               leading: _buildIcon(
                 Icons.track_changes_rounded,
-                const Color(0xFFFFA726),
+                AppColors.accentOrange,
               ),
               title: const Text('Goal Percentage'),
               subtitle: Column(
@@ -878,7 +883,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             ListTile(
               leading: _buildIcon(
                 Icons.local_hospital_rounded,
-                const Color(0xFFEC407A),
+                AppColors.accentPink,
               ),
               title: const Text('Medical Leave (ML)'),
               subtitle: Text(
@@ -899,7 +904,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             ListTile(
               leading: _buildIcon(
                 Icons.work_history_rounded,
-                const Color(0xFF5C6BC0),
+                AppColors.accentIndigo,
               ),
               title: const Text('Duty Leave (GT)'),
               subtitle: Text(settings.gtMode.description),
@@ -929,7 +934,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             ListTile(
               leading: _buildIcon(
                 Icons.checklist_rtl_rounded,
-                const Color(0xFF4DB6AC),
+                AppColors.accentMint,
               ),
               title: const Text('Included in Overall %'),
               subtitle: const Text(
@@ -965,7 +970,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             ListTile(
               leading: _buildIcon(
                 Icons.notifications_active_rounded,
-                const Color(0xFF42A5F5),
+                AppColors.accentBlue,
               ),
               title: const Text('Enable Notifications'),
               subtitle: const Text('Master switch for all alerts'),
@@ -1005,10 +1010,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               height: 1,
             ),
             ListTile(
-              leading: _buildIcon(
-                Icons.school_rounded,
-                const Color(0xFFFFA726),
-              ),
+              leading: _buildIcon(Icons.school_rounded, AppColors.accentOrange),
               title: const Text('Lecture Reminder'),
               subtitle: const Text('Alert before class starts'),
               enabled: settings.notificationsEnabled,
@@ -1051,7 +1053,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               height: 1,
             ),
             ListTile(
-              leading: _buildIcon(Icons.alarm_rounded, const Color(0xFF0D9488)),
+              leading: _buildIcon(
+                Icons.alarm_rounded,
+                AppColors.accentDeepTeal,
+              ),
               title: const Text('Daily Missed Reminders'),
               subtitle: const Text('Alert if attendance is pending'),
               trailing: Switch(
@@ -1079,7 +1084,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             ListTile(
               leading: _buildIcon(
                 Icons.monitor_heart_rounded,
-                const Color(0xFF26A69A),
+                AppColors.accentTeal,
               ),
               title: const Text('Notification Manager'),
               subtitle: const Text(
@@ -1128,7 +1133,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     children: [
                       _buildIcon(
                         Icons.cloud_done_rounded,
-                        const Color(0xFF26A69A),
+                        AppColors.accentTeal,
                       ),
                       const SizedBox(width: 14),
                       Expanded(
@@ -1350,10 +1355,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               height: 1,
             ),
             ListTile(
-              leading: _buildIcon(
-                Icons.backup_rounded,
-                const Color(0xFFFFA726),
-              ),
+              leading: _buildIcon(Icons.backup_rounded, AppColors.accentOrange),
               title: const Text('Local Backup & Restore'),
               subtitle: const Text('Export or import data locally (.atfy)'),
               trailing: Icon(
@@ -1385,10 +1387,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         _buildSettingCard(
           children: [
             ListTile(
-              leading: _buildIcon(
-                Icons.coffee_rounded,
-                const Color(0xffd68c04),
-              ),
+              leading: _buildIcon(Icons.coffee_rounded, AppColors.accentAmber),
               title: const Text('Buy Me a Coffee'),
               subtitle: const Text('Support Lalit Jindal'),
               trailing: const Icon(Icons.open_in_new_rounded),
@@ -1428,7 +1427,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             ListTile(
               leading: _buildIcon(
                 Icons.info_outline_rounded,
-                const Color(0xFF42A5F5),
+                AppColors.accentBlue,
               ),
               title: const Text('App Version'),
               subtitle: Text(_appVersion),
@@ -1467,10 +1466,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               height: 1,
             ),
             ListTile(
-              leading: _buildIcon(
-                Icons.groups_rounded,
-                const Color(0xFF4CAF50),
-              ),
+              leading: _buildIcon(Icons.groups_rounded, AppColors.accentGreen),
               title: const Text('Join the community'),
               subtitle: const Text('For feedback and review'),
               trailing: Icon(
@@ -1501,7 +1497,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             ListTile(
               leading: _buildIcon(
                 Icons.feedback_outlined,
-                const Color(0xFFFFA726),
+                AppColors.accentOrange,
               ),
               title: const Text('Feedback'),
               subtitle: const Text('Send us your thoughts'),
@@ -1520,7 +1516,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             ListTile(
               leading: _buildIcon(
                 Icons.support_agent_rounded,
-                const Color(0xFF26A69A),
+                AppColors.accentTeal,
               ),
               title: const Text('My Requests & Support'),
               subtitle: const Text('View and chat on your tickets'),
@@ -1602,10 +1598,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               height: 1,
             ),
             ListTile(
-              leading: _buildIcon(
-                Icons.favorite_rounded,
-                const Color(0xFFFF6B8A),
-              ),
+              leading: _buildIcon(Icons.favorite_rounded, AppColors.accentRose),
               title: const Text('Developed by'),
               subtitle: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -1613,8 +1606,11 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   ShaderMask(
                     shaderCallback: (bounds) => LinearGradient(
                       colors: Theme.of(context).brightness == Brightness.dark
-                          ? const [Color(0xFF7AA2F7), Color(0xFFBAC8FF)]
-                          : const [Color(0xFF1E3A8A), Color(0xFF4F6DF5)],
+                          ? const [
+                              AppColors.accentPeriwinkle,
+                              AppColors.accentPeriwinkleSoft,
+                            ]
+                          : const [AppColors.accentNavy, AppColors.accentRoyal],
                     ).createShader(bounds),
                     child: const Text(
                       'Lalit Jindal',
@@ -1638,7 +1634,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                         child: const FaIcon(
                           FontAwesomeIcons.linkedin,
                           size: 22,
-                          color: Color(0xFF0A66C2),
+                          color: AppColors.brandLinkedIn,
                         ),
                       ),
                       const SizedBox(width: 16),
@@ -1662,7 +1658,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                         child: const FaIcon(
                           FontAwesomeIcons.instagram,
                           size: 22,
-                          color: Color(0xFFE1306C),
+                          color: AppColors.brandInstagram,
                         ),
                       ),
                     ],
