@@ -19,6 +19,7 @@ import '../engines/attendance_engine.dart';
 import '../features/settings/models/app_settings.dart';
 
 Future<bool> _initBackgroundSession() async {
+  if (!kDebugMode) debugPrint = (message, {wrapWidth}) {};
   await PreferencesService.instance.initialize();
   final store = PreferencesService.instance;
   await store.prefs.reload();
@@ -111,20 +112,33 @@ class WidgetService {
   WidgetService._();
   static final WidgetService instance = WidgetService._();
 
-  Future<void> clear() async {
-    if (kIsWeb || Platform.isWindows) return;
-    await HomeWidget.saveWidgetData<String>(_kWidgetDataKey, null);
-    await HomeWidget.updateWidget(qualifiedAndroidName: _kAndroidWidgetName);
+  /// Clears widget data, serialized behind any in-flight refresh so a
+  /// stale account payload can never land after the clear (session switch).
+  Future<void> clear() {
+    if (kIsWeb || Platform.isWindows) return Future.value();
+    final run = _tail.then((_) async {
+      await HomeWidget.saveWidgetData<String>(_kWidgetDataKey, null);
+      await HomeWidget.updateWidget(qualifiedAndroidName: _kAndroidWidgetName);
+    });
+    _tail = run.catchError((_) {});
+    return run;
   }
 
   bool _initialized = false;
+  Future<void>? _initializing;
 
   /// Must be called once (e.g., in [main]) before [updateWidget].
-  Future<void> initialize() async {
-    if (!kIsWeb && Platform.isWindows) return;
-    if (_initialized) return;
-    await HomeWidget.setAppGroupId(_kAppGroupId);
-    _initialized = true;
+  Future<void> initialize() {
+    if (!kIsWeb && Platform.isWindows) return Future.value();
+    if (_initialized) return Future.value();
+    return _initializing ??= () async {
+      try {
+        await HomeWidget.setAppGroupId(_kAppGroupId);
+        _initialized = true;
+      } finally {
+        _initializing = null;
+      }
+    }();
   }
 
   /// Reads today's schedule + subjects + attendance from Isar and pushes
@@ -142,7 +156,7 @@ class WidgetService {
       return _tail;
     }
     _refreshRunning = true;
-    final run = () async {
+    final run = _tail.then((_) async {
       try {
         do {
           _refreshDirty = false;
@@ -151,7 +165,7 @@ class WidgetService {
       } finally {
         _refreshRunning = false;
       }
-    }();
+    });
     _tail = run.catchError((_) {});
     return run;
   }

@@ -157,10 +157,15 @@ class NotificationService {
     final desiredMap = {for (var n in desiredNotifications) n.id: n};
     final pendingMap = {for (var p in pendingNotifications) p.id: p};
 
-    // 1. Cancel obsolete notifications
+    // 1. Cancel obsolete notifications. One failing cancel must not
+    // abort scheduling the desired set.
     for (final pendingId in pendingMap.keys) {
       if (!desiredMap.containsKey(pendingId)) {
-        await _flutterLocalNotificationsPlugin.cancel(pendingId);
+        try {
+          await _flutterLocalNotificationsPlugin.cancel(pendingId);
+        } catch (_) {
+          continue;
+        }
       }
     }
 

@@ -6,7 +6,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'firebase_options.dart';
 import 'dart:io' show Platform;
-import 'package:flutter/foundation.dart' show kIsWeb, kDebugMode;
+import 'package:flutter/foundation.dart' show debugPrint, kIsWeb, kDebugMode;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -38,6 +38,8 @@ import 'services/fcm_service.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // Release builds must not write ad/FCM/update diagnostics to logcat.
+  if (!kDebugMode) debugPrint = (message, {wrapWidth}) {};
   LicenseRegistry.addLicense(() async* {
     for (final family in ['Inter', 'PlusJakartaSans']) {
       final text = await rootBundle.loadString('assets/fonts/$family-OFL.txt');
@@ -250,14 +252,21 @@ Future<void> _openSession(String? uid) async {
   }
   store.namespace = legacy ? '' : '$name.';
   await IsarService.instance.initialize(name: name);
-  await raw.setString('session_store', name);
-  await raw.setString('session_namespace', store.namespace);
 
+  // Auth may have changed while the store was opening. Never publish a
+  // stale account as the session (widget background entry trusts
+  // session_store/session_namespace) and never leave its DB open; the
+  // queued auth event opens the current session next.
   if (!kIsWeb &&
       !Platform.isWindows &&
       FirebaseAuth.instance.currentUser?.uid != uid) {
+    await IsarService.instance.close();
+    await raw.remove('session_store');
+    await raw.remove('session_namespace');
     return;
   }
+  await raw.setString('session_store', name);
+  await raw.setString('session_namespace', store.namespace);
 
   if (uid != null) await raw.setString('session_uid', uid);
   final currentUser = (!kIsWeb && !Platform.isWindows)
