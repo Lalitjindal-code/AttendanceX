@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../ads/providers/ad_free_provider.dart';
 import '../ads/ad_eligibility_service.dart';
 import '../ads/ad_network_controller.dart';
+import '../theme/app_color_scheme.dart';
 
 class NativeAdWidget extends ConsumerStatefulWidget {
   const NativeAdWidget({super.key});
@@ -76,7 +77,7 @@ class _NativeAdWidgetState extends ConsumerState<NativeAdWidget> {
         callToActionTextStyle: NativeTemplateTextStyle(
           size: 16.0,
           textColor: Colors.white,
-          backgroundColor: const Color(0xFF0F6E7A),
+          backgroundColor: AppColorScheme.seedColor,
           style: NativeTemplateFontStyle.bold,
         ),
         primaryTextStyle: NativeTemplateTextStyle(

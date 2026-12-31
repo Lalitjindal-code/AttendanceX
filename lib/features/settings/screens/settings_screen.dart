@@ -1,5 +1,6 @@
 import 'package:local_auth/local_auth.dart';
 import 'package:attendify/core/constants/app_colors.dart';
+import 'package:attendify/core/theme/app_color_scheme.dart';
 import 'package:attendify/features/settings/models/app_settings.dart';
 import 'package:attendify/services/notification_service.dart';
 import 'package:flutter/material.dart';
@@ -758,7 +759,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             ListTile(
               leading: _buildIcon(
                 Icons.layers_rounded,
-                const Color(0xFF0284C7),
+                AppColorScheme.taskMedium,
               ),
               title: const Text('Manage Semesters'),
               subtitle: Text(
@@ -1408,7 +1409,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               enabled: !_isCheckingUpdate,
               leading: _buildIcon(
                 Icons.system_update_rounded,
-                const Color(0xFF2FB97B),
+                AppColors.presentDark,
               ),
               title: const Text('Check for updates'),
               subtitle: Text(
@@ -1535,7 +1536,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             ListTile(
               leading: _buildIcon(
                 Icons.privacy_tip_outlined,
-                const Color(0xFF0F6E7A),
+                AppColorScheme.seedColor,
               ),
               title: const Text('Privacy Policy'),
               subtitle: const Text('How we handle your data'),

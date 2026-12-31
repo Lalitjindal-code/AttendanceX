@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import '../../../core/ads/interstitial_ad_manager.dart';
 import '../../../core/constants/app_spacing.dart';
+import '../../../core/theme/app_color_scheme.dart';
 import '../../../core/enums/task_priority.dart';
 import '../../../core/enums/task_type.dart';
 import '../../../database/collections/academic_task_collection.dart';
@@ -228,9 +229,9 @@ class _TaskFormSheetState extends ConsumerState<TaskFormSheet> {
 
   Color _priorityColor(TaskPriority p, ColorScheme c) => switch (p) {
     TaskPriority.critical => c.error,
-    TaskPriority.high => const Color(0xFFF97316),
+    TaskPriority.high => AppColorScheme.taskHigh,
     TaskPriority.medium => c.primary,
-    TaskPriority.low => const Color(0xFF10B981),
+    TaskPriority.low => AppColorScheme.taskLow,
   };
 
   @override
