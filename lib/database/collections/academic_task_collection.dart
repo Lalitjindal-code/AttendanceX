@@ -2,6 +2,7 @@ import 'package:isar_community/isar.dart';
 import '../../core/enums/task_type.dart';
 import '../../core/enums/task_priority.dart';
 import '../../core/enums/task_status.dart';
+import '../../core/utils/map_coercion.dart';
 
 part 'academic_task_collection.g.dart';
 
@@ -91,12 +92,12 @@ class AcademicTask {
 
   factory AcademicTask.fromMap(Map<String, dynamic> map) {
     return AcademicTask()
-      ..id = map['id'] ?? Isar.autoIncrement
-      ..semesterId = map['semesterId'] ?? 0
-      ..title = map['title'] ?? 'Untitled Task'
-      ..description = map['description']
-      ..subjectId = map['subjectId'] ?? 0
-      ..facultyId = map['facultyId']
+      ..id = mapInt(map, 'id', Isar.autoIncrement)
+      ..semesterId = mapInt(map, 'semesterId', 0)
+      ..title = mapString(map, 'title', 'Untitled Task')
+      ..description = mapStringOrNull(map, 'description')
+      ..subjectId = mapInt(map, 'subjectId', 0)
+      ..facultyId = mapIntOrNull(map, 'facultyId')
       ..type = TaskType.values.firstWhere(
         (e) => e.name == map['type'],
         orElse: () => TaskType.assignment,
@@ -109,24 +110,20 @@ class AcademicTask {
         (e) => e.name == map['status'],
         orElse: () => TaskStatus.pending,
       )
-      ..dueDate = map['dueDate'] != null
-          ? DateTime.fromMillisecondsSinceEpoch(map['dueDate'])
-          : DateTime.now()
-      ..dueTime = map['dueTime']
-      ..estimatedDuration = map['estimatedDuration']
-      ..repeatRule = map['repeatRule']
-      ..notes = map['notes']
-      ..createdAt = map['createdAt'] != null
-          ? DateTime.fromMillisecondsSinceEpoch(map['createdAt'])
-          : DateTime.now()
-      ..updatedAt = map['updatedAt'] != null
-          ? DateTime.fromMillisecondsSinceEpoch(map['updatedAt'])
-          : DateTime.now()
-      ..completedAt = map['completedAt'] != null
-          ? DateTime.fromMillisecondsSinceEpoch(map['completedAt'])
-          : null
-      ..attachments = List<String>.from(map['attachments'] ?? [])
-      ..submissionUrls = List<String>.from(map['submissionUrls'] ?? [])
-      ..notificationOffsets = List<int>.from(map['notificationOffsets'] ?? []);
+      ..dueDate = mapEpoch(map, 'dueDate')
+      ..dueTime = mapStringOrNull(map, 'dueTime')
+      ..estimatedDuration = mapIntOrNull(map, 'estimatedDuration')
+      ..repeatRule = mapStringOrNull(map, 'repeatRule')
+      ..notes = mapStringOrNull(map, 'notes')
+      ..createdAt = mapEpoch(map, 'createdAt')
+      ..updatedAt = mapEpoch(map, 'updatedAt')
+      ..completedAt = mapEpochOrNull(map, 'completedAt')
+      ..attachments = mapStringList(map, 'attachments')
+      ..submissionUrls = mapStringList(map, 'submissionUrls')
+      ..notificationOffsets = mapIntList(
+        map,
+        'notificationOffsets',
+        fallback: [],
+      );
   }
 }

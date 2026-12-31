@@ -1,5 +1,6 @@
 import 'package:isar_community/isar.dart';
 import '../../core/enums/gt_mode.dart';
+import '../../core/utils/map_coercion.dart';
 
 part 'profile_collection.g.dart';
 
@@ -68,26 +69,24 @@ class Profile {
 
   factory Profile.fromMap(Map<String, dynamic> map) {
     return Profile()
-      ..id = map['id'] ?? Isar.autoIncrement
-      ..name = map['name'] ?? 'Unknown'
-      ..isDefault = map['isDefault'] ?? false
-      ..defaultGoalPercentage = map['defaultGoalPercentage'] ?? 75.0
-      ..medicalCountsAsPresent = map['medicalCountsAsPresent'] ?? true
-      ..gtMode = GtMode.fromKey(map['gtMode'] ?? GtMode.exclude.key)
-      ..notificationsEnabled = map['notificationsEnabled'] ?? true
-      ..dailyReminderEnabled = map['dailyReminderEnabled'] ?? true
-      ..dailyReminderTime = map['dailyReminderTime'] ?? '08:00'
-      ..lectureReminderMinutes = map['lectureReminderMinutes'] ?? 10
-      ..defaultTaskReminderOffsets = List<int>.from(
-        map['defaultTaskReminderOffsets'] ?? [60, 1440],
+      ..id = mapInt(map, 'id', Isar.autoIncrement)
+      ..name = mapString(map, 'name', 'Unknown')
+      ..isDefault = mapBool(map, 'isDefault', false)
+      ..defaultGoalPercentage = mapDouble(map, 'defaultGoalPercentage', 75.0)
+      ..medicalCountsAsPresent = mapBool(map, 'medicalCountsAsPresent', true)
+      ..gtMode = GtMode.fromKey(mapString(map, 'gtMode', GtMode.exclude.key))
+      ..notificationsEnabled = mapBool(map, 'notificationsEnabled', true)
+      ..dailyReminderEnabled = mapBool(map, 'dailyReminderEnabled', true)
+      ..dailyReminderTime = mapString(map, 'dailyReminderTime', '08:00')
+      ..lectureReminderMinutes = mapInt(map, 'lectureReminderMinutes', 10)
+      ..defaultTaskReminderOffsets = mapIntList(
+        map,
+        'defaultTaskReminderOffsets',
+        fallback: [60, 1440],
       )
-      ..branch = map['branch']
-      ..currentSemester = map['currentSemester']
-      ..createdAt = map['createdAt'] != null
-          ? DateTime.fromMillisecondsSinceEpoch(map['createdAt'])
-          : DateTime.now()
-      ..updatedAt = map['updatedAt'] != null
-          ? DateTime.fromMillisecondsSinceEpoch(map['updatedAt'])
-          : DateTime.now();
+      ..branch = mapStringOrNull(map, 'branch')
+      ..currentSemester = mapStringOrNull(map, 'currentSemester')
+      ..createdAt = mapEpoch(map, 'createdAt')
+      ..updatedAt = mapEpoch(map, 'updatedAt');
   }
 }

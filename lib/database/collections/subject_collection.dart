@@ -1,4 +1,5 @@
 import 'package:isar_community/isar.dart';
+import '../../core/utils/map_coercion.dart';
 
 part 'subject_collection.g.dart';
 
@@ -90,26 +91,30 @@ class Subject {
 
   factory Subject.fromMap(Map<String, dynamic> map) {
     return Subject()
-      ..id = map['id'] ?? Isar.autoIncrement
-      ..semesterId = map['semesterId'] ?? 0
-      ..name = map['name'] ?? 'Unknown'
-      ..facultyName = map['facultyName']
-      ..facultyEmail = map['facultyEmail']
-      ..facultyPhone = map['facultyPhone']
-      ..credits = map['credits'] ?? 3
-      ..colorValue = map['colorValue'] ?? 0xFF1565C0
-      ..goalPercentage = map['goalPercentage'] ?? 75.0
-      ..minimumPercentage = map['minimumPercentage'] ?? 75.0
-      ..notes = map['notes']
-      ..isIncludedInOverall = map['isIncludedInOverall'] ?? true
-      ..isActive = map['isActive'] ?? true
-      ..classNotificationsEnabled = map['classNotificationsEnabled'] ?? true
-      ..plannerNotificationsEnabled = map['plannerNotificationsEnabled'] ?? true
-      ..createdAt = map['createdAt'] != null
-          ? DateTime.fromMillisecondsSinceEpoch(map['createdAt'])
-          : DateTime.now()
-      ..updatedAt = map['updatedAt'] != null
-          ? DateTime.fromMillisecondsSinceEpoch(map['updatedAt'])
-          : DateTime.now();
+      ..id = mapInt(map, 'id', Isar.autoIncrement)
+      ..semesterId = mapInt(map, 'semesterId', 0)
+      ..name = mapString(map, 'name', 'Unknown')
+      ..facultyName = mapStringOrNull(map, 'facultyName')
+      ..facultyEmail = mapStringOrNull(map, 'facultyEmail')
+      ..facultyPhone = mapStringOrNull(map, 'facultyPhone')
+      ..credits = mapInt(map, 'credits', 3)
+      ..colorValue = mapInt(map, 'colorValue', 0xFF1565C0)
+      ..goalPercentage = mapDouble(map, 'goalPercentage', 75.0)
+      ..minimumPercentage = mapDouble(map, 'minimumPercentage', 75.0)
+      ..notes = mapStringOrNull(map, 'notes')
+      ..isIncludedInOverall = mapBool(map, 'isIncludedInOverall', true)
+      ..isActive = mapBool(map, 'isActive', true)
+      ..classNotificationsEnabled = mapBool(
+        map,
+        'classNotificationsEnabled',
+        true,
+      )
+      ..plannerNotificationsEnabled = mapBool(
+        map,
+        'plannerNotificationsEnabled',
+        true,
+      )
+      ..createdAt = mapEpoch(map, 'createdAt')
+      ..updatedAt = mapEpoch(map, 'updatedAt');
   }
 }

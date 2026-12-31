@@ -1,6 +1,7 @@
 import 'package:isar_community/isar.dart';
 import '../../core/enums/attendance_status.dart';
 import '../../core/enums/exam_type.dart';
+import '../../core/utils/map_coercion.dart';
 
 part 'attendance_collection.g.dart';
 
@@ -75,33 +76,27 @@ class Attendance {
 
   factory Attendance.fromMap(Map<String, dynamic> map) {
     return Attendance()
-      ..id = map['id'] ?? Isar.autoIncrement
-      ..semesterId = map['semesterId'] ?? 0
-      ..date = map['date'] != null
-          ? () {
-              final d = DateTime.fromMillisecondsSinceEpoch(map['date']);
-              return DateTime(d.year, d.month, d.day);
-            }()
-          : DateTime.now()
-      ..subjectId = map['subjectId'] ?? 0
-      ..scheduleId = map['scheduleId']
+      ..id = mapInt(map, 'id', Isar.autoIncrement)
+      ..semesterId = mapInt(map, 'semesterId', 0)
+      ..date = () {
+        final d = mapEpoch(map, 'date');
+        return DateTime(d.year, d.month, d.day);
+      }()
+      ..subjectId = mapInt(map, 'subjectId', 0)
+      ..scheduleId = mapIntOrNull(map, 'scheduleId')
       ..status = AttendanceStatus.values.firstWhere(
         (e) => e.name == map['status'],
         orElse: () => AttendanceStatus.pending,
       )
-      ..notes = map['notes']
-      ..holidayReason = map['holidayReason']
+      ..notes = mapStringOrNull(map, 'notes')
+      ..holidayReason = mapStringOrNull(map, 'holidayReason')
       ..examType = map['examType'] != null
           ? ExamType.values.firstWhere(
               (e) => e.name == map['examType'],
               orElse: () => ExamType.midSem1,
             )
           : null
-      ..createdAt = map['createdAt'] != null
-          ? DateTime.fromMillisecondsSinceEpoch(map['createdAt'])
-          : DateTime.now()
-      ..updatedAt = map['updatedAt'] != null
-          ? DateTime.fromMillisecondsSinceEpoch(map['updatedAt'])
-          : DateTime.now();
+      ..createdAt = mapEpoch(map, 'createdAt')
+      ..updatedAt = mapEpoch(map, 'updatedAt');
   }
 }

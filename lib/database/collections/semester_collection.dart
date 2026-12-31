@@ -1,4 +1,5 @@
 import 'package:isar_community/isar.dart';
+import '../../core/utils/map_coercion.dart';
 
 part 'semester_collection.g.dart';
 
@@ -39,21 +40,13 @@ class Semester {
 
   factory Semester.fromMap(Map<String, dynamic> map) {
     return Semester()
-      ..id = map['id'] ?? Isar.autoIncrement
-      ..profileId = map['profileId'] ?? 0
-      ..name = map['name'] ?? 'Unknown'
-      ..startDate = map['startDate'] != null
-          ? DateTime.fromMillisecondsSinceEpoch(map['startDate'])
-          : DateTime.now()
-      ..endDate = map['endDate'] != null
-          ? DateTime.fromMillisecondsSinceEpoch(map['endDate'])
-          : null
-      ..description = map['description']
-      ..createdAt = map['createdAt'] != null
-          ? DateTime.fromMillisecondsSinceEpoch(map['createdAt'])
-          : DateTime.now()
-      ..updatedAt = map['updatedAt'] != null
-          ? DateTime.fromMillisecondsSinceEpoch(map['updatedAt'])
-          : DateTime.now();
+      ..id = mapInt(map, 'id', Isar.autoIncrement)
+      ..profileId = mapInt(map, 'profileId', 0)
+      ..name = mapString(map, 'name', 'Unknown')
+      ..startDate = mapEpoch(map, 'startDate')
+      ..endDate = mapEpochOrNull(map, 'endDate')
+      ..description = mapStringOrNull(map, 'description')
+      ..createdAt = mapEpoch(map, 'createdAt')
+      ..updatedAt = mapEpoch(map, 'updatedAt');
   }
 }
