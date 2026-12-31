@@ -7,7 +7,7 @@
     "check": "node --check guard.js && node --check api/remind.js && node --check api/users.js && node --check api/account.js && node --check api/devices.js && node --check rules-check.js"
   },
   "dependencies": {
-    "firebase-admin": "^12.0.0"
+    "firebase-admin": "^14.7.0"
   },
   "engines": {
     "node": "22.x"
