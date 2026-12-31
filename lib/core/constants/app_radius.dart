@@ -17,13 +17,13 @@ abstract final class AppRadius {
   /// 14dp — buttons.
   static const double button = 14.0;
 
-  /// 16dp — cards and FAB.
+  /// 18dp — cards and FAB.
   static const double card = 18.0;
 
   /// 20dp — confirmation dialogs.
   static const double dialog = 20.0;
 
-  /// 24dp — bottom sheets (top corners only).
+  /// 28dp — bottom sheets (top corners only).
   static const double bottomSheet = 28.0;
 
   /// 28dp — large hero cards (analytics, dashboard ring card).

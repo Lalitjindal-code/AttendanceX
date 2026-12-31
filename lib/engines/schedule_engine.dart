@@ -26,6 +26,14 @@ class ScheduleEngine {
     return hours * 60 + minutes;
   }
 
+  /// Canonical zero-padded "HH:mm" form so string sort is chronological.
+  static String normalizeTime(String time) {
+    final mins = timeToMinutes(time);
+    final h = (mins ~/ 60).toString().padLeft(2, '0');
+    final m = (mins % 60).toString().padLeft(2, '0');
+    return '$h:$m';
+  }
+
   /// Validates that endTime is strictly after startTime.
   static void validateTimeRange(String startTime, String endTime) {
     final startMins = timeToMinutes(startTime);

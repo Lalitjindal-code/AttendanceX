@@ -145,4 +145,15 @@ void main() {
       );
     });
   });
+
+  test('normalizeTime zero-pads for chronological string sort', () {
+    expect(ScheduleEngine.normalizeTime('9:00'), '09:00');
+    expect(ScheduleEngine.normalizeTime('10:00'), '10:00');
+    expect(
+      ScheduleEngine.normalizeTime(
+        '9:00',
+      ).compareTo(ScheduleEngine.normalizeTime('10:00')),
+      lessThan(0),
+    );
+  });
 }

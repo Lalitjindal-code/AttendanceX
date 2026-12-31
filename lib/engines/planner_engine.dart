@@ -39,14 +39,15 @@ class PlannerEngine {
   }
 
   static List<AcademicTask> sortTasks(List<AcademicTask> tasks) {
-    tasks.sort((a, b) {
+    final sorted = [...tasks];
+    sorted.sort((a, b) {
       if (active(a) != active(b)) return active(a) ? -1 : 1;
       final cmp = deadline(a).compareTo(deadline(b));
       if (cmp != 0) return cmp;
       final priority = b.priority.index.compareTo(a.priority.index);
       return priority != 0 ? priority : a.id.compareTo(b.id);
     });
-    return tasks;
+    return sorted;
   }
 
   static List<AcademicTask> getDashboardUpcomingDeadlines(
@@ -88,9 +89,13 @@ class PlannerEngine {
       }
       final due = deadline(task);
       for (final minutes in task.notificationOffsets.toSet()) {
-        if (minutes < 0) continue;
+        // Cap offsets at 30 days: larger values are data errors and can
+        // overflow Duration/DateTime arithmetic.
+        if (minutes < 0 || minutes > 30 * 24 * 60) continue;
         final at = due.subtract(Duration(minutes: minutes));
-        if (!at.isAfter(now) || at.difference(now).inDays >= 30) continue;
+        if (!at.isAfter(now) || at.difference(now) > const Duration(days: 30)) {
+          continue;
+        }
         final amount = minutes % 1440 == 0
             ? '${minutes ~/ 1440}d'
             : minutes % 60 == 0

@@ -20,9 +20,32 @@ class ProfileRepository {
   ProfileRepository(this._isar);
 
   Future<int> upsertProfile(Profile profile) async {
+    if (!profile.defaultGoalPercentage.isFinite ||
+        profile.defaultGoalPercentage < 1 ||
+        profile.defaultGoalPercentage > 100) {
+      throw ArgumentError.value(
+        profile.defaultGoalPercentage,
+        'defaultGoalPercentage',
+        'Goal must be between 1 and 100',
+      );
+    }
     return _isar.writeTxn(() async {
       profile.updatedAt = DateTime.now();
-      return _isar.profiles.put(profile);
+      final id = await _isar.profiles.put(profile);
+      if (profile.isDefault) {
+        // Exactly one default profile.
+        final others = await _isar.profiles
+            .filter()
+            .isDefaultEqualTo(true)
+            .findAll();
+        for (final other in others) {
+          if (other.id != id) {
+            other.isDefault = false;
+            await _isar.profiles.put(other);
+          }
+        }
+      }
+      return id;
     });
   }
 

@@ -282,4 +282,21 @@ void main() {
       expect(notifications.first.title, contains('ASSIGNMENT'));
     });
   });
+
+  test('sortTasks does not mutate caller list', () {
+    final later = AcademicTask()
+      ..id = 2
+      ..title = 'Later'
+      ..dueDate = DateTime(2026, 2, 1)
+      ..status = TaskStatus.pending;
+    final sooner = AcademicTask()
+      ..id = 1
+      ..title = 'Sooner'
+      ..dueDate = DateTime(2026, 1, 1)
+      ..status = TaskStatus.pending;
+    final input = [later, sooner];
+    final sorted = PlannerEngine.sortTasks(input);
+    expect(sorted.first.id, 1);
+    expect(input.first.id, 2);
+  });
 }

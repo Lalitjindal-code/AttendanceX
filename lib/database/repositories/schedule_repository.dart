@@ -76,6 +76,8 @@ class ScheduleRepository {
 
   Future<void> _save(Schedule schedule, {required bool create}) async {
     ScheduleEngine.validateTimeRange(schedule.startTime, schedule.endTime);
+    schedule.startTime = ScheduleEngine.normalizeTime(schedule.startTime);
+    schedule.endTime = ScheduleEngine.normalizeTime(schedule.endTime);
     if (schedule.dayOfWeek < 1 || schedule.dayOfWeek > 7) {
       throw const ValidationException('Choose a valid weekday.');
     }
