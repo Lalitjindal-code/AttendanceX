@@ -81,6 +81,7 @@ const ProfileSchema = CollectionSchema(
       type: IsarType.dateTime,
     ),
   },
+
   estimateSize: _profileEstimateSize,
   serialize: _profileSerialize,
   deserialize: _profileDeserialize,
@@ -89,6 +90,7 @@ const ProfileSchema = CollectionSchema(
   indexes: {},
   links: {},
   embeddedSchemas: {},
+
   getId: _profileGetId,
   getLinks: _profileGetLinks,
   attach: _profileAttach,
@@ -860,6 +862,7 @@ extension ProfileQueryFilter
         FilterCondition.equalTo(
           property: r'defaultGoalPercentage',
           value: value,
+
           epsilon: epsilon,
         ),
       );
@@ -878,6 +881,7 @@ extension ProfileQueryFilter
           include: include,
           property: r'defaultGoalPercentage',
           value: value,
+
           epsilon: epsilon,
         ),
       );
@@ -896,6 +900,7 @@ extension ProfileQueryFilter
           include: include,
           property: r'defaultGoalPercentage',
           value: value,
+
           epsilon: epsilon,
         ),
       );
@@ -918,6 +923,7 @@ extension ProfileQueryFilter
           includeLower: includeLower,
           upper: upper,
           includeUpper: includeUpper,
+
           epsilon: epsilon,
         ),
       );

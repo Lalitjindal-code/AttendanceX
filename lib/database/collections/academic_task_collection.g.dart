@@ -104,6 +104,7 @@ const AcademicTaskSchema = CollectionSchema(
       type: IsarType.dateTime,
     ),
   },
+
   estimateSize: _academicTaskEstimateSize,
   serialize: _academicTaskSerialize,
   deserialize: _academicTaskDeserialize,
@@ -152,6 +153,7 @@ const AcademicTaskSchema = CollectionSchema(
   },
   links: {},
   embeddedSchemas: {},
+
   getId: _academicTaskGetId,
   getLinks: _academicTaskGetLinks,
   attach: _academicTaskAttach,

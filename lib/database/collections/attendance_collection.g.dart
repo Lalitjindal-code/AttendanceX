@@ -62,6 +62,7 @@ const AttendanceSchema = CollectionSchema(
       type: IsarType.dateTime,
     ),
   },
+
   estimateSize: _attendanceEstimateSize,
   serialize: _attendanceSerialize,
   deserialize: _attendanceDeserialize,
@@ -123,6 +124,7 @@ const AttendanceSchema = CollectionSchema(
   },
   links: {},
   embeddedSchemas: {},
+
   getId: _attendanceGetId,
   getLinks: _attendanceGetLinks,
   attach: _attendanceAttach,

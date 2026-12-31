@@ -49,6 +49,7 @@ const SemesterSchema = CollectionSchema(
       type: IsarType.dateTime,
     ),
   },
+
   estimateSize: _semesterEstimateSize,
   serialize: _semesterSerialize,
   deserialize: _semesterDeserialize,
@@ -71,6 +72,7 @@ const SemesterSchema = CollectionSchema(
   },
   links: {},
   embeddedSchemas: {},
+
   getId: _semesterGetId,
   getLinks: _semesterGetLinks,
   attach: _semesterAttach,

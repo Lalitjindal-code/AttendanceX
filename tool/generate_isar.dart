@@ -57,7 +57,6 @@ Future<void> main(List<String> args) async {
     }
     await run([
       'format',
-      '--language-version=3.3',
       ...outputs.map((f) => f.absolute.path),
     ], dir: root.path);
     for (final f in outputs) {

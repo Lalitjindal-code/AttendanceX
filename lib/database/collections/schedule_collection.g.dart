@@ -57,6 +57,7 @@ const ScheduleSchema = CollectionSchema(
       enumMap: _ScheduletypeEnumValueMap,
     ),
   },
+
   estimateSize: _scheduleEstimateSize,
   serialize: _scheduleSerialize,
   deserialize: _scheduleDeserialize,
@@ -105,6 +106,7 @@ const ScheduleSchema = CollectionSchema(
   },
   links: {},
   embeddedSchemas: {},
+
   getId: _scheduleGetId,
   getLinks: _scheduleGetLinks,
   attach: _scheduleAttach,

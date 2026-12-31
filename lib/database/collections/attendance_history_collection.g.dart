@@ -51,6 +51,7 @@ const AttendanceHistorySchema = CollectionSchema(
       type: IsarType.long,
     ),
   },
+
   estimateSize: _attendanceHistoryEstimateSize,
   serialize: _attendanceHistorySerialize,
   deserialize: _attendanceHistoryDeserialize,
@@ -112,6 +113,7 @@ const AttendanceHistorySchema = CollectionSchema(
   },
   links: {},
   embeddedSchemas: {},
+
   getId: _attendanceHistoryGetId,
   getLinks: _attendanceHistoryGetLinks,
   attach: _attendanceHistoryAttach,

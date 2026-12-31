@@ -82,6 +82,7 @@ const SubjectSchema = CollectionSchema(
       type: IsarType.dateTime,
     ),
   },
+
   estimateSize: _subjectEstimateSize,
   serialize: _subjectSerialize,
   deserialize: _subjectDeserialize,
@@ -117,6 +118,7 @@ const SubjectSchema = CollectionSchema(
   },
   links: {},
   embeddedSchemas: {},
+
   getId: _subjectGetId,
   getLinks: _subjectGetLinks,
   attach: _subjectAttach,
@@ -1198,6 +1200,7 @@ extension SubjectQueryFilter
         FilterCondition.equalTo(
           property: r'goalPercentage',
           value: value,
+
           epsilon: epsilon,
         ),
       );
@@ -1216,6 +1219,7 @@ extension SubjectQueryFilter
           include: include,
           property: r'goalPercentage',
           value: value,
+
           epsilon: epsilon,
         ),
       );
@@ -1233,6 +1237,7 @@ extension SubjectQueryFilter
           include: include,
           property: r'goalPercentage',
           value: value,
+
           epsilon: epsilon,
         ),
       );
@@ -1254,6 +1259,7 @@ extension SubjectQueryFilter
           includeLower: includeLower,
           upper: upper,
           includeUpper: includeUpper,
+
           epsilon: epsilon,
         ),
       );
@@ -1343,6 +1349,7 @@ extension SubjectQueryFilter
         FilterCondition.equalTo(
           property: r'minimumPercentage',
           value: value,
+
           epsilon: epsilon,
         ),
       );
@@ -1361,6 +1368,7 @@ extension SubjectQueryFilter
           include: include,
           property: r'minimumPercentage',
           value: value,
+
           epsilon: epsilon,
         ),
       );
@@ -1379,6 +1387,7 @@ extension SubjectQueryFilter
           include: include,
           property: r'minimumPercentage',
           value: value,
+
           epsilon: epsilon,
         ),
       );
@@ -1401,6 +1410,7 @@ extension SubjectQueryFilter
           includeLower: includeLower,
           upper: upper,
           includeUpper: includeUpper,
+
           epsilon: epsilon,
         ),
       );
