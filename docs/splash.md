@@ -33,7 +33,7 @@ The painter samples absolute time. The static preview and reduced-motion state u
 
 ## Timing and checks
 
-The controller draws the logo and wordmark over 1750 ms. The last 250 ms fades the opaque artwork over the routed destination. A slow session holds the completed mark at 1750 ms without a repeating timer. The operating system launch window, consent UI, ads and external services can add wall-clock time. Reduced motion skips the timeline and haptic.
+The controller timeline draws the logo and wordmark over 1750 ms and fades over the last 250 ms. Wall-clock time is longer: playbackRate is 0.3 on first launch (about 6.7 s for the full 2000 ms timeline) and 0.6 on returning launches (about 3.3 s), unless the destination/lock/restore prompt releases the overlay earlier. A slow session holds the completed mark at 1750 ms without a repeating timer. The operating system launch window, consent UI, ads and external services can add wall-clock time. Reduced motion skips the timeline and haptic.
 
 ```powershell
 flutter test test/widget/launch_artwork_test.dart
