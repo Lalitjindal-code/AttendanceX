@@ -175,8 +175,8 @@ class Settings extends _$Settings {
   }
 
   Future<void> updateThemeMode(ThemeMode mode) async {
-    state = state.copyWith(themeMode: mode);
     await _prefs.setString(PreferencesService.keyThemeMode, mode.name);
+    state = state.copyWith(themeMode: mode);
     unawaited(WidgetService.instance.updateWidget());
   }
 
@@ -207,6 +207,7 @@ class Settings extends _$Settings {
         profile.medicalCountsAsPresent = countsAsPresent;
         await _saveActiveProfile(profile);
         state = state.copyWith(medicalCountsAsPresent: countsAsPresent);
+        unawaited(WidgetService.instance.updateWidget());
       });
 
   Future<void> updateGtMode(GtMode mode) => _serialized(() async {
@@ -214,6 +215,7 @@ class Settings extends _$Settings {
     profile.gtMode = mode;
     await _saveActiveProfile(profile);
     state = state.copyWith(gtMode: mode);
+    unawaited(WidgetService.instance.updateWidget());
   });
 
   Future<void> updateNotificationsEnabled(bool enabled) => _serialized(
@@ -279,35 +281,35 @@ class Settings extends _$Settings {
   /// Toggle the AMOLED true-black theme.
   /// Only takes visual effect when [ThemeMode] is dark.
   Future<void> updateIsAmoled(bool isAmoled) async {
-    state = state.copyWith(isAmoled: isAmoled);
     await _prefs.setBool(PreferencesService.keyIsAmoled, isAmoled);
+    state = state.copyWith(isAmoled: isAmoled);
     unawaited(WidgetService.instance.updateWidget());
   }
 
   Future<void> updateLastBackupDate(DateTime date) async {
-    state = state.copyWith(lastBackupDate: date);
     await _prefs.setString(
       PreferencesService.keyLastBackupDate,
       date.toIso8601String(),
     );
+    state = state.copyWith(lastBackupDate: date);
   }
 
   Future<void> completeOnboarding() async {
-    state = state.copyWith(isOnboardingComplete: true);
     await _prefs.setBool(PreferencesService.keyIsOnboardingComplete, true);
+    state = state.copyWith(isOnboardingComplete: true);
   }
 
   Future<void> updateIsAppLockEnabled(bool enabled) async {
-    state = state.copyWith(isAppLockEnabled: enabled);
     await _prefs.setBool(PreferencesService.keyIsAppLockEnabled, enabled);
+    state = state.copyWith(isAppLockEnabled: enabled);
   }
 
   Future<void> setOnboardingStatus(bool isComplete) async {
-    state = state.copyWith(isOnboardingComplete: isComplete);
     await _prefs.setBool(
       PreferencesService.keyIsOnboardingComplete,
       isComplete,
     );
+    state = state.copyWith(isOnboardingComplete: isComplete);
   }
 
   Future<void> updateProfile({
@@ -330,7 +332,7 @@ class Settings extends _$Settings {
   });
 
   Future<void> updateEnabledTaskTypes(List<String> types) async {
-    state = state.copyWith(enabledTaskTypes: types);
     await _prefs.setStringList(PreferencesService.keyEnabledTaskTypes, types);
+    state = state.copyWith(enabledTaskTypes: types);
   }
 }
