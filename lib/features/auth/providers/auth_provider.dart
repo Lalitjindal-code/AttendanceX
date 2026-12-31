@@ -139,7 +139,11 @@ class AuthService {
       return;
     }
 
-    await _fcm?.unlink();
+    try {
+      await _fcm?.unlink();
+    } catch (_) {
+      // Best-effort cleanup must never block sign-out.
+    }
     // Sign out and disconnect from Google to force account selection next time
     try {
       await GoogleSignIn().signOut();

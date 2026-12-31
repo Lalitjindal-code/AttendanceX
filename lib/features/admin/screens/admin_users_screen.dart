@@ -1,4 +1,5 @@
 import '../../../core/widgets/account_widgets.dart';
+import '../services/admin_users_pagination.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
@@ -24,9 +25,7 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
   Future<List<dynamic>> _fetchUsers() async {
     final token = await FirebaseAuth.instance.currentUser?.getIdToken();
     if (token == null) throw StateError('Sign in again');
-    final users = <dynamic>[];
-    String? cursor;
-    do {
+    return collectAdminUsers((cursor) async {
       final response = await http
           .get(
             Uri.https('attendify-backend-one.vercel.app', '/api/users', {
@@ -37,10 +36,11 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
           .timeout(const Duration(seconds: 20));
       if (response.statusCode != 200) throw StateError('User list unavailable');
       final data = jsonDecode(response.body);
-      users.addAll(data['users'] as List);
-      cursor = data['next'] as String?;
-    } while (cursor != null);
-    return users;
+      if (data is! Map<String, dynamic>) {
+        throw const FormatException('User list response is malformed');
+      }
+      return data;
+    });
   }
 
   @override
