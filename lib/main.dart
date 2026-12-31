@@ -28,6 +28,7 @@ import 'navigation/app_router.dart';
 import 'navigation/app_routes.dart';
 import 'services/preferences_service.dart';
 import 'services/notification_service.dart';
+import 'features/notifications/models/reminder_payload.dart';
 import 'features/sync/services/firebase_sync_service.dart';
 import 'features/security/widgets/app_lock_wrapper.dart';
 import 'services/widget_service.dart';
@@ -78,6 +79,28 @@ Future<void> _optionalService(
   }
 }
 
+ReminderPayload? _pendingNotificationTap;
+void _deliverNotificationTap() {
+  final payload = _pendingNotificationTap;
+  final context = rootNavigatorKey.currentContext;
+  if (payload == null || context == null || !context.mounted) return;
+  // Do not navigate under splash/login/lock; router redirect will settle
+  // first and AttendifyApp retries delivery after frames.
+  final path = GoRouter.of(
+    context,
+  ).routerDelegate.currentConfiguration.uri.path;
+  if (path == AppRoutes.splash || path == AppRoutes.login) return;
+  _pendingNotificationTap = null;
+  switch (payload.type) {
+    case 'Planner':
+      context.go(AppRoutes.planner);
+    case 'Class':
+      context.go(AppRoutes.schedule);
+    case 'Attendance':
+      context.push(AppRoutes.calendar);
+  }
+}
+
 Future<void> _start() async {
   await PreferencesService.instance.initialize().timeout(
     const Duration(seconds: 15),
@@ -100,16 +123,8 @@ Future<void> _start() async {
   }
   _showLaunch();
   NotificationService.instance.onNotificationTap = (payload) {
-    final context = rootNavigatorKey.currentContext;
-    if (context == null || !context.mounted) return;
-    switch (payload.type) {
-      case 'Planner':
-        context.go(AppRoutes.planner);
-      case 'Class':
-        context.go(AppRoutes.schedule);
-      case 'Attendance':
-        context.push(AppRoutes.calendar);
-    }
+    _pendingNotificationTap = payload;
+    _deliverNotificationTap();
   };
   if (!kIsWeb && !Platform.isWindows) {
     unawaited(
@@ -333,6 +348,10 @@ class AttendifyApp extends ConsumerWidget {
     // Keep ad-free state (including admin exemption) synced globally
     ref.listen(adFreeProvider, (_, __) {});
 
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      NotificationService.instance.deliverPendingLaunch();
+      _deliverNotificationTap();
+    });
     final router = ref.watch(appRouterProvider); // Generated router provider
     final settings = ref.watch(settingsProvider); // Watches ThemeMode changes
 

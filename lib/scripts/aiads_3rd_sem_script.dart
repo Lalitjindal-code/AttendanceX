@@ -1,6 +1,8 @@
 import 'package:attendify/core/enums/lecture_type.dart';
 import 'package:attendify/database/collections/schedule_collection.dart';
 import 'package:attendify/database/collections/subject_collection.dart';
+import 'package:attendify/database/collections/semester_collection.dart';
+import 'package:attendify/database/collections/attendance_collection.dart';
 import 'package:attendify/database/isar_service.dart';
 import 'package:attendify/services/preferences_service.dart';
 import 'package:flutter/material.dart';
@@ -11,9 +13,21 @@ class ImportTimetableAiads3rdSem {
   static Future<void> run({double? onboardingGoal}) async {
     final isar = IsarService.instance.isar;
     final prefs = PreferencesService.instance;
+    if (!prefs.containsKey('active_semester_id')) {
+      throw StateError('active-semester-missing');
+    }
     final semesterId = prefs.getInt('active_semester_id', defaultValue: 1);
 
     await isar.writeTxn(() async {
+      final semester = await isar.semesters.get(semesterId);
+      if (semester == null) throw StateError('active-semester-missing');
+      if (prefs.containsKey('active_profile_id') &&
+          prefs.getInt('active_profile_id', defaultValue: 1) !=
+              semester.profileId) {
+        throw StateError('active-semester-profile-mismatch');
+      }
+      semester.startDate = DateTime(2026, 7, 13);
+      await isar.semesters.put(semester);
       if (onboardingGoal != null &&
           await isar.schedules
                   .filter()
@@ -68,7 +82,7 @@ class ImportTimetableAiads3rdSem {
         if (onboardingGoal != null) entry.value.goalPercentage = onboardingGoal;
         final existingList = await isar.subjects
             .filter()
-            .nameEqualTo(entry.value.name)
+            .nameEqualTo(entry.value.name, caseSensitive: false)
             .and()
             .semesterIdEqualTo(semesterId)
             .findAll();
@@ -77,6 +91,13 @@ class ImportTimetableAiads3rdSem {
           final id = await isar.subjects.put(entry.value);
           savedSubjects[entry.key] = entry.value..id = id;
         } else {
+          existing.isActive = true;
+          existing.facultyName = entry.value.facultyName;
+          existing.credits = entry.value.credits;
+          if (onboardingGoal != null) {
+            existing.goalPercentage = onboardingGoal;
+          }
+          await isar.subjects.put(existing);
           savedSubjects[entry.key] = existing;
         }
       }
@@ -105,6 +126,19 @@ class ImportTimetableAiads3rdSem {
       }
 
       if (onboardingGoal == null) {
+        final oldSlots = await isar.schedules
+            .filter()
+            .semesterIdEqualTo(semesterId)
+            .findAll();
+        final oldIds = oldSlots.map((slot) => slot.id).toSet();
+        final linked = await isar.attendances
+            .filter()
+            .semesterIdEqualTo(semesterId)
+            .findAll();
+        for (final record in linked) {
+          if (oldIds.contains(record.scheduleId)) record.scheduleId = null;
+        }
+        if (linked.isNotEmpty) await isar.attendances.putAll(linked);
         await isar.schedules.filter().semesterIdEqualTo(semesterId).deleteAll();
       }
 

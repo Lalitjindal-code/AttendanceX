@@ -6,10 +6,12 @@ class ReminderPayload {
   final String type;
   final DateTime? when;
 
-  static String encode(ScheduledNotification n) => jsonEncode({
-    'fireAt': n.scheduledDate.millisecondsSinceEpoch,
-    'source': n.payload,
-  });
+  static String encode(ScheduledNotification n, {String? timeZone}) =>
+      jsonEncode({
+        'fireAt': n.scheduledDate.millisecondsSinceEpoch,
+        'tz': ?timeZone,
+        'source': n.payload,
+      });
   static ReminderPayload read(String? raw) {
     DateTime? when;
     try {

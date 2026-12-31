@@ -28,9 +28,7 @@ final fcmServiceProvider = Provider<FCMService?>((ref) {
 
 final fcmTokenOrchestratorProvider = Provider<void>((ref) {
   final service = ref.watch(fcmServiceProvider);
-  if (service != null) {
-    service.startListening();
-  }
+  service?.startListening();
 });
 
 class FCMService {
@@ -39,18 +37,26 @@ class FCMService {
   final FirebaseMessaging _messaging;
 
   StreamSubscription<String>? _refresh;
+  StreamSubscription<User?>? _authSub;
   bool _closed = false;
   FCMService(this._auth, this._firestore, this._messaging);
+  String? _listeningUid;
   void startListening() {
-    if (_closed || _refresh != null) return;
-    final user = _auth.currentUser;
-    if (user != null) _setupFCM(user.uid);
+    if (_closed || _authSub != null) return;
+    // Late sign-in must register too, not only the user present at build.
+    _authSub = _auth.authStateChanges().listen((user) {
+      if (_closed || user == null || _listeningUid == user.uid) return;
+      _listeningUid = user.uid;
+      _setupFCM(user.uid);
+    });
   }
 
   void dispose() {
     _closed = true;
     _refresh?.cancel();
     _refresh = null;
+    _authSub?.cancel();
+    _authSub = null;
   }
 
   Future<void> unlink() async {
@@ -70,6 +76,7 @@ class FCMService {
         // Retry on a later sign-in; stored un-namespaced so it survives
         // the per-account prefs namespace switch.
         await prefs.prefs.setString('push_unlink_pending_global', id);
+        await prefs.remove('push_device');
         debugPrint('Device unlink pending');
       }
     }
@@ -121,7 +128,8 @@ class FCMService {
         if (_closed) return;
         await _refresh?.cancel();
         _refresh = _messaging.onTokenRefresh.listen((newToken) {
-          _saveTokenToFirestore(uid, newToken);
+          final currentUid = _auth.currentUser?.uid;
+          if (currentUid != null) _saveTokenToFirestore(currentUid, newToken);
         });
       }
     } catch (e) {

@@ -26,20 +26,35 @@ class NotificationService {
   final FlutterLocalNotificationsPlugin _flutterLocalNotificationsPlugin =
       FlutterLocalNotificationsPlugin();
   bool _isInitialized = false;
+  String? _timeZoneName;
+  Future<void> _syncTail = Future.value();
+  ReminderPayload? _pendingLaunchPayload;
 
   /// Optional handler invoked when the user taps a local notification.
   void Function(ReminderPayload payload)? onNotificationTap;
 
-  Future<void> init() async {
-    if (_isInitialized) return;
-
+  Future<void> _refreshTimeZone() async {
     tz.initializeTimeZones();
     try {
       final String currentTimeZone =
           (await FlutterTimezone.getLocalTimezone()).identifier;
       tz.setLocalLocation(tz.getLocation(currentTimeZone));
+      _timeZoneName = currentTimeZone;
     } catch (_) {
-      tz.setLocalLocation(tz.UTC);
+      // Keep the previous zone if known; UTC only as a last resort.
+      if (_timeZoneName == null) {
+        tz.setLocalLocation(tz.UTC);
+        _timeZoneName = 'UTC';
+      }
+      debugPrint('Notification timezone unavailable; using $_timeZoneName');
+    }
+  }
+
+  Future<void> init() async {
+    await _refreshTimeZone();
+    if (_isInitialized) {
+      _deliverPendingLaunch();
+      return;
     }
 
     const AndroidInitializationSettings initializationSettingsAndroid =
@@ -62,14 +77,36 @@ class NotificationService {
       initializationSettings,
       onDidReceiveNotificationResponse:
           (NotificationResponse notificationResponse) {
+            final payload = ReminderPayload.read(notificationResponse.payload);
             final handler = onNotificationTap;
-            if (handler == null) return;
-            handler(ReminderPayload.read(notificationResponse.payload));
+            if (handler == null) {
+              _pendingLaunchPayload = payload;
+              return;
+            }
+            handler(payload);
           },
     );
-
+    final launch = await _flutterLocalNotificationsPlugin
+        .getNotificationAppLaunchDetails();
+    if (launch?.didNotificationLaunchApp == true) {
+      _pendingLaunchPayload = ReminderPayload.read(
+        launch?.notificationResponse?.payload,
+      );
+    }
     _isInitialized = true;
+    _deliverPendingLaunch();
   }
+
+  void _deliverPendingLaunch() {
+    final payload = _pendingLaunchPayload;
+    final handler = onNotificationTap;
+    if (payload == null || handler == null) return;
+    _pendingLaunchPayload = null;
+    handler(payload);
+  }
+
+  /// Call after the router is ready so a cold-start tap is not dropped.
+  void deliverPendingLaunch() => _deliverPendingLaunch();
 
   Future<bool?> requestPermissions() async {
     if (Platform.isIOS) {
@@ -100,8 +137,18 @@ class NotificationService {
   /// Cancels obsolete notifications and schedules new ones.
   Future<void> syncNotifications(
     List<ScheduledNotification> desiredNotifications,
+  ) {
+    final run = _syncTail.then(
+      (_) => _syncNotificationsNow(desiredNotifications),
+    );
+    _syncTail = run.catchError((_) {});
+    return run;
+  }
+
+  Future<void> _syncNotificationsNow(
+    List<ScheduledNotification> desiredNotifications,
   ) async {
-    if (!_isInitialized) await init();
+    await init();
 
     final List<PendingNotificationRequest> pendingNotifications =
         await _flutterLocalNotificationsPlugin.pendingNotificationRequests();
@@ -126,7 +173,7 @@ class NotificationService {
         continue;
       }
       final pending = pendingMap[desired.id];
-      final payload = ReminderPayload.encode(desired);
+      final payload = ReminderPayload.encode(desired, timeZone: _timeZoneName);
       if (pending == null ||
           pending.title != desired.title ||
           pending.body != desired.body ||
