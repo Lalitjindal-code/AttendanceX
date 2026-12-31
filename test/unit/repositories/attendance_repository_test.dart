@@ -209,7 +209,7 @@ void main() {
     });
 
     test(
-      'prevents duplicate manual attendance on same calendar day (local vs UTC)',
+      'second legitimate class same subject/day gets its own slot',
       () async {
         final first = Attendance()
           ..semesterId = 1
@@ -218,50 +218,63 @@ void main() {
           ..status = AttendanceStatus.present;
         await repository.addManualAttendance(first);
 
-        final duplicate = Attendance()
+        // Same subject, same local date (passed as UTC-midnight form):
+        // a second class, not a duplicate.
+        final second = Attendance()
           ..semesterId = 1
           ..subjectId = 10
           ..date = DateTime.utc(2026, 2, 10)
           ..status = AttendanceStatus.absent;
+        await repository.addManualAttendance(second);
 
-        expect(
-          () => repository.addManualAttendance(duplicate),
-          throwsA(isA<DuplicateException>()),
-        );
-        expect(await isar.attendances.count(), 1);
+        final rows = await isar.attendances.where().findAll();
+        expect(rows, hasLength(2));
+        expect(rows.map((r) => r.dateKey).toSet(), {'2026-02-10'});
+        expect(rows.map((r) => r.slotKey).toSet(), {'m0', 'm1'});
+        expect(rows.every((r) => !r.date.isUtc), isTrue);
       },
     );
 
-    test(
-      'prevents duplicate extra class attendance and tags extra class',
-      () async {
-        final extra = Attendance()
-          ..semesterId = 1
-          ..subjectId = 20
-          ..date = DateTime(2026, 2, 12)
-          ..status = AttendanceStatus.present;
+    test('extra class is tagged and a second extra class is allowed', () async {
+      final extra = Attendance()
+        ..semesterId = 1
+        ..subjectId = 20
+        ..date = DateTime(2026, 2, 12)
+        ..status = AttendanceStatus.present;
+      await repository.addManualAttendance(extra, isExtraClass: true);
 
-        await repository.addManualAttendance(extra, isExtraClass: true);
+      final saved = await repository.getById(extra.id);
+      expect(saved, isNotNull);
+      expect(AttendanceRepository.isExtraClass(saved!), isTrue);
+      expect(saved.dateKey, '2026-02-12');
+      expect(saved.slotKey, 'm0');
 
-        final saved = await repository.getById(extra.id);
-        expect(saved, isNotNull);
-        expect(AttendanceRepository.isExtraClass(saved!), isTrue);
+      final secondExtra = Attendance()
+        ..semesterId = 1
+        ..subjectId = 20
+        ..date = DateTime(2026, 2, 12)
+        ..status = AttendanceStatus.present;
+      await repository.addManualAttendance(secondExtra, isExtraClass: true);
+      expect(await isar.attendances.count(), 2);
+      expect(secondExtra.slotKey, 'm1');
+    });
 
-        final duplicateExtra = Attendance()
-          ..semesterId = 1
-          ..subjectId = 20
-          ..date = DateTime(2026, 2, 12)
-          ..status = AttendanceStatus.present;
-
-        expect(
-          () => repository.addManualAttendance(
-            duplicateExtra,
-            isExtraClass: true,
-          ),
-          throwsA(isA<DuplicateException>()),
-        );
-      },
-    );
+    test('unique index rejects same subject+dateKey+slotKey', () async {
+      Attendance row() => Attendance()
+        ..semesterId = 1
+        ..subjectId = 30
+        ..scheduleId = 5
+        ..date = DateTime(2026, 2, 14)
+        ..dateKey = '2026-02-14'
+        ..slotKey = 's5'
+        ..status = AttendanceStatus.present;
+      await isar.writeTxn(() async => isar.attendances.put(row()));
+      await expectLater(
+        isar.writeTxn(() async => isar.attendances.put(row())),
+        throwsA(anything),
+      );
+      expect(await isar.attendances.count(), 1);
+    });
 
     test('upsertAttendance prevents duplicate new manual record', () async {
       final scheduled = Attendance()
@@ -324,18 +337,24 @@ void main() {
           ..subjectId = 1
           ..scheduleId = null
           ..date = DateTime(2026, 1, 5)
+          ..dateKey = '2026-01-05'
+          ..slotKey = 'm0'
           ..status = AttendanceStatus.present;
         final markedOrphan = Attendance()
           ..semesterId = 1
           ..subjectId = 1
           ..scheduleId = 999
           ..date = DateTime(2026, 1, 5)
+          ..dateKey = '2026-01-05'
+          ..slotKey = 's999'
           ..status = AttendanceStatus.absent;
         final pendingOrphan = Attendance()
           ..semesterId = 1
           ..subjectId = 1
           ..scheduleId = 998
           ..date = DateTime(2026, 1, 6)
+          ..dateKey = '2026-01-06'
+          ..slotKey = 's998'
           ..status = AttendanceStatus.pending;
         await isar.writeTxn(() async {
           await isar.attendances.putAll([manual, markedOrphan, pendingOrphan]);
@@ -386,18 +405,24 @@ void main() {
         ..subjectId = 1
         ..scheduleId = 7
         ..date = DateTime(2026, 1, 5)
+        ..dateKey = '2026-01-05'
+        ..slotKey = 's7'
         ..status = AttendanceStatus.present;
       final utc = Attendance()
         ..semesterId = 1
         ..subjectId = 2
         ..scheduleId = 8
         ..date = DateTime.utc(2026, 1, 5)
+        ..dateKey = '2026-01-05'
+        ..slotKey = 's8'
         ..status = AttendanceStatus.absent;
       final otherDay = Attendance()
         ..semesterId = 1
         ..subjectId = 1
         ..scheduleId = 7
         ..date = DateTime(2026, 1, 6)
+        ..dateKey = '2026-01-06'
+        ..slotKey = 's7'
         ..status = AttendanceStatus.present;
       await isar.writeTxn(
         () async => isar.attendances.putAll([local, utc, otherDay]),
@@ -425,6 +450,22 @@ void main() {
       expect(restored.date.isUtc, isFalse);
       expect(restored.date.hour, 0);
       expect(restored.date.minute, 0);
+      expect(restored.dateKey, isNotNull);
+    });
+
+    test('fromMap prefers explicit dateKey over epoch', () {
+      final restored = Attendance.fromMap({
+        'id': 4,
+        'semesterId': 1,
+        'subjectId': 1,
+        'date': DateTime(2026, 1, 1).millisecondsSinceEpoch,
+        'dateKey': '2026-01-05',
+        'slotKey': 'm1',
+        'status': 'present',
+      });
+      expect(restored.date, DateTime(2026, 1, 5));
+      expect(restored.dateKey, '2026-01-05');
+      expect(restored.slotKey, 'm1');
     });
     test('markSelected rejects foreign subject/schedule (CORE-07)', () async {
       final subject = Subject()

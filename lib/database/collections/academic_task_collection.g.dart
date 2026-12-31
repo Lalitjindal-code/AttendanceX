@@ -17,89 +17,64 @@ const AcademicTaskSchema = CollectionSchema(
   name: r'AcademicTask',
   id: -8809269585946616989,
   properties: {
-    r'attachments': PropertySchema(
-      id: 0,
-      name: r'attachments',
-      type: IsarType.stringList,
-    ),
     r'completedAt': PropertySchema(
-      id: 1,
+      id: 0,
       name: r'completedAt',
       type: IsarType.dateTime,
     ),
     r'createdAt': PropertySchema(
-      id: 2,
+      id: 1,
       name: r'createdAt',
       type: IsarType.dateTime,
     ),
     r'description': PropertySchema(
-      id: 3,
+      id: 2,
       name: r'description',
       type: IsarType.string,
     ),
     r'dueDate': PropertySchema(
-      id: 4,
+      id: 3,
       name: r'dueDate',
       type: IsarType.dateTime,
     ),
-    r'dueTime': PropertySchema(id: 5, name: r'dueTime', type: IsarType.string),
-    r'estimatedDuration': PropertySchema(
-      id: 6,
-      name: r'estimatedDuration',
-      type: IsarType.long,
-    ),
-    r'facultyId': PropertySchema(
-      id: 7,
-      name: r'facultyId',
-      type: IsarType.long,
-    ),
-    r'notes': PropertySchema(id: 8, name: r'notes', type: IsarType.string),
+    r'dueTime': PropertySchema(id: 4, name: r'dueTime', type: IsarType.string),
+    r'notes': PropertySchema(id: 5, name: r'notes', type: IsarType.string),
     r'notificationOffsets': PropertySchema(
-      id: 9,
+      id: 6,
       name: r'notificationOffsets',
       type: IsarType.longList,
     ),
     r'priority': PropertySchema(
-      id: 10,
+      id: 7,
       name: r'priority',
       type: IsarType.string,
       enumMap: _AcademicTaskpriorityEnumValueMap,
     ),
-    r'repeatRule': PropertySchema(
-      id: 11,
-      name: r'repeatRule',
-      type: IsarType.string,
-    ),
     r'semesterId': PropertySchema(
-      id: 12,
+      id: 8,
       name: r'semesterId',
       type: IsarType.long,
     ),
     r'status': PropertySchema(
-      id: 13,
+      id: 9,
       name: r'status',
       type: IsarType.string,
       enumMap: _AcademicTaskstatusEnumValueMap,
     ),
     r'subjectId': PropertySchema(
-      id: 14,
+      id: 10,
       name: r'subjectId',
       type: IsarType.long,
     ),
-    r'submissionUrls': PropertySchema(
-      id: 15,
-      name: r'submissionUrls',
-      type: IsarType.stringList,
-    ),
-    r'title': PropertySchema(id: 16, name: r'title', type: IsarType.string),
+    r'title': PropertySchema(id: 11, name: r'title', type: IsarType.string),
     r'type': PropertySchema(
-      id: 17,
+      id: 12,
       name: r'type',
       type: IsarType.string,
       enumMap: _AcademicTasktypeEnumValueMap,
     ),
     r'updatedAt': PropertySchema(
-      id: 18,
+      id: 13,
       name: r'updatedAt',
       type: IsarType.dateTime,
     ),
@@ -166,13 +141,6 @@ int _academicTaskEstimateSize(
   Map<Type, List<int>> allOffsets,
 ) {
   var bytesCount = offsets.last;
-  bytesCount += 3 + object.attachments.length * 3;
-  {
-    for (var i = 0; i < object.attachments.length; i++) {
-      final value = object.attachments[i];
-      bytesCount += value.length * 3;
-    }
-  }
   {
     final value = object.description;
     if (value != null) {
@@ -193,20 +161,7 @@ int _academicTaskEstimateSize(
   }
   bytesCount += 3 + object.notificationOffsets.length * 8;
   bytesCount += 3 + object.priority.name.length * 3;
-  {
-    final value = object.repeatRule;
-    if (value != null) {
-      bytesCount += 3 + value.length * 3;
-    }
-  }
   bytesCount += 3 + object.status.name.length * 3;
-  bytesCount += 3 + object.submissionUrls.length * 3;
-  {
-    for (var i = 0; i < object.submissionUrls.length; i++) {
-      final value = object.submissionUrls[i];
-      bytesCount += value.length * 3;
-    }
-  }
   bytesCount += 3 + object.title.length * 3;
   bytesCount += 3 + object.type.name.length * 3;
   return bytesCount;
@@ -218,25 +173,20 @@ void _academicTaskSerialize(
   List<int> offsets,
   Map<Type, List<int>> allOffsets,
 ) {
-  writer.writeStringList(offsets[0], object.attachments);
-  writer.writeDateTime(offsets[1], object.completedAt);
-  writer.writeDateTime(offsets[2], object.createdAt);
-  writer.writeString(offsets[3], object.description);
-  writer.writeDateTime(offsets[4], object.dueDate);
-  writer.writeString(offsets[5], object.dueTime);
-  writer.writeLong(offsets[6], object.estimatedDuration);
-  writer.writeLong(offsets[7], object.facultyId);
-  writer.writeString(offsets[8], object.notes);
-  writer.writeLongList(offsets[9], object.notificationOffsets);
-  writer.writeString(offsets[10], object.priority.name);
-  writer.writeString(offsets[11], object.repeatRule);
-  writer.writeLong(offsets[12], object.semesterId);
-  writer.writeString(offsets[13], object.status.name);
-  writer.writeLong(offsets[14], object.subjectId);
-  writer.writeStringList(offsets[15], object.submissionUrls);
-  writer.writeString(offsets[16], object.title);
-  writer.writeString(offsets[17], object.type.name);
-  writer.writeDateTime(offsets[18], object.updatedAt);
+  writer.writeDateTime(offsets[0], object.completedAt);
+  writer.writeDateTime(offsets[1], object.createdAt);
+  writer.writeString(offsets[2], object.description);
+  writer.writeDateTime(offsets[3], object.dueDate);
+  writer.writeString(offsets[4], object.dueTime);
+  writer.writeString(offsets[5], object.notes);
+  writer.writeLongList(offsets[6], object.notificationOffsets);
+  writer.writeString(offsets[7], object.priority.name);
+  writer.writeLong(offsets[8], object.semesterId);
+  writer.writeString(offsets[9], object.status.name);
+  writer.writeLong(offsets[10], object.subjectId);
+  writer.writeString(offsets[11], object.title);
+  writer.writeString(offsets[12], object.type.name);
+  writer.writeDateTime(offsets[13], object.updatedAt);
 }
 
 AcademicTask _academicTaskDeserialize(
@@ -246,32 +196,27 @@ AcademicTask _academicTaskDeserialize(
   Map<Type, List<int>> allOffsets,
 ) {
   final object = AcademicTask();
-  object.attachments = reader.readStringList(offsets[0]) ?? [];
-  object.completedAt = reader.readDateTimeOrNull(offsets[1]);
-  object.createdAt = reader.readDateTime(offsets[2]);
-  object.description = reader.readStringOrNull(offsets[3]);
-  object.dueDate = reader.readDateTime(offsets[4]);
-  object.dueTime = reader.readStringOrNull(offsets[5]);
-  object.estimatedDuration = reader.readLongOrNull(offsets[6]);
-  object.facultyId = reader.readLongOrNull(offsets[7]);
+  object.completedAt = reader.readDateTimeOrNull(offsets[0]);
+  object.createdAt = reader.readDateTime(offsets[1]);
+  object.description = reader.readStringOrNull(offsets[2]);
+  object.dueDate = reader.readDateTime(offsets[3]);
+  object.dueTime = reader.readStringOrNull(offsets[4]);
   object.id = id;
-  object.notes = reader.readStringOrNull(offsets[8]);
-  object.notificationOffsets = reader.readLongList(offsets[9]) ?? [];
+  object.notes = reader.readStringOrNull(offsets[5]);
+  object.notificationOffsets = reader.readLongList(offsets[6]) ?? [];
   object.priority =
-      _AcademicTaskpriorityValueEnumMap[reader.readStringOrNull(offsets[10])] ??
+      _AcademicTaskpriorityValueEnumMap[reader.readStringOrNull(offsets[7])] ??
       TaskPriority.low;
-  object.repeatRule = reader.readStringOrNull(offsets[11]);
-  object.semesterId = reader.readLong(offsets[12]);
+  object.semesterId = reader.readLong(offsets[8]);
   object.status =
-      _AcademicTaskstatusValueEnumMap[reader.readStringOrNull(offsets[13])] ??
+      _AcademicTaskstatusValueEnumMap[reader.readStringOrNull(offsets[9])] ??
       TaskStatus.pending;
-  object.subjectId = reader.readLong(offsets[14]);
-  object.submissionUrls = reader.readStringList(offsets[15]) ?? [];
-  object.title = reader.readString(offsets[16]);
+  object.subjectId = reader.readLong(offsets[10]);
+  object.title = reader.readString(offsets[11]);
   object.type =
-      _AcademicTasktypeValueEnumMap[reader.readStringOrNull(offsets[17])] ??
+      _AcademicTasktypeValueEnumMap[reader.readStringOrNull(offsets[12])] ??
       TaskType.assignment;
-  object.updatedAt = reader.readDateTime(offsets[18]);
+  object.updatedAt = reader.readDateTime(offsets[13]);
   return object;
 }
 
@@ -283,52 +228,42 @@ P _academicTaskDeserializeProp<P>(
 ) {
   switch (propertyId) {
     case 0:
-      return (reader.readStringList(offset) ?? []) as P;
-    case 1:
       return (reader.readDateTimeOrNull(offset)) as P;
+    case 1:
+      return (reader.readDateTime(offset)) as P;
     case 2:
-      return (reader.readDateTime(offset)) as P;
-    case 3:
       return (reader.readStringOrNull(offset)) as P;
-    case 4:
+    case 3:
       return (reader.readDateTime(offset)) as P;
+    case 4:
+      return (reader.readStringOrNull(offset)) as P;
     case 5:
       return (reader.readStringOrNull(offset)) as P;
     case 6:
-      return (reader.readLongOrNull(offset)) as P;
-    case 7:
-      return (reader.readLongOrNull(offset)) as P;
-    case 8:
-      return (reader.readStringOrNull(offset)) as P;
-    case 9:
       return (reader.readLongList(offset) ?? []) as P;
-    case 10:
+    case 7:
       return (_AcademicTaskpriorityValueEnumMap[reader.readStringOrNull(
                 offset,
               )] ??
               TaskPriority.low)
           as P;
-    case 11:
-      return (reader.readStringOrNull(offset)) as P;
-    case 12:
+    case 8:
       return (reader.readLong(offset)) as P;
-    case 13:
+    case 9:
       return (_AcademicTaskstatusValueEnumMap[reader.readStringOrNull(
                 offset,
               )] ??
               TaskStatus.pending)
           as P;
-    case 14:
+    case 10:
       return (reader.readLong(offset)) as P;
-    case 15:
-      return (reader.readStringList(offset) ?? []) as P;
-    case 16:
+    case 11:
       return (reader.readString(offset)) as P;
-    case 17:
+    case 12:
       return (_AcademicTasktypeValueEnumMap[reader.readStringOrNull(offset)] ??
               TaskType.assignment)
           as P;
-    case 18:
+    case 13:
       return (reader.readDateTime(offset)) as P;
     default:
       throw IsarError('Unknown property with id $propertyId');
@@ -823,200 +758,6 @@ extension AcademicTaskQueryWhere
 
 extension AcademicTaskQueryFilter
     on QueryBuilder<AcademicTask, AcademicTask, QFilterCondition> {
-  QueryBuilder<AcademicTask, AcademicTask, QAfterFilterCondition>
-  attachmentsElementEqualTo(String value, {bool caseSensitive = true}) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.equalTo(
-          property: r'attachments',
-          value: value,
-          caseSensitive: caseSensitive,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<AcademicTask, AcademicTask, QAfterFilterCondition>
-  attachmentsElementGreaterThan(
-    String value, {
-    bool include = false,
-    bool caseSensitive = true,
-  }) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.greaterThan(
-          include: include,
-          property: r'attachments',
-          value: value,
-          caseSensitive: caseSensitive,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<AcademicTask, AcademicTask, QAfterFilterCondition>
-  attachmentsElementLessThan(
-    String value, {
-    bool include = false,
-    bool caseSensitive = true,
-  }) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.lessThan(
-          include: include,
-          property: r'attachments',
-          value: value,
-          caseSensitive: caseSensitive,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<AcademicTask, AcademicTask, QAfterFilterCondition>
-  attachmentsElementBetween(
-    String lower,
-    String upper, {
-    bool includeLower = true,
-    bool includeUpper = true,
-    bool caseSensitive = true,
-  }) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.between(
-          property: r'attachments',
-          lower: lower,
-          includeLower: includeLower,
-          upper: upper,
-          includeUpper: includeUpper,
-          caseSensitive: caseSensitive,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<AcademicTask, AcademicTask, QAfterFilterCondition>
-  attachmentsElementStartsWith(String value, {bool caseSensitive = true}) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.startsWith(
-          property: r'attachments',
-          value: value,
-          caseSensitive: caseSensitive,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<AcademicTask, AcademicTask, QAfterFilterCondition>
-  attachmentsElementEndsWith(String value, {bool caseSensitive = true}) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.endsWith(
-          property: r'attachments',
-          value: value,
-          caseSensitive: caseSensitive,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<AcademicTask, AcademicTask, QAfterFilterCondition>
-  attachmentsElementContains(String value, {bool caseSensitive = true}) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.contains(
-          property: r'attachments',
-          value: value,
-          caseSensitive: caseSensitive,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<AcademicTask, AcademicTask, QAfterFilterCondition>
-  attachmentsElementMatches(String pattern, {bool caseSensitive = true}) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.matches(
-          property: r'attachments',
-          wildcard: pattern,
-          caseSensitive: caseSensitive,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<AcademicTask, AcademicTask, QAfterFilterCondition>
-  attachmentsElementIsEmpty() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.equalTo(property: r'attachments', value: ''),
-      );
-    });
-  }
-
-  QueryBuilder<AcademicTask, AcademicTask, QAfterFilterCondition>
-  attachmentsElementIsNotEmpty() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.greaterThan(property: r'attachments', value: ''),
-      );
-    });
-  }
-
-  QueryBuilder<AcademicTask, AcademicTask, QAfterFilterCondition>
-  attachmentsLengthEqualTo(int length) {
-    return QueryBuilder.apply(this, (query) {
-      return query.listLength(r'attachments', length, true, length, true);
-    });
-  }
-
-  QueryBuilder<AcademicTask, AcademicTask, QAfterFilterCondition>
-  attachmentsIsEmpty() {
-    return QueryBuilder.apply(this, (query) {
-      return query.listLength(r'attachments', 0, true, 0, true);
-    });
-  }
-
-  QueryBuilder<AcademicTask, AcademicTask, QAfterFilterCondition>
-  attachmentsIsNotEmpty() {
-    return QueryBuilder.apply(this, (query) {
-      return query.listLength(r'attachments', 0, false, 999999, true);
-    });
-  }
-
-  QueryBuilder<AcademicTask, AcademicTask, QAfterFilterCondition>
-  attachmentsLengthLessThan(int length, {bool include = false}) {
-    return QueryBuilder.apply(this, (query) {
-      return query.listLength(r'attachments', 0, true, length, include);
-    });
-  }
-
-  QueryBuilder<AcademicTask, AcademicTask, QAfterFilterCondition>
-  attachmentsLengthGreaterThan(int length, {bool include = false}) {
-    return QueryBuilder.apply(this, (query) {
-      return query.listLength(r'attachments', length, include, 999999, true);
-    });
-  }
-
-  QueryBuilder<AcademicTask, AcademicTask, QAfterFilterCondition>
-  attachmentsLengthBetween(
-    int lower,
-    int upper, {
-    bool includeLower = true,
-    bool includeUpper = true,
-  }) {
-    return QueryBuilder.apply(this, (query) {
-      return query.listLength(
-        r'attachments',
-        lower,
-        includeLower,
-        upper,
-        includeUpper,
-      );
-    });
-  }
-
   QueryBuilder<AcademicTask, AcademicTask, QAfterFilterCondition>
   completedAtIsNull() {
     return QueryBuilder.apply(this, (query) {
@@ -1518,152 +1259,6 @@ extension AcademicTaskQueryFilter
     });
   }
 
-  QueryBuilder<AcademicTask, AcademicTask, QAfterFilterCondition>
-  estimatedDurationIsNull() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        const FilterCondition.isNull(property: r'estimatedDuration'),
-      );
-    });
-  }
-
-  QueryBuilder<AcademicTask, AcademicTask, QAfterFilterCondition>
-  estimatedDurationIsNotNull() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        const FilterCondition.isNotNull(property: r'estimatedDuration'),
-      );
-    });
-  }
-
-  QueryBuilder<AcademicTask, AcademicTask, QAfterFilterCondition>
-  estimatedDurationEqualTo(int? value) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.equalTo(property: r'estimatedDuration', value: value),
-      );
-    });
-  }
-
-  QueryBuilder<AcademicTask, AcademicTask, QAfterFilterCondition>
-  estimatedDurationGreaterThan(int? value, {bool include = false}) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.greaterThan(
-          include: include,
-          property: r'estimatedDuration',
-          value: value,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<AcademicTask, AcademicTask, QAfterFilterCondition>
-  estimatedDurationLessThan(int? value, {bool include = false}) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.lessThan(
-          include: include,
-          property: r'estimatedDuration',
-          value: value,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<AcademicTask, AcademicTask, QAfterFilterCondition>
-  estimatedDurationBetween(
-    int? lower,
-    int? upper, {
-    bool includeLower = true,
-    bool includeUpper = true,
-  }) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.between(
-          property: r'estimatedDuration',
-          lower: lower,
-          includeLower: includeLower,
-          upper: upper,
-          includeUpper: includeUpper,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<AcademicTask, AcademicTask, QAfterFilterCondition>
-  facultyIdIsNull() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        const FilterCondition.isNull(property: r'facultyId'),
-      );
-    });
-  }
-
-  QueryBuilder<AcademicTask, AcademicTask, QAfterFilterCondition>
-  facultyIdIsNotNull() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        const FilterCondition.isNotNull(property: r'facultyId'),
-      );
-    });
-  }
-
-  QueryBuilder<AcademicTask, AcademicTask, QAfterFilterCondition>
-  facultyIdEqualTo(int? value) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.equalTo(property: r'facultyId', value: value),
-      );
-    });
-  }
-
-  QueryBuilder<AcademicTask, AcademicTask, QAfterFilterCondition>
-  facultyIdGreaterThan(int? value, {bool include = false}) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.greaterThan(
-          include: include,
-          property: r'facultyId',
-          value: value,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<AcademicTask, AcademicTask, QAfterFilterCondition>
-  facultyIdLessThan(int? value, {bool include = false}) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.lessThan(
-          include: include,
-          property: r'facultyId',
-          value: value,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<AcademicTask, AcademicTask, QAfterFilterCondition>
-  facultyIdBetween(
-    int? lower,
-    int? upper, {
-    bool includeLower = true,
-    bool includeUpper = true,
-  }) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.between(
-          property: r'facultyId',
-          lower: lower,
-          includeLower: includeLower,
-          upper: upper,
-          includeUpper: includeUpper,
-        ),
-      );
-    });
-  }
-
   QueryBuilder<AcademicTask, AcademicTask, QAfterFilterCondition> idEqualTo(
     Id value,
   ) {
@@ -2150,165 +1745,6 @@ extension AcademicTaskQueryFilter
   }
 
   QueryBuilder<AcademicTask, AcademicTask, QAfterFilterCondition>
-  repeatRuleIsNull() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        const FilterCondition.isNull(property: r'repeatRule'),
-      );
-    });
-  }
-
-  QueryBuilder<AcademicTask, AcademicTask, QAfterFilterCondition>
-  repeatRuleIsNotNull() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        const FilterCondition.isNotNull(property: r'repeatRule'),
-      );
-    });
-  }
-
-  QueryBuilder<AcademicTask, AcademicTask, QAfterFilterCondition>
-  repeatRuleEqualTo(String? value, {bool caseSensitive = true}) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.equalTo(
-          property: r'repeatRule',
-          value: value,
-          caseSensitive: caseSensitive,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<AcademicTask, AcademicTask, QAfterFilterCondition>
-  repeatRuleGreaterThan(
-    String? value, {
-    bool include = false,
-    bool caseSensitive = true,
-  }) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.greaterThan(
-          include: include,
-          property: r'repeatRule',
-          value: value,
-          caseSensitive: caseSensitive,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<AcademicTask, AcademicTask, QAfterFilterCondition>
-  repeatRuleLessThan(
-    String? value, {
-    bool include = false,
-    bool caseSensitive = true,
-  }) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.lessThan(
-          include: include,
-          property: r'repeatRule',
-          value: value,
-          caseSensitive: caseSensitive,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<AcademicTask, AcademicTask, QAfterFilterCondition>
-  repeatRuleBetween(
-    String? lower,
-    String? upper, {
-    bool includeLower = true,
-    bool includeUpper = true,
-    bool caseSensitive = true,
-  }) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.between(
-          property: r'repeatRule',
-          lower: lower,
-          includeLower: includeLower,
-          upper: upper,
-          includeUpper: includeUpper,
-          caseSensitive: caseSensitive,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<AcademicTask, AcademicTask, QAfterFilterCondition>
-  repeatRuleStartsWith(String value, {bool caseSensitive = true}) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.startsWith(
-          property: r'repeatRule',
-          value: value,
-          caseSensitive: caseSensitive,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<AcademicTask, AcademicTask, QAfterFilterCondition>
-  repeatRuleEndsWith(String value, {bool caseSensitive = true}) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.endsWith(
-          property: r'repeatRule',
-          value: value,
-          caseSensitive: caseSensitive,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<AcademicTask, AcademicTask, QAfterFilterCondition>
-  repeatRuleContains(String value, {bool caseSensitive = true}) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.contains(
-          property: r'repeatRule',
-          value: value,
-          caseSensitive: caseSensitive,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<AcademicTask, AcademicTask, QAfterFilterCondition>
-  repeatRuleMatches(String pattern, {bool caseSensitive = true}) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.matches(
-          property: r'repeatRule',
-          wildcard: pattern,
-          caseSensitive: caseSensitive,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<AcademicTask, AcademicTask, QAfterFilterCondition>
-  repeatRuleIsEmpty() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.equalTo(property: r'repeatRule', value: ''),
-      );
-    });
-  }
-
-  QueryBuilder<AcademicTask, AcademicTask, QAfterFilterCondition>
-  repeatRuleIsNotEmpty() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.greaterThan(property: r'repeatRule', value: ''),
-      );
-    });
-  }
-
-  QueryBuilder<AcademicTask, AcademicTask, QAfterFilterCondition>
   semesterIdEqualTo(int value) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
@@ -2558,200 +1994,6 @@ extension AcademicTaskQueryFilter
           upper: upper,
           includeUpper: includeUpper,
         ),
-      );
-    });
-  }
-
-  QueryBuilder<AcademicTask, AcademicTask, QAfterFilterCondition>
-  submissionUrlsElementEqualTo(String value, {bool caseSensitive = true}) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.equalTo(
-          property: r'submissionUrls',
-          value: value,
-          caseSensitive: caseSensitive,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<AcademicTask, AcademicTask, QAfterFilterCondition>
-  submissionUrlsElementGreaterThan(
-    String value, {
-    bool include = false,
-    bool caseSensitive = true,
-  }) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.greaterThan(
-          include: include,
-          property: r'submissionUrls',
-          value: value,
-          caseSensitive: caseSensitive,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<AcademicTask, AcademicTask, QAfterFilterCondition>
-  submissionUrlsElementLessThan(
-    String value, {
-    bool include = false,
-    bool caseSensitive = true,
-  }) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.lessThan(
-          include: include,
-          property: r'submissionUrls',
-          value: value,
-          caseSensitive: caseSensitive,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<AcademicTask, AcademicTask, QAfterFilterCondition>
-  submissionUrlsElementBetween(
-    String lower,
-    String upper, {
-    bool includeLower = true,
-    bool includeUpper = true,
-    bool caseSensitive = true,
-  }) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.between(
-          property: r'submissionUrls',
-          lower: lower,
-          includeLower: includeLower,
-          upper: upper,
-          includeUpper: includeUpper,
-          caseSensitive: caseSensitive,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<AcademicTask, AcademicTask, QAfterFilterCondition>
-  submissionUrlsElementStartsWith(String value, {bool caseSensitive = true}) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.startsWith(
-          property: r'submissionUrls',
-          value: value,
-          caseSensitive: caseSensitive,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<AcademicTask, AcademicTask, QAfterFilterCondition>
-  submissionUrlsElementEndsWith(String value, {bool caseSensitive = true}) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.endsWith(
-          property: r'submissionUrls',
-          value: value,
-          caseSensitive: caseSensitive,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<AcademicTask, AcademicTask, QAfterFilterCondition>
-  submissionUrlsElementContains(String value, {bool caseSensitive = true}) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.contains(
-          property: r'submissionUrls',
-          value: value,
-          caseSensitive: caseSensitive,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<AcademicTask, AcademicTask, QAfterFilterCondition>
-  submissionUrlsElementMatches(String pattern, {bool caseSensitive = true}) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.matches(
-          property: r'submissionUrls',
-          wildcard: pattern,
-          caseSensitive: caseSensitive,
-        ),
-      );
-    });
-  }
-
-  QueryBuilder<AcademicTask, AcademicTask, QAfterFilterCondition>
-  submissionUrlsElementIsEmpty() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.equalTo(property: r'submissionUrls', value: ''),
-      );
-    });
-  }
-
-  QueryBuilder<AcademicTask, AcademicTask, QAfterFilterCondition>
-  submissionUrlsElementIsNotEmpty() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addFilterCondition(
-        FilterCondition.greaterThan(property: r'submissionUrls', value: ''),
-      );
-    });
-  }
-
-  QueryBuilder<AcademicTask, AcademicTask, QAfterFilterCondition>
-  submissionUrlsLengthEqualTo(int length) {
-    return QueryBuilder.apply(this, (query) {
-      return query.listLength(r'submissionUrls', length, true, length, true);
-    });
-  }
-
-  QueryBuilder<AcademicTask, AcademicTask, QAfterFilterCondition>
-  submissionUrlsIsEmpty() {
-    return QueryBuilder.apply(this, (query) {
-      return query.listLength(r'submissionUrls', 0, true, 0, true);
-    });
-  }
-
-  QueryBuilder<AcademicTask, AcademicTask, QAfterFilterCondition>
-  submissionUrlsIsNotEmpty() {
-    return QueryBuilder.apply(this, (query) {
-      return query.listLength(r'submissionUrls', 0, false, 999999, true);
-    });
-  }
-
-  QueryBuilder<AcademicTask, AcademicTask, QAfterFilterCondition>
-  submissionUrlsLengthLessThan(int length, {bool include = false}) {
-    return QueryBuilder.apply(this, (query) {
-      return query.listLength(r'submissionUrls', 0, true, length, include);
-    });
-  }
-
-  QueryBuilder<AcademicTask, AcademicTask, QAfterFilterCondition>
-  submissionUrlsLengthGreaterThan(int length, {bool include = false}) {
-    return QueryBuilder.apply(this, (query) {
-      return query.listLength(r'submissionUrls', length, include, 999999, true);
-    });
-  }
-
-  QueryBuilder<AcademicTask, AcademicTask, QAfterFilterCondition>
-  submissionUrlsLengthBetween(
-    int lower,
-    int upper, {
-    bool includeLower = true,
-    bool includeUpper = true,
-  }) {
-    return QueryBuilder.apply(this, (query) {
-      return query.listLength(
-        r'submissionUrls',
-        lower,
-        includeLower,
-        upper,
-        includeUpper,
       );
     });
   }
@@ -3176,32 +2418,6 @@ extension AcademicTaskQuerySortBy
     });
   }
 
-  QueryBuilder<AcademicTask, AcademicTask, QAfterSortBy>
-  sortByEstimatedDuration() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'estimatedDuration', Sort.asc);
-    });
-  }
-
-  QueryBuilder<AcademicTask, AcademicTask, QAfterSortBy>
-  sortByEstimatedDurationDesc() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'estimatedDuration', Sort.desc);
-    });
-  }
-
-  QueryBuilder<AcademicTask, AcademicTask, QAfterSortBy> sortByFacultyId() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'facultyId', Sort.asc);
-    });
-  }
-
-  QueryBuilder<AcademicTask, AcademicTask, QAfterSortBy> sortByFacultyIdDesc() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'facultyId', Sort.desc);
-    });
-  }
-
   QueryBuilder<AcademicTask, AcademicTask, QAfterSortBy> sortByNotes() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'notes', Sort.asc);
@@ -3223,19 +2439,6 @@ extension AcademicTaskQuerySortBy
   QueryBuilder<AcademicTask, AcademicTask, QAfterSortBy> sortByPriorityDesc() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'priority', Sort.desc);
-    });
-  }
-
-  QueryBuilder<AcademicTask, AcademicTask, QAfterSortBy> sortByRepeatRule() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'repeatRule', Sort.asc);
-    });
-  }
-
-  QueryBuilder<AcademicTask, AcademicTask, QAfterSortBy>
-  sortByRepeatRuleDesc() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'repeatRule', Sort.desc);
     });
   }
 
@@ -3377,32 +2580,6 @@ extension AcademicTaskQuerySortThenBy
     });
   }
 
-  QueryBuilder<AcademicTask, AcademicTask, QAfterSortBy>
-  thenByEstimatedDuration() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'estimatedDuration', Sort.asc);
-    });
-  }
-
-  QueryBuilder<AcademicTask, AcademicTask, QAfterSortBy>
-  thenByEstimatedDurationDesc() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'estimatedDuration', Sort.desc);
-    });
-  }
-
-  QueryBuilder<AcademicTask, AcademicTask, QAfterSortBy> thenByFacultyId() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'facultyId', Sort.asc);
-    });
-  }
-
-  QueryBuilder<AcademicTask, AcademicTask, QAfterSortBy> thenByFacultyIdDesc() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'facultyId', Sort.desc);
-    });
-  }
-
   QueryBuilder<AcademicTask, AcademicTask, QAfterSortBy> thenById() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'id', Sort.asc);
@@ -3436,19 +2613,6 @@ extension AcademicTaskQuerySortThenBy
   QueryBuilder<AcademicTask, AcademicTask, QAfterSortBy> thenByPriorityDesc() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'priority', Sort.desc);
-    });
-  }
-
-  QueryBuilder<AcademicTask, AcademicTask, QAfterSortBy> thenByRepeatRule() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'repeatRule', Sort.asc);
-    });
-  }
-
-  QueryBuilder<AcademicTask, AcademicTask, QAfterSortBy>
-  thenByRepeatRuleDesc() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addSortBy(r'repeatRule', Sort.desc);
     });
   }
 
@@ -3528,12 +2692,6 @@ extension AcademicTaskQuerySortThenBy
 
 extension AcademicTaskQueryWhereDistinct
     on QueryBuilder<AcademicTask, AcademicTask, QDistinct> {
-  QueryBuilder<AcademicTask, AcademicTask, QDistinct> distinctByAttachments() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addDistinctBy(r'attachments');
-    });
-  }
-
   QueryBuilder<AcademicTask, AcademicTask, QDistinct> distinctByCompletedAt() {
     return QueryBuilder.apply(this, (query) {
       return query.addDistinctBy(r'completedAt');
@@ -3568,19 +2726,6 @@ extension AcademicTaskQueryWhereDistinct
     });
   }
 
-  QueryBuilder<AcademicTask, AcademicTask, QDistinct>
-  distinctByEstimatedDuration() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addDistinctBy(r'estimatedDuration');
-    });
-  }
-
-  QueryBuilder<AcademicTask, AcademicTask, QDistinct> distinctByFacultyId() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addDistinctBy(r'facultyId');
-    });
-  }
-
   QueryBuilder<AcademicTask, AcademicTask, QDistinct> distinctByNotes({
     bool caseSensitive = true,
   }) {
@@ -3604,14 +2749,6 @@ extension AcademicTaskQueryWhereDistinct
     });
   }
 
-  QueryBuilder<AcademicTask, AcademicTask, QDistinct> distinctByRepeatRule({
-    bool caseSensitive = true,
-  }) {
-    return QueryBuilder.apply(this, (query) {
-      return query.addDistinctBy(r'repeatRule', caseSensitive: caseSensitive);
-    });
-  }
-
   QueryBuilder<AcademicTask, AcademicTask, QDistinct> distinctBySemesterId() {
     return QueryBuilder.apply(this, (query) {
       return query.addDistinctBy(r'semesterId');
@@ -3629,13 +2766,6 @@ extension AcademicTaskQueryWhereDistinct
   QueryBuilder<AcademicTask, AcademicTask, QDistinct> distinctBySubjectId() {
     return QueryBuilder.apply(this, (query) {
       return query.addDistinctBy(r'subjectId');
-    });
-  }
-
-  QueryBuilder<AcademicTask, AcademicTask, QDistinct>
-  distinctBySubmissionUrls() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addDistinctBy(r'submissionUrls');
     });
   }
 
@@ -3670,13 +2800,6 @@ extension AcademicTaskQueryProperty
     });
   }
 
-  QueryBuilder<AcademicTask, List<String>, QQueryOperations>
-  attachmentsProperty() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addPropertyName(r'attachments');
-    });
-  }
-
   QueryBuilder<AcademicTask, DateTime?, QQueryOperations>
   completedAtProperty() {
     return QueryBuilder.apply(this, (query) {
@@ -3708,19 +2831,6 @@ extension AcademicTaskQueryProperty
     });
   }
 
-  QueryBuilder<AcademicTask, int?, QQueryOperations>
-  estimatedDurationProperty() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addPropertyName(r'estimatedDuration');
-    });
-  }
-
-  QueryBuilder<AcademicTask, int?, QQueryOperations> facultyIdProperty() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addPropertyName(r'facultyId');
-    });
-  }
-
   QueryBuilder<AcademicTask, String?, QQueryOperations> notesProperty() {
     return QueryBuilder.apply(this, (query) {
       return query.addPropertyName(r'notes');
@@ -3741,12 +2851,6 @@ extension AcademicTaskQueryProperty
     });
   }
 
-  QueryBuilder<AcademicTask, String?, QQueryOperations> repeatRuleProperty() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addPropertyName(r'repeatRule');
-    });
-  }
-
   QueryBuilder<AcademicTask, int, QQueryOperations> semesterIdProperty() {
     return QueryBuilder.apply(this, (query) {
       return query.addPropertyName(r'semesterId');
@@ -3762,13 +2866,6 @@ extension AcademicTaskQueryProperty
   QueryBuilder<AcademicTask, int, QQueryOperations> subjectIdProperty() {
     return QueryBuilder.apply(this, (query) {
       return query.addPropertyName(r'subjectId');
-    });
-  }
-
-  QueryBuilder<AcademicTask, List<String>, QQueryOperations>
-  submissionUrlsProperty() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addPropertyName(r'submissionUrls');
     });
   }
 

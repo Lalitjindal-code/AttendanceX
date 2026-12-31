@@ -1,3 +1,4 @@
+import '../../../core/config/app_config.dart';
 import 'dart:async';
 import 'dart:io';
 import 'package:package_info_plus/package_info_plus.dart';
@@ -121,7 +122,7 @@ class BackupController extends _$BackupController {
         settings: currentSettings,
         appVersion: (await PackageInfo.fromPlatform())
             .version, // Standardize app version
-        databaseVersion: 1,
+        databaseVersion: AppConfig.databaseVersion,
         activeProfileId: _activeProfileId,
         activeSemesterId: _activeSemesterId,
         onProgress: (progress) {
@@ -163,7 +164,7 @@ class BackupController extends _$BackupController {
         settings: currentSettings,
         appVersion: (await PackageInfo.fromPlatform())
             .version, // Standardize app version
-        databaseVersion: 1,
+        databaseVersion: AppConfig.databaseVersion,
         activeProfileId: _activeProfileId,
         activeSemesterId: _activeSemesterId,
         onProgress: (progress) {
@@ -207,7 +208,7 @@ class BackupController extends _$BackupController {
         settings: currentSettings,
         appVersion: (await PackageInfo.fromPlatform())
             .version, // Standardize app version
-        databaseVersion: 1,
+        databaseVersion: AppConfig.databaseVersion,
         activeProfileId: _activeProfileId,
         activeSemesterId: _activeSemesterId,
         onProgress: (progress) {
@@ -250,7 +251,7 @@ class BackupController extends _$BackupController {
         settings: currentSettings,
         appVersion: (await PackageInfo.fromPlatform())
             .version, // Standardize app version
-        databaseVersion: 1,
+        databaseVersion: AppConfig.databaseVersion,
         activeProfileId: _activeProfileId,
         activeSemesterId: _activeSemesterId,
         onProgress: (progress) {
@@ -319,7 +320,7 @@ class BackupController extends _$BackupController {
         settings: currentSettings,
         appVersion: (await PackageInfo.fromPlatform())
             .version, // Standardize app version
-        databaseVersion: 1,
+        databaseVersion: AppConfig.databaseVersion,
         activeProfileId: _activeProfileId,
         activeSemesterId: _activeSemesterId,
         onProgress: (progress) {

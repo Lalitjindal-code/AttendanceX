@@ -29,6 +29,10 @@ class CalendarWidget extends ConsumerStatefulWidget {
 }
 
 class _CalendarWidgetState extends ConsumerState<CalendarWidget> {
+  // table_calendar identifies days by UTC-normalized dates internally;
+  // selection is converted back to a local calendar day in _select, and
+  // attendance identity is the local yyyy-MM-dd dateKey. UTC here never
+  // reaches storage.
   static final DateTime _firstDay = DateTime.utc(1900, 1, 1);
   static final DateTime _lastDay = DateTime.utc(2200, 12, 31);
   static final DateFormat _weekdayFormat = DateFormat('EEEE');
@@ -520,16 +524,19 @@ void _showAddManualAttendanceDialog(
       : null;
   AttendanceStatus? selectedStatus;
 
-  bool hasDuplicate(Subject? subject) {
-    if (subject == null) return false;
-    return state.allAttendances.any((a) {
+  // A subject may legitimately meet twice in a day; an existing record
+  // no longer blocks saving. The new record gets its own manual slot
+  // identity in the repository. This only drives the info banner.
+  int existingCount(Subject? subject) {
+    if (subject == null) return 0;
+    return state.allAttendances.where((a) {
       if (a.subjectId != subject.id) return false;
       if (!AttendanceRepository.isSameCalendarDay(a.date, date)) return false;
       if (a.scheduleId != null && a.status == AttendanceStatus.pending) {
         return false;
       }
       return true;
-    });
+    }).length;
   }
 
   showDialog(
@@ -539,7 +546,7 @@ void _showAddManualAttendanceDialog(
         builder: (dialogContext, setState) {
           final colorScheme = Theme.of(dialogContext).colorScheme;
           final subjects = activeSubjects();
-          final duplicate = hasDuplicate(selectedSubject);
+          final existing = existingCount(selectedSubject);
 
           return AlertDialog(
             scrollable: true,
@@ -585,19 +592,21 @@ void _showAddManualAttendanceDialog(
                   ),
                   const SizedBox(height: 16),
                 ],
-                if (duplicate)
+                if (existing > 0)
                   Padding(
                     padding: const EdgeInsets.only(bottom: 12),
                     child: Container(
                       padding: const EdgeInsets.all(10),
                       decoration: BoxDecoration(
-                        color: colorScheme.errorContainer,
+                        color: colorScheme.secondaryContainer,
                         borderRadius: BorderRadius.circular(10),
                       ),
                       child: Text(
-                        'Attendance for ${selectedSubject!.name} already exists on this date.',
+                        '${selectedSubject!.name} already has $existing '
+                        '${existing == 1 ? 'class' : 'classes'} recorded on '
+                        'this date. Saving adds another class for this day.',
                         style: TextStyle(
-                          color: colorScheme.onErrorContainer,
+                          color: colorScheme.onSecondaryContainer,
                           fontSize: 12.5,
                           fontWeight: FontWeight.w600,
                         ),
@@ -672,10 +681,7 @@ void _showAddManualAttendanceDialog(
                   foregroundColor: colorScheme.onPrimary,
                 ),
                 onPressed:
-                    !saving &&
-                        !duplicate &&
-                        selectedSubject != null &&
-                        selectedStatus != null
+                    !saving && selectedSubject != null && selectedStatus != null
                     ? () async {
                         if (isExtraClass) {
                           final confirmed = await showDialog<bool>(

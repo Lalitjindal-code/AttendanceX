@@ -23,41 +23,43 @@ const AttendanceSchema = CollectionSchema(
       type: IsarType.dateTime,
     ),
     r'date': PropertySchema(id: 1, name: r'date', type: IsarType.dateTime),
+    r'dateKey': PropertySchema(id: 2, name: r'dateKey', type: IsarType.string),
     r'examType': PropertySchema(
-      id: 2,
+      id: 3,
       name: r'examType',
       type: IsarType.string,
       enumMap: _AttendanceexamTypeEnumValueMap,
     ),
     r'holidayReason': PropertySchema(
-      id: 3,
+      id: 4,
       name: r'holidayReason',
       type: IsarType.string,
     ),
-    r'notes': PropertySchema(id: 4, name: r'notes', type: IsarType.string),
+    r'notes': PropertySchema(id: 5, name: r'notes', type: IsarType.string),
     r'scheduleId': PropertySchema(
-      id: 5,
+      id: 6,
       name: r'scheduleId',
       type: IsarType.long,
     ),
     r'semesterId': PropertySchema(
-      id: 6,
+      id: 7,
       name: r'semesterId',
       type: IsarType.long,
     ),
+    r'slotKey': PropertySchema(id: 8, name: r'slotKey', type: IsarType.string),
     r'status': PropertySchema(
-      id: 7,
+      id: 9,
       name: r'status',
       type: IsarType.string,
       enumMap: _AttendancestatusEnumValueMap,
     ),
     r'subjectId': PropertySchema(
-      id: 8,
+      id: 10,
       name: r'subjectId',
       type: IsarType.long,
     ),
     r'updatedAt': PropertySchema(
-      id: 9,
+      id: 11,
       name: r'updatedAt',
       type: IsarType.dateTime,
     ),
@@ -95,16 +97,26 @@ const AttendanceSchema = CollectionSchema(
         ),
       ],
     ),
-    r'subjectId': IndexSchema(
-      id: 440306668014799972,
-      name: r'subjectId',
-      unique: false,
+    r'subjectId_dateKey_slotKey': IndexSchema(
+      id: 323411885016774061,
+      name: r'subjectId_dateKey_slotKey',
+      unique: true,
       replace: false,
       properties: [
         IndexPropertySchema(
           name: r'subjectId',
           type: IndexType.value,
           caseSensitive: false,
+        ),
+        IndexPropertySchema(
+          name: r'dateKey',
+          type: IndexType.hash,
+          caseSensitive: true,
+        ),
+        IndexPropertySchema(
+          name: r'slotKey',
+          type: IndexType.hash,
+          caseSensitive: true,
         ),
       ],
     ),
@@ -138,6 +150,12 @@ int _attendanceEstimateSize(
 ) {
   var bytesCount = offsets.last;
   {
+    final value = object.dateKey;
+    if (value != null) {
+      bytesCount += 3 + value.length * 3;
+    }
+  }
+  {
     final value = object.examType;
     if (value != null) {
       bytesCount += 3 + value.name.length * 3;
@@ -155,6 +173,12 @@ int _attendanceEstimateSize(
       bytesCount += 3 + value.length * 3;
     }
   }
+  {
+    final value = object.slotKey;
+    if (value != null) {
+      bytesCount += 3 + value.length * 3;
+    }
+  }
   bytesCount += 3 + object.status.name.length * 3;
   return bytesCount;
 }
@@ -167,14 +191,16 @@ void _attendanceSerialize(
 ) {
   writer.writeDateTime(offsets[0], object.createdAt);
   writer.writeDateTime(offsets[1], object.date);
-  writer.writeString(offsets[2], object.examType?.name);
-  writer.writeString(offsets[3], object.holidayReason);
-  writer.writeString(offsets[4], object.notes);
-  writer.writeLong(offsets[5], object.scheduleId);
-  writer.writeLong(offsets[6], object.semesterId);
-  writer.writeString(offsets[7], object.status.name);
-  writer.writeLong(offsets[8], object.subjectId);
-  writer.writeDateTime(offsets[9], object.updatedAt);
+  writer.writeString(offsets[2], object.dateKey);
+  writer.writeString(offsets[3], object.examType?.name);
+  writer.writeString(offsets[4], object.holidayReason);
+  writer.writeString(offsets[5], object.notes);
+  writer.writeLong(offsets[6], object.scheduleId);
+  writer.writeLong(offsets[7], object.semesterId);
+  writer.writeString(offsets[8], object.slotKey);
+  writer.writeString(offsets[9], object.status.name);
+  writer.writeLong(offsets[10], object.subjectId);
+  writer.writeDateTime(offsets[11], object.updatedAt);
 }
 
 Attendance _attendanceDeserialize(
@@ -186,18 +212,20 @@ Attendance _attendanceDeserialize(
   final object = Attendance();
   object.createdAt = reader.readDateTime(offsets[0]);
   object.date = reader.readDateTime(offsets[1]);
+  object.dateKey = reader.readStringOrNull(offsets[2]);
   object.examType =
-      _AttendanceexamTypeValueEnumMap[reader.readStringOrNull(offsets[2])];
-  object.holidayReason = reader.readStringOrNull(offsets[3]);
+      _AttendanceexamTypeValueEnumMap[reader.readStringOrNull(offsets[3])];
+  object.holidayReason = reader.readStringOrNull(offsets[4]);
   object.id = id;
-  object.notes = reader.readStringOrNull(offsets[4]);
-  object.scheduleId = reader.readLongOrNull(offsets[5]);
-  object.semesterId = reader.readLong(offsets[6]);
+  object.notes = reader.readStringOrNull(offsets[5]);
+  object.scheduleId = reader.readLongOrNull(offsets[6]);
+  object.semesterId = reader.readLong(offsets[7]);
+  object.slotKey = reader.readStringOrNull(offsets[8]);
   object.status =
-      _AttendancestatusValueEnumMap[reader.readStringOrNull(offsets[7])] ??
+      _AttendancestatusValueEnumMap[reader.readStringOrNull(offsets[9])] ??
       AttendanceStatus.present;
-  object.subjectId = reader.readLong(offsets[8]);
-  object.updatedAt = reader.readDateTime(offsets[9]);
+  object.subjectId = reader.readLong(offsets[10]);
+  object.updatedAt = reader.readDateTime(offsets[11]);
   return object;
 }
 
@@ -213,23 +241,27 @@ P _attendanceDeserializeProp<P>(
     case 1:
       return (reader.readDateTime(offset)) as P;
     case 2:
+      return (reader.readStringOrNull(offset)) as P;
+    case 3:
       return (_AttendanceexamTypeValueEnumMap[reader.readStringOrNull(offset)])
           as P;
-    case 3:
-      return (reader.readStringOrNull(offset)) as P;
     case 4:
       return (reader.readStringOrNull(offset)) as P;
     case 5:
-      return (reader.readLongOrNull(offset)) as P;
+      return (reader.readStringOrNull(offset)) as P;
     case 6:
-      return (reader.readLong(offset)) as P;
+      return (reader.readLongOrNull(offset)) as P;
     case 7:
+      return (reader.readLong(offset)) as P;
+    case 8:
+      return (reader.readStringOrNull(offset)) as P;
+    case 9:
       return (_AttendancestatusValueEnumMap[reader.readStringOrNull(offset)] ??
               AttendanceStatus.present)
           as P;
-    case 8:
+    case 10:
       return (reader.readLong(offset)) as P;
-    case 9:
+    case 11:
       return (reader.readDateTime(offset)) as P;
     default:
       throw IsarError('Unknown property with id $propertyId');
@@ -279,6 +311,158 @@ void _attendanceAttach(IsarCollection<dynamic> col, Id id, Attendance object) {
   object.id = id;
 }
 
+extension AttendanceByIndex on IsarCollection<Attendance> {
+  Future<Attendance?> getBySubjectIdDateKeySlotKey(
+    int subjectId,
+    String? dateKey,
+    String? slotKey,
+  ) {
+    return getByIndex(r'subjectId_dateKey_slotKey', [
+      subjectId,
+      dateKey,
+      slotKey,
+    ]);
+  }
+
+  Attendance? getBySubjectIdDateKeySlotKeySync(
+    int subjectId,
+    String? dateKey,
+    String? slotKey,
+  ) {
+    return getByIndexSync(r'subjectId_dateKey_slotKey', [
+      subjectId,
+      dateKey,
+      slotKey,
+    ]);
+  }
+
+  Future<bool> deleteBySubjectIdDateKeySlotKey(
+    int subjectId,
+    String? dateKey,
+    String? slotKey,
+  ) {
+    return deleteByIndex(r'subjectId_dateKey_slotKey', [
+      subjectId,
+      dateKey,
+      slotKey,
+    ]);
+  }
+
+  bool deleteBySubjectIdDateKeySlotKeySync(
+    int subjectId,
+    String? dateKey,
+    String? slotKey,
+  ) {
+    return deleteByIndexSync(r'subjectId_dateKey_slotKey', [
+      subjectId,
+      dateKey,
+      slotKey,
+    ]);
+  }
+
+  Future<List<Attendance?>> getAllBySubjectIdDateKeySlotKey(
+    List<int> subjectIdValues,
+    List<String?> dateKeyValues,
+    List<String?> slotKeyValues,
+  ) {
+    final len = subjectIdValues.length;
+    assert(
+      dateKeyValues.length == len && slotKeyValues.length == len,
+      'All index values must have the same length',
+    );
+    final values = <List<dynamic>>[];
+    for (var i = 0; i < len; i++) {
+      values.add([subjectIdValues[i], dateKeyValues[i], slotKeyValues[i]]);
+    }
+
+    return getAllByIndex(r'subjectId_dateKey_slotKey', values);
+  }
+
+  List<Attendance?> getAllBySubjectIdDateKeySlotKeySync(
+    List<int> subjectIdValues,
+    List<String?> dateKeyValues,
+    List<String?> slotKeyValues,
+  ) {
+    final len = subjectIdValues.length;
+    assert(
+      dateKeyValues.length == len && slotKeyValues.length == len,
+      'All index values must have the same length',
+    );
+    final values = <List<dynamic>>[];
+    for (var i = 0; i < len; i++) {
+      values.add([subjectIdValues[i], dateKeyValues[i], slotKeyValues[i]]);
+    }
+
+    return getAllByIndexSync(r'subjectId_dateKey_slotKey', values);
+  }
+
+  Future<int> deleteAllBySubjectIdDateKeySlotKey(
+    List<int> subjectIdValues,
+    List<String?> dateKeyValues,
+    List<String?> slotKeyValues,
+  ) {
+    final len = subjectIdValues.length;
+    assert(
+      dateKeyValues.length == len && slotKeyValues.length == len,
+      'All index values must have the same length',
+    );
+    final values = <List<dynamic>>[];
+    for (var i = 0; i < len; i++) {
+      values.add([subjectIdValues[i], dateKeyValues[i], slotKeyValues[i]]);
+    }
+
+    return deleteAllByIndex(r'subjectId_dateKey_slotKey', values);
+  }
+
+  int deleteAllBySubjectIdDateKeySlotKeySync(
+    List<int> subjectIdValues,
+    List<String?> dateKeyValues,
+    List<String?> slotKeyValues,
+  ) {
+    final len = subjectIdValues.length;
+    assert(
+      dateKeyValues.length == len && slotKeyValues.length == len,
+      'All index values must have the same length',
+    );
+    final values = <List<dynamic>>[];
+    for (var i = 0; i < len; i++) {
+      values.add([subjectIdValues[i], dateKeyValues[i], slotKeyValues[i]]);
+    }
+
+    return deleteAllByIndexSync(r'subjectId_dateKey_slotKey', values);
+  }
+
+  Future<Id> putBySubjectIdDateKeySlotKey(Attendance object) {
+    return putByIndex(r'subjectId_dateKey_slotKey', object);
+  }
+
+  Id putBySubjectIdDateKeySlotKeySync(
+    Attendance object, {
+    bool saveLinks = true,
+  }) {
+    return putByIndexSync(
+      r'subjectId_dateKey_slotKey',
+      object,
+      saveLinks: saveLinks,
+    );
+  }
+
+  Future<List<Id>> putAllBySubjectIdDateKeySlotKey(List<Attendance> objects) {
+    return putAllByIndex(r'subjectId_dateKey_slotKey', objects);
+  }
+
+  List<Id> putAllBySubjectIdDateKeySlotKeySync(
+    List<Attendance> objects, {
+    bool saveLinks = true,
+  }) {
+    return putAllByIndexSync(
+      r'subjectId_dateKey_slotKey',
+      objects,
+      saveLinks: saveLinks,
+    );
+  }
+}
+
 extension AttendanceQueryWhereSort
     on QueryBuilder<Attendance, Attendance, QWhere> {
   QueryBuilder<Attendance, Attendance, QAfterWhere> anyId() {
@@ -299,14 +483,6 @@ extension AttendanceQueryWhereSort
     return QueryBuilder.apply(this, (query) {
       return query.addWhereClause(
         const IndexWhereClause.any(indexName: r'date'),
-      );
-    });
-  }
-
-  QueryBuilder<Attendance, Attendance, QAfterWhere> anySubjectId() {
-    return QueryBuilder.apply(this, (query) {
-      return query.addWhereClause(
-        const IndexWhereClause.any(indexName: r'subjectId'),
       );
     });
   }
@@ -600,25 +776,26 @@ extension AttendanceQueryWhere
     });
   }
 
-  QueryBuilder<Attendance, Attendance, QAfterWhereClause> subjectIdEqualTo(
-    int subjectId,
-  ) {
+  QueryBuilder<Attendance, Attendance, QAfterWhereClause>
+  subjectIdEqualToAnyDateKeySlotKey(int subjectId) {
     return QueryBuilder.apply(this, (query) {
       return query.addWhereClause(
-        IndexWhereClause.equalTo(indexName: r'subjectId', value: [subjectId]),
+        IndexWhereClause.equalTo(
+          indexName: r'subjectId_dateKey_slotKey',
+          value: [subjectId],
+        ),
       );
     });
   }
 
-  QueryBuilder<Attendance, Attendance, QAfterWhereClause> subjectIdNotEqualTo(
-    int subjectId,
-  ) {
+  QueryBuilder<Attendance, Attendance, QAfterWhereClause>
+  subjectIdNotEqualToAnyDateKeySlotKey(int subjectId) {
     return QueryBuilder.apply(this, (query) {
       if (query.whereSort == Sort.asc) {
         return query
             .addWhereClause(
               IndexWhereClause.between(
-                indexName: r'subjectId',
+                indexName: r'subjectId_dateKey_slotKey',
                 lower: [],
                 upper: [subjectId],
                 includeUpper: false,
@@ -626,7 +803,7 @@ extension AttendanceQueryWhere
             )
             .addWhereClause(
               IndexWhereClause.between(
-                indexName: r'subjectId',
+                indexName: r'subjectId_dateKey_slotKey',
                 lower: [subjectId],
                 includeLower: false,
                 upper: [],
@@ -636,7 +813,7 @@ extension AttendanceQueryWhere
         return query
             .addWhereClause(
               IndexWhereClause.between(
-                indexName: r'subjectId',
+                indexName: r'subjectId_dateKey_slotKey',
                 lower: [subjectId],
                 includeLower: false,
                 upper: [],
@@ -644,7 +821,7 @@ extension AttendanceQueryWhere
             )
             .addWhereClause(
               IndexWhereClause.between(
-                indexName: r'subjectId',
+                indexName: r'subjectId_dateKey_slotKey',
                 lower: [],
                 upper: [subjectId],
                 includeUpper: false,
@@ -654,14 +831,12 @@ extension AttendanceQueryWhere
     });
   }
 
-  QueryBuilder<Attendance, Attendance, QAfterWhereClause> subjectIdGreaterThan(
-    int subjectId, {
-    bool include = false,
-  }) {
+  QueryBuilder<Attendance, Attendance, QAfterWhereClause>
+  subjectIdGreaterThanAnyDateKeySlotKey(int subjectId, {bool include = false}) {
     return QueryBuilder.apply(this, (query) {
       return query.addWhereClause(
         IndexWhereClause.between(
-          indexName: r'subjectId',
+          indexName: r'subjectId_dateKey_slotKey',
           lower: [subjectId],
           includeLower: include,
           upper: [],
@@ -670,14 +845,12 @@ extension AttendanceQueryWhere
     });
   }
 
-  QueryBuilder<Attendance, Attendance, QAfterWhereClause> subjectIdLessThan(
-    int subjectId, {
-    bool include = false,
-  }) {
+  QueryBuilder<Attendance, Attendance, QAfterWhereClause>
+  subjectIdLessThanAnyDateKeySlotKey(int subjectId, {bool include = false}) {
     return QueryBuilder.apply(this, (query) {
       return query.addWhereClause(
         IndexWhereClause.between(
-          indexName: r'subjectId',
+          indexName: r'subjectId_dateKey_slotKey',
           lower: [],
           upper: [subjectId],
           includeUpper: include,
@@ -686,7 +859,8 @@ extension AttendanceQueryWhere
     });
   }
 
-  QueryBuilder<Attendance, Attendance, QAfterWhereClause> subjectIdBetween(
+  QueryBuilder<Attendance, Attendance, QAfterWhereClause>
+  subjectIdBetweenAnyDateKeySlotKey(
     int lowerSubjectId,
     int upperSubjectId, {
     bool includeLower = true,
@@ -695,13 +869,183 @@ extension AttendanceQueryWhere
     return QueryBuilder.apply(this, (query) {
       return query.addWhereClause(
         IndexWhereClause.between(
-          indexName: r'subjectId',
+          indexName: r'subjectId_dateKey_slotKey',
           lower: [lowerSubjectId],
           includeLower: includeLower,
           upper: [upperSubjectId],
           includeUpper: includeUpper,
         ),
       );
+    });
+  }
+
+  QueryBuilder<Attendance, Attendance, QAfterWhereClause>
+  subjectIdEqualToDateKeyIsNullAnySlotKey(int subjectId) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addWhereClause(
+        IndexWhereClause.equalTo(
+          indexName: r'subjectId_dateKey_slotKey',
+          value: [subjectId, null],
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Attendance, Attendance, QAfterWhereClause>
+  subjectIdEqualToDateKeyIsNotNullAnySlotKey(int subjectId) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addWhereClause(
+        IndexWhereClause.between(
+          indexName: r'subjectId_dateKey_slotKey',
+          lower: [subjectId, null],
+          includeLower: false,
+          upper: [subjectId],
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Attendance, Attendance, QAfterWhereClause>
+  subjectIdDateKeyEqualToAnySlotKey(int subjectId, String? dateKey) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addWhereClause(
+        IndexWhereClause.equalTo(
+          indexName: r'subjectId_dateKey_slotKey',
+          value: [subjectId, dateKey],
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Attendance, Attendance, QAfterWhereClause>
+  subjectIdEqualToDateKeyNotEqualToAnySlotKey(int subjectId, String? dateKey) {
+    return QueryBuilder.apply(this, (query) {
+      if (query.whereSort == Sort.asc) {
+        return query
+            .addWhereClause(
+              IndexWhereClause.between(
+                indexName: r'subjectId_dateKey_slotKey',
+                lower: [subjectId],
+                upper: [subjectId, dateKey],
+                includeUpper: false,
+              ),
+            )
+            .addWhereClause(
+              IndexWhereClause.between(
+                indexName: r'subjectId_dateKey_slotKey',
+                lower: [subjectId, dateKey],
+                includeLower: false,
+                upper: [subjectId],
+              ),
+            );
+      } else {
+        return query
+            .addWhereClause(
+              IndexWhereClause.between(
+                indexName: r'subjectId_dateKey_slotKey',
+                lower: [subjectId, dateKey],
+                includeLower: false,
+                upper: [subjectId],
+              ),
+            )
+            .addWhereClause(
+              IndexWhereClause.between(
+                indexName: r'subjectId_dateKey_slotKey',
+                lower: [subjectId],
+                upper: [subjectId, dateKey],
+                includeUpper: false,
+              ),
+            );
+      }
+    });
+  }
+
+  QueryBuilder<Attendance, Attendance, QAfterWhereClause>
+  subjectIdDateKeyEqualToSlotKeyIsNull(int subjectId, String? dateKey) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addWhereClause(
+        IndexWhereClause.equalTo(
+          indexName: r'subjectId_dateKey_slotKey',
+          value: [subjectId, dateKey, null],
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Attendance, Attendance, QAfterWhereClause>
+  subjectIdDateKeyEqualToSlotKeyIsNotNull(int subjectId, String? dateKey) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addWhereClause(
+        IndexWhereClause.between(
+          indexName: r'subjectId_dateKey_slotKey',
+          lower: [subjectId, dateKey, null],
+          includeLower: false,
+          upper: [subjectId, dateKey],
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Attendance, Attendance, QAfterWhereClause>
+  subjectIdDateKeySlotKeyEqualTo(
+    int subjectId,
+    String? dateKey,
+    String? slotKey,
+  ) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addWhereClause(
+        IndexWhereClause.equalTo(
+          indexName: r'subjectId_dateKey_slotKey',
+          value: [subjectId, dateKey, slotKey],
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Attendance, Attendance, QAfterWhereClause>
+  subjectIdDateKeyEqualToSlotKeyNotEqualTo(
+    int subjectId,
+    String? dateKey,
+    String? slotKey,
+  ) {
+    return QueryBuilder.apply(this, (query) {
+      if (query.whereSort == Sort.asc) {
+        return query
+            .addWhereClause(
+              IndexWhereClause.between(
+                indexName: r'subjectId_dateKey_slotKey',
+                lower: [subjectId, dateKey],
+                upper: [subjectId, dateKey, slotKey],
+                includeUpper: false,
+              ),
+            )
+            .addWhereClause(
+              IndexWhereClause.between(
+                indexName: r'subjectId_dateKey_slotKey',
+                lower: [subjectId, dateKey, slotKey],
+                includeLower: false,
+                upper: [subjectId, dateKey],
+              ),
+            );
+      } else {
+        return query
+            .addWhereClause(
+              IndexWhereClause.between(
+                indexName: r'subjectId_dateKey_slotKey',
+                lower: [subjectId, dateKey, slotKey],
+                includeLower: false,
+                upper: [subjectId, dateKey],
+              ),
+            )
+            .addWhereClause(
+              IndexWhereClause.between(
+                indexName: r'subjectId_dateKey_slotKey',
+                lower: [subjectId, dateKey],
+                upper: [subjectId, dateKey, slotKey],
+                includeUpper: false,
+              ),
+            );
+      }
     });
   }
 
@@ -947,6 +1291,171 @@ extension AttendanceQueryFilter
           upper: upper,
           includeUpper: includeUpper,
         ),
+      );
+    });
+  }
+
+  QueryBuilder<Attendance, Attendance, QAfterFilterCondition> dateKeyIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNull(property: r'dateKey'),
+      );
+    });
+  }
+
+  QueryBuilder<Attendance, Attendance, QAfterFilterCondition>
+  dateKeyIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNotNull(property: r'dateKey'),
+      );
+    });
+  }
+
+  QueryBuilder<Attendance, Attendance, QAfterFilterCondition> dateKeyEqualTo(
+    String? value, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(
+          property: r'dateKey',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Attendance, Attendance, QAfterFilterCondition>
+  dateKeyGreaterThan(
+    String? value, {
+    bool include = false,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(
+          include: include,
+          property: r'dateKey',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Attendance, Attendance, QAfterFilterCondition> dateKeyLessThan(
+    String? value, {
+    bool include = false,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.lessThan(
+          include: include,
+          property: r'dateKey',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Attendance, Attendance, QAfterFilterCondition> dateKeyBetween(
+    String? lower,
+    String? upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.between(
+          property: r'dateKey',
+          lower: lower,
+          includeLower: includeLower,
+          upper: upper,
+          includeUpper: includeUpper,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Attendance, Attendance, QAfterFilterCondition> dateKeyStartsWith(
+    String value, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.startsWith(
+          property: r'dateKey',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Attendance, Attendance, QAfterFilterCondition> dateKeyEndsWith(
+    String value, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.endsWith(
+          property: r'dateKey',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Attendance, Attendance, QAfterFilterCondition> dateKeyContains(
+    String value, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.contains(
+          property: r'dateKey',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Attendance, Attendance, QAfterFilterCondition> dateKeyMatches(
+    String pattern, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.matches(
+          property: r'dateKey',
+          wildcard: pattern,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Attendance, Attendance, QAfterFilterCondition> dateKeyIsEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(property: r'dateKey', value: ''),
+      );
+    });
+  }
+
+  QueryBuilder<Attendance, Attendance, QAfterFilterCondition>
+  dateKeyIsNotEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(property: r'dateKey', value: ''),
       );
     });
   }
@@ -1624,6 +2133,171 @@ extension AttendanceQueryFilter
     });
   }
 
+  QueryBuilder<Attendance, Attendance, QAfterFilterCondition> slotKeyIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNull(property: r'slotKey'),
+      );
+    });
+  }
+
+  QueryBuilder<Attendance, Attendance, QAfterFilterCondition>
+  slotKeyIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNotNull(property: r'slotKey'),
+      );
+    });
+  }
+
+  QueryBuilder<Attendance, Attendance, QAfterFilterCondition> slotKeyEqualTo(
+    String? value, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(
+          property: r'slotKey',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Attendance, Attendance, QAfterFilterCondition>
+  slotKeyGreaterThan(
+    String? value, {
+    bool include = false,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(
+          include: include,
+          property: r'slotKey',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Attendance, Attendance, QAfterFilterCondition> slotKeyLessThan(
+    String? value, {
+    bool include = false,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.lessThan(
+          include: include,
+          property: r'slotKey',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Attendance, Attendance, QAfterFilterCondition> slotKeyBetween(
+    String? lower,
+    String? upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.between(
+          property: r'slotKey',
+          lower: lower,
+          includeLower: includeLower,
+          upper: upper,
+          includeUpper: includeUpper,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Attendance, Attendance, QAfterFilterCondition> slotKeyStartsWith(
+    String value, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.startsWith(
+          property: r'slotKey',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Attendance, Attendance, QAfterFilterCondition> slotKeyEndsWith(
+    String value, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.endsWith(
+          property: r'slotKey',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Attendance, Attendance, QAfterFilterCondition> slotKeyContains(
+    String value, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.contains(
+          property: r'slotKey',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Attendance, Attendance, QAfterFilterCondition> slotKeyMatches(
+    String pattern, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.matches(
+          property: r'slotKey',
+          wildcard: pattern,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<Attendance, Attendance, QAfterFilterCondition> slotKeyIsEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(property: r'slotKey', value: ''),
+      );
+    });
+  }
+
+  QueryBuilder<Attendance, Attendance, QAfterFilterCondition>
+  slotKeyIsNotEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(property: r'slotKey', value: ''),
+      );
+    });
+  }
+
   QueryBuilder<Attendance, Attendance, QAfterFilterCondition> statusEqualTo(
     AttendanceStatus value, {
     bool caseSensitive = true,
@@ -1918,6 +2592,18 @@ extension AttendanceQuerySortBy
     });
   }
 
+  QueryBuilder<Attendance, Attendance, QAfterSortBy> sortByDateKey() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'dateKey', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Attendance, Attendance, QAfterSortBy> sortByDateKeyDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'dateKey', Sort.desc);
+    });
+  }
+
   QueryBuilder<Attendance, Attendance, QAfterSortBy> sortByExamType() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'examType', Sort.asc);
@@ -1975,6 +2661,18 @@ extension AttendanceQuerySortBy
   QueryBuilder<Attendance, Attendance, QAfterSortBy> sortBySemesterIdDesc() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'semesterId', Sort.desc);
+    });
+  }
+
+  QueryBuilder<Attendance, Attendance, QAfterSortBy> sortBySlotKey() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'slotKey', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Attendance, Attendance, QAfterSortBy> sortBySlotKeyDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'slotKey', Sort.desc);
     });
   }
 
@@ -2038,6 +2736,18 @@ extension AttendanceQuerySortThenBy
   QueryBuilder<Attendance, Attendance, QAfterSortBy> thenByDateDesc() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'date', Sort.desc);
+    });
+  }
+
+  QueryBuilder<Attendance, Attendance, QAfterSortBy> thenByDateKey() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'dateKey', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Attendance, Attendance, QAfterSortBy> thenByDateKeyDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'dateKey', Sort.desc);
     });
   }
 
@@ -2113,6 +2823,18 @@ extension AttendanceQuerySortThenBy
     });
   }
 
+  QueryBuilder<Attendance, Attendance, QAfterSortBy> thenBySlotKey() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'slotKey', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Attendance, Attendance, QAfterSortBy> thenBySlotKeyDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'slotKey', Sort.desc);
+    });
+  }
+
   QueryBuilder<Attendance, Attendance, QAfterSortBy> thenByStatus() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'status', Sort.asc);
@@ -2164,6 +2886,14 @@ extension AttendanceQueryWhereDistinct
     });
   }
 
+  QueryBuilder<Attendance, Attendance, QDistinct> distinctByDateKey({
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'dateKey', caseSensitive: caseSensitive);
+    });
+  }
+
   QueryBuilder<Attendance, Attendance, QDistinct> distinctByExamType({
     bool caseSensitive = true,
   }) {
@@ -2200,6 +2930,14 @@ extension AttendanceQueryWhereDistinct
   QueryBuilder<Attendance, Attendance, QDistinct> distinctBySemesterId() {
     return QueryBuilder.apply(this, (query) {
       return query.addDistinctBy(r'semesterId');
+    });
+  }
+
+  QueryBuilder<Attendance, Attendance, QDistinct> distinctBySlotKey({
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'slotKey', caseSensitive: caseSensitive);
     });
   }
 
@@ -2244,6 +2982,12 @@ extension AttendanceQueryProperty
     });
   }
 
+  QueryBuilder<Attendance, String?, QQueryOperations> dateKeyProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'dateKey');
+    });
+  }
+
   QueryBuilder<Attendance, ExamType?, QQueryOperations> examTypeProperty() {
     return QueryBuilder.apply(this, (query) {
       return query.addPropertyName(r'examType');
@@ -2271,6 +3015,12 @@ extension AttendanceQueryProperty
   QueryBuilder<Attendance, int, QQueryOperations> semesterIdProperty() {
     return QueryBuilder.apply(this, (query) {
       return query.addPropertyName(r'semesterId');
+    });
+  }
+
+  QueryBuilder<Attendance, String?, QQueryOperations> slotKeyProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'slotKey');
     });
   }
 

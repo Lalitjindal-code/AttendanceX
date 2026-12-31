@@ -86,7 +86,7 @@ void main() {
       expect(
         () => AcademicTask.fromMap({
           'title': 'T',
-          'attachments': [1],
+          'notificationOffsets': ['soon'],
         }),
         throwsFormatException,
       );

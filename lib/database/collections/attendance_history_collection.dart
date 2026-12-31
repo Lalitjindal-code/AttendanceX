@@ -1,5 +1,6 @@
 import 'package:isar_community/isar.dart';
 import '../../core/enums/attendance_status.dart';
+import '../../core/utils/date_key.dart';
 import '../../core/utils/map_coercion.dart';
 
 part 'attendance_history_collection.g.dart';
@@ -41,6 +42,9 @@ class AttendanceHistory {
   @Index()
   late DateTime date;
 
+  /// Canonical `yyyy-MM-dd` local calendar-date key for [date].
+  String? dateKey;
+
   /// The attendance status immediately before this change.
   @Enumerated(EnumType.name)
   AttendanceStatus previousStatus = AttendanceStatus.pending;
@@ -59,6 +63,7 @@ class AttendanceHistory {
       'attendanceId': attendanceId,
       'subjectId': subjectId,
       'date': date.millisecondsSinceEpoch,
+      'dateKey': dateKey ?? localDateKey(date),
       'previousStatus': previousStatus.name,
       'newStatus': newStatus.name,
       'changedAt': changedAt.millisecondsSinceEpoch,
@@ -66,15 +71,18 @@ class AttendanceHistory {
   }
 
   factory AttendanceHistory.fromMap(Map<String, dynamic> map) {
-    return AttendanceHistory()
+    final history = AttendanceHistory()
       ..id = mapInt(map, 'id', Isar.autoIncrement)
       ..semesterId = mapInt(map, 'semesterId', 0)
       ..attendanceId = mapInt(map, 'attendanceId', 0)
       ..subjectId = mapInt(map, 'subjectId', 0)
       ..date = () {
+        final key = mapStringOrNull(map, 'dateKey');
+        if (key != null) return dateFromKey(key);
         final d = mapEpoch(map, 'date');
         return DateTime(d.year, d.month, d.day);
       }()
+      ..dateKey = mapStringOrNull(map, 'dateKey')
       ..previousStatus = AttendanceStatus.values.firstWhere(
         (e) => e.name == map['previousStatus'],
         orElse: () => AttendanceStatus.pending,
@@ -84,5 +92,7 @@ class AttendanceHistory {
         orElse: () => AttendanceStatus.pending,
       )
       ..changedAt = mapEpoch(map, 'changedAt');
+    history.dateKey ??= localDateKey(history.date);
+    return history;
   }
 }

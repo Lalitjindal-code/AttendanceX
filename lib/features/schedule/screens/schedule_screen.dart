@@ -138,7 +138,7 @@ class _ScheduleState extends ConsumerState<ScheduleScreen>
     try {
       final change = await repo.markWithUndo(
         Attendance()
-          ..date = DateTime.utc(current.year, current.month, current.day)
+          ..date = DateTime(current.year, current.month, current.day)
           ..scheduleId = slot.id
           ..subjectId = slot.subjectId
           ..semesterId = semester.id
@@ -181,7 +181,7 @@ class _ScheduleState extends ConsumerState<ScheduleScreen>
     final subs = ref.watch(subjectsProvider),
         slots = ref.watch(allSchedulesProvider);
     final semester = ref.watch(semesterStateProvider);
-    final date = DateTime.utc(now.year, now.month, now.day);
+    final date = DateTime(now.year, now.month, now.day);
     final today =
         day + 1 == now.weekday &&
         semester != null &&
