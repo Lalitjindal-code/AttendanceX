@@ -58,8 +58,9 @@ class _SubjectsScreenState extends ConsumerState<SubjectsScreen> {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted && !ref.read(subjectsTutorialNotifierProvider)) {
-        ShowcaseView.get().startShowCase([addKey]);
-        ref.read(subjectsTutorialNotifierProvider.notifier).markShown();
+        startTutorial([addKey], () {
+          ref.read(subjectsTutorialNotifierProvider.notifier).markShown();
+        });
       }
     });
   }

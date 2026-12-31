@@ -25,8 +25,9 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
       if (!mounted) return;
       final hasShown = ref.read(calendarTutorialNotifierProvider);
       if (!hasShown) {
-        ShowcaseView.get().startShowCase([_calendarKey]);
-        ref.read(calendarTutorialNotifierProvider.notifier).markShown();
+        startTutorial([_calendarKey], () {
+          ref.read(calendarTutorialNotifierProvider.notifier).markShown();
+        });
       }
     });
   }

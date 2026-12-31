@@ -117,8 +117,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       if (!mounted) return;
       final hasShown = ref.read(settingsTutorialNotifierProvider);
       if (!hasShown) {
-        ShowcaseView.get().startShowCase([_searchKey]);
-        ref.read(settingsTutorialNotifierProvider.notifier).markShown();
+        startTutorial([_searchKey], () {
+          ref.read(settingsTutorialNotifierProvider.notifier).markShown();
+        });
       }
     });
   }

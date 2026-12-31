@@ -38,8 +38,9 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
       if (!mounted) return;
       final hasShown = ref.read(analyticsTutorialNotifierProvider);
       if (!hasShown) {
-        ShowcaseView.get().startShowCase([_exportPdfKey]);
-        ref.read(analyticsTutorialNotifierProvider.notifier).markShown();
+        startTutorial([_exportPdfKey], () {
+          ref.read(analyticsTutorialNotifierProvider.notifier).markShown();
+        });
       }
     });
   }

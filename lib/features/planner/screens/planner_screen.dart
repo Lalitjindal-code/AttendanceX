@@ -38,8 +38,9 @@ class _PlannerScreenState extends ConsumerState<PlannerScreen>
     WidgetsBinding.instance.addObserver(this);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted && !ref.read(plannerTutorialNotifierProvider)) {
-        ShowcaseView.get().startShowCase([addKey]);
-        ref.read(plannerTutorialNotifierProvider.notifier).markShown();
+        startTutorial([addKey], () {
+          ref.read(plannerTutorialNotifierProvider.notifier).markShown();
+        });
       }
     });
   }

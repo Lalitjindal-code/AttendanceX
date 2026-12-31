@@ -34,8 +34,9 @@ class _FeedbackScreenState extends ConsumerState<FeedbackScreen> {
       if (!mounted) return;
       final hasShown = ref.read(feedbackTutorialNotifierProvider);
       if (!hasShown) {
-        ShowcaseView.get().startShowCase([_communityKey]);
-        ref.read(feedbackTutorialNotifierProvider.notifier).markShown();
+        startTutorial([_communityKey], () {
+          ref.read(feedbackTutorialNotifierProvider.notifier).markShown();
+        });
       }
     });
   }

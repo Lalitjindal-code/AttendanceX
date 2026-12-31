@@ -125,12 +125,9 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
       if (!mounted) return;
       final hasShown = ref.read(dashboardTutorialNotifierProvider);
       if (!hasShown) {
-        ShowcaseView.get().startShowCase([
-          _headerKey,
-          _heroHealthKey,
-          _scheduleKey,
-        ]);
-        ref.read(dashboardTutorialNotifierProvider.notifier).markShown();
+        startTutorial([_headerKey, _heroHealthKey, _scheduleKey], () {
+          ref.read(dashboardTutorialNotifierProvider.notifier).markShown();
+        });
       }
       _checkAppUpdate();
     });

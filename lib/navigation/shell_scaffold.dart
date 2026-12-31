@@ -74,8 +74,11 @@ class _ShellScaffoldState extends ConsumerState<ShellScaffold> {
         return;
       }
       _hintShown = true;
-      _tour.startShowCase([_moreTabKey]);
-      ref.read(bottomNavTutorialNotifierProvider.notifier).markShown();
+      startTutorial([_moreTabKey], () {
+        if (mounted) {
+          ref.read(bottomNavTutorialNotifierProvider.notifier).markShown();
+        }
+      });
     });
   }
 

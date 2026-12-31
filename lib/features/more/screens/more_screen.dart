@@ -42,8 +42,9 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
       if (!mounted) return;
       final hasShown = ref.read(moreTutorialNotifierProvider);
       if (!hasShown) {
-        ShowcaseView.get().startShowCase([_simulatorKey, _settingsKey]);
-        ref.read(moreTutorialNotifierProvider.notifier).markShown();
+        startTutorial([_simulatorKey, _settingsKey], () {
+          ref.read(moreTutorialNotifierProvider.notifier).markShown();
+        });
       }
     });
   }

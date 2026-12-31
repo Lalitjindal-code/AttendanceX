@@ -57,8 +57,9 @@ class _ScheduleState extends ConsumerState<ScheduleScreen>
     WidgetsBinding.instance.addObserver(this);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted && !ref.read(scheduleTutorialNotifierProvider)) {
-        ShowcaseView.get().startShowCase([importKey]);
-        ref.read(scheduleTutorialNotifierProvider.notifier).markShown();
+        startTutorial([importKey], () {
+          ref.read(scheduleTutorialNotifierProvider.notifier).markShown();
+        });
       }
     });
   }
