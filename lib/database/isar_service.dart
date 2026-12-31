@@ -30,11 +30,13 @@ class IsarService {
   ///
   /// Throws [StateError] if accessed before [initialize] completes.
   Isar get isar {
-    assert(
-      _isar != null && _isar!.isOpen,
-      'IsarService.initialize() must complete before accessing .isar.',
-    );
-    return _isar!;
+    final db = _isar;
+    if (db == null || !db.isOpen) {
+      throw StateError(
+        'IsarService.initialize() must complete before accessing .isar.',
+      );
+    }
+    return db;
   }
 
   /// Whether the database has been initialized and is currently open.
@@ -45,7 +47,16 @@ class IsarService {
   /// Safe to call multiple times — subsequent calls are no-ops if already open.
   /// Stores the database in [getApplicationDocumentsDirectory].
   Future<void> initialize({String? directory, String? name}) async {
-    if (isOpen) return;
+    if (isOpen) {
+      final requested = name ?? AppConfig.isarDbName;
+      if (_isar!.name != requested) {
+        throw StateError(
+          'IsarService already open as "${_isar!.name}"; '
+          'close() before opening "$requested".',
+        );
+      }
+      return;
+    }
 
     final dirPath =
         directory ?? (await getApplicationDocumentsDirectory()).path;

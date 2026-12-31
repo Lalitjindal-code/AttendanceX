@@ -58,8 +58,8 @@ void main() {
       expect(AdEligibilityService.isAdFree, isFalse);
     });
 
-    test('non-admin still respects 24-hour reward timestamp', () {
-      AdEligibilityService.grantReward();
+    test('non-admin still respects 24-hour reward timestamp', () async {
+      await AdEligibilityService.grantReward();
       expect(AdEligibilityService.isAdFree, isTrue);
 
       AdEligibilityService.setAdmin(true);
@@ -67,6 +67,21 @@ void main() {
 
       AdEligibilityService.setAdmin(false);
       expect(AdEligibilityService.isAdFree, isTrue);
+    });
+
+    test('reward never shortens a longer existing grant', () async {
+      final longer = DateTime.now().add(const Duration(days: 7));
+      await PreferencesService.instance.setString(
+        PreferencesService.keyAdFreeUntil,
+        longer.toIso8601String(),
+      );
+      await AdEligibilityService.grantReward();
+      expect(
+        PreferencesService.instance.getStringNullable(
+          PreferencesService.keyAdFreeUntil,
+        ),
+        longer.toIso8601String(),
+      );
     });
   });
 

@@ -72,8 +72,8 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
     }
 
     RewardedAdManager.instance.showAdIfAvailable(
-      onRewardEarned: () {
-        AdEligibilityService.grantReward();
+      onRewardEarned: () async {
+        await AdEligibilityService.grantReward();
         if (!mounted) return;
         ref.read(adFreeProvider.notifier).refresh();
         if (mounted) {

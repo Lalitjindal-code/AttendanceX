@@ -55,6 +55,21 @@ final appRouterProvider = Provider<GoRouter>((ref) {
     navigatorKey: rootNavigatorKey,
     initialLocation: AppRoutes.splash,
     refreshListenable: refresh,
+    errorBuilder: (context, state) => Scaffold(
+      body: Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Text('Page not found'),
+            const SizedBox(height: 12),
+            FilledButton(
+              onPressed: () => context.go(AppRoutes.dashboard),
+              child: const Text('Go to Dashboard'),
+            ),
+          ],
+        ),
+      ),
+    ),
     redirect: (context, state) async {
       if (const [
         AppRoutes.adminRequests,
@@ -79,14 +94,14 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       final isGoingToLogin = state.uri.path == AppRoutes.login;
       final isGoingToSignup = state.uri.path == AppRoutes.signup;
 
-      if (isGoingToSplash) return null;
-
-      if (authState.isLoading) return null;
+      if (authState.isLoading) {
+        return isGoingToSplash ? null : AppRoutes.splash;
+      }
       final user = authState.valueOrNull;
 
       if (user == null) {
         if (isGoingToSignup) return AppRoutes.signup;
-        return AppRoutes.login;
+        return isGoingToLogin ? null : AppRoutes.login;
       }
 
       if (isGoingToLogin || isGoingToSignup) {
@@ -94,6 +109,9 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         return AppRoutes.dashboard;
       }
 
+      // Splash owns its own exit navigation (consent/restore offer), so
+      // a resolved auth state does not redirect away from it here.
+      if (isGoingToSplash) return null;
       if (!isOnboardingComplete && !isGoingToOnboarding) {
         return AppRoutes.onboarding;
       }
@@ -126,9 +144,12 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: AppRoutes.requestTimetable,
         builder: (context, state) {
-          final args = state.extra as Map<String, dynamic>? ?? {};
+          final extra = state.extra;
+          final args = extra is Map<String, dynamic>
+              ? extra
+              : const <String, dynamic>{};
           return RequestTimetableScreen(
-            branch: args['branch'] ?? 'Unknown',
+            branch: args['branch']?.toString() ?? 'Unknown',
             semester: args['semester']?.toString() ?? '1',
           );
         },
@@ -239,10 +260,13 @@ final appRouterProvider = Provider<GoRouter>((ref) {
               GoRoute(
                 path: AppRoutes.ticketChat,
                 builder: (context, state) {
-                  final args = state.extra as Map<String, dynamic>? ?? {};
+                  final extra = state.extra;
+                  final args = extra is Map<String, dynamic>
+                      ? extra
+                      : const <String, dynamic>{};
                   return TicketChatScreen(
-                    ticketId: args['id'] ?? '',
-                    ticketType: args['type'] ?? 'feedback',
+                    ticketId: args['id']?.toString() ?? '',
+                    ticketType: args['type']?.toString() ?? 'feedback',
                   );
                 },
               ),

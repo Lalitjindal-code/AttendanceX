@@ -19,11 +19,13 @@ class PreferencesService {
   }
 
   SharedPreferences get prefs {
-    assert(
-      _prefs != null,
-      'PreferencesService.initialize() must be called before accessing prefs.',
-    );
-    return _prefs!;
+    final prefs = _prefs;
+    if (prefs == null) {
+      throw StateError(
+        'PreferencesService.initialize() must be called before accessing prefs.',
+      );
+    }
+    return prefs;
   }
 
   // ── Keys ──────────────────────────────────────────────────────────────────────

@@ -60,6 +60,11 @@ void main() {
     await tester.pump();
 
     expect(identical(before, router), isTrue);
+    // Auth was loading during the first go(): held on splash. Now that
+    // auth resolved, navigating again applies onboarding redirect.
+    router.go(AppRoutes.login);
+    await tester.pump();
+    await tester.pump();
     // Signed in but onboarding incomplete: redirect lands on onboarding
     // without recreating the router (which used to reset to splash).
     expect(

@@ -109,7 +109,9 @@ class UpdateService {
       if (x == null || y == null) return false;
       if (x != y) return x > y;
     }
-    return false;
+    int buildOf(String v) =>
+        v.contains('+') ? int.tryParse(v.split('+').last) ?? 0 : 0;
+    return buildOf(remote) > buildOf(local);
   }
 
   Future<void> downloadAndInstallUpdate({
@@ -130,15 +132,23 @@ class UpdateService {
       BaseOptions(
         connectTimeout: const Duration(seconds: 15),
         receiveTimeout: const Duration(seconds: 45),
+        maxRedirects: 5,
       ),
     );
+    final cancelToken = CancelToken();
+    const maxApkBytes = 250 * 1024 * 1024;
     try {
       final dir = await getTemporaryDirectory();
       final savePath = '${dir.path}/$fileName';
       await dio.download(
         url,
         savePath,
+        cancelToken: cancelToken,
         onReceiveProgress: (received, total) {
+          if (received > maxApkBytes || total > maxApkBytes) {
+            cancelToken.cancel('update-too-large');
+            return;
+          }
           if (total > 0) onProgress((received / total).clamp(0.0, 1.0));
         },
       );

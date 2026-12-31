@@ -34,9 +34,19 @@ class AdEligibilityService {
   ///
   /// This must ONLY be called from the `onUserEarnedReward` callback
   /// provided by the Google Mobile Ads SDK.
-  static void grantReward() {
-    final until = DateTime.now().add(const Duration(hours: 24));
-    PreferencesService.instance.setString(
+  static Future<void> grantReward() async {
+    final candidate = DateTime.now().add(const Duration(hours: 24));
+    final existing = DateTime.tryParse(
+      PreferencesService.instance.getStringNullable(
+            PreferencesService.keyAdFreeUntil,
+          ) ??
+          '',
+    );
+    // Never shorten a longer existing grant.
+    final until = (existing != null && existing.isAfter(candidate))
+        ? existing
+        : candidate;
+    await PreferencesService.instance.setString(
       PreferencesService.keyAdFreeUntil,
       until.toIso8601String(),
     );
