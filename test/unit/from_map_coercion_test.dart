@@ -58,6 +58,15 @@ void main() {
       expect(a.scheduleId, 11);
     });
 
+    test('unknown exam type is not fabricated as midSem1', () {
+      final a = Attendance.fromMap({
+        'date': DateTime(2026, 1, 5).millisecondsSinceEpoch,
+        'status': 'exam',
+        'examType': 'futureExamKind',
+      });
+      expect(a.examType, isNull);
+    });
+
     test('genuinely invalid values raise FormatException naming field', () {
       expect(
         () => Subject.fromMap({'name': 'X', 'credits': 'many'}),

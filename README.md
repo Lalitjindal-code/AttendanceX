@@ -32,6 +32,8 @@
   <img src="assets/screenshots/settings.jpg" width="195" alt="Attendify Settings" />
 </div>
 
+<p align="center"><sub>Preview screenshots are from an earlier build; the current UI may differ. Fresh demo-data screenshots are pending.</sub></p>
+
 ---
 
 ## Overview
@@ -44,7 +46,7 @@ Attendify helps college students stay on top of attendance goals without spreads
 
 ## What's New in v1.2.0
 
-- **Hardened Cloud Security & Quotas**: Field-level validation, email ownership binding, and server-enforced backup chunk quotas (`0..63` chunks × `512 KiB`) defined in `firestore.rules` and verified against the Firestore Emulator (`19/19`); production deployment is tracked in DEPLOYMENT.md.
+- **Hardened Cloud Security & Quotas**: Field-level validation, email ownership binding, and server-enforced backup chunk quotas (`0..63` chunks × `512 KiB`) defined in `firestore.rules`; the expanded rules checks must be re-run against the Firestore Emulator after the latest rules changes, and production deployment is tracked in DEPLOYMENT.md.
 - **Jetpack Glance Home Widget Fixes**: `@RemoteView`-safe layouts, Ocean Slate Teal theme sync (Light/Dark/AMOLED), larger `Present`/`Absent` touch targets, and automatic same-day rollover reset.
 - **Ocean Slate Teal UI Polish**: Consistent progress bars across Dashboard/Subjects/Calendar/Planner, unified modal dialog headers, adaptive animated splash screen (`0.3×` first launch, `0.6×` returning), and a new **Check for updates** button in Settings.
 - **Calendar & Sync Reliability**: Fixed `TableCalendar` date-tap assertion bug, auto-flushing offline `sync_pending` on reconnect, immediate Admin Panel user registration, and auto-pruning of old local `.atfy` backups (keeps latest 3).
@@ -187,7 +189,7 @@ firebase emulators:exec --only firestore --project demo-attendify "node backend/
 Latest verified counts:
 - **Flutter Tests:** 267 passed, 0 failed, 0 skipped
 - **Backend Tests (`backend/`):** 20 passed, 0 failed, 0 skipped
-- **Firestore Emulator Rules (`backend/rules-check.js`):** 19 passed, 0 failed
+- **Firestore Emulator Rules (`backend/rules-check.js`):** expanded checks added; emulator re-run pending after latest rules changes
 - **Static Analysis:** 0 errors / 0 warnings (info-level lints may remain)
 
 ---

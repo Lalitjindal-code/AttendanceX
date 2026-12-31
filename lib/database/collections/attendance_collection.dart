@@ -90,12 +90,9 @@ class Attendance {
       )
       ..notes = mapStringOrNull(map, 'notes')
       ..holidayReason = mapStringOrNull(map, 'holidayReason')
-      ..examType = map['examType'] != null
-          ? ExamType.values.firstWhere(
-              (e) => e.name == map['examType'],
-              orElse: () => ExamType.midSem1,
-            )
-          : null
+      ..examType = ExamType.values
+          .where((e) => e.name == map['examType'])
+          .firstOrNull
       ..createdAt = mapEpoch(map, 'createdAt')
       ..updatedAt = mapEpoch(map, 'updatedAt');
   }
