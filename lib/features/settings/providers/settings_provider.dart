@@ -239,6 +239,11 @@ class Settings extends _$Settings {
       });
 
   Future<void> updateDailyReminderTime(String time) => _serialized(() async {
+    // Reject impossible times instead of persisting e.g. 99:99, which
+    // downstream parsers would silently drop or roll over.
+    if (!RegExp(r'^(?:[01]\d|2[0-3]):[0-5]\d$').hasMatch(time)) {
+      throw ArgumentError.value(time, 'time', 'Expected HH:mm (00:00-23:59)');
+    }
     final profile = await _loadOrCreateActiveProfile();
     profile.dailyReminderTime = time;
     await _saveActiveProfile(profile);
@@ -251,6 +256,13 @@ class Settings extends _$Settings {
 
   Future<void> updateLectureReminderMinutes(int minutes) =>
       _serialized(() async {
+        if (minutes < 0 || minutes > 1440) {
+          throw ArgumentError.value(
+            minutes,
+            'minutes',
+            'Lecture reminder must be within a day',
+          );
+        }
         final profile = await _loadOrCreateActiveProfile();
         profile.lectureReminderMinutes = minutes;
         await _saveActiveProfile(profile);
@@ -259,6 +271,13 @@ class Settings extends _$Settings {
 
   Future<void> updateDefaultTaskReminderOffsets(List<int> offsets) =>
       _serialized(() async {
+        if (offsets.any((o) => o < 0 || o > 60 * 24 * 30)) {
+          throw ArgumentError.value(
+            offsets,
+            'offsets',
+            'Task reminder offsets must be within 30 days',
+          );
+        }
         final profile = await _loadOrCreateActiveProfile();
         profile.defaultTaskReminderOffsets = offsets;
         await _saveActiveProfile(profile);

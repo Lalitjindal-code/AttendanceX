@@ -3,6 +3,7 @@ import '../models/dashboard_state.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_durations.dart';
 import '../../../core/constants/app_radius.dart';
+import '../../../core/utils/percent_format.dart';
 
 class TodayHeading extends StatelessWidget {
   const TodayHeading({
@@ -53,8 +54,16 @@ class TodayHeading extends StatelessWidget {
 }
 
 class QuickStatsRow extends StatelessWidget {
-  const QuickStatsRow({super.key, required this.quickStats});
+  const QuickStatsRow({
+    super.key,
+    required this.quickStats,
+    required this.goal,
+  });
   final QuickStats quickStats;
+
+  /// The user's configured attendance goal; bar colour and the displayed
+  /// percentage must not assume a hardcoded 75%.
+  final double goal;
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -96,7 +105,7 @@ class QuickStatsRow extends StatelessWidget {
                         final isDark = theme.brightness == Brightness.dark;
                         final barColor = d == 0
                             ? c.primary
-                            : pct >= 75
+                            : pct >= goal
                             ? (isDark
                                   ? AppColors.presentDark
                                   : AppColors.present)
@@ -111,7 +120,7 @@ class QuickStatsRow extends StatelessWidget {
                                 final valueText = Text(
                                   d == 0
                                       ? '—'
-                                      : '$n / $d  ·  ${pct.toStringAsFixed(0)}%',
+                                      : '$n / $d  ·  ${formatPercentForGoal(pct, goal, fractionDigits: 0)}%',
                                   style: theme.textTheme.labelLarge?.copyWith(
                                     color: d == 0
                                         ? c.onSurfaceVariant

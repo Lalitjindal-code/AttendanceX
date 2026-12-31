@@ -8,6 +8,7 @@ import 'package:isar_community/isar.dart';
 import 'preferences_service.dart';
 
 import '../core/enums/attendance_status.dart';
+import '../core/utils/percent_format.dart';
 import '../database/collections/attendance_collection.dart';
 import '../database/collections/profile_collection.dart';
 import '../database/collections/schedule_collection.dart';
@@ -72,7 +73,9 @@ Future<void> widgetInteractiveCallback(Uri? uri) async {
       if (parts.length == 2) {
         final h = int.tryParse(parts[0]);
         final m = int.tryParse(parts[1]);
-        if (h != null && m != null) startMinutes = h * 60 + m;
+        if (h != null && m != null && h >= 0 && h <= 23 && m >= 0 && m <= 59) {
+          startMinutes = h * 60 + m;
+        }
       }
     }
     final nowMinutes = now.hour * 60 + now.minute;
@@ -174,13 +177,8 @@ class WidgetService {
     return run;
   }
 
-  static String percentText(double value, double goal) {
-    var shown = value;
-    if (value < goal && double.parse(value.toStringAsFixed(1)) >= goal) {
-      shown = (value * 10).floor() / 10;
-    }
-    return shown.toStringAsFixed(1);
-  }
+  static String percentText(double value, double goal) =>
+      formatPercentForGoal(value, goal);
 
   Future<void> _updateWidgetNow() async {
     try {

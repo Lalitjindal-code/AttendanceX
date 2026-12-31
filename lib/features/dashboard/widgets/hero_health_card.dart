@@ -5,6 +5,7 @@ import '../../../core/constants/app_durations.dart';
 import '../../../core/constants/app_radius.dart';
 import '../../../core/enums/attendance_status.dart';
 import '../models/dashboard_state.dart';
+import '../../../core/utils/percent_format.dart';
 
 class HeroHealthCard extends StatelessWidget {
   const HeroHealthCard({
@@ -94,7 +95,7 @@ class HeroHealthCard extends StatelessWidget {
                         FittedBox(
                           fit: BoxFit.scaleDown,
                           child: Text(
-                            hasData ? '${v.toStringAsFixed(1)}%' : '—',
+                            hasData ? '${formatPercentForGoal(v, goal)}%' : '—',
                             style: theme.textTheme.displayMedium?.copyWith(
                               fontSize: 38,
                               letterSpacing: -1.4,

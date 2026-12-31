@@ -10,17 +10,29 @@ import 'package:intl/intl.dart';
 import '../../../core/constants/app_spacing.dart';
 import '../../settings/services/feedback_service.dart';
 
-class AdminFeedbacksScreen extends ConsumerWidget {
+class AdminFeedbacksScreen extends ConsumerStatefulWidget {
   const AdminFeedbacksScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<AdminFeedbacksScreen> createState() =>
+      _AdminFeedbacksScreenState();
+}
+
+class _AdminFeedbacksScreenState extends ConsumerState<AdminFeedbacksScreen> {
+  // Cached once: creating the stream in build resubscribes (and flashes
+  // the loading state) on every rebuild.
+  late final Stream<QuerySnapshot<Map<String, dynamic>>> _feedbacks = ref
+      .read(feedbackServiceProvider)
+      .watchAllFeedbacks();
+
+  @override
+  Widget build(BuildContext context) {
     final theme = Theme.of(context);
 
     return Scaffold(
       appBar: AppBar(title: const Text('User feedback')),
       body: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
-        stream: ref.read(feedbackServiceProvider).watchAllFeedbacks(),
+        stream: _feedbacks,
         builder: (context, snapshot) {
           if (snapshot.connectionState == ConnectionState.waiting) {
             return const Center(child: CircularProgressIndicator());

@@ -12,20 +12,36 @@ import '../../settings/services/feedback_service.dart';
 import '../../schedule/services/schedule_request_service.dart';
 import 'package:rxdart/rxdart.dart';
 
-class UserSupportScreen extends ConsumerWidget {
+class UserSupportScreen extends ConsumerStatefulWidget {
   const UserSupportScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final theme = Theme.of(context);
+  ConsumerState<UserSupportScreen> createState() => _UserSupportScreenState();
+}
 
-    // Watch both streams
-    final feedbacksStream = ref
-        .watch(feedbackServiceProvider)
-        .getUserFeedbacks();
-    final requestsStream = ref
-        .watch(scheduleRequestServiceProvider)
-        .watchUserScheduleRequests();
+class _UserSupportScreenState extends ConsumerState<UserSupportScreen> {
+  // Combined once in initState: rebuilding must not resubscribe both
+  // Firestore listeners. Signed-out services return empty streams, and
+  // startWith(null) lets the empty state render instead of loading
+  // forever.
+  late final Stream<List<QuerySnapshot<Map<String, dynamic>>?>> _tickets =
+      Rx.combineLatest2(
+        ref
+            .read(feedbackServiceProvider)
+            .getUserFeedbacks()
+            .cast<QuerySnapshot<Map<String, dynamic>>?>()
+            .startWith(null),
+        ref
+            .read(scheduleRequestServiceProvider)
+            .watchUserScheduleRequests()
+            .cast<QuerySnapshot<Map<String, dynamic>>?>()
+            .startWith(null),
+        (a, b) => [a, b],
+      );
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
 
     return Scaffold(
       appBar: AppBar(
@@ -39,15 +55,7 @@ class UserSupportScreen extends ConsumerWidget {
         ],
       ),
       body: StreamBuilder<List<QuerySnapshot<Map<String, dynamic>>?>>(
-        stream: Rx.combineLatest2(
-          feedbacksStream
-              .cast<QuerySnapshot<Map<String, dynamic>>?>()
-              .startWith(null),
-          requestsStream.cast<QuerySnapshot<Map<String, dynamic>>?>().startWith(
-            null,
-          ),
-          (a, b) => [a, b],
-        ),
+        stream: _tickets,
         builder: (context, snapshot) {
           if (snapshot.connectionState == ConnectionState.waiting) {
             return const Center(child: CircularProgressIndicator());

@@ -81,10 +81,16 @@ class _TaskFormSheetState extends ConsumerState<TaskFormSheet> {
       if (PlannerEngine.timed(_existingTask!)) {
         final parts = _existingTask!.dueTime!.split(':');
         if (parts.length == 2) {
-          _dueTime = TimeOfDay(
-            hour: int.parse(parts[0]),
-            minute: int.parse(parts[1]),
-          );
+          final hour = int.tryParse(parts[0]);
+          final minute = int.tryParse(parts[1]);
+          if (hour != null &&
+              minute != null &&
+              hour >= 0 &&
+              hour <= 23 &&
+              minute >= 0 &&
+              minute <= 59) {
+            _dueTime = TimeOfDay(hour: hour, minute: minute);
+          }
         }
       }
 

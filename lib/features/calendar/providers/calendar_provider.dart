@@ -1,3 +1,4 @@
+import 'dart:async';
 import '../../../engines/attendance_engine.dart';
 import '../../../core/enums/task_status.dart';
 import 'package:attendify/database/collections/attendance_collection.dart'
@@ -20,41 +21,105 @@ import 'package:rxdart/rxdart.dart' hide Subject;
 
 part 'calendar_provider.g.dart';
 
+DateTime _today() {
+  final now = DateTime.now();
+  return DateTime(now.year, now.month, now.day);
+}
+
+/// Schedules [onRollover] just after the next local midnight and returns
+/// the timer so the caller can cancel it on dispose. Without this, an
+/// app left open overnight keeps showing yesterday as "today".
+/// The date to show after midnight: advance only when the user was
+/// following "today", never yank a deliberately browsed date forward.
+DateTime rolloverDate(DateTime current, bool followingToday, DateTime today) =>
+    followingToday ? today : current;
+
+Timer _midnightTimer(void Function() onRollover) {
+  final now = DateTime.now();
+  final midnight = DateTime(now.year, now.month, now.day + 1);
+  return Timer(
+    midnight.difference(now) + const Duration(milliseconds: 50),
+    onRollover,
+  );
+}
+
 @riverpod
 class CalendarSelectedDate extends _$CalendarSelectedDate {
+  bool _followingToday = true;
+  Timer? _timer;
+
   @override
   DateTime build() {
-    final now = DateTime.now();
-    return DateTime(now.year, now.month, now.day);
+    _timer?.cancel();
+    _timer = _midnightTimer(_rollover);
+    ref.onDispose(() => _timer?.cancel());
+    return _today();
+  }
+
+  void _rollover() {
+    // Only advance when the user was viewing "today"; a date the user
+    // deliberately browsed to must not jump at midnight.
+    state = rolloverDate(state, _followingToday, _today());
+    _timer = _midnightTimer(_rollover);
   }
 
   void setDate(DateTime date) {
-    state = DateTime(date.year, date.month, date.day);
+    final normalized = DateTime(date.year, date.month, date.day);
+    _followingToday = normalized == _today();
+    state = normalized;
   }
 }
 
 @riverpod
 class CalendarFocusedDate extends _$CalendarFocusedDate {
+  bool _followingToday = true;
+  Timer? _timer;
+
   @override
   DateTime build() {
-    final now = DateTime.now();
-    return DateTime(now.year, now.month, now.day);
+    _timer?.cancel();
+    _timer = _midnightTimer(_rollover);
+    ref.onDispose(() => _timer?.cancel());
+    return _today();
+  }
+
+  void _rollover() {
+    state = rolloverDate(state, _followingToday, _today());
+    _timer = _midnightTimer(_rollover);
   }
 
   void setDate(DateTime date) {
-    state = DateTime(date.year, date.month, date.day);
+    final normalized = DateTime(date.year, date.month, date.day);
+    _followingToday = normalized == _today();
+    state = normalized;
   }
 }
 
 @riverpod
 class CalendarVisibleMonth extends _$CalendarVisibleMonth {
+  bool _followingCurrentMonth = true;
+  Timer? _timer;
+
   @override
   DateTime build() {
+    _timer?.cancel();
+    _timer = _midnightTimer(_rollover);
+    ref.onDispose(() => _timer?.cancel());
     final now = DateTime.now();
     return DateTime(now.year, now.month, 1);
   }
 
+  void _rollover() {
+    if (_followingCurrentMonth) {
+      final now = DateTime.now();
+      state = DateTime(now.year, now.month, 1);
+    }
+    _timer = _midnightTimer(_rollover);
+  }
+
   void setMonth(DateTime date) {
+    final now = DateTime.now();
+    _followingCurrentMonth = date.year == now.year && date.month == now.month;
     state = DateTime(date.year, date.month, 1);
   }
 }

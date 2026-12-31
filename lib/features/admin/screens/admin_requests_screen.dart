@@ -9,19 +9,27 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../../core/constants/app_spacing.dart';
 import '../../schedule/services/schedule_request_service.dart';
 
-class AdminRequestsScreen extends ConsumerWidget {
+class AdminRequestsScreen extends ConsumerStatefulWidget {
   const AdminRequestsScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<AdminRequestsScreen> createState() =>
+      _AdminRequestsScreenState();
+}
+
+class _AdminRequestsScreenState extends ConsumerState<AdminRequestsScreen> {
+  late final Stream<QuerySnapshot<Map<String, dynamic>>> _requests = ref
+      .read(scheduleRequestServiceProvider)
+      .watchAllScheduleRequests();
+
+  @override
+  Widget build(BuildContext context) {
     final theme = Theme.of(context);
 
     return Scaffold(
       appBar: AppBar(title: const Text('Schedule Requests')),
       body: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
-        stream: ref
-            .read(scheduleRequestServiceProvider)
-            .watchAllScheduleRequests(),
+        stream: _requests,
         builder: (context, snapshot) {
           if (snapshot.connectionState == ConnectionState.waiting) {
             return const Center(child: CircularProgressIndicator());

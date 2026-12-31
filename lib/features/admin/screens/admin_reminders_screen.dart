@@ -26,6 +26,11 @@ class _AdminRemindersScreenState extends State<AdminRemindersScreen>
   String _selectedTarget = 'all';
   bool _isSending = false;
   String? _idempotencyKey;
+  late final Stream<QuerySnapshot<Map<String, dynamic>>> _history =
+      FirebaseFirestore.instance
+          .collection('sent_reminders')
+          .orderBy('sentAt', descending: true)
+          .snapshots();
 
   @override
   void initState() {
@@ -107,9 +112,11 @@ class _AdminRemindersScreenState extends State<AdminRemindersScreen>
           .timeout(const Duration(seconds: 20));
 
       if (response.statusCode == 200) {
-        final data = jsonDecode(response.body);
+        final decoded = jsonDecode(response.body);
         success = true;
-        responseMessage = data['message'] ?? 'Reminders sent successfully!';
+        responseMessage = decoded is Map && decoded['message'] is String
+            ? decoded['message'] as String
+            : 'Reminders sent successfully!';
       } else {
         responseMessage = 'Failed: ${response.statusCode} - ${response.body}';
       }
@@ -294,11 +301,8 @@ class _AdminRemindersScreenState extends State<AdminRemindersScreen>
   }
 
   Widget _buildHistorySection() {
-    return StreamBuilder<QuerySnapshot>(
-      stream: FirebaseFirestore.instance
-          .collection('sent_reminders')
-          .orderBy('sentAt', descending: true)
-          .snapshots(),
+    return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+      stream: _history,
       builder: (context, snapshot) {
         if (snapshot.hasError) {
           return const Center(
@@ -336,7 +340,7 @@ class _AdminRemindersScreenState extends State<AdminRemindersScreen>
           padding: const EdgeInsets.all(16.0),
           itemCount: docs.length,
           itemBuilder: (context, index) {
-            final data = docs[index].data() as Map<String, dynamic>;
+            final data = docs[index].data();
             final title = remoteString(data, 'title', 'Reminder');
             final message = remoteString(data, 'message', '');
             final target = remoteString(data, 'target', 'all');

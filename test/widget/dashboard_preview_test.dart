@@ -144,6 +144,7 @@ void main() {
                         onMark: (_, __) async {},
                       ),
                       const QuickStatsRow(
+                        goal: 75,
                         quickStats: QuickStats(
                           attendedToday: 2,
                           totalToday: 2,

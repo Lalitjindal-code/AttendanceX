@@ -82,14 +82,19 @@ class CalendarEngine {
           .firstOrNull;
       if (subject == null) continue; // Skip if subject is deleted
 
-      // Find attendance specifically for this schedule
-      final attendance = todaysAttendances
+      // Find attendance specifically for this schedule. Legacy duplicate
+      // rows for the same slot must not be presented twice (once here and
+      // again as "manual" below); prefer a marked row over a pending one.
+      // This is presentation only — stored rows are left untouched.
+      final slotRows = todaysAttendances
           .where((a) => a.scheduleId == schedule.id)
-          .firstOrNull;
-
-      if (attendance != null) {
-        usedAttendanceIds.add(attendance.id);
-      }
+          .toList();
+      final attendance =
+          slotRows
+              .where((a) => a.status != AttendanceStatus.pending)
+              .firstOrNull ??
+          slotRows.firstOrNull;
+      usedAttendanceIds.addAll(slotRows.map((a) => a.id));
 
       items.add(
         DailyAttendanceItem(
@@ -101,9 +106,14 @@ class CalendarEngine {
       );
     }
 
-    // Process manual attendances (those without a schedule, or schedule that was deleted)
+    // Process manual attendances (those without a schedule, or schedule that was deleted).
+    // Collapse exact duplicate manual rows in presentation only.
+    final shownManual = <String>{};
     for (final attendance in todaysAttendances) {
       if (!usedAttendanceIds.contains(attendance.id)) {
+        final key =
+            '${attendance.subjectId}|${attendance.scheduleId}|${attendance.status.name}';
+        if (!shownManual.add(key)) continue;
         final subject = subjects
             .where((s) => s.id == attendance.subjectId)
             .firstOrNull;

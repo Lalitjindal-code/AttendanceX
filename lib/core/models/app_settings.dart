@@ -132,6 +132,11 @@ class AppSettings {
     };
   }
 
+  static String _validTime(String value) =>
+      RegExp(r'^(?:[01]\d|2[0-3]):[0-5]\d$').hasMatch(value)
+      ? value
+      : AppConfig.defaultDailyReminderTime;
+
   factory AppSettings.fromMap(Map<String, dynamic> map) {
     return AppSettings(
       themeMode: ThemeMode.values.firstWhere(
@@ -151,21 +156,21 @@ class AppSettings {
       semesterEndDate: mapEpochOrNull(map, 'semesterEndDate'),
       notificationsEnabled: mapBool(map, 'notificationsEnabled', true),
       dailyReminderEnabled: mapBool(map, 'dailyReminderEnabled', true),
-      dailyReminderTime: mapString(
-        map,
-        'dailyReminderTime',
-        AppConfig.defaultDailyReminderTime,
+      // Sanitize restored/imported values: an impossible time such as
+      // 99:99 must not persist and silently disable reminders.
+      dailyReminderTime: _validTime(
+        mapString(map, 'dailyReminderTime', AppConfig.defaultDailyReminderTime),
       ),
       lectureReminderMinutes: mapInt(
         map,
         'lectureReminderMinutes',
         AppConfig.defaultLectureReminderMinutes,
-      ),
+      ).clamp(0, 1440),
       defaultTaskReminderOffsets: mapIntList(
         map,
         'defaultTaskReminderOffsets',
         fallback: [60, 1440],
-      ),
+      ).where((o) => o >= 0 && o <= 60 * 24 * 30).toList(),
       lastBackupDate: mapEpochOrNull(map, 'lastBackupDate'),
       isAppLockEnabled: mapBool(map, 'isAppLockEnabled', false),
       enabledTaskTypes: List<String>.from(

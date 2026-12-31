@@ -469,7 +469,14 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                       key: _quickStatsKey,
                       description:
                           'Compare attended classes across current periods.',
-                      child: QuickStatsRow(quickStats: state.quickStats),
+                      child: QuickStatsRow(
+                        quickStats: state.quickStats,
+                        goal: ref.watch(
+                          settingsProvider.select(
+                            (s) => s.defaultGoalPercentage,
+                          ),
+                        ),
+                      ),
                     ),
                   ),
                   if (state.patternInsight != null)

@@ -5,6 +5,7 @@ import '../../../core/constants/app_radius.dart';
 import '../../../core/enums/attendance_status.dart';
 import '../../../database/collections/subject_collection.dart';
 import 'package:attendify/core/models/attendance_summary.dart';
+import '../../../core/utils/percent_format.dart';
 
 class SubjectCard extends StatelessWidget {
   const SubjectCard({
@@ -119,7 +120,9 @@ class SubjectCard extends StatelessWidget {
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
                   Text(
-                    has ? '${percent.toStringAsFixed(1)}%' : 'No records',
+                    has
+                        ? '${formatPercentForGoal(percent, subject.goalPercentage)}%'
+                        : 'No records',
                     style: t.textTheme.titleLarge?.copyWith(
                       fontWeight: FontWeight.w800,
                       fontSize: has ? 24 : 16,
