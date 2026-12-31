@@ -41,6 +41,19 @@ void main() {
       }
     });
 
+    test('declined prompt never claims again for that account', () {
+      expect(
+        decideLegacyClaim(
+          legacyOwner: '',
+          uid: 'u1',
+          legacyHasData: true,
+          accountHasData: false,
+          declined: true,
+        ),
+        LegacyClaimDecision.account,
+      );
+    });
+
     test('no claim when account already has data', () {
       expect(
         decideLegacyClaim(

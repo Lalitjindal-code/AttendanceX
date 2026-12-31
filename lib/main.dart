@@ -146,9 +146,23 @@ Future<void> _start() async {
     return;
   }
   if (Firebase.apps.isEmpty) {
-    await Firebase.initializeApp(
-      options: DefaultFirebaseOptions.currentPlatform,
-    ).timeout(const Duration(seconds: 30));
+    try {
+      await Firebase.initializeApp(
+        options: DefaultFirebaseOptions.currentPlatform,
+      ).timeout(const Duration(seconds: 30));
+    } catch (error) {
+      // Firebase being unavailable must not block the app: open the last
+      // local session offline so attendance data stays reachable.
+      // Sync/FCM/admin features check Firebase.apps and stay dormant.
+      if (kDebugMode) {
+        debugPrint('Firebase unavailable, opening offline: $error');
+      }
+      final lastUid = PreferencesService.instance.prefs.getString(
+        'session_uid',
+      );
+      await _openSession(lastUid, firebaseAvailable: false);
+      return;
+    }
   }
   final auth = FirebaseAuth.instance;
   final prefs = PreferencesService.instance.prefs;
@@ -181,13 +195,79 @@ void _showLaunch() {
   );
 }
 
-Future<void> _openSession(String? uid) async {
+bool get _firebaseReady => Firebase.apps.isNotEmpty;
+
+/// Asks whether pre-account local data found on this device should be
+/// used for the account that just signed in. Shown before any session
+/// store opens; the legacy data is only attached on an explicit yes.
+Future<bool> _promptLegacyClaim() {
+  final completer = Completer<bool>();
+  void answer(bool value) {
+    if (!completer.isCompleted) completer.complete(value);
+  }
+
+  runApp(
+    MaterialApp(
+      debugShowCheckedModeBanner: false,
+      theme: AppTheme.light,
+      darkTheme: AppTheme.dark,
+      home: Scaffold(
+        body: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 420),
+              child: Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(24),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      const Text(
+                        'Existing data found on this device',
+                        style: TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      const Text(
+                        'Attendify data from before accounts were introduced '
+                        'is stored on this device. Use it for the account '
+                        'you just signed in with, or start fresh? Starting '
+                        'fresh does not delete the old data.',
+                      ),
+                      const SizedBox(height: 20),
+                      FilledButton(
+                        onPressed: () => answer(true),
+                        child: const Text('Use this data'),
+                      ),
+                      const SizedBox(height: 8),
+                      TextButton(
+                        onPressed: () => answer(false),
+                        child: const Text('Start fresh'),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+  return completer.future;
+}
+
+Future<void> _openSession(String? uid, {bool firebaseAvailable = true}) async {
   final store = PreferencesService.instance;
   final raw = store.prefs;
   // Rescue an unclaimed legacy store for the first signed-in account that
   // has no data of its own. Onboarding flags are the data signal; no
   // database is opened or deleted to decide this.
-  if (uid != null) {
+  if (uid != null && firebaseAvailable && _firebaseReady) {
     final accountName = 'account_${sha256.convert(utf8.encode(uid))}';
     final decision = decideLegacyClaim(
       legacyOwner: raw.getString('legacy_owner'),
@@ -199,13 +279,24 @@ Future<void> _openSession(String? uid) async {
             '$accountName.${PreferencesService.keyIsOnboardingComplete}',
           ) ??
           false,
+      declined: raw.getString('legacy_claim_declined_uid') == uid,
     );
     if (decision == LegacyClaimDecision.claim &&
         FirebaseAuth.instance.currentUser?.uid == uid) {
-      await raw.setString('legacy_owner', uid);
-      // Do not immediately upload rescued data to the claimant account.
-      await raw.remove('sync_pending');
-      await raw.setBool('legacy_claimed_notice', true);
+      // Never auto-claim: attaching pre-account local data to this
+      // account is the user's explicit choice.
+      final accepted = await _promptLegacyClaim();
+      if (FirebaseAuth.instance.currentUser?.uid != uid) return;
+      if (accepted) {
+        await raw.setString('legacy_owner', uid);
+        // Do not immediately upload rescued data to the claimant account.
+        await raw.remove('sync_pending');
+        await raw.setBool('legacy_claimed_notice', true);
+      } else {
+        // Remember the decline for this account; the legacy store is
+        // left untouched on disk, just not opened for this account.
+        await raw.setString('legacy_claim_declined_uid', uid);
+      }
     }
   }
   final legacy = uid != null && raw.getString('legacy_owner') == uid;
@@ -254,7 +345,8 @@ Future<void> _openSession(String? uid) async {
   // Auth may have changed while the previous store was closing. Do not
   // open the stale account's database; the queued auth event will open
   // the current session next.
-  if (!kIsWeb &&
+  if (firebaseAvailable &&
+      !kIsWeb &&
       !Platform.isWindows &&
       FirebaseAuth.instance.currentUser?.uid != uid) {
     return;
@@ -266,7 +358,8 @@ Future<void> _openSession(String? uid) async {
   // stale account as the session (widget background entry trusts
   // session_store/session_namespace) and never leave its DB open; the
   // queued auth event opens the current session next.
-  if (!kIsWeb &&
+  if (firebaseAvailable &&
+      !kIsWeb &&
       !Platform.isWindows &&
       FirebaseAuth.instance.currentUser?.uid != uid) {
     await IsarService.instance.close();
@@ -278,7 +371,7 @@ Future<void> _openSession(String? uid) async {
   await raw.setString('session_namespace', store.namespace);
 
   if (uid != null) await raw.setString('session_uid', uid);
-  final currentUser = (!kIsWeb && !Platform.isWindows)
+  final currentUser = (firebaseAvailable && !kIsWeb && !Platform.isWindows)
       ? FirebaseAuth.instance.currentUser
       : null;
   AdEligibilityService.setAdmin(
@@ -330,7 +423,7 @@ Future<void> _openSession(String? uid) async {
   WidgetsBinding.instance.addPostFrameCallback((_) {
     if (uid == null) return;
     bool active() =>
-        FirebaseAuth.instance.currentUser?.uid == uid &&
+        (!firebaseAvailable || FirebaseAuth.instance.currentUser?.uid == uid) &&
         raw.getString('session_uid') == uid;
     bool notificationsEnabled() => store.getBool(
       PreferencesService.keyNotificationsEnabled,
