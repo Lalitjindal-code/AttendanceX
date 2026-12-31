@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:attendify/core/ads/ad_eligibility_service.dart';
 import 'package:attendify/core/ads/interstitial_ad_manager.dart';
 import 'package:attendify/core/ads/providers/ad_free_provider.dart';
@@ -94,50 +92,30 @@ void main() {
   });
 
   group('adFreeProvider admin sync', () {
-    test(
-      'updates reactively when adminAccessProvider resolves to true',
-      () async {
-        final adminController = Completer<bool>();
-        final container = ProviderContainer(
-          overrides: [
-            adminAccessProvider.overrideWith((ref) => adminController.future),
-          ],
-        );
-        addTearDown(container.dispose);
+    // CORE-20: core/ads no longer imports the auth feature; the app entry
+    // point listens to adminAccessProvider and pushes via syncAdminExemption.
+    test('syncAdminExemption(true) makes the user ad-free', () {
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
+      expect(container.read(adFreeProvider), isFalse);
 
-        expect(container.read(adFreeProvider), isFalse);
+      container.read(adFreeProvider.notifier).syncAdminExemption(true);
 
-        adminController.complete(true);
-        await container.read(adminAccessProvider.future);
-        await pumpEventQueue();
+      expect(AdEligibilityService.isAdmin, isTrue);
+      expect(container.read(adFreeProvider), isTrue);
+    });
 
-        expect(AdEligibilityService.isAdmin, isTrue);
-        expect(container.read(adFreeProvider), isTrue);
-      },
-    );
+    test('syncAdminExemption(false) resets admin exemption', () {
+      AdEligibilityService.setAdmin(true);
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
+      expect(container.read(adFreeProvider), isTrue);
 
-    test(
-      'resets admin exemption when adminAccessProvider emits false',
-      () async {
-        AdEligibilityService.setAdmin(true);
-        final adminController = Completer<bool>();
-        final container = ProviderContainer(
-          overrides: [
-            adminAccessProvider.overrideWith((ref) => adminController.future),
-          ],
-        );
-        addTearDown(container.dispose);
+      container.read(adFreeProvider.notifier).syncAdminExemption(false);
 
-        expect(container.read(adFreeProvider), isTrue);
-
-        adminController.complete(false);
-        await container.read(adminAccessProvider.future);
-        await pumpEventQueue();
-
-        expect(AdEligibilityService.isAdmin, isFalse);
-        expect(container.read(adFreeProvider), isFalse);
-      },
-    );
+      expect(AdEligibilityService.isAdmin, isFalse);
+      expect(container.read(adFreeProvider), isFalse);
+    });
   });
 
   group('Ad managers skip ads for admin', () {
