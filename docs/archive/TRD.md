@@ -1,3 +1,5 @@
+> **Archived / superseded.** Historical planning document — not current product truth. See README.md, DEPLOYMENT.md and DESIGN_SYSTEM.md.
+
 # Technical Requirements Document (TRD)
 
 Project: Attendance Tracker

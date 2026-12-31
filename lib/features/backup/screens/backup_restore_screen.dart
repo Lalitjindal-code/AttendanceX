@@ -317,7 +317,7 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
           Text(
             '${(progress * 100).toStringAsFixed(0)}%',
             style: theme.textTheme.headlineMedium?.copyWith(
-              fontFamily: 'JetBrains Mono',
+              fontFeatures: const [FontFeature.tabularFigures()],
               fontWeight: FontWeight.bold,
               color: theme.colorScheme.primary,
             ),

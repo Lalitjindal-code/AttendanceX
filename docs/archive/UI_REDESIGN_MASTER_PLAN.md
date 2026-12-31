@@ -1,3 +1,5 @@
+> **Archived / superseded.** Historical planning document — not current product truth. See README.md, DEPLOYMENT.md and DESIGN_SYSTEM.md.
+
 # UI_REDESIGN_MASTER_PLAN.md
 ## Attendify — Complete UI/UX Design Bible
 ### Codename: Meridian | Version 1.0 | August 2026 | Internal Design Document

@@ -4,7 +4,7 @@
 |---|---|
 | **Document Version** | `2.1.0` |
 | **Status** | **Active — Current Color Palette Locked** |
-| **Last Audited Against** | Repository working tree (`pubspec.yaml` `1.1.2+5`) |
+| **Last Audited Against** | Repository working tree (`pubspec.yaml` `1.2.0+6` (errata 2026-12-31)) |
 | **Source Code Modified** | None (documentation only) |
 
 ### Change Summary (`2.0.0` → `2.1.0`)
@@ -13,6 +13,13 @@
 - Kept verified typography, spacing, shape, attendance/task semantics, components, motion, accessibility, and code-mapping guidelines.
 
 ---
+
+> **Errata (2026-12-31, audited against 1.2.0+6):** Medical/GT settings are now wired into the
+> attendance engine (no longer hardcoded); `AppSettings.fromMap` fallback matches the constructor
+> (dark + AMOLED); `flutter_animate` was removed from pubspec; `AppConfig.version` is 1.2.0.
+> Sections below describing those as open mismatches are historical. Default first-install
+> theme is dark + AMOLED. Hardcoded colour/radius migration remains in progress.
+
 
 ## 1. Executive Overview & Brand Identity
 

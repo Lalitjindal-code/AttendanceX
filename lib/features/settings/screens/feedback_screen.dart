@@ -276,6 +276,7 @@ class _FeedbackScreenState extends ConsumerState<FeedbackScreen> {
                         child: CircleAvatar(
                           backgroundColor: Colors.black54,
                           child: IconButton(
+                            tooltip: 'Remove image',
                             icon: const Icon(Icons.close, color: Colors.white),
                             onPressed: _removeImage,
                           ),

@@ -6,7 +6,7 @@
 
 [![Flutter CI](https://github.com/Lalitjindal-code/Attendify/actions/workflows/ci.yml/badge.svg)](https://github.com/Lalitjindal-code/Attendify/actions/workflows/ci.yml)
 [![Flutter](https://img.shields.io/badge/Flutter-3.38.4+-02569B?logo=flutter&logoColor=white)](https://flutter.dev/)
-[![Dart](https://img.shields.io/badge/Dart-3.3+-0175C2?logo=dart&logoColor=white)](https://dart.dev/)
+[![Dart](https://img.shields.io/badge/Dart-3.10.3+-0175C2?logo=dart&logoColor=white)](https://dart.dev/)
 [![Version](https://img.shields.io/badge/Version-1.2.0%2B6-0F6E7A)](docs/CHANGELOG.md)
 [![License: MIT](https://img.shields.io/badge/License-MIT-0F6E7A.svg)](LICENSE)
 
@@ -44,7 +44,7 @@ Attendify helps college students stay on top of attendance goals without spreads
 
 ## What's New in v1.2.0
 
-- **Hardened Cloud Security & Quotas**: Field-level validation, email ownership binding, and server-enforced backup chunk quotas (`0..63` chunks × `512 KiB`) deployed to Firestore and verified against the Firestore Emulator (`19/19`).
+- **Hardened Cloud Security & Quotas**: Field-level validation, email ownership binding, and server-enforced backup chunk quotas (`0..63` chunks × `512 KiB`) defined in `firestore.rules` and verified against the Firestore Emulator (`19/19`); production deployment is tracked in DEPLOYMENT.md.
 - **Jetpack Glance Home Widget Fixes**: `@RemoteView`-safe layouts, Ocean Slate Teal theme sync (Light/Dark/AMOLED), larger `Present`/`Absent` touch targets, and automatic same-day rollover reset.
 - **Ocean Slate Teal UI Polish**: Consistent progress bars across Dashboard/Subjects/Calendar/Planner, unified modal dialog headers, adaptive animated splash screen (`0.3×` first launch, `0.6×` returning), and a new **Check for updates** button in Settings.
 - **Calendar & Sync Reliability**: Fixed `TableCalendar` date-tap assertion bug, auto-flushing offline `sync_pending` on reconnect, immediate Admin Panel user registration, and auto-pruning of old local `.atfy` backups (keeps latest 3).
@@ -104,7 +104,7 @@ Attendify helps college students stay on top of attendance goals without spreads
 Attendify/
 ├── android/app/src/main/kotlin/.../widget/   # Jetpack Glance home widget & scheduler
 ├── assets/screenshots/                       # README preview screenshots
-├── backend/api/                              # Serverless admin endpoints (remind, users)
+├── backend/api/                              # Serverless endpoints (remind, users, account)
 ├── docs/                                     # Security, privacy, audit, changelog & release docs
 ├── landing/                                  # Marketing landing page & hosted privacy/terms
 ├── lib/
@@ -175,7 +175,7 @@ dart tool/generate_isar.dart --check
 dart format --output=none --set-exit-if-changed lib test
 
 # Static analysis
-dart analyze lib
+dart analyze lib test tool/generate_isar.dart tool/check_firebase.dart
 
 # Unit & widget tests
 flutter test
@@ -188,7 +188,7 @@ Latest verified counts:
 - **Flutter Tests:** 267 passed, 0 failed, 0 skipped
 - **Backend Tests (`backend/`):** 20 passed, 0 failed, 0 skipped
 - **Firestore Emulator Rules (`backend/rules-check.js`):** 19 passed, 0 failed
-- **Static Analysis (`dart analyze lib`):** 0 issues
+- **Static Analysis:** 0 errors / 0 warnings (info-level lints may remain)
 
 ---
 
@@ -225,7 +225,7 @@ All attendance data is stored locally on-device first and syncs only to the sign
 
 1. Fork the repository and create a feature branch.
 2. Keep changes focused and preserve existing attendance calculation rules and backward data compatibility.
-3. Run `dart tool/generate_isar.dart --check`, `dart format --output=none --set-exit-if-changed lib test`, `dart analyze lib`, and `flutter test` before opening a pull request.
+3. Run `dart tool/generate_isar.dart --check`, `dart format --output=none --set-exit-if-changed lib test`, `dart analyze lib test tool/generate_isar.dart tool/check_firebase.dart`, and `flutter test` before opening a pull request.
 
 ---
 
