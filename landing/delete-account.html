@@ -38,7 +38,7 @@
   <article class="legal-page">
     <span class="section-eyebrow">✦ Account &amp; Data Control</span>
     <h1 class="legal-title">Delete Your Attendify Account &amp; Data</h1>
-    <p class="legal-meta">Last updated: December 30, 2026 · Owner: Lalit Jindal</p>
+    <p class="legal-meta">Last updated: December 31, 2026 · Owner: Lalit Jindal</p>
 
     <p class="legal-intro">
       You can request permanent deletion of your <strong>Attendify</strong> account and associated cloud data at any time.
@@ -59,13 +59,14 @@
         <li>Your user directory profile document (<code>users/{uid}</code>) in Cloud Firestore.</li>
         <li>Your cloud backup manifest and backup chunks (<code>users/{uid}/backups/latest</code>).</li>
         <li>Any registered FCM device notification tokens associated with your account.</li>
-        <li>Your feedback submissions and timetable requests, including their records in Cloud Firestore. Attached Cloudinary images are deleted when backend Cloudinary credentials are configured; otherwise they may require manual removal.</li>
+        <li>Your feedback submissions and timetable requests, including their records in Cloud Firestore. Attached Cloudinary images are deleted through the backend when its Cloudinary credentials are configured; any image that cannot be destroyed automatically is counted and reported as retained so it can be removed manually.</li>
+        <li>Admin-reminder rate-limit/audit records tied to your account.</li>
       </ul>
     </section>
 
     <section class="legal-section">
       <h2>3. Local Device Data</h2>
-      <p>Deleting in the app also removes your Attendify database from this device. Backup files and PDF reports you exported elsewhere are yours to delete. For email requests, uninstall Attendify or clear its app storage in Android Settings to remove local data.</p>
+      <p>Deleting in the app also removes your Attendify database from this device. Backup files and PDF reports you exported elsewhere are yours to delete. For email requests, uninstall Attendify or clear its app storage in Android Settings to remove local data. Crash reports already sent to Firebase Crashlytics and ad data already processed by Google Mobile Ads / Unity Ads are governed by those providers' retention policies and are not deleted by account deletion.</p>
     </section>
 
     <section class="legal-section">
