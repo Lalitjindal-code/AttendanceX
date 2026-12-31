@@ -128,7 +128,7 @@ Lecture and Lab support
 
 Time conflict detection
 
-Drag & Drop reordering
+Drag & Drop reordering *(not shipped / roadmap)*
 
 ---
 
@@ -515,7 +515,7 @@ Target Achievement Date
 
 ---
 
-# 16. Search
+# 16. Search *(not shipped / roadmap)*
 
 Search
 
@@ -537,11 +537,11 @@ Results should appear instantly.
 
 Upcoming lecture reminder
 
-Attendance below target
+Attendance below target *(not shipped / roadmap)*
 
-Goal achieved
+Goal achieved *(not shipped / roadmap)*
 
-Safe bunk available
+Safe bunk available *(not shipped / roadmap)*
 
 Missing attendance entry reminder
 

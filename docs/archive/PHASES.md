@@ -598,27 +598,27 @@ These features **must** be completed before release.
 
 # Post MVP (Version 1.1)
 
-- Material You Dynamic Colors
+- Material You Dynamic Colors *(not shipped / roadmap)*
 - Widgets
-- Semester Archive
+- Semester Archive *(not shipped / roadmap)*
 - Better Charts
-- Multiple Timetables
+- Multiple Timetables *(not shipped / roadmap)*
 - Attendance Notes
 - Attendance Filters
-- Custom Icons
-- CSV Export
+- Custom Icons *(not shipped / roadmap)*
+- CSV Export *(not shipped / roadmap)*
 
 ---
 
 # Version 1.2
 
-- Google Drive Backup
-- Supabase Sync
+- Google Drive Backup *(not shipped / roadmap)*
+- Supabase Sync *(not shipped / roadmap)*
 - Multiple Semesters
-- Attendance Sharing
+- Attendance Sharing *(not shipped / roadmap)*
 - PDF Reports
 - Advanced Analytics
-- Faculty-wise Reports
+- Faculty-wise Reports *(not shipped / roadmap)*
 
 ---
 
