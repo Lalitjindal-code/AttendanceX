@@ -7,6 +7,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
+import 'dart:math';
 import 'package:intl/intl.dart';
 
 class AdminRemindersScreen extends StatefulWidget {
@@ -23,6 +24,7 @@ class _AdminRemindersScreenState extends State<AdminRemindersScreen>
   final _titleController = TextEditingController();
   String _selectedTarget = 'all';
   bool _isSending = false;
+  String? _idempotencyKey;
 
   @override
   void initState() {
@@ -78,6 +80,8 @@ class _AdminRemindersScreenState extends State<AdminRemindersScreen>
       ),
     );
     if (!mounted || approved != true) return;
+    _idempotencyKey ??=
+        '${DateTime.now().microsecondsSinceEpoch}_${Random.secure().nextInt(1 << 32)}';
     setState(() => _isSending = true);
     bool success = false;
     String responseMessage = '';
@@ -96,6 +100,7 @@ class _AdminRemindersScreenState extends State<AdminRemindersScreen>
               'title': customTitle.isNotEmpty ? customTitle : 'Reminder',
               'message': customMessage,
               'target': target,
+              'idempotencyKey': _idempotencyKey,
             }),
           )
           .timeout(const Duration(seconds: 20));
@@ -112,15 +117,18 @@ class _AdminRemindersScreenState extends State<AdminRemindersScreen>
     } finally {
       // Save history to Firestore
       try {
-        await FirebaseFirestore.instance.collection('sent_reminders').add({
-          'title': customTitle.isNotEmpty ? customTitle : 'Reminder',
-          'message': customMessage,
-          'target': target,
-          'apiUrl': apiUrl,
-          'sentAt': FieldValue.serverTimestamp(),
-          'success': success,
-          'response': responseMessage,
-        });
+        await FirebaseFirestore.instance
+            .collection('sent_reminders')
+            .add({
+              'title': customTitle.isNotEmpty ? customTitle : 'Reminder',
+              'message': customMessage,
+              'target': target,
+              'apiUrl': apiUrl,
+              'sentAt': FieldValue.serverTimestamp(),
+              'success': success,
+              'response': responseMessage,
+            })
+            .timeout(const Duration(seconds: 5));
       } catch (e) {
         debugPrint('Failed to save history: $e');
       }
@@ -144,6 +152,7 @@ class _AdminRemindersScreenState extends State<AdminRemindersScreen>
           ),
         );
         if (success) {
+          _idempotencyKey = null;
           _messageController.clear();
           _titleController.clear();
           _tabController.animateTo(1); // Switch to history tab on success

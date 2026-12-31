@@ -2,25 +2,51 @@ const {protect} = require("../guard");
 const {createHash} = require("node:crypto");
 
 async function send(req,res,admin,uid) {
-  const {title,message,target} = req.body || {};
+  const {title,message,target,idempotencyKey} = req.body || {};
   if (!["all","incomplete"].includes(target) ||
       typeof title !== "string" || !title.trim() || title.length > 100 ||
-      typeof message !== "string" || !message.trim() || Buffer.byteLength(message)>2000) {
+      typeof message !== "string" || !message.trim() || Buffer.byteLength(message)>2000 ||
+      (idempotencyKey !== undefined &&
+        (typeof idempotencyKey !== "string" || !/^[A-Za-z0-9_-]{16,80}$/.test(idempotencyKey)))) {
     return res.status(400).json({error:"Invalid notification"});
   }
   const db = admin.firestore();
   const throttle = db.collection("broadcast_limits").doc(uid);
   const digest = createHash("sha256").update(JSON.stringify([title,message,target])).digest("hex");
   const log = db.collection("broadcast_audit").doc();
+  const request = idempotencyKey
+    ? db.collection("broadcast_requests").doc(`${uid}_${idempotencyKey}`)
+    : null;
+  let replay;
   const allowed = await db.runTransaction(async tx => {
+    if (request) {
+      const existing = (await tx.get(request)).data();
+      if (existing) {
+        if (existing.digest !== digest) return "conflict";
+        replay = existing;
+        return false;
+      }
+    }
     const previous = (await tx.get(throttle)).data();
     const now = Date.now();
     if (previous && now - previous.time < (previous.digest === digest ? 300000 : 60000)) return false;
     tx.set(throttle,{time:now,digest});
     tx.set(log,{uid,target,time:now,digest,state:"started"});
+    if (request) tx.set(request,{uid,digest,time:now,state:"started"});
     return true;
   });
-  if (!allowed) return res.status(429).json({error:"Please wait before sending again"});
+  if (allowed === "conflict") {
+    return res.status(409).json({error:"Idempotency key was used for a different notification"});
+  }
+  if (!allowed) {
+    if (replay?.state === "finished") {
+      return res.status(200).json({
+        sent:replay.sent, failed:replay.failed, replayed:true,
+        message:"Delivered to FCM: "+replay.sent+", failed: "+replay.failed,
+      });
+    }
+    return res.status(429).json({error:"Please wait before sending again"});
+  }
   const devices = new Map();
   let pageToken;
   do {
@@ -58,6 +84,7 @@ async function send(req,res,admin,uid) {
     }));
   }
   await log.update({sent,failed,state:"finished"});
+  if (request) await request.update({sent,failed,state:"finished"});
   return res.status(200).json({sent,failed,message:"Delivered to FCM: "+sent+", failed: "+failed});
 }
 module.exports = protect("POST",send);

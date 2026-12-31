@@ -40,3 +40,44 @@ test('paginate, deduplicate, split sends and throttle repeats',async()=>{
   await send(req,res,fake,'owner');
   assert.equal(res.code,429);
 });
+
+test('idempotency key replays finished result without resending', async () => {
+  let sends = 0;
+  let request;
+  let throttle;
+  const db = {
+    runTransaction: fn => fn({
+      get: async ref => ({data: () => ref.name === 'broadcast_requests' ? request : throttle}),
+      set: (ref, value) => {
+        if (ref.name === 'broadcast_requests') request = value;
+        if (ref.name === 'broadcast_limits') throttle = value;
+      },
+    }),
+    collection: name => ({
+      doc: () => ({
+        name,
+        update: async value => { if (name === 'broadcast_requests') request = {...request, ...value}; },
+      }),
+      where: (_k, _op, ids) => ({get: async () => ids.map(uid => ({data: () => ({token: uid})}))}),
+    }),
+  };
+  const fake = {
+    firestore: () => db,
+    auth: () => ({listUsers: async () => ({users: [{uid: '1'}]})}),
+    messaging: () => ({sendEachForMulticast: async ({tokens}) => {
+      sends++;
+      return {successCount: tokens.length, failureCount: 0, responses: []};
+    }}),
+  };
+  const req = {body: {target: 'all', title: 'A', message: 'B', idempotencyKey: 'request_key_123456'}};
+  const first = response();
+  await send(req, first, fake, 'owner');
+  assert.equal(first.body.sent, 1);
+  const second = response();
+  await send(req, second, fake, 'owner');
+  assert.equal(second.body.replayed, true);
+  assert.equal(sends, 1);
+  const conflict = response();
+  await send({body: {...req.body, message: 'C'}}, conflict, fake, 'owner');
+  assert.equal(conflict.code, 409);
+});
