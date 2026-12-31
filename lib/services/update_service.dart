@@ -101,6 +101,25 @@ class UpdateService {
   static bool validSha256(String value) =>
       RegExp(r'^[a-f0-9]{64}$').hasMatch(value.trim().toLowerCase());
 
+  /// Resolve one redirect hop and re-validate the destination. Dio's
+  /// automatic redirect following would happily leave the allowlisted
+  /// GitHub hosts, so every hop is checked before it is followed.
+  static Uri? resolveUpdateRedirect(Uri current, String? location) {
+    if (location == null || location.trim().isEmpty) return null;
+    final next = current.resolve(location.trim());
+    return validUpdateUrl(next.toString()) ? next : null;
+  }
+
+  /// GitHub release assets are served as the APK MIME type or generic
+  /// octet-stream. Anything else (HTML error pages, JSON) is not an APK.
+  static bool acceptableApkContentType(String? contentType) {
+    if (contentType == null || contentType.trim().isEmpty) return true;
+    final type = contentType.split(';').first.trim().toLowerCase();
+    return type == 'application/vnd.android.package-archive' ||
+        type == 'application/octet-stream' ||
+        type == 'binary/octet-stream';
+  }
+
   static bool isNewerVersion(String remote, String local) {
     final version = RegExp(r'^\d+\.\d+\.\d+(?:\+\d+)?$');
     if (!version.hasMatch(remote) || !version.hasMatch(local)) return false;
@@ -135,26 +154,87 @@ class UpdateService {
       BaseOptions(
         connectTimeout: const Duration(seconds: 15),
         receiveTimeout: const Duration(seconds: 45),
-        maxRedirects: 5,
       ),
     );
-    final cancelToken = CancelToken();
     const maxApkBytes = 250 * 1024 * 1024;
     try {
       final dir = await getTemporaryDirectory();
       final savePath = '${dir.path}/$fileName';
-      await dio.download(
-        url,
-        savePath,
-        cancelToken: cancelToken,
-        onReceiveProgress: (received, total) {
-          if (received > maxApkBytes || total > maxApkBytes) {
-            cancelToken.cancel('update-too-large');
+      // Follow redirects manually: each hop must stay on an allowlisted
+      // GitHub host, and the final response must look like an APK.
+      var current = Uri.parse(url);
+      Response<ResponseBody>? response;
+      for (var hop = 0; hop <= 5; hop++) {
+        response = await dio.getUri<ResponseBody>(
+          current,
+          options: Options(
+            responseType: ResponseType.stream,
+            followRedirects: false,
+            validateStatus: (status) => status != null && status < 400,
+          ),
+        );
+        final status = response.statusCode ?? 0;
+        if (status >= 300 && status < 400) {
+          final next = resolveUpdateRedirect(
+            current,
+            response.headers.value('location'),
+          );
+          await response.data?.stream.drain<void>();
+          if (next == null || hop == 5) {
+            onError('Invalid Android update link.');
             return;
           }
+          current = next;
+          continue;
+        }
+        break;
+      }
+      if (response == null ||
+          response.statusCode != 200 ||
+          response.data == null) {
+        onError('Update failed. Check your connection and available storage.');
+        return;
+      }
+      if (!acceptableApkContentType(
+        response.headers.value(Headers.contentTypeHeader),
+      )) {
+        await response.data!.stream.drain<void>();
+        onError('The downloaded update was not an installable package.');
+        return;
+      }
+      final total =
+          int.tryParse(
+            response.headers.value(Headers.contentLengthHeader) ?? '',
+          ) ??
+          -1;
+      if (total > maxApkBytes) {
+        await response.data!.stream.drain<void>();
+        onError('The downloaded update was too large and was discarded.');
+        return;
+      }
+      final sink = File(savePath).openWrite();
+      var received = 0;
+      try {
+        await for (final chunk in response.data!.stream) {
+          received += chunk.length;
+          if (received > maxApkBytes) {
+            throw StateError('update-too-large');
+          }
+          sink.add(chunk);
           if (total > 0) onProgress((received / total).clamp(0.0, 1.0));
-        },
-      );
+        }
+        await sink.flush();
+      } catch (_) {
+        await sink.close();
+        await File(savePath).delete().catchError((_) => File(savePath));
+        rethrow;
+      }
+      await sink.close();
+      if (received == 0) {
+        await File(savePath).delete().catchError((_) => File(savePath));
+        onError('The downloaded update was empty and was discarded.');
+        return;
+      }
       if (expectedSha256.trim().isNotEmpty) {
         if (!validSha256(expectedSha256)) {
           onError('Update verification is misconfigured. Try again later.');

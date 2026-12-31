@@ -35,4 +35,54 @@ void main() {
       expect(UpdateService.validUpdateUrl(url), isFalse);
     }
   });
+  test('Update redirects must stay on allowlisted GitHub hosts', () {
+    final current = Uri.parse(
+      'https://github.com/Lalitjindal-code/Attendify/releases/download/v1.2.0/app.apk',
+    );
+    expect(
+      UpdateService.resolveUpdateRedirect(
+        current,
+        'https://release-assets.githubusercontent.com/github-production-release-asset/app.apk?sig=abc',
+      )?.host,
+      'release-assets.githubusercontent.com',
+    );
+    expect(
+      UpdateService.resolveUpdateRedirect(
+        current,
+        'https://evil.example/app.apk',
+      ),
+      isNull,
+    );
+    expect(
+      UpdateService.resolveUpdateRedirect(current, '//evil.example/app.apk'),
+      isNull,
+    );
+    expect(
+      UpdateService.resolveUpdateRedirect(
+        current,
+        'http://objects.githubusercontent.com/app.apk',
+      ),
+      isNull,
+    );
+    expect(UpdateService.resolveUpdateRedirect(current, null), isNull);
+    expect(UpdateService.resolveUpdateRedirect(current, '  '), isNull);
+  });
+  test('Update content type must look like an APK', () {
+    expect(
+      UpdateService.acceptableApkContentType(
+        'application/vnd.android.package-archive',
+      ),
+      isTrue,
+    );
+    expect(
+      UpdateService.acceptableApkContentType('application/octet-stream'),
+      isTrue,
+    );
+    expect(UpdateService.acceptableApkContentType(null), isTrue);
+    expect(UpdateService.acceptableApkContentType('text/html'), isFalse);
+    expect(
+      UpdateService.acceptableApkContentType('application/json; charset=utf-8'),
+      isFalse,
+    );
+  });
 }
