@@ -44,6 +44,18 @@ Attendify helps college students stay on top of attendance goals without spreads
 
 ---
 
+## Product & Platform Decisions
+
+Recorded 2026-12-31 so these are deliberate choices, not oversights:
+
+- **Android-only:** iOS is not shipped or supported; the `ios/` folder is the untouched Flutter scaffold. Web/Windows are likewise unsupported.
+- **Phone-only:** layouts target phones; tablet/large-screen layouts are not a supported form factor.
+- **No `FLAG_SECURE`:** screenshots and screen recording are allowed (students share attendance screenshots); the optional biometric/PIN app lock is the privacy control.
+- **No local database encryption:** the Isar database and local exports are not separately encrypted; they rely on Android app sandboxing, device encryption, and the optional app lock. Cloud data is protected by Firebase Auth + Firestore rules in transit/at rest on Google infrastructure.
+- **Force-update only for security fixes:** the Remote Config mandatory-update flag (`is_update_mandatory`) is reserved for releases fixing security issues, never for feature releases.
+
+---
+
 ## What's New in v1.2.0
 
 - **Hardened Cloud Security & Quotas**: Field-level validation, email ownership binding, and server-enforced backup chunk quotas (`0..63` chunks × `512 KiB`) defined in `firestore.rules`; the expanded rules checks must be re-run against the Firestore Emulator after the latest rules changes, and production deployment is tracked in DEPLOYMENT.md.
