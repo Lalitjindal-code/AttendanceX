@@ -164,12 +164,14 @@ class FakeAttendanceRepository implements AttendanceRepository {
   @override
   Future<void> deleteAttendancesByDate(DateTime date, int semesterId) async {}
   @override
-  Future<void> markFullDayStatus(
+  Future<FullDayChange?> markFullDayStatus(
     DateTime date,
     int semesterId,
     AttendanceStatus status, {
     ExamType? examType,
-  }) async {}
+  }) async => null;
+  @override
+  Future<bool> undoFullDay(FullDayChange change) async => false;
   @override
   Future<void> markSelectedClassesStatus({
     required DateTime date,

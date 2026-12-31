@@ -474,4 +474,103 @@ void main() {
       expect(await isar.attendances.where().findAll(), hasLength(1));
     });
   });
+  group('CORE2-08/09 merge and full-day undo', () {
+    test('fresh status-change object preserves stored notes', () async {
+      final date = DateTime(2026, 1, 5);
+      final row = Attendance()
+        ..semesterId = 1
+        ..subjectId = 1
+        ..scheduleId = 7
+        ..date = date
+        ..status = AttendanceStatus.present
+        ..notes = 'lab shifted';
+      await repository.upsertAttendance(row);
+      final fresh = Attendance()
+        ..semesterId = 1
+        ..subjectId = 1
+        ..scheduleId = 7
+        ..date = date
+        ..status = AttendanceStatus.absent;
+      await repository.upsertAttendance(fresh);
+      final saved = await repository.getById(row.id);
+      expect(saved!.status, AttendanceStatus.absent);
+      expect(saved.notes, 'lab shifted');
+      expect(saved.createdAt, row.createdAt);
+    });
+
+    test('markFullDayStatus undo restores previous marks', () async {
+      final monday = DateTime(2026, 1, 5);
+      final subject = Subject()
+        ..semesterId = 1
+        ..name = 'Physics';
+      final schedule = Schedule()
+        ..semesterId = 1
+        ..dayOfWeek = monday.weekday
+        ..startTime = '09:00'
+        ..endTime = '10:00';
+      await isar.writeTxn(() async {
+        await isar.subjects.put(subject);
+        schedule.subjectId = subject.id;
+        await isar.schedules.put(schedule);
+      });
+      final marked = Attendance()
+        ..semesterId = 1
+        ..subjectId = subject.id
+        ..scheduleId = schedule.id
+        ..date = monday
+        ..status = AttendanceStatus.present
+        ..notes = 'keep me';
+      await repository.upsertAttendance(marked);
+
+      final change = await repository.markFullDayStatus(
+        monday,
+        1,
+        AttendanceStatus.holiday,
+      );
+      expect(change, isNotNull);
+      expect(change!.changedCount, 1);
+      expect(
+        (await repository.getById(marked.id))!.status,
+        AttendanceStatus.holiday,
+      );
+
+      expect(await repository.undoFullDay(change), isTrue);
+      final restored = await repository.getById(marked.id);
+      expect(restored!.status, AttendanceStatus.present);
+      expect(restored.notes, 'keep me');
+      // Second undo is a no-op: stamps moved on.
+      expect(await repository.undoFullDay(change), isFalse);
+    });
+
+    test('full-day undo refuses after a later individual change', () async {
+      final monday = DateTime(2026, 1, 5);
+      final subject = Subject()
+        ..semesterId = 1
+        ..name = 'Chemistry';
+      final schedule = Schedule()
+        ..semesterId = 1
+        ..dayOfWeek = monday.weekday
+        ..startTime = '11:00'
+        ..endTime = '12:00';
+      await isar.writeTxn(() async {
+        await isar.subjects.put(subject);
+        schedule.subjectId = subject.id;
+        await isar.schedules.put(schedule);
+      });
+      final change = await repository.markFullDayStatus(
+        monday,
+        1,
+        AttendanceStatus.gt,
+      );
+      expect(change, isNotNull);
+      final row = (await isar.attendances.where().findAll()).single;
+      row.status = AttendanceStatus.absent;
+      await repository.upsertAttendance(row);
+      expect(await repository.undoFullDay(change!), isFalse);
+      expect(
+        (await repository.getById(row.id))!.status,
+        AttendanceStatus.absent,
+      );
+    });
+  });
 }

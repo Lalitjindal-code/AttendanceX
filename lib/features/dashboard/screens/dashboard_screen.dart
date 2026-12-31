@@ -741,18 +741,51 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
         return;
       }
       final repo = ref.read(attendanceRepositoryProvider);
+      final change = clear
+          ? null
+          : await repo.markFullDayStatus(
+              date,
+              semester.id,
+              status,
+              examType: exam,
+            );
       if (clear) {
         await repo.deleteAttendancesByDate(date, semester.id);
-      } else {
-        await repo.markFullDayStatus(date, semester.id, status, examType: exam);
       }
       if (!context.mounted) return;
       final result = clear
           ? 'Cleared attendance for $label'
           : 'Marked $label as ${exam?.displayName ?? status.displayName}';
-      ScaffoldMessenger.of(context)
+      final messenger = ScaffoldMessenger.of(context);
+      messenger
         ..hideCurrentSnackBar()
-        ..showSnackBar(SnackBar(content: Text(result)));
+        ..showSnackBar(
+          SnackBar(
+            content: Text(result),
+            duration: const Duration(seconds: 6),
+            action: change == null
+                ? null
+                : SnackBarAction(
+                    label: 'Undo',
+                    onPressed: () async {
+                      if (ref.read(semesterStateProvider)?.id != semester.id) {
+                        return;
+                      }
+                      final ok = await repo.undoFullDay(change);
+                      if (!ok && context.mounted) {
+                        messenger.showSnackBar(
+                          const SnackBar(
+                            content: Text(
+                              'Attendance has changed since then. '
+                              'Latest marks kept.',
+                            ),
+                          ),
+                        );
+                      }
+                    },
+                  ),
+          ),
+        );
     } catch (_) {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
