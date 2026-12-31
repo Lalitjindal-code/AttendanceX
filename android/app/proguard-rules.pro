@@ -26,3 +26,9 @@
 
 # Home widget (Glance/HomeWidget reflection safety)
 -keep class com.lalitjindal.attendify.widget.** { *; }
+
+# WorkManager + Room (reflection-created database impl)
+-keep class androidx.work.** { *; }
+-keep class androidx.work.impl.WorkDatabase_Impl { *; }
+-keep class * extends androidx.room.RoomDatabase { *; }
+-keep class androidx.startup.** { *; }
