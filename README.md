@@ -40,7 +40,7 @@
 
 Attendify helps college students stay on top of attendance goals without spreadsheets or guesswork. Built with **Flutter**, **Riverpod**, **Isar Community NoSQL**, and **Firebase**, it combines fast local-first persistence with per-account cloud sync, an Android Jetpack Glance home screen widget, OCR/QR timetable imports, and detailed analytics.
 
-> **Platform support:** Attendify is currently an **Android** app. The `ios/` folder is the default Flutter scaffold and iOS is **not supported or shippable** yet (no push entitlement, Google Sign-In URL scheme, or App Tracking Transparency setup).
+> **Platform support:** Attendify is currently an **Android** app only. The `ios/` folder is the default Flutter scaffold and iOS is **not supported or shippable** yet (no push entitlement, Google Sign-In URL scheme, or App Tracking Transparency setup). **Web** and **Windows** are also **not supported** and are not maintained.
 
 ---
 
@@ -187,9 +187,9 @@ firebase emulators:exec --only firestore --project demo-attendify "node backend/
 ```
 
 Test suites (run them for current counts; exact numbers go stale quickly):
-- **Flutter Tests:** unit + widget + golden (`flutter test --concurrency=1`)
+- **Flutter Tests:** unit + widget + golden (`flutter test --concurrency=1`; note `EXPORT_*` flags enable optional preview/asset export branches, and golden comparisons run on Linux CI)
 - **Backend Tests (`backend/`):** `npm test`
-- **Firestore Emulator Rules (`backend/rules-check.js`):** expanded checks added; emulator re-run pending after latest rules changes
+- **Firestore Emulator Rules (`backend/rules-check.js`):** runs in CI via the `Firestore Rules Check` job (`firebase emulators:exec --only firestore --project demo-attendify "node backend/rules-check.js"`)
 - **Static Analysis:** 0 errors / 0 warnings (info-level lints may remain)
 
 ---
@@ -214,7 +214,7 @@ Test suites (run them for current counts; exact numbers go stale quickly):
 | `CAMERA` | Scanning timetable photos (OCR) and QR codes |
 | System Photo Picker | Single-image selection only — **no** `READ_MEDIA_IMAGES` / `READ_EXTERNAL_STORAGE` requested |
 | `POST_NOTIFICATIONS` & `SCHEDULE_EXACT_ALARM` | Class, attendance, and task reminders |
-| `USE_BIOMETRIC` / `USE_FINGERPRINT` | Optional app lock |
+| `USE_BIOMETRIC` | Optional app lock |
 | `INTERNET` & `ACCESS_NETWORK_STATE` | Cloud sync, Firebase Auth/FCM/Crashlytics, updates, and ads |
 | `REQUEST_INSTALL_PACKAGES` | Optional in-app APK updates (sideload distribution) |
 | **Advertising & Diagnostics** | Google Mobile Ads (AdMob), Unity Ads, and Firebase Crashlytics |
