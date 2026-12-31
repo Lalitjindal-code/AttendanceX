@@ -147,12 +147,13 @@ class _AdminRequestCardState extends ConsumerState<_AdminRequestCard> {
     final semester = data['semester'] ?? 'Unknown';
     final userEmail = data['userEmail'] ?? 'Legacy Request';
     final imageUrl = data['imageUrl'] ?? '';
-    final imageUrls = data['imageUrls'] != null
-        ? List<String>.from(data['imageUrls'])
-        : <String>[];
-    final status = data['status'] ?? 'pending';
-    final adminMessage = data['adminMessage'] ?? '';
-    final userMessage = data['userMessage'] ?? '';
+    final imageUrls = [
+      for (final u in remoteList(data, 'imageUrls'))
+        if (u is String) u,
+    ];
+    final status = remoteString(data, 'status', 'pending');
+    final adminMessage = remoteString(data, 'adminMessage');
+    final userMessage = remoteString(data, 'userMessage');
     final isChatClosed = remoteBool(data, 'isChatClosed', false);
     final timestamp = data['createdAt'] is Timestamp
         ? data['createdAt'] as Timestamp
@@ -175,19 +176,12 @@ class _AdminRequestCardState extends ConsumerState<_AdminRequestCard> {
       });
     }
 
-    final rawMessages = remoteList(data, 'messages');
-    for (final rm in rawMessages) {
-      messages.add(Map<String, dynamic>.from(rm as Map));
-    }
+    messages.addAll(remoteMessages(data));
 
     // Sort messages by timestamp
     messages.sort((a, b) {
-      final ta =
-          (a['timestamp'] as Timestamp?)?.toDate() ??
-          DateTime.fromMillisecondsSinceEpoch(0);
-      final tb =
-          (b['timestamp'] as Timestamp?)?.toDate() ??
-          DateTime.fromMillisecondsSinceEpoch(0);
+      final ta = remoteMessageTime(a);
+      final tb = remoteMessageTime(b);
       return ta.compareTo(tb);
     });
 
@@ -199,9 +193,7 @@ class _AdminRequestCardState extends ConsumerState<_AdminRequestCard> {
     };
     final statusInk = AppColors.statusInk(statusEnum, brightness);
     final statusBg = AppColors.statusContainer(statusEnum, brightness);
-    final statusLabel = status.isEmpty
-        ? 'Pending'
-        : '${status[0].toUpperCase()}${status.substring(1)}';
+    final statusLabel = remoteStatusLabel(status, 'Pending');
     final approveInk = AppColors.statusInk(
       AttendanceStatus.present,
       brightness,

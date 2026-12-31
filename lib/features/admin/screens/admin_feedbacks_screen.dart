@@ -37,10 +37,10 @@ class AdminFeedbacksScreen extends ConsumerWidget {
           // Local sorting to avoid missing index errors
           docs.sort((a, b) {
             final ta =
-                (a.data()['createdAt'] as Timestamp?)?.toDate() ??
+                remoteDate(a.data(), 'createdAt') ??
                 DateTime.fromMillisecondsSinceEpoch(0);
             final tb =
-                (b.data()['createdAt'] as Timestamp?)?.toDate() ??
+                remoteDate(b.data(), 'createdAt') ??
                 DateTime.fromMillisecondsSinceEpoch(0);
             return tb.compareTo(ta); // Descending
           });
@@ -166,20 +166,12 @@ class _AdminFeedbackCardState extends ConsumerState<_AdminFeedbackCard> {
         : '';
 
     // Normalize messages
-    final List<Map<String, dynamic>> messages = [];
-    final rawMessages = remoteList(data, 'messages');
-    for (final rm in rawMessages) {
-      messages.add(Map<String, dynamic>.from(rm as Map));
-    }
+    final List<Map<String, dynamic>> messages = remoteMessages(data);
 
     // Sort messages by timestamp
     messages.sort((a, b) {
-      final ta =
-          (a['timestamp'] as Timestamp?)?.toDate() ??
-          DateTime.fromMillisecondsSinceEpoch(0);
-      final tb =
-          (b['timestamp'] as Timestamp?)?.toDate() ??
-          DateTime.fromMillisecondsSinceEpoch(0);
+      final ta = remoteMessageTime(a);
+      final tb = remoteMessageTime(b);
       return ta.compareTo(tb);
     });
 
@@ -191,9 +183,7 @@ class _AdminFeedbackCardState extends ConsumerState<_AdminFeedbackCard> {
     };
     final statusInk = AppColors.statusInk(statusEnum, brightness);
     final statusBg = AppColors.statusContainer(statusEnum, brightness);
-    final statusLabel = status.isEmpty
-        ? 'New'
-        : '${status[0].toUpperCase()}${status.substring(1)}';
+    final statusLabel = remoteStatusLabel(status, 'New');
 
     return Card(
       elevation: 0,

@@ -174,8 +174,7 @@ class UserSupportScreen extends ConsumerWidget {
                 statusEnum,
                 brightness,
               );
-              final statusLabel =
-                  '${status[0].toUpperCase()}${status.substring(1)}';
+              final statusLabel = remoteStatusLabel(status, 'New');
 
               return Card(
                 elevation: 0,

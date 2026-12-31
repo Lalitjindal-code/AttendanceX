@@ -321,19 +321,12 @@ class _TicketChatScreenState extends ConsumerState<TicketChatScreen> {
           }
 
           // New chat messages
-          final rawMessages = remoteList(data, 'messages');
-          for (final rm in rawMessages) {
-            messages.add(Map<String, dynamic>.from(rm as Map));
-          }
+          messages.addAll(remoteMessages(data));
 
           // Sort messages by timestamp
           messages.sort((a, b) {
-            final ta =
-                (a['timestamp'] as Timestamp?)?.toDate() ??
-                DateTime.fromMillisecondsSinceEpoch(0);
-            final tb =
-                (b['timestamp'] as Timestamp?)?.toDate() ??
-                DateTime.fromMillisecondsSinceEpoch(0);
+            final ta = remoteMessageTime(a);
+            final tb = remoteMessageTime(b);
             return ta.compareTo(tb);
           });
 
@@ -490,12 +483,14 @@ class _TicketChatScreenState extends ConsumerState<TicketChatScreen> {
                             itemBuilder: (context, index) {
                               final m = messages[index];
                               final isUser = m['sender'] == 'user';
-                              final time = (m['timestamp'] as Timestamp?)
-                                  ?.toDate();
-                              final prevTime = index > 0
-                                  ? (messages[index - 1]['timestamp']
-                                            as Timestamp?)
-                                        ?.toDate()
+                              final time = m['timestamp'] is Timestamp
+                                  ? remoteMessageTime(m)
+                                  : null;
+                              final prevTime =
+                                  index > 0 &&
+                                      messages[index - 1]['timestamp']
+                                          is Timestamp
+                                  ? remoteMessageTime(messages[index - 1])
                                   : null;
                               final showDateHeader =
                                   time != null &&
