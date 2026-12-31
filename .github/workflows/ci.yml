@@ -54,7 +54,7 @@ jobs:
         run: flutter test --concurrency=1 --tags golden test/widget
       - name: Upload golden failures
         if: failure()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: linux-golden-failures
           retention-days: 14
@@ -62,7 +62,7 @@ jobs:
           if-no-files-found: ignore
       - name: Upload coverage
         if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: flutter-coverage
           retention-days: 14
@@ -133,7 +133,7 @@ jobs:
           java tool/VerifyRelease.java "$aab" "$apk" "$signer"
 
       - name: Upload verified APK
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: attendify-apk
           retention-days: 14
@@ -141,7 +141,7 @@ jobs:
           if-no-files-found: error
 
       - name: Upload verified bundle
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: attendify-aab
           retention-days: 14
