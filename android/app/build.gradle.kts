@@ -11,6 +11,7 @@ plugins {
 }
 
 import java.util.Properties
+import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 
 val keystorePropertiesFile = rootProject.file("key.properties")
@@ -28,10 +29,6 @@ android {
         isCoreLibraryDesugaringEnabled = true
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
-    }
-
-    kotlinOptions {
-        jvmTarget = JavaVersion.VERSION_17.toString()
     }
 
     buildFeatures {
@@ -75,6 +72,12 @@ android {
 if (providers.gradleProperty("attendifyLocalVerification").orNull == "true") {
     tasks.matching { it.name.startsWith("uploadCrashlytics") }.configureEach {
         enabled = false
+    }
+}
+
+kotlin {
+    compilerOptions {
+        jvmTarget.set(JvmTarget.JVM_17)
     }
 }
 
