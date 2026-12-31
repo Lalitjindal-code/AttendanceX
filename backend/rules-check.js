@@ -115,19 +115,27 @@ async function commit(uid, writes, opts = {}) {
     extra: { stringValue: 'nope' },
   });
 
-  // ── FCM Devices ──
-  await check('a', `fcm_devices/${dev}`, 200, {
+  // ── FCM Devices (SEC2-02: backend-only registration) ──
+  // Direct client create/update is denied; POST /api/devices (Admin SDK)
+  // enforces the per-UID cap. Seed a device doc via the emulator's
+  // owner bypass to test the client delete path.
+  await check('a', `fcm_devices/${dev}`, 403, {
     uid: { stringValue: 'a' },
     token: { stringValue: 'valid-dummy-fcm-token' },
-  });
+  }); // direct create denied even for owner
   await check('b', `fcm_devices/${dev}`, 403, {
     uid: { stringValue: 'b' },
     token: { stringValue: 'valid-dummy-fcm-token' },
   });
-  await check('a', `fcm_devices/${dev}`, 403, {
-    uid: { stringValue: 'a' },
-    token: { stringValue: 'short' },
-  }); // token < 10 chars
+  const seed = await fetch(`${base}/fcm_devices/${dev}`, {
+    headers: { 'Content-Type': 'application/json', Authorization: 'Bearer owner' },
+    method: 'PATCH',
+    body: JSON.stringify({ fields: {
+      uid: { stringValue: 'a' },
+      token: { stringValue: 'valid-dummy-fcm-token' },
+    } }),
+  });
+  assert.equal(seed.status, 200, await seed.text());
 
   // ── Feedbacks ──
   await check('a', 'feedbacks/one', 200, {
@@ -273,10 +281,10 @@ async function commit(uid, writes, opts = {}) {
   }, { admin: true });
 
   // ── Update/delete distinctions (TEST2-11) ──
-  await check('a', `fcm_devices/${dev}`, 200, {
+  await check('a', `fcm_devices/${dev}`, 403, {
     uid: { stringValue: 'a' },
     token: { stringValue: 'rotated-token-1234567890' },
-  }); // owner token rotation (update path)
+  }); // direct rotation denied; backend endpoint handles it
   await checkDelete('b', `fcm_devices/${dev}`, 403); // cross-user delete
   await checkDelete('a', `fcm_devices/${dev}`, 200); // owner delete
   await checkDelete('a', 'feedbacks/one', 403); // owner cannot delete ticket

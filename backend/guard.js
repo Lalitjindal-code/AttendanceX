@@ -67,4 +67,24 @@ function authenticate(method, handler, getAdmin = services) {
     }
   };
 }
-module.exports = {protect, authenticate, isAdminClaims};
+// Any signed-in user, no fresh-auth requirement. Used for low-risk
+// self-service writes (FCM device registration) where forcing reauth
+// every token refresh would break the flow.
+function signedIn(method, handler, getAdmin = services) {
+  return async (req, res) => {
+    res.setHeader("Cache-Control", "no-store");
+    if (req.method !== method) return res.status(405).end();
+    const match = /^Bearer ([^ ]+)$/i.exec(req.headers?.authorization || "");
+    if (!match) return res.status(401).end();
+    try {
+      const sdk = getAdmin();
+      const claims = await sdk.auth().verifyIdToken(match[1], true).catch(() => null);
+      if (!claims || !claims.uid) return res.status(401).end();
+      return await handler(req, res, sdk, claims);
+    } catch (error) {
+      console.error("Signed-in operation failed", error.code || "unknown");
+      return res.status(500).json({error: "Operation failed"});
+    }
+  };
+}
+module.exports = {protect, authenticate, signedIn, isAdminClaims};

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:math';
 import 'preferences_service.dart';
 import 'dart:io' show Platform;
@@ -7,6 +8,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:http/http.dart' as http;
 import 'package:attendify/core/providers/firebase_provider.dart';
 
 final fcmServiceProvider = Provider<FCMService?>((ref) {
@@ -149,11 +151,36 @@ class FCMService {
           ).join();
       await prefs.setString('push_device', id);
       if (_closed || _auth.currentUser?.uid != uid) return;
-      await _firestore.collection('fcm_devices').doc(id).set({
-        'uid': uid,
-        'token': token,
-        'updatedAt': FieldValue.serverTimestamp(),
-      }, SetOptions(merge: true));
+      // SEC2-02: register through the backend so the per-UID device cap
+      // is enforced server-side. Direct Firestore writes are denied by
+      // rules once deployed; the fallback below only covers the window
+      // before the backend endpoint is live.
+      final idToken = await _auth.currentUser?.getIdToken();
+      var registered = false;
+      if (idToken != null) {
+        try {
+          final response = await http
+              .post(
+                Uri.https('attendify-backend-one.vercel.app', '/api/devices'),
+                headers: {
+                  'Authorization': 'Bearer $idToken',
+                  'Content-Type': 'application/json',
+                },
+                body: jsonEncode({'deviceId': id, 'token': token}),
+              )
+              .timeout(const Duration(seconds: 15));
+          registered = response.statusCode == 200;
+        } catch (_) {
+          registered = false;
+        }
+      }
+      if (!registered) {
+        await _firestore.collection('fcm_devices').doc(id).set({
+          'uid': uid,
+          'token': token,
+          'updatedAt': FieldValue.serverTimestamp(),
+        }, SetOptions(merge: true));
+      }
     } catch (e) {
       debugPrint('Error saving FCM token: $e');
     }

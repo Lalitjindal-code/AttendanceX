@@ -159,12 +159,11 @@ service cloud.firestore {
 
     // ── FCM Device Tokens ────────────────────────────────────────────────────
     match /fcm_devices/{device} {
-      allow create, update: if owner(request.resource.data.uid)
-        && device.matches('^[a-f0-9]{48}$')
-        && request.resource.data.keys().hasOnly(['uid', 'token', 'updatedAt'])
-        && validString(request.resource.data.token, 10, 4096)
-        && validServerTime(request.resource.data, 'updatedAt')
-        && (resource == null || owner(resource.data.uid));
+      // SEC2-02: registration is backend-only (POST /api/devices) so the
+      // per-UID device cap is enforceable; rules cannot count existing
+      // docs. Clients may only delete their own device (sign-out unlink).
+      // Deploy order: backend, then app, then these rules.
+      allow create, update: if false;
       allow delete: if owner(resource.data.uid);
     }
 
