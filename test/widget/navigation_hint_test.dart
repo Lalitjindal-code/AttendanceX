@@ -46,14 +46,25 @@ void main() {
       await tester.pump(const Duration(milliseconds: 600));
       await tester.pump();
       expect(find.text(change ? 'Page 3' : 'Page 0'), findsOneWidget);
+      // Marked shown only on finish/dismiss, not at tour start.
       expect(
         prefs.getBool(
           PreferencesService.keyHasShownBottomNavTutorial,
           defaultValue: false,
         ),
-        !change,
+        isFalse,
       );
-      if (!change) ShowcaseView.get().dismiss();
+      if (!change) {
+        ShowcaseView.get().dismiss();
+        await tester.pump();
+        expect(
+          prefs.getBool(
+            PreferencesService.keyHasShownBottomNavTutorial,
+            defaultValue: false,
+          ),
+          isTrue,
+        );
+      }
       await tester.pumpWidget(const SizedBox());
       await tester.pump(const Duration(seconds: 1));
       expect(tester.takeException(), isNull);

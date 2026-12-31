@@ -1,3 +1,4 @@
+import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_remote_config/firebase_remote_config.dart';
 import 'package:flutter/foundation.dart';
 
@@ -7,7 +8,9 @@ class AdNetworkController {
   static final AdNetworkController instance = AdNetworkController._internal();
   AdNetworkController._internal();
 
-  final _remoteConfig = FirebaseRemoteConfig.instance;
+  // Lazy: touching Remote Config before Firebase.initializeApp throws,
+  // and banner/native widgets subscribe in initState.
+  FirebaseRemoteConfig get _remoteConfig => FirebaseRemoteConfig.instance;
 
   /// Reactive view of [activeNetwork] so banner/native widgets rebuild
   /// (and load/dispose) when Remote Config flips the network, instead of
@@ -46,6 +49,7 @@ class AdNetworkController {
   }
 
   AdNetworkType get activeNetwork {
+    if (Firebase.apps.isEmpty) return AdNetworkType.unity;
     final networkString = _remoteConfig
         .getString('active_ad_network')
         .toLowerCase();

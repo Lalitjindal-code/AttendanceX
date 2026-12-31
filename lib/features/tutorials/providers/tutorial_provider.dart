@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:showcaseview/showcaseview.dart';
@@ -19,9 +21,13 @@ void startTutorial(List<GlobalKey> keys, void Function() markShown) {
   void complete() {
     if (done) return;
     done = true;
-    tour.removeOnFinishCallback(onFinish);
-    tour.removeOnDismissCallback(onDismiss);
-    markShown();
+    // ShowcaseView iterates its callbacks while notifying; removing
+    // ours synchronously would throw ConcurrentModificationError.
+    scheduleMicrotask(() {
+      tour.removeOnFinishCallback(onFinish);
+      tour.removeOnDismissCallback(onDismiss);
+      markShown();
+    });
   }
 
   onFinish = complete;
