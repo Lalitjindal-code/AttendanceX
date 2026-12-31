@@ -159,7 +159,9 @@ class AppOpenAdManager {
       return;
     }
 
-    // Set the full screen content callback.
+    // Claim the show synchronously: onAdShowedFullScreenContent arrives
+    // later, and a second call in between must not show twice.
+    _isShowingAd = true;
     _appOpenAd!.fullScreenContentCallback = FullScreenContentCallback(
       onAdShowedFullScreenContent: (ad) {
         _isShowingAd = true;

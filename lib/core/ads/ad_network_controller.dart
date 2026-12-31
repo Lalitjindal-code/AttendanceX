@@ -9,6 +9,13 @@ class AdNetworkController {
 
   final _remoteConfig = FirebaseRemoteConfig.instance;
 
+  /// Reactive view of [activeNetwork] so banner/native widgets rebuild
+  /// (and load/dispose) when Remote Config flips the network, instead of
+  /// reading it once in build/initState.
+  final ValueNotifier<AdNetworkType> networkNotifier = ValueNotifier(
+    AdNetworkType.unity,
+  );
+
   Future<void> initialize() async {
     try {
       await _remoteConfig.setConfigSettings(
@@ -31,6 +38,7 @@ class AdNetworkController {
       });
 
       await _remoteConfig.fetchAndActivate();
+      networkNotifier.value = activeNetwork;
       debugPrint('Remote Config Active Ad Network: ${activeNetwork.name}');
     } catch (e) {
       debugPrint('Failed to initialize Remote Config for Ads: $e');

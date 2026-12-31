@@ -42,9 +42,23 @@ class _BannerAdWidgetState extends ConsumerState<BannerAdWidget> {
   @override
   void initState() {
     super.initState();
+    AdNetworkController.instance.networkNotifier.addListener(_onNetworkChanged);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) _maybeLoad();
     });
+  }
+
+  void _onNetworkChanged() {
+    if (!mounted) return;
+    if (AdNetworkController.instance.activeNetwork == AdNetworkType.admob) {
+      _maybeLoad();
+    } else {
+      _admobBannerAd?.dispose();
+      setState(() {
+        _admobBannerAd = null;
+        _isAdmobLoaded = false;
+      });
+    }
   }
 
   void _maybeLoad() {
@@ -65,7 +79,10 @@ class _BannerAdWidgetState extends ConsumerState<BannerAdWidget> {
       listener: BannerAdListener(
         onAdLoaded: (ad) {
           debugPrint('$ad loaded.');
-          if (!mounted) return;
+          if (!mounted) {
+            ad.dispose();
+            return;
+          }
           setState(() {
             _isAdmobLoaded = true;
           });
@@ -89,6 +106,9 @@ class _BannerAdWidgetState extends ConsumerState<BannerAdWidget> {
 
   @override
   void dispose() {
+    AdNetworkController.instance.networkNotifier.removeListener(
+      _onNetworkChanged,
+    );
     _admobBannerAd?.dispose();
     super.dispose();
   }
@@ -117,7 +137,7 @@ class _BannerAdWidgetState extends ConsumerState<BannerAdWidget> {
     });
     if (isAdFree) return const SizedBox();
 
-    final network = AdNetworkController.instance.activeNetwork;
+    final network = AdNetworkController.instance.networkNotifier.value;
 
     if (network == AdNetworkType.admob) {
       if (_isAdmobLoaded && _admobBannerAd != null) {

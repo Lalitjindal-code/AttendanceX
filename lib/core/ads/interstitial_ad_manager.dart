@@ -16,6 +16,7 @@ class InterstitialAdManager {
   bool _isShowingAd = false;
   AdNetworkType? _loadedNetwork;
   AdNetworkType? _loadingNetwork;
+  int _loadGeneration = 0;
 
   final String _realAdMobUnitId = 'ca-app-pub-1540123321445233/6219657470';
   final String _testAdMobUnitIdAndroid =
@@ -71,20 +72,27 @@ class InterstitialAdManager {
       _loadedNetwork = null;
     }
     _loadingNetwork = network;
+    // A callback from a superseded load (network flipped mid-flight)
+    // must not clobber the newer load's state.
+    final generation = ++_loadGeneration;
 
     if (network == AdNetworkType.admob) {
-      _loadAdMobAd();
+      _loadAdMobAd(generation);
     } else {
-      _loadUnityAd();
+      _loadUnityAd(generation);
     }
   }
 
-  void _loadAdMobAd() {
+  void _loadAdMobAd(int generation) {
     InterstitialAd.load(
       adUnitId: _adMobUnitId,
       request: const AdRequest(),
       adLoadCallback: InterstitialAdLoadCallback(
         onAdLoaded: (ad) {
+          if (generation != _loadGeneration) {
+            ad.dispose();
+            return;
+          }
           debugPrint('AdMob InterstitialAd loaded.');
           _interstitialAd = ad;
           _isAdLoaded = true;
@@ -92,6 +100,7 @@ class InterstitialAdManager {
           _loadingNetwork = null;
         },
         onAdFailedToLoad: (error) {
+          if (generation != _loadGeneration) return;
           debugPrint('AdMob InterstitialAd failed to load: $error');
           _interstitialAd = null;
           _isAdLoaded = false;
@@ -102,16 +111,18 @@ class InterstitialAdManager {
     );
   }
 
-  void _loadUnityAd() {
+  void _loadUnityAd(int generation) {
     UnityAds.load(
       placementId: _unityAdUnitId,
       onComplete: (placementId) {
+        if (generation != _loadGeneration) return;
         debugPrint('Unity InterstitialAd loaded: $placementId');
         _isAdLoaded = true;
         _loadedNetwork = AdNetworkType.unity;
         _loadingNetwork = null;
       },
       onFailed: (placementId, error, message) {
+        if (generation != _loadGeneration) return;
         debugPrint('Unity InterstitialAd failed to load: $error $message');
         _isAdLoaded = false;
         _loadedNetwork = null;

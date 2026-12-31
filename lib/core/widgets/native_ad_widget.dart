@@ -27,10 +27,25 @@ class _NativeAdWidgetState extends ConsumerState<NativeAdWidget> {
   @override
   void initState() {
     super.initState();
+    AdNetworkController.instance.networkNotifier.addListener(_onNetworkChanged);
     _loadAd();
   }
 
+  void _onNetworkChanged() {
+    if (!mounted) return;
+    if (AdNetworkController.instance.activeNetwork == AdNetworkType.admob) {
+      if (_nativeAd == null) _loadAd();
+    } else {
+      _nativeAd?.dispose();
+      setState(() {
+        _nativeAd = null;
+        _nativeAdIsLoaded = false;
+      });
+    }
+  }
+
   void _loadAd() {
+    if (_nativeAd != null) return;
     if (kIsWeb || Platform.isWindows) return;
     if (AdEligibilityService.isAdFree) return;
 
@@ -98,6 +113,9 @@ class _NativeAdWidgetState extends ConsumerState<NativeAdWidget> {
 
   @override
   void dispose() {
+    AdNetworkController.instance.networkNotifier.removeListener(
+      _onNetworkChanged,
+    );
     _nativeAd?.dispose();
     super.dispose();
   }
@@ -106,7 +124,8 @@ class _NativeAdWidgetState extends ConsumerState<NativeAdWidget> {
   Widget build(BuildContext context) {
     final isAdFree = ref.watch(adFreeProvider);
     final isAdMobActive =
-        AdNetworkController.instance.activeNetwork == AdNetworkType.admob;
+        AdNetworkController.instance.networkNotifier.value ==
+        AdNetworkType.admob;
 
     ref.listen(adFreeProvider, (_, next) {
       WidgetsBinding.instance.addPostFrameCallback((_) {

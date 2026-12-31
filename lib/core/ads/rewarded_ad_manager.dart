@@ -14,6 +14,7 @@ class RewardedAdManager {
   bool _isShowingAd = false;
   AdNetworkType? _loadedNetwork;
   AdNetworkType? _loadingNetwork;
+  int _loadGeneration = 0;
 
   final String _realAdMobUnitId = 'ca-app-pub-1540123321445233/5445631850';
   final String _testAdMobUnitIdAndroid =
@@ -50,20 +51,27 @@ class RewardedAdManager {
       _loadedNetwork = null;
     }
     _loadingNetwork = network;
+    // A callback from a superseded load (network flipped mid-flight)
+    // must not clobber the newer load's state.
+    final generation = ++_loadGeneration;
 
     if (network == AdNetworkType.admob) {
-      _loadAdMobAd();
+      _loadAdMobAd(generation);
     } else {
-      _loadUnityAd();
+      _loadUnityAd(generation);
     }
   }
 
-  void _loadAdMobAd() {
+  void _loadAdMobAd(int generation) {
     RewardedAd.load(
       adUnitId: _adMobUnitId,
       request: const AdRequest(),
       rewardedAdLoadCallback: RewardedAdLoadCallback(
         onAdLoaded: (ad) {
+          if (generation != _loadGeneration) {
+            ad.dispose();
+            return;
+          }
           debugPrint('AdMob RewardedAd loaded.');
           _rewardedAd = ad;
           _isAdLoaded = true;
@@ -71,6 +79,7 @@ class RewardedAdManager {
           _loadingNetwork = null;
         },
         onAdFailedToLoad: (error) {
+          if (generation != _loadGeneration) return;
           debugPrint('AdMob RewardedAd failed to load: $error');
           _rewardedAd = null;
           _isAdLoaded = false;
@@ -81,16 +90,18 @@ class RewardedAdManager {
     );
   }
 
-  void _loadUnityAd() {
+  void _loadUnityAd(int generation) {
     UnityAds.load(
       placementId: _unityAdUnitId,
       onComplete: (placementId) {
+        if (generation != _loadGeneration) return;
         debugPrint('Unity RewardedAd loaded: $placementId');
         _isAdLoaded = true;
         _loadedNetwork = AdNetworkType.unity;
         _loadingNetwork = null;
       },
       onFailed: (placementId, error, message) {
+        if (generation != _loadGeneration) return;
         debugPrint('Unity RewardedAd failed to load: $error $message');
         _isAdLoaded = false;
         _loadedNetwork = null;
