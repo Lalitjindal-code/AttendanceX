@@ -43,7 +43,7 @@ void main() {
             overrides: [
               settingsProvider.overrideWith(_Settings.new),
               semesterStateProvider.overrideWith(_Semester.new),
-              isCollegeUserProvider.overrideWithValue(reduced),
+              isCollegeUserProvider.overrideWithValue(false),
             ],
             child: MaterialApp(
               theme: AppTheme.light,

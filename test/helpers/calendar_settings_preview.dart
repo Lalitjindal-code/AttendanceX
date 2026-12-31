@@ -45,6 +45,7 @@ Future<void> checkView(WidgetTester tester, String title, Widget widget) async {
     );
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
+    expect(find.byType(Scaffold), findsWidgets);
     if (export && !small) {
       final boundary =
           key.currentContext!.findRenderObject()! as RenderRepaintBoundary;

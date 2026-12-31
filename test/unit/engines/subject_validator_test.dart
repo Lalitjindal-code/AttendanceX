@@ -88,4 +88,16 @@ void main() {
       expect(SubjectValidator.validateGoal('75.0'), isNull);
     });
   });
+
+  group('boundaries', () {
+    test('exact limits accepted, just outside rejected', () {
+      expect(SubjectValidator.validateName('A' * 60), isNull);
+      expect(SubjectValidator.validateGoal('1'), isNull);
+      expect(SubjectValidator.validateGoal('100'), isNull);
+      expect(SubjectValidator.validateGoal('Infinity'), isNotNull);
+      expect(SubjectValidator.validateGoal('-Infinity'), isNotNull);
+      expect(SubjectValidator.validateCredits('1'), isNull);
+      expect(SubjectValidator.validateCredits('3.5'), isNotNull);
+    });
+  });
 }

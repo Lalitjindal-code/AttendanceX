@@ -56,5 +56,41 @@ void main() {
 
       expect(find.text('Please enter your message'), findsOneWidget);
     });
+
+    testWidgets('submit failure verifies service call and keeps message', (
+      tester,
+    ) async {
+      when(
+        () => mockFeedbackService.submitFeedback(
+          name: any(named: 'name'),
+          email: any(named: 'email'),
+          message: any(named: 'message'),
+          imageFile: any(named: 'imageFile'),
+        ),
+      ).thenThrow(Exception('offline'));
+      await tester.pumpWidget(createWidgetUnderTest());
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.byType(TextFormField).last,
+        'Great app, one bug',
+      );
+      final buttonFinder = find.byType(FilledButton);
+      await tester.ensureVisible(buttonFinder);
+      await tester.pumpAndSettle();
+      await tester.tap(buttonFinder);
+      await tester.pumpAndSettle();
+      verify(
+        () => mockFeedbackService.submitFeedback(
+          name: 'Anonymous User',
+          email: '',
+          message: 'Great app, one bug',
+          imageFile: null,
+        ),
+      ).called(1);
+      expect(
+        find.text('Could not send feedback. Your message is still here.'),
+        findsOneWidget,
+      );
+    });
   });
 }
