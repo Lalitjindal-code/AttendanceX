@@ -112,6 +112,15 @@ class UpdateService {
 
   /// GitHub release assets are served as the APK MIME type or generic
   /// octet-stream. Anything else (HTML error pages, JSON) is not an APK.
+  /// APKs are ZIP archives: PK\x03\x04 magic. Defence-in-depth when the
+  /// Remote Config SHA-256 has not been set yet.
+  static bool hasApkMagic(List<int> bytes) =>
+      bytes.length >= 4 &&
+      bytes[0] == 0x50 &&
+      bytes[1] == 0x4B &&
+      bytes[2] == 0x03 &&
+      bytes[3] == 0x04;
+
   static bool acceptableApkContentType(String? contentType) {
     if (contentType == null || contentType.trim().isEmpty) return true;
     final type = contentType.split(';').first.trim().toLowerCase();
@@ -230,13 +239,24 @@ class UpdateService {
         rethrow;
       }
       await sink.close();
+      Future<void> discard() =>
+          File(savePath).delete().catchError((_) => File(savePath));
       if (received == 0) {
-        await File(savePath).delete().catchError((_) => File(savePath));
+        await discard();
         onError('The downloaded update was empty and was discarded.');
+        return;
+      }
+      final head = await File(
+        savePath,
+      ).openRead(0, 4).fold<List<int>>([], (a, b) => [...a, ...b]);
+      if (!hasApkMagic(head)) {
+        await discard();
+        onError('The downloaded update was not an installable package.');
         return;
       }
       if (expectedSha256.trim().isNotEmpty) {
         if (!validSha256(expectedSha256)) {
+          await discard();
           onError('Update verification is misconfigured. Try again later.');
           return;
         }
@@ -253,6 +273,7 @@ class UpdateService {
       if (!installPermission.isGranted) {
         final requested = await Permission.requestInstallPackages.request();
         if (!requested.isGranted) {
+          await discard();
           onError(
             'Allow "Install unknown apps" permission for Attendify to install the update, then tap UPDATE NOW again.',
           );
@@ -264,12 +285,14 @@ class UpdateService {
         type: 'application/vnd.android.package-archive',
       );
       if (result.type == ResultType.permissionDenied) {
+        await discard();
         onError(
           'Install permission denied. Allow "Install unknown apps" for Attendify and try again.',
         );
         return;
       }
       if (result.type != ResultType.done) {
+        await discard();
         onError(
           'The installer could not open. Try downloading in your browser.',
         );

@@ -43,3 +43,5 @@ Versioning follows [Semantic Versioning](https://semver.org/).
 
 ### Breaking Changes
 - None. Existing local Isar data, attendance rules (`Medical` = Present, `GT` = Excluded), and Android `applicationId` (`com.lalitjindal.attendify`) remain unchanged.
+
+> Note (2026-12-31): `custom_lint` and `riverpod_lint` were removed in the 2026-12-31 audit round (unused); mentions above are historical.

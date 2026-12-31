@@ -85,4 +85,10 @@ void main() {
       isFalse,
     );
   });
+
+  test('APK magic bytes are required', () {
+    expect(UpdateService.hasApkMagic([0x50, 0x4B, 0x03, 0x04, 1]), isTrue);
+    expect(UpdateService.hasApkMagic([0x3C, 0x68, 0x74, 0x6D]), isFalse);
+    expect(UpdateService.hasApkMagic([0x50, 0x4B]), isFalse);
+  });
 }

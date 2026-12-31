@@ -33,3 +33,5 @@
 1. ~~Decide whether to remove `firebase_analytics`~~ — done: removed (see table above).
 2. Decide whether to consolidate `dio` into `http` (`StreamedResponse`) inside `update_service.dart`.
 3. Re-run `flutter pub get`, `dart analyze lib test tool/generate_isar.dart tool/check_firebase.dart`, and `flutter test` after every dependency change.
+
+> Note (2026-12-31): `custom_lint` and `riverpod_lint` were removed in the 2026-12-31 audit round (unused); mentions above are historical.

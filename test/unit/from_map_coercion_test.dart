@@ -105,7 +105,7 @@ void main() {
       expect(settings.lectureReminderMinutes, 15);
       expect(settings.isAmoled, isFalse);
       expect(settings.gtMode, GtMode.countAsAbsent);
-      expect(settings.defaultTaskReminderOffsets, [30]);
+      expect(settings.defaultTaskReminderOffsets, const [30]);
       final cleared = settings.copyWith(semesterEndDate: null);
       expect(cleared.semesterEndDate, isNull);
       final kept = settings.copyWith(isAmoled: true);

@@ -89,7 +89,7 @@ Attendify helps college students stay on top of attendance goals without spreads
 
 | Layer | Technology |
 |---|---|
-| **App Framework** | Flutter `>= 3.38.4` (CI pinned `3.41.9`), Material 3, Dart `>= 3.10.3` |
+| **App Framework** | Flutter `>= 3.38.4` (CI pinned `3.50.4`), Material 3, Dart `>= 3.10.3` |
 | **State & Routing** | Riverpod (`flutter_riverpod`, `riverpod_annotation`), GoRouter |
 | **Local Database** | Isar (`isar_community` `3.3.2`) — 7 collections, offline-first |
 | **Cloud & Auth** | Firebase Auth, Cloud Firestore, Firebase Messaging, Remote Config, Crashlytics |
@@ -119,7 +119,7 @@ Attendify/
 │   │                                         #   profile, notifications, support, admin)
 │   ├── navigation/                           # GoRouter routes, guards & shell scaffold
 │   └── services/                             # Widget, notification, FCM, update & prefs
-├── test/                                     # Unit, widget, and golden tests (267 tests)
+├── test/                                     # Unit, widget, and golden tests
 ├── tool/                                     # Isolated Isar codegen, Firebase & release checks
 └── firestore.rules                           # Role-based Firestore rules & backup quota checks
 ```
@@ -130,7 +130,7 @@ Attendify/
 
 ### Prerequisites
 
-- [Flutter SDK](https://flutter.dev/docs/get-started/install) `>= 3.38.4` (CI uses `3.41.9`)
+- [Flutter SDK](https://flutter.dev/docs/get-started/install) `>= 3.38.4` (CI uses `3.50.4`)
 - Dart SDK `>= 3.10.3`
 - Android Studio / VS Code with Android SDK (compileSdk `36`, Java `17`)
 - Node.js `>= 22` (only for `backend/` tests and Firestore rules checks)
@@ -186,9 +186,9 @@ flutter test
 firebase emulators:exec --only firestore --project demo-attendify "node backend/rules-check.js"
 ```
 
-Latest verified counts:
-- **Flutter Tests:** 267 passed, 0 failed, 0 skipped
-- **Backend Tests (`backend/`):** 20 passed, 0 failed, 0 skipped
+Test suites (run them for current counts; exact numbers go stale quickly):
+- **Flutter Tests:** unit + widget + golden (`flutter test --concurrency=1`)
+- **Backend Tests (`backend/`):** `npm test`
 - **Firestore Emulator Rules (`backend/rules-check.js`):** expanded checks added; emulator re-run pending after latest rules changes
 - **Static Analysis:** 0 errors / 0 warnings (info-level lints may remain)
 
