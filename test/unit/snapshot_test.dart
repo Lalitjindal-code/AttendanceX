@@ -93,4 +93,57 @@ void main() {
     expect(sel.profile.id, 2);
     expect(sel.semester.id, 9);
   });
+
+  test(
+    'obsoleteChunkIds deletes older generation, full range if count bad',
+    () {
+      final old = 'a' * 64;
+      final cur = 'b' * 64;
+      final next = 'c' * 64;
+      expect(
+        obsoleteChunkIds({
+          'previousRevision': old,
+          'previousCount': 3,
+          'revision': cur,
+        }, next),
+        ['$old-0', '$old-1', '$old-2'],
+      );
+      expect(
+        obsoleteChunkIds({
+          'previousRevision': old,
+          'revision': cur,
+        }, next).length,
+        64,
+      );
+      expect(
+        obsoleteChunkIds({
+          'previousRevision': old,
+          'previousCount': -1,
+          'revision': cur,
+        }, next).length,
+        64,
+      );
+      expect(
+        obsoleteChunkIds({
+          'previousRevision': next,
+          'previousCount': 3,
+          'revision': cur,
+        }, next),
+        isEmpty,
+      );
+      expect(
+        obsoleteChunkIds({
+          'previousRevision': cur,
+          'previousCount': 3,
+          'revision': cur,
+        }, next),
+        isEmpty,
+      );
+      expect(obsoleteChunkIds(null, next), isEmpty);
+      expect(
+        obsoleteChunkIds({'previousRevision': 'junk', 'revision': cur}, next),
+        isEmpty,
+      );
+    },
+  );
 }

@@ -3,7 +3,7 @@ import '../../settings/providers/settings_provider.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'dart:async';
 import 'dart:convert';
-import 'dart:io' show File;
+import 'dart:io' show Directory, File;
 import 'dart:math';
 import 'dart:typed_data';
 import 'package:path_provider/path_provider.dart';
@@ -287,9 +287,13 @@ class FirebaseSyncService {
     'semester': _prefs.getInt('active_semester_id', defaultValue: 1),
   };
 
-  String _revision(Map<String, dynamic>? data) => data == null
-      ? ''
-      : data['revision'] as String? ?? 'legacy-${data['lastSynced']}';
+  String _revision(Map<String, dynamic>? data) {
+    if (data == null) return '';
+    final revision = data['revision'];
+    if (revision == null) return 'legacy-${data['lastSynced']}';
+    if (revision is! String) throw const FormatException('Bad revision');
+    return revision;
+  }
 
   String? _conflictingRevision;
   String? get conflictingRevision => _conflictingRevision;
@@ -338,17 +342,8 @@ class FirebaseSyncService {
         });
       }
       // Keep one previous generation for recovery. Delete only older chunks.
-      final obsolete = remote?['previousRevision'];
-      final obsoleteCount = remote?['previousCount'];
-      if (obsolete is String &&
-          obsolete != revision &&
-          obsolete != remote?['revision'] &&
-          RegExp(r'^[a-f0-9]{64}$').hasMatch(obsolete) &&
-          obsoleteCount is int &&
-          obsoleteCount <= 64) {
-        for (var i = 0; i < obsoleteCount; i++) {
-          tx.delete(chunks.doc('$obsolete-$i'));
-        }
+      for (final id in obsoleteChunkIds(remote, revision)) {
+        tx.delete(chunks.doc(id));
       }
       tx.set(latest, {
         'previousRevision': remote?['revision'],
@@ -416,7 +411,9 @@ class FirebaseSyncService {
             .collection('chunks')
             .doc('$revision-$i')
             .get(const GetOptions(source: Source.server));
-        final blob = doc.data()?['data'] as Blob;
+        final rawBlob = doc.data()?['data'];
+        if (rawBlob is! Blob) throw const FormatException();
+        final blob = rawBlob;
         if (blob.bytes.length > 512 * 1024) throw const FormatException();
         bytes.add(blob.bytes);
       }
@@ -515,6 +512,24 @@ class FirebaseSyncService {
         _prefs.setBool('sync_pending', false),
       ]);
       await WidgetService.instance.updateWidget();
+      // Rescue snapshots are full-database JSON: keep only the newest two.
+      try {
+        final dir = Directory(path);
+        final rescues =
+            dir
+                .listSync()
+                .whereType<File>()
+                .where(
+                  (f) =>
+                      f.path.contains('/${db.name}-before-restore-') &&
+                      f.path.endsWith('.json'),
+                )
+                .toList()
+              ..sort((a, b) => b.path.compareTo(a.path));
+        for (final old in rescues.skip(2)) {
+          await old.delete().catchError((_) => old);
+        }
+      } catch (_) {}
       return 'Restore complete! Restart Attendify to refresh all views.';
     } finally {
       _restoring = false;
@@ -595,4 +610,24 @@ void validateSnapshot(Map<String, dynamic> data) {
   if (ids['profiles']!.isEmpty || ids['semesters']!.isEmpty) {
     throw const FormatException('Empty backup');
   }
+}
+
+/// Chunk document IDs of the generation older than the previous one.
+/// When the stored count is missing/invalid the full 0..63 range is
+/// deleted (non-existent docs are a no-op) so the manifest overwrite
+/// cannot orphan chunks by losing their pointer.
+List<String> obsoleteChunkIds(
+  Map<String, dynamic>? remote,
+  String newRevision,
+) {
+  final obsolete = remote?['previousRevision'];
+  if (obsolete is! String ||
+      obsolete == newRevision ||
+      obsolete == remote?['revision'] ||
+      !RegExp(r'^[a-f0-9]{64}$').hasMatch(obsolete)) {
+    return const [];
+  }
+  final count = remote?['previousCount'];
+  final n = (count is int && count >= 1 && count <= 64) ? count : 64;
+  return [for (var i = 0; i < n; i++) '$obsolete-$i'];
 }

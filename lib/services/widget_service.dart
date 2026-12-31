@@ -130,11 +130,28 @@ class WidgetService {
   /// Reads today's schedule + subjects + attendance from Isar and pushes
   /// the serialized JSON to SharedPreferences so the Glance widget can render.
   Future<void> _tail = Future.value();
+  bool _refreshRunning = false;
+  bool _refreshDirty = false;
 
   Future<void> updateWidget() {
     if (!kIsWeb && Platform.isWindows) return Future.value();
-    // Serialize overlapping refreshes so an older run cannot publish last.
-    final run = _tail.then((_) => _updateWidgetNow());
+    // Coalesce bursts: one running refresh plus at most one trailing run,
+    // instead of queueing a full-semester scan per repository write.
+    if (_refreshRunning) {
+      _refreshDirty = true;
+      return _tail;
+    }
+    _refreshRunning = true;
+    final run = () async {
+      try {
+        do {
+          _refreshDirty = false;
+          await _updateWidgetNow();
+        } while (_refreshDirty);
+      } finally {
+        _refreshRunning = false;
+      }
+    }();
     _tail = run.catchError((_) {});
     return run;
   }
@@ -217,6 +234,10 @@ class WidgetService {
       );
       var totalPresentAll = 0;
       var totalLecturesAll = 0;
+      final attendancesBySubject = <int, List<Attendance>>{};
+      for (final a in allAttendances) {
+        attendancesBySubject.putIfAbsent(a.subjectId, () => []).add(a);
+      }
       for (final subject in subjects) {
         if (activeSemester == null) {
           subjectHasData[subject.id] = false;
@@ -225,7 +246,7 @@ class WidgetService {
         }
         final summary = AttendanceEngine.calculateSubjectSummary(
           subject.id,
-          allAttendances,
+          attendancesBySubject[subject.id] ?? const [],
           settings,
           activeSemester,
           today: now,

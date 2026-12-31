@@ -15,14 +15,17 @@ abstract final class AppTheme {
   // ── Theme Getters ─────────────────────────────────────────────────────────────
 
   /// Light theme.
-  static ThemeData get light => _build(AppColorScheme.light, Brightness.light);
+  static final ThemeData light = _build(AppColorScheme.light, Brightness.light);
 
   /// Dark theme.
-  static ThemeData get dark => _build(AppColorScheme.dark, Brightness.dark);
+  static final ThemeData dark = _build(AppColorScheme.dark, Brightness.dark);
 
   /// AMOLED / true-black dark theme.
   /// Uses [AppColorScheme.amoled] which has a pure #000000 surface.
-  static ThemeData get amoled => _build(AppColorScheme.amoled, Brightness.dark);
+  static final ThemeData amoled = _build(
+    AppColorScheme.amoled,
+    Brightness.dark,
+  );
 
   /// Reusable compact tonal button style for inline/trailing actions.
   ///
