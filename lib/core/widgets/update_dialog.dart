@@ -1,17 +1,21 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../constants/app_radius.dart';
-import '../../features/backup/providers/backup_provider.dart';
 import '../../services/update_service.dart';
 
 class UpdateDialog extends ConsumerStatefulWidget {
   final UpdateInfo updateInfo;
   final UpdateService updateService;
 
+  /// Creates the pre-update auto-backup; injected by the caller so core
+  /// never imports the backup feature (CORE-20). Returns success.
+  final Future<bool> Function() createAutoBackup;
+
   const UpdateDialog({
     super.key,
     required this.updateInfo,
     required this.updateService,
+    required this.createAutoBackup,
   });
 
   @override
@@ -33,9 +37,7 @@ class _UpdateDialogState extends ConsumerState<UpdateDialog> {
       _error = null;
     });
 
-    final saved = await ref
-        .read(backupControllerProvider.notifier)
-        .createAutoBackup();
+    final saved = await widget.createAutoBackup();
     if (!mounted) return;
     _backupReady = saved;
     if (!saved) {

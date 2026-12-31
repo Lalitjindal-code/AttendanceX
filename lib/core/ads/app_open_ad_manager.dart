@@ -64,7 +64,9 @@ class AppOpenAdManager {
         onAdFailedToLoad?.call();
         return;
       }
-    } catch (_) {}
+    } catch (_) {
+      // Optional eligibility check; fall through to normal ad flow.
+    }
 
     if (_appOpenAd != null && !_isAdExpired()) {
       onAdLoaded?.call();
@@ -137,7 +139,9 @@ class AppOpenAdManager {
         onAdDismissed?.call();
         return;
       }
-    } catch (_) {}
+    } catch (_) {
+      // Optional eligibility check; fall through to normal ad flow.
+    }
 
     if (!isAdAvailable) {
       debugPrint('Tried to show ad before available.');

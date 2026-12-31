@@ -377,6 +377,6 @@ class ImportTimetableAiads3rdSem {
     });
 
     await prefs.setString(PreferencesService.keySemesterStart, '2026-07-13');
-    WidgetService.instance.updateWidget();
+    await WidgetService.instance.updateWidget();
   }
 }

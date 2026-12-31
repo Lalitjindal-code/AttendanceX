@@ -220,10 +220,14 @@ Future<void> _openSession(String? uid) async {
   if (raw.getString('session_uid') != uid || uid == null) {
     try {
       await NotificationService.instance.cancelAllNotifications();
-    } catch (_) {}
+    } catch (e) {
+      debugPrint('Session switch: notification cancel failed: $e');
+    }
     try {
       await WidgetService.instance.clear();
-    } catch (_) {}
+    } catch (e) {
+      debugPrint('Session switch: widget clear failed: $e');
+    }
   }
   await raw.remove('session_uid');
   // Account deletion local wipe: remove the deleted account's store and
@@ -232,7 +236,9 @@ Future<void> _openSession(String? uid) async {
   if (uid == null && pendingWipe != null) {
     try {
       await IsarService.instance.wipeStore(pendingWipe);
-    } catch (_) {}
+    } catch (e) {
+      debugPrint('Session switch: pending wipe failed: $e');
+    }
     final prefix = '$pendingWipe.';
     for (final key in raw.getKeys().where((k) => k.startsWith(prefix))) {
       await raw.remove(key);
@@ -365,8 +371,15 @@ class AttendifyApp extends ConsumerWidget {
     ref.listen(firebaseSyncOrchestratorProvider, (_, __) {});
     // Keep the FCM token orchestrator alive
     ref.listen(fcmTokenOrchestratorProvider, (_, __) {});
-    // Keep ad-free state (including admin exemption) synced globally
+    // Keep ad-free state synced globally; admin exemption is pushed from
+    // the auth feature here so core/ads never imports features (CORE-20).
     ref.listen(adFreeProvider, (_, __) {});
+    ref.listen<AsyncValue<bool>>(adminAccessProvider, (_, next) {
+      final isAdmin = next.valueOrNull;
+      if (isAdmin != null) {
+        ref.read(adFreeProvider.notifier).syncAdminExemption(isAdmin);
+      }
+    });
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
       NotificationService.instance.deliverPendingLaunch();

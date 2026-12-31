@@ -23,6 +23,7 @@ import '../widgets/quick_stats_row.dart';
 import '../widgets/next_class_card.dart';
 import '../widgets/timeline_connector.dart';
 import '../../auth/providers/auth_provider.dart';
+import '../../backup/providers/backup_provider.dart';
 import '../../../engines/attendance_engine.dart';
 import '../../../core/utils/haptics.dart';
 import '../../../core/widgets/banner_ad_widget.dart';
@@ -194,6 +195,9 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
               builder: (_) => UpdateDialog(
                 updateInfo: updateInfo,
                 updateService: updateService,
+                createAutoBackup: () => ref
+                    .read(backupControllerProvider.notifier)
+                    .createAutoBackup(),
               ),
             );
           },

@@ -29,13 +29,13 @@ class ConsentManager {
           _loadConsentForm(onConsentGatheringCompleteListener);
         } else {
           // No form available, but we successfully updated consent info.
-          _initializeIfReady(onConsentGatheringCompleteListener);
+          unawaited(_initializeIfReady(onConsentGatheringCompleteListener));
         }
       },
       (FormError error) {
         debugPrint('Consent info update failed: ${error.message}');
         // Proceed anyway, fallback to default behavior (e.g. initialize ads if previously granted or outside EEA)
-        _initializeIfReady(onConsentGatheringCompleteListener);
+        unawaited(_initializeIfReady(onConsentGatheringCompleteListener));
       },
     );
   }
@@ -51,15 +51,15 @@ class ConsentManager {
             if (formError != null) {
               debugPrint('Consent form show failed: ${formError.message}');
             }
-            _initializeIfReady(onConsentGatheringCompleteListener);
+            unawaited(_initializeIfReady(onConsentGatheringCompleteListener));
           });
         } else {
-          _initializeIfReady(onConsentGatheringCompleteListener);
+          unawaited(_initializeIfReady(onConsentGatheringCompleteListener));
         }
       },
       (FormError formError) {
         debugPrint('Consent form load failed: ${formError.message}');
-        _initializeIfReady(onConsentGatheringCompleteListener);
+        unawaited(_initializeIfReady(onConsentGatheringCompleteListener));
       },
     );
   }

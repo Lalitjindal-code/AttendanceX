@@ -305,6 +305,6 @@ class ImportTimetableCseBlockchain1stSem {
     });
 
     await prefs.setString(PreferencesService.keySemesterStart, '2026-08-17');
-    WidgetService.instance.updateWidget();
+    await WidgetService.instance.updateWidget();
   }
 }
