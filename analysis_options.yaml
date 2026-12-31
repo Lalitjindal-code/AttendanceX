@@ -13,6 +13,8 @@ analyzer:
     invalid_annotation_target: ignore
     missing_required_param: error
     missing_return: error
+    unawaited_futures: info
+    avoid_dynamic_calls: info
 
 linter:
   rules:
@@ -28,3 +30,5 @@ linter:
     - prefer_single_quotes
     - cancel_subscriptions
     - close_sinks
+    - unawaited_futures
+    - avoid_dynamic_calls

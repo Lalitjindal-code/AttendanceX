@@ -1,3 +1,4 @@
+import 'dart:async';
 import '../../../core/widgets/account_widgets.dart';
 import 'dart:ui' as ui;
 import 'package:flutter/foundation.dart';
@@ -63,11 +64,37 @@ class _TimetableQrScreenState extends ConsumerState<TimetableQrScreen> {
       if (ref.read(semesterStateProvider)?.id != semester.id) {
         throw StateError('Semester changed.');
       }
-      final preview = TimetablePreview.load(
-        db,
-        semester.id,
-        TimetableQr.decode(raw),
-      );
+      final page = TimetableQr.decodePage(raw);
+      if (page.pages > 1) {
+        // One scanned page of a multi-page set is a partial timetable:
+        // never import it silently as if it were complete.
+        final proceed = await showDialog<bool>(
+          context: context,
+          builder: (context) => AlertDialog(
+            title: const Text('Partial timetable'),
+            content: Text(
+              'This is page ${page.page} of ${page.pages}. '
+              'Importing it adds only the classes on this page. '
+              'Scan every page to import the full timetable.',
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(context).pop(false),
+                child: const Text('Cancel'),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.of(context).pop(true),
+                child: const Text('Import this page'),
+              ),
+            ],
+          ),
+        );
+        if (proceed != true || !mounted) return;
+        if (ref.read(semesterStateProvider)?.id != semester.id) {
+          throw StateError('Semester changed.');
+        }
+      }
+      final preview = TimetablePreview.load(db, semester.id, page.rows);
       final result = await Navigator.of(context).push<int>(
         MaterialPageRoute(
           builder: (_) => _Preview(preview: preview, semester: semester.name),
@@ -464,7 +491,7 @@ class _PreviewState extends ConsumerState<_Preview> {
             identical(ref.read(isarProvider), db),
       );
       if (mounted) {
-        WidgetService.instance.updateWidget();
+        unawaited(WidgetService.instance.updateWidget());
         Navigator.pop(context, added);
       }
     } catch (_) {
