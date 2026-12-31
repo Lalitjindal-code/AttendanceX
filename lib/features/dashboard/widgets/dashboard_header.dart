@@ -44,7 +44,7 @@ class _HeaderState extends ConsumerState<DashboardHeader>
     timer?.cancel();
     if (!active || !TickerMode.valuesOf(context).enabled) return;
     now = DateTime.now();
-    refreshCount();
+    unawaited(refreshCount());
     timer = Timer(
       Duration(milliseconds: 60000 - now.second * 1000 - now.millisecond),
       () {
@@ -100,7 +100,7 @@ class _HeaderState extends ConsumerState<DashboardHeader>
       onProfile: () => unawaited(context.push(AppRoutes.profile)),
       onBell: () async {
         await context.push(AppRoutes.notifications);
-        if (mounted) refreshCount();
+        if (mounted) unawaited(refreshCount());
       },
     );
   }

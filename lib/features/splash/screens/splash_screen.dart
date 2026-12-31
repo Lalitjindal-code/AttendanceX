@@ -63,50 +63,55 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
         unawaited(_navigateToDashboard());
       }
     });
-    ConsentManager().gatherConsent((canRequestAds) async {
-      _consentTimeout?.cancel();
-      if (!mounted || _navigating) return;
-      if (!canRequestAds) {
-        unawaited(_navigateToDashboard());
-        return;
-      }
-      try {
-        await AdNetworkController.instance.initialize();
-        await MobileAds.instance.initialize();
-
+    unawaited(
+      ConsentManager().gatherConsent((canRequestAds) async {
+        _consentTimeout?.cancel();
         if (!mounted || _navigating) return;
-        UnityAds.init(
-          gameId: '800356638',
-          testMode: kDebugMode,
-          onComplete: () => debugPrint('Unity initialized'),
-          onFailed: (error, message) =>
-              debugPrint('Unity failed: $error $message'),
-        );
-
-        // If the active network is Unity, we don't need to show an AdMob App Open Ad.
-        // Navigate to dashboard immediately to speed up startup.
-        if (AdNetworkController.instance.activeNetwork == AdNetworkType.unity) {
-          if (mounted && !_navigating) unawaited(_navigateToDashboard());
+        if (!canRequestAds) {
+          unawaited(_navigateToDashboard());
           return;
         }
+        try {
+          await AdNetworkController.instance.initialize();
+          await MobileAds.instance.initialize();
 
-        // 4. Start loading App Open Ad and set up lifecycle reactor for warm starts
-        AppLifecycleReactor.instance.listenToAppStateChanges();
+          if (!mounted || _navigating) return;
+          unawaited(
+            UnityAds.init(
+              gameId: '800356638',
+              testMode: kDebugMode,
+              onComplete: () => debugPrint('Unity initialized'),
+              onFailed: (error, message) =>
+                  debugPrint('Unity failed: $error $message'),
+            ),
+          );
 
-        // 5. Try to load and show the ad on cold start with a timeout
-        final bool adShown = await _tryShowAppOpenAdWithTimeout();
+          // If the active network is Unity, we don't need to show an AdMob App Open Ad.
+          // Navigate to dashboard immediately to speed up startup.
+          if (AdNetworkController.instance.activeNetwork ==
+              AdNetworkType.unity) {
+            if (mounted && !_navigating) unawaited(_navigateToDashboard());
+            return;
+          }
 
-        // 6. If ad was not shown (failed or timed out), navigate immediately.
-        // If it WAS shown, the ad's onAdDismissedFullScreenContent callback
-        // will handle the navigation to the dashboard.
-        if (!adShown && mounted && !_navigating) {
-          unawaited(_navigateToDashboard());
+          // 4. Start loading App Open Ad and set up lifecycle reactor for warm starts
+          AppLifecycleReactor.instance.listenToAppStateChanges();
+
+          // 5. Try to load and show the ad on cold start with a timeout
+          final bool adShown = await _tryShowAppOpenAdWithTimeout();
+
+          // 6. If ad was not shown (failed or timed out), navigate immediately.
+          // If it WAS shown, the ad's onAdDismissedFullScreenContent callback
+          // will handle the navigation to the dashboard.
+          if (!adShown && mounted && !_navigating) {
+            unawaited(_navigateToDashboard());
+          }
+        } catch (error) {
+          debugPrint('Startup ads unavailable: $error');
+          if (mounted && !_navigating) unawaited(_navigateToDashboard());
         }
-      } catch (error) {
-        debugPrint('Startup ads unavailable: $error');
-        if (mounted && !_navigating) unawaited(_navigateToDashboard());
-      }
-    });
+      }),
+    );
   }
 
   Future<bool> _checkAdminAdExemption() async {
