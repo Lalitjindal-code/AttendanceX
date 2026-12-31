@@ -598,6 +598,49 @@ class AttendanceRepository {
           .where((r) => isSameCalendarDay(r.date, day))
           .toList();
 
+      // Identity validation (CORE-07): every item must belong to this
+      // semester/day before anything is written, so a stale or foreign
+      // ID can never create/overwrite another semester's record.
+      final subjects = await _isar.subjects
+          .filter()
+          .semesterIdEqualTo(semesterId)
+          .findAll();
+      final subjectIds = {for (final s in subjects) s.id};
+      final schedules = await _isar.schedules
+          .filter()
+          .semesterIdEqualTo(semesterId)
+          .findAll();
+      final scheduleById = {for (final s in schedules) s.id: s};
+      for (final item in items) {
+        if (!subjectIds.contains(item.subjectId)) {
+          throw ArgumentError(
+            'Subject ${item.subjectId} does not belong to semester $semesterId',
+          );
+        }
+        if (item.scheduleId != null) {
+          final schedule = scheduleById[item.scheduleId];
+          if (schedule == null || schedule.subjectId != item.subjectId) {
+            throw ArgumentError(
+              'Schedule ${item.scheduleId} does not match subject '
+              '${item.subjectId} in semester $semesterId',
+            );
+          }
+        }
+        if (item.attendanceId != null) {
+          final row = await _isar.attendances.get(item.attendanceId!);
+          if (row == null ||
+              row.semesterId != semesterId ||
+              row.subjectId != item.subjectId ||
+              row.scheduleId != item.scheduleId ||
+              !isSameCalendarDay(row.date, day)) {
+            throw ArgumentError(
+              'Attendance ${item.attendanceId} does not match the selected '
+              'class on this day',
+            );
+          }
+        }
+      }
+
       for (final item in items) {
         Attendance? existing;
         if (item.attendanceId != null) {

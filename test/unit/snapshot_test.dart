@@ -1,3 +1,5 @@
+import 'package:attendify/database/collections/profile_collection.dart';
+import 'package:attendify/database/collections/semester_collection.dart';
 import 'package:attendify/features/sync/services/firebase_sync_service.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -40,5 +42,28 @@ void main() {
     final data = sample();
     data['history'][0]['attendanceId'] = 99;
     expect(() => validateSnapshot(data), throwsFormatException);
+  });
+
+  test('restore selection survives profile with no semester (FEAT-65)', () {
+    final p1 = Profile()
+      ..id = 1
+      ..name = 'A';
+    final p2 = Profile()
+      ..id = 2
+      ..name = 'B';
+    final sem = Semester()
+      ..id = 9
+      ..profileId = 2
+      ..name = 'S'
+      ..startDate = DateTime(2026)
+      ..endDate = DateTime(2026, 6);
+    final sel = selectRestoreSelection(
+      [p1, p2],
+      [sem],
+      profileId: 1,
+      semesterId: 9,
+    );
+    expect(sel.profile.id, 2);
+    expect(sel.semester.id, 9);
   });
 }

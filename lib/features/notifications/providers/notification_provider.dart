@@ -30,7 +30,11 @@ class NotificationOrchestrator extends _$NotificationOrchestrator {
     final semester = ref.watch(semesterStateProvider);
 
     if (semester == null) {
-      return Stream.value(null);
+      // No active semester: clear previously scheduled reminders instead
+      // of leaving stale alerts from the deleted/switched semester.
+      return Stream.fromFuture(
+        NotificationService.instance.syncNotifications(const []),
+      );
     }
 
     return Rx.combineLatest4(

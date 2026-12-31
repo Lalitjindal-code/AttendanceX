@@ -459,15 +459,14 @@ class FirebaseSyncService {
     final semesters = (data['semesters'] as List)
         .map((e) => Semester.fromMap(e))
         .toList();
-    final profile = profiles.firstWhere(
-      (p) => p.id == data['profile'],
-      orElse: () => profiles.first,
+    final selection = selectRestoreSelection(
+      profiles,
+      semesters,
+      profileId: data['profile'],
+      semesterId: data['semester'],
     );
-    final owned = semesters.where((s) => s.profileId == profile.id);
-    final semester = owned.firstWhere(
-      (s) => s.id == data['semester'],
-      orElse: () => owned.first,
-    );
+    final profile = selection.profile;
+    final semester = selection.semester;
     if (_owner != uid || _changes != version) {
       return 'Local changes detected. Restore cancelled.';
     }
@@ -514,6 +513,29 @@ class FirebaseSyncService {
       _restoring = false;
     }
   });
+}
+
+/// Picks the active profile/semester for a restored snapshot without
+/// crashing when the stored profile owns no semester (FEAT-65): fall back
+/// to the first semester and *its* profile so the pair stays consistent.
+/// Callers must run [validateSnapshot] first (non-empty profiles/semesters,
+/// every semester's profile exists).
+({Profile profile, Semester semester}) selectRestoreSelection(
+  List<Profile> profiles,
+  List<Semester> semesters, {
+  required Object? profileId,
+  required Object? semesterId,
+}) {
+  final preferred = profiles.where((p) => p.id == profileId).firstOrNull;
+  if (preferred != null) {
+    final owned = semesters.where((s) => s.profileId == preferred.id);
+    final semester =
+        owned.where((s) => s.id == semesterId).firstOrNull ?? owned.firstOrNull;
+    if (semester != null) return (profile: preferred, semester: semester);
+  }
+  final semester = semesters.first;
+  final profile = profiles.firstWhere((p) => p.id == semester.profileId);
+  return (profile: profile, semester: semester);
 }
 
 void validateSnapshot(Map<String, dynamic> data) {

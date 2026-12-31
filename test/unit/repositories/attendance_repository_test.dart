@@ -3,6 +3,7 @@ import 'package:attendify/core/errors/app_exception.dart';
 import 'package:attendify/database/collections/attendance_collection.dart';
 import 'package:attendify/database/collections/attendance_history_collection.dart';
 import 'package:attendify/database/collections/schedule_collection.dart';
+import 'package:attendify/database/collections/subject_collection.dart';
 import 'package:attendify/database/repositories/attendance_repository.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:isar_community/isar.dart';
@@ -15,7 +16,12 @@ void main() {
   setUpAll(() async {
     await initializeTestIsar();
     isar = await Isar.open(
-      [AttendanceSchema, AttendanceHistorySchema, ScheduleSchema],
+      [
+        AttendanceSchema,
+        AttendanceHistorySchema,
+        ScheduleSchema,
+        SubjectSchema,
+      ],
       directory: '',
       name: 'attendance_test_db',
     );
@@ -419,6 +425,53 @@ void main() {
       expect(restored.date.isUtc, isFalse);
       expect(restored.date.hour, 0);
       expect(restored.date.minute, 0);
+    });
+    test('markSelected rejects foreign subject/schedule (CORE-07)', () async {
+      final subject = Subject()
+        ..semesterId = 1
+        ..name = 'Maths';
+      await isar.writeTxn(() async => isar.subjects.put(subject));
+      await expectLater(
+        repository.markSelectedClassesStatus(
+          date: DateTime(2026, 1, 5),
+          semesterId: 2,
+          status: AttendanceStatus.present,
+          items: [
+            (subjectId: subject.id, scheduleId: null, attendanceId: null),
+          ],
+        ),
+        throwsArgumentError,
+      );
+      final schedule = Schedule()
+        ..semesterId = 1
+        ..subjectId = 999
+        ..dayOfWeek = 1
+        ..startTime = '09:00'
+        ..endTime = '10:00';
+      await isar.writeTxn(() async => isar.schedules.put(schedule));
+      await expectLater(
+        repository.markSelectedClassesStatus(
+          date: DateTime(2026, 1, 5),
+          semesterId: 1,
+          status: AttendanceStatus.present,
+          items: [
+            (
+              subjectId: subject.id,
+              scheduleId: schedule.id,
+              attendanceId: null,
+            ),
+          ],
+        ),
+        throwsArgumentError,
+      );
+      expect(await isar.attendances.where().findAll(), isEmpty);
+      await repository.markSelectedClassesStatus(
+        date: DateTime(2026, 1, 5),
+        semesterId: 1,
+        status: AttendanceStatus.present,
+        items: [(subjectId: subject.id, scheduleId: null, attendanceId: null)],
+      );
+      expect(await isar.attendances.where().findAll(), hasLength(1));
     });
   });
 }

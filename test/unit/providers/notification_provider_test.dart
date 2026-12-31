@@ -209,6 +209,11 @@ class FakeSettings extends Settings {
   );
 }
 
+class NullSemesterState extends SemesterState {
+  @override
+  Semester? build() => null;
+}
+
 class FakeSemesterState extends SemesterState {
   @override
   Semester? build() => Semester()
@@ -291,6 +296,31 @@ void main() {
     );
     expect(synced.single.payload, contains('"scheduleId":101'));
 
+    container.dispose();
+  });
+
+  test('null semester clears stale reminders (FEAT-30)', () async {
+    final mockService = MockNotificationService();
+    final originalService = NotificationService.instance;
+    NotificationService.setInstanceForTesting(mockService);
+    addTearDown(
+      () => NotificationService.setInstanceForTesting(originalService),
+    );
+    final container = ProviderContainer(
+      overrides: [
+        isarProvider.overrideWithValue(isar),
+        subjectRepositoryProvider.overrideWithValue(FakeSubjectRepository()),
+        scheduleRepositoryProvider.overrideWithValue(FakeScheduleRepository()),
+        attendanceRepositoryProvider.overrideWithValue(
+          FakeAttendanceRepository(),
+        ),
+        settingsProvider.overrideWith(() => FakeSettings()),
+        semesterStateProvider.overrideWith(() => NullSemesterState()),
+      ],
+    );
+    container.listen(notificationOrchestratorProvider, (_, __) {});
+    await container.read(notificationOrchestratorProvider.future);
+    expect(mockService.lastSyncedNotifications, isEmpty);
     container.dispose();
   });
 }
