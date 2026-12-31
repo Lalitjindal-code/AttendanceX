@@ -1,3 +1,4 @@
+import 'dart:async' show unawaited;
 import 'package:local_auth/local_auth.dart';
 import 'package:attendify/core/constants/app_colors.dart';
 import 'package:attendify/core/theme/app_color_scheme.dart';
@@ -122,6 +123,25 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         });
       }
     });
+  }
+
+  /// Runs a settings write and surfaces failures instead of letting the
+  /// discarded future fail silently (switch would appear to flip, then
+  /// revert on next launch with no explanation).
+  void _guarded(Future<void> Function() action) {
+    unawaited(() async {
+      try {
+        await action();
+      } catch (_) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Could not save that setting. Try again.'),
+            ),
+          );
+        }
+      }
+    }());
   }
 
   Future<void> _loadVersion() async {
@@ -467,7 +487,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                           context,
                           mode,
                           settings.themeMode == mode,
-                          () => notifier.updateThemeMode(mode),
+                          () => _guarded(() => notifier.updateThemeMode(mode)),
                         ),
                       ),
                     ),
@@ -497,7 +517,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 ).colorScheme.onSurface.withValues(alpha: 0.4),
                 trackOutlineColor: WidgetStateProperty.all(Colors.transparent),
                 onChanged: settings.themeMode != ThemeMode.light
-                    ? (val) => notifier.updateIsAmoled(val)
+                    ? (val) => _guarded(() => notifier.updateIsAmoled(val))
                     : null,
               ),
             ),
@@ -589,8 +609,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   Widget _buildAcademicProfileSection(
     BuildContext context,
     WidgetRef ref,
-    var semester,
-    var semesterNotifier,
+    Semester? semester,
+    SemesterState semesterNotifier,
   ) {
     final dateFormat = DateFormat('MMM d, yyyy');
 
@@ -672,9 +692,11 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                       }
                       return;
                     }
-                    semesterNotifier.updateSemesterDates(
-                      date,
-                      semester.endDate,
+                    _guarded(
+                      () => semesterNotifier.updateSemesterDates(
+                        date,
+                        semester.endDate,
+                      ),
                     );
                   }
                 },
@@ -702,9 +724,11 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                         icon: const Icon(Icons.close_rounded, size: 18),
                         tooltip: 'Clear end date',
                         onPressed: () {
-                          semesterNotifier.updateSemesterDates(
-                            semester.startDate,
-                            null,
+                          _guarded(
+                            () => semesterNotifier.updateSemesterDates(
+                              semester.startDate,
+                              null,
+                            ),
                           );
                         },
                       ),
@@ -841,7 +865,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     onChanged: (val) => setState(() => _goalDraft = val),
                     onChangeEnd: (val) {
                       setState(() => _goalDraft = null);
-                      notifier.updateDefaultGoal(val);
+                      _guarded(() => notifier.updateDefaultGoal(val));
                     },
                   ),
                 ],
@@ -864,7 +888,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               ),
               trailing: Switch(
                 value: settings.medicalCountsAsPresent,
-                onChanged: (value) => notifier.updateMedicalPolicy(value),
+                onChanged: (value) =>
+                    _guarded(() => notifier.updateMedicalPolicy(value)),
               ),
             ),
             Divider(
@@ -893,7 +918,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     ),
                 ],
                 onChanged: (mode) {
-                  if (mode != null) notifier.updateGtMode(mode);
+                  if (mode != null) _guarded(() => notifier.updateGtMode(mode));
                 },
               ),
             ),
@@ -1013,7 +1038,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 onChanged: settings.notificationsEnabled
                     ? (val) {
                         if (val != null) {
-                          notifier.updateLectureReminderMinutes(val);
+                          _guarded(
+                            () => notifier.updateLectureReminderMinutes(val),
+                          );
                         }
                       }
                     : null,
@@ -1039,7 +1066,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 ).colorScheme.onSurface.withValues(alpha: 0.4),
                 trackOutlineColor: WidgetStateProperty.all(Colors.transparent),
                 onChanged: settings.notificationsEnabled
-                    ? (val) => notifier.updateDailyReminderEnabled(val)
+                    ? (val) => _guarded(
+                        () => notifier.updateDailyReminderEnabled(val),
+                      )
                     : null,
               ),
             ),
@@ -1373,21 +1402,23 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   /* Offer the URL if no browser is available. */
                 }
                 if (context.mounted) {
-                  showDialog<void>(
-                    context: context,
-                    builder: (c) => AlertDialog(
-                      title: appDialogTitle(
-                        c,
-                        icon: Icons.open_in_new_rounded,
-                        title: 'Open in your browser',
-                      ),
-                      content: SelectableText(url.toString()),
-                      actions: [
-                        TextButton(
-                          onPressed: () => Navigator.pop(c),
-                          child: const Text('Close'),
+                  unawaited(
+                    showDialog<void>(
+                      context: context,
+                      builder: (c) => AlertDialog(
+                        title: appDialogTitle(
+                          c,
+                          icon: Icons.open_in_new_rounded,
+                          title: 'Open in your browser',
                         ),
-                      ],
+                        content: SelectableText(url.toString()),
+                        actions: [
+                          TextButton(
+                            onPressed: () => Navigator.pop(c),
+                            child: const Text('Close'),
+                          ),
+                        ],
+                      ),
                     ),
                   );
                 }
@@ -1648,7 +1679,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   void _showEditSemesterNameDialog(
     BuildContext context,
     String currentName,
-    var semesterNotifier,
+    SemesterState semesterNotifier,
   ) async {
     final newName = await showDialog<String>(
       context: context,
@@ -1660,7 +1691,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       ),
     );
     if (newName != null && newName.isNotEmpty) {
-      semesterNotifier.updateSemesterName(newName);
+      _guarded(() => semesterNotifier.updateSemesterName(newName));
     }
   }
 }
@@ -2260,19 +2291,30 @@ class _IncludedSubjectsDialogState
                     value: subject.isIncludedInOverall,
                     activeThumbColor: Theme.of(context).colorScheme.primary,
                     onChanged: (val) async {
+                      final messenger = ScaffoldMessenger.of(context);
+                      final previous = subject.isIncludedInOverall;
                       subject.isIncludedInOverall = val;
                       setState(() {});
-                      final repo = widget.ref.read(subjectRepositoryProvider);
-                      await repo.update(subject);
-                      // Trigger dashboard rebuild by updating a dummy pref or reloading
-                      widget.ref
-                          .read(settingsProvider.notifier)
-                          .updateDefaultGoal(
-                            widget.ref
-                                .read(settingsProvider)
-                                .defaultGoalPercentage,
+                      try {
+                        await widget.ref
+                            .read(subjectRepositoryProvider)
+                            .update(subject);
+                        // Subject streams drive dashboard/analytics
+                        // rebuilds; no dummy settings write is needed.
+                        await WidgetService.instance.updateWidget();
+                      } catch (_) {
+                        subject.isIncludedInOverall = previous;
+                        if (mounted) {
+                          setState(() {});
+                          messenger.showSnackBar(
+                            const SnackBar(
+                              content: Text(
+                                'Could not update subject inclusion.',
+                              ),
+                            ),
                           );
-                      WidgetService.instance.updateWidget();
+                        }
+                      }
                     },
                   );
                 },

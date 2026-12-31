@@ -1,3 +1,4 @@
+import 'dart:async' show unawaited;
 import 'package:flutter/material.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:isar_community/isar.dart';
@@ -176,7 +177,7 @@ class Settings extends _$Settings {
   Future<void> updateThemeMode(ThemeMode mode) async {
     state = state.copyWith(themeMode: mode);
     await _prefs.setString(PreferencesService.keyThemeMode, mode.name);
-    WidgetService.instance.updateWidget();
+    unawaited(WidgetService.instance.updateWidget());
   }
 
   Future<void> updateDefaultGoal(double goal) => _serialized(() async {
@@ -197,7 +198,7 @@ class Settings extends _$Settings {
     await _saveActiveProfile(profile);
     await _prefs.setDouble(PreferencesService.keyDefaultGoal, normalized);
     state = state.copyWith(defaultGoalPercentage: normalized);
-    WidgetService.instance.updateWidget();
+    unawaited(WidgetService.instance.updateWidget());
   });
 
   Future<void> updateMedicalPolicy(bool countsAsPresent) =>
@@ -214,11 +215,6 @@ class Settings extends _$Settings {
     await _saveActiveProfile(profile);
     state = state.copyWith(gtMode: mode);
   });
-
-  Future<void> updateSemesterDates(DateTime? start, DateTime? end) async {
-    // Deprecated in SettingsProvider, now managed by SemesterProvider.
-    // Keeping method signature to prevent breakage until fully migrated.
-  }
 
   Future<void> updateNotificationsEnabled(bool enabled) => _serialized(
     () async {
@@ -249,10 +245,6 @@ class Settings extends _$Settings {
     await _saveActiveProfile(profile);
     state = state.copyWith(dailyReminderTime: time);
   });
-
-  Future<void> updatePlannerReminderTime(String time) async {
-    // Note: not currently used, but kept for future compatibility
-  }
 
   Future<void> updateLectureReminderMinutes(int minutes) =>
       _serialized(() async {
@@ -289,7 +281,7 @@ class Settings extends _$Settings {
   Future<void> updateIsAmoled(bool isAmoled) async {
     state = state.copyWith(isAmoled: isAmoled);
     await _prefs.setBool(PreferencesService.keyIsAmoled, isAmoled);
-    WidgetService.instance.updateWidget();
+    unawaited(WidgetService.instance.updateWidget());
   }
 
   Future<void> updateLastBackupDate(DateTime date) async {

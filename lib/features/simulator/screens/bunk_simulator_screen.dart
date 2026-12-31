@@ -229,8 +229,14 @@ class _SimulatorPanelState extends State<SimulatorPanel> {
         ),
         const SizedBox(height: 16),
         if (included.isEmpty)
-          const Text(
-            'Choose an individual subject or include subjects in overall attendance.',
+          Text(
+            // Distinguish "everything is inactive" (nothing to choose)
+            // from "active but excluded from overall" (choice exists).
+            widget.subjects.every((s) => !s.isActive)
+                ? 'All subjects in this semester are inactive. '
+                      'Activate a subject to simulate attendance.'
+                : 'Choose an individual subject or include subjects in '
+                      'overall attendance.',
           )
         else ...[
           Offstage(

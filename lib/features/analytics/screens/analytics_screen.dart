@@ -1,5 +1,6 @@
 import 'package:go_router/go_router.dart';
 import '../../../core/constants/app_colors.dart';
+import '../../../core/utils/file_name.dart';
 import '../../../core/constants/app_radius.dart';
 import '../../../navigation/app_routes.dart';
 import 'package:attendify/core/models/app_settings.dart';
@@ -63,7 +64,8 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
       }
       await Printing.sharePdf(
         bytes: pdfBytes,
-        filename: 'attendify_report_${semesterName}_$suffix.pdf',
+        filename:
+            'attendify_report_${sanitizeFileNamePart(semesterName)}_$suffix.pdf',
       );
     } catch (e) {
       if (mounted) {

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:flutter/foundation.dart';
@@ -33,6 +34,17 @@ class BackupController extends _$BackupController {
     final settings = ref.watch(settingsProvider.notifier);
     _restoreService = BackupRestoreService(isar, _engine, settings);
     return null; // null means idle, double means progress 0.0 - 1.0
+  }
+
+  Future<void> _queue = Future.value();
+
+  /// Serializes backup/restore operations: concurrent export + restore
+  /// (or two restores) would interleave progress state and file/DB
+  /// writes. Each operation now runs to completion before the next.
+  Future<T> _serialized<T>(Future<T> Function() operation) {
+    final run = _queue.then((_) => operation());
+    _queue = run.then((_) {}, onError: (_) {});
+    return run;
   }
 
   /// One read transaction for every collection, so a backup taken while
@@ -77,7 +89,10 @@ class BackupController extends _$BackupController {
         )
       : null;
 
-  Future<void> createBackup(String customPath) async {
+  Future<void> createBackup(String customPath) =>
+      _serialized(() => _createBackup(customPath));
+
+  Future<void> _createBackup(String customPath) async {
     state = 0.0;
     try {
       final isar = ref.read(isarProvider);
@@ -118,7 +133,9 @@ class BackupController extends _$BackupController {
     }
   }
 
-  Future<Uint8List> generateBackupBytes() async {
+  Future<Uint8List> generateBackupBytes() => _serialized(_generateBackupBytes);
+
+  Future<Uint8List> _generateBackupBytes() async {
     state = 0.0;
     try {
       final isar = ref.read(isarProvider);
@@ -158,7 +175,10 @@ class BackupController extends _$BackupController {
     }
   }
 
-  Future<void> createJsonBackup(String customPath) async {
+  Future<void> createJsonBackup(String customPath) =>
+      _serialized(() => _createJsonBackup(customPath));
+
+  Future<void> _createJsonBackup(String customPath) async {
     state = 0.0;
     try {
       final isar = ref.read(isarProvider);
@@ -199,7 +219,10 @@ class BackupController extends _$BackupController {
     }
   }
 
-  Future<Uint8List> generateJsonBackupBytes() async {
+  Future<Uint8List> generateJsonBackupBytes() =>
+      _serialized(_generateJsonBackupBytes);
+
+  Future<Uint8List> _generateJsonBackupBytes() async {
     state = 0.0;
     try {
       final isar = ref.read(isarProvider);
@@ -243,7 +266,10 @@ class BackupController extends _$BackupController {
     return await _engine.getRestorePreview(path);
   }
 
-  Future<void> restoreBackup(String path) async {
+  Future<void> restoreBackup(String path) =>
+      _serialized(() => _restoreBackup(path));
+
+  Future<void> _restoreBackup(String path) async {
     state = 0.0;
     try {
       await _restoreService.restoreBackup(
@@ -257,7 +283,9 @@ class BackupController extends _$BackupController {
     }
   }
 
-  Future<bool> createAutoBackup() async {
+  Future<bool> createAutoBackup() => _serialized(_createAutoBackup);
+
+  Future<bool> _createAutoBackup() async {
     state = 0.0;
     try {
       final isar = ref.read(isarProvider);

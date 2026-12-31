@@ -262,10 +262,8 @@ class BackupRestoreService {
     await settingsNotifier.updateDefaultGoal(settings.defaultGoalPercentage);
     await settingsNotifier.updateMedicalPolicy(settings.medicalCountsAsPresent);
     await settingsNotifier.updateGtMode(settings.gtMode);
-    await settingsNotifier.updateSemesterDates(
-      settings.semesterStartDate,
-      settings.semesterEndDate,
-    );
+    // Semester dates live on the Semester row (restored above), not in
+    // settings; there is no settings-level date write to replay.
     await settingsNotifier.updateNotificationsEnabled(
       settings.notificationsEnabled,
     );
