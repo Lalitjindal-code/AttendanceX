@@ -60,13 +60,20 @@ class BackupController extends _$BackupController {
   );
 
   int? get _activeProfileId =>
-      PreferencesService.instance.containsKey('active_profile_id')
-      ? PreferencesService.instance.getInt('active_profile_id', defaultValue: 1)
+      PreferencesService.instance.containsKey(
+        PreferencesService.keyActiveProfileId,
+      )
+      ? PreferencesService.instance.getInt(
+          PreferencesService.keyActiveProfileId,
+          defaultValue: 1,
+        )
       : null;
   int? get _activeSemesterId =>
-      PreferencesService.instance.containsKey('active_semester_id')
+      PreferencesService.instance.containsKey(
+        PreferencesService.keyActiveSemesterId,
+      )
       ? PreferencesService.instance.getInt(
-          'active_semester_id',
+          PreferencesService.keyActiveSemesterId,
           defaultValue: 1,
         )
       : null;

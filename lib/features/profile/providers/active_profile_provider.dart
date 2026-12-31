@@ -11,7 +11,7 @@ part 'active_profile_provider.g.dart';
 Stream<Profile> activeProfileStream(Ref ref) {
   final repo = ref.watch(profileRepositoryProvider);
   final activeProfileId = PreferencesService.instance.getInt(
-    'active_profile_id',
+    PreferencesService.keyActiveProfileId,
     defaultValue: 1,
   );
 

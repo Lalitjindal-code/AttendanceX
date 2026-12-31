@@ -1,6 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:isar_community/isar.dart';
-import '../../services/widget_service.dart';
+import '../../core/utils/widget_refresh.dart';
 import '../database_providers.dart';
 import '../collections/academic_task_collection.dart';
 import '../collections/attendance_collection.dart';
@@ -69,7 +69,7 @@ class ProfileRepository {
       }
       await _isar.profiles.delete(id);
     });
-    WidgetService.instance.updateWidget();
+    WidgetRefresh.request();
   }
 
   Future<Profile?> getProfile(int id) async {

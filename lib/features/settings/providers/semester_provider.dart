@@ -17,7 +17,7 @@ class SemesterState extends _$SemesterState {
     final isar = ref.watch(isarProvider);
     final prefs = PreferencesService.instance;
     final activeSemesterId = prefs.getInt(
-      'active_semester_id',
+      PreferencesService.keyActiveSemesterId,
       defaultValue: 1,
     );
 
@@ -25,7 +25,10 @@ class SemesterState extends _$SemesterState {
     // Note: We use the synchronous get to populate initial state
     Semester? semester = isar.semesters.getSync(activeSemesterId);
 
-    final profileId = prefs.getInt('active_profile_id', defaultValue: 1);
+    final profileId = prefs.getInt(
+      PreferencesService.keyActiveProfileId,
+      defaultValue: 1,
+    );
     if (semester == null || semester.profileId != profileId) {
       semester = isar.semesters
           .filter()
@@ -33,7 +36,12 @@ class SemesterState extends _$SemesterState {
           .findFirstSync();
       if (semester != null) {
         // Defer async side-effect — can't await inside a sync build()
-        Future(() => prefs.setInt('active_semester_id', semester!.id));
+        Future(
+          () => prefs.setInt(
+            PreferencesService.keyActiveSemesterId,
+            semester!.id,
+          ),
+        );
       }
     }
 
@@ -143,7 +151,7 @@ class SemesterState extends _$SemesterState {
       final isar = ref.read(isarProvider);
       final prefs = PreferencesService.instance;
       final activeProfileId = prefs.getInt(
-        'active_profile_id',
+        PreferencesService.keyActiveProfileId,
         defaultValue: 1,
       );
 
@@ -169,7 +177,7 @@ class SemesterState extends _$SemesterState {
           .upsertSemester(current);
       current.id = newSemId;
 
-      await prefs.setInt('active_semester_id', newSemId);
+      await prefs.setInt(PreferencesService.keyActiveSemesterId, newSemId);
       state = current;
       await _syncProfileAndWidget(name);
     } else {
@@ -223,7 +231,10 @@ class SemesterState extends _$SemesterState {
       throw ArgumentError('End date precedes semester start');
     }
     final prefs = PreferencesService.instance;
-    final activeProfileId = prefs.getInt('active_profile_id', defaultValue: 1);
+    final activeProfileId = prefs.getInt(
+      PreferencesService.keyActiveProfileId,
+      defaultValue: 1,
+    );
     final sem = Semester()
       ..profileId = activeProfileId
       ..name = name.trim()
@@ -243,7 +254,9 @@ class SemesterState extends _$SemesterState {
   /// Clears the active semester (e.g. the last semester was deleted) so
   /// the app stops running on a deleted semester and orphaning new data.
   Future<void> clearActiveSemester() async {
-    await PreferencesService.instance.remove('active_semester_id');
+    await PreferencesService.instance.remove(
+      PreferencesService.keyActiveSemesterId,
+    );
     state = null;
     WidgetService.instance.updateWidget();
   }
@@ -253,10 +266,13 @@ class SemesterState extends _$SemesterState {
     final selected = await ref.read(semesterRepositoryProvider).getSemester(id);
     if (selected == null ||
         selected.profileId !=
-            prefs.getInt('active_profile_id', defaultValue: 1)) {
+            prefs.getInt(
+              PreferencesService.keyActiveProfileId,
+              defaultValue: 1,
+            )) {
       return false;
     }
-    await prefs.setInt('active_semester_id', id);
+    await prefs.setInt(PreferencesService.keyActiveSemesterId, id);
     state = selected;
     await _syncProfileAndWidget(selected.name);
     return true;

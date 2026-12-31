@@ -1,6 +1,7 @@
 import '../../../core/widgets/app_dialog.dart';
 import '../../../core/widgets/account_widgets.dart';
 import 'dart:io';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:file_picker/file_picker.dart';
@@ -26,7 +27,7 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
       final controller = ref.read(backupControllerProvider.notifier);
       final backupBytes = await controller.generateBackupBytes();
 
-      if (Platform.isAndroid || Platform.isIOS) {
+      if (!kIsWeb && (Platform.isAndroid || Platform.isIOS)) {
         // file_picker saveFile requires bytes parameter on mobile.
         // On modern Android, this directly writes the bytes via SAF.
         outputFile = await FilePicker.platform.saveFile(
@@ -46,7 +47,7 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
 
       if (outputFile == null) return;
 
-      if (!Platform.isAndroid && !Platform.isIOS) {
+      if (kIsWeb || (!Platform.isAndroid && !Platform.isIOS)) {
         final file = File(outputFile);
         await file.writeAsBytes(backupBytes, flush: true);
       }
@@ -77,7 +78,7 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
       final controller = ref.read(backupControllerProvider.notifier);
       final jsonBytes = await controller.generateJsonBackupBytes();
 
-      if (Platform.isAndroid || Platform.isIOS) {
+      if (!kIsWeb && (Platform.isAndroid || Platform.isIOS)) {
         outputFile = await FilePicker.platform.saveFile(
           dialogTitle: 'Save JSON Backup',
           fileName:
@@ -96,7 +97,7 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
       if (outputFile == null) return;
 
       // For desktop/web, write to the output file directly if bytes aren't auto-saved
-      if (!Platform.isAndroid && !Platform.isIOS) {
+      if (kIsWeb || (!Platform.isAndroid && !Platform.isIOS)) {
         final file = File(outputFile);
         await file.writeAsBytes(jsonBytes, flush: true);
       }

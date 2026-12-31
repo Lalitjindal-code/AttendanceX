@@ -6,7 +6,7 @@ import '../collections/attendance_collection.dart';
 import '../collections/attendance_history_collection.dart';
 import '../collections/schedule_collection.dart';
 import '../collections/subject_collection.dart';
-import '../../services/widget_service.dart';
+import '../../core/utils/widget_refresh.dart';
 
 /// Repository for [Attendance] and [AttendanceHistory] operations.
 ///
@@ -125,7 +125,7 @@ class AttendanceRepository {
         await _isar.attendanceHistorys.put(history);
       }
     });
-    WidgetService.instance.updateWidget();
+    WidgetRefresh.request();
   }
 
   /// Upserts an [Attendance] record and safely appends to the history log.
@@ -261,7 +261,7 @@ class AttendanceRepository {
         historyId,
       );
     });
-    WidgetService.instance.updateWidget();
+    WidgetRefresh.request();
     return change;
   }
 
@@ -300,7 +300,7 @@ class AttendanceRepository {
       );
       return true;
     });
-    if (restored) WidgetService.instance.updateWidget();
+    if (restored) WidgetRefresh.request();
     return restored;
   }
 
@@ -383,7 +383,7 @@ class AttendanceRepository {
         await _isar.attendances.delete(id);
       }
     });
-    WidgetService.instance.updateWidget();
+    WidgetRefresh.request();
   }
 
   /// Clears all attendance records for a specific day transactionally.
@@ -408,7 +408,7 @@ class AttendanceRepository {
         await _isar.attendances.deleteAll(ids);
       }
     });
-    WidgetService.instance.updateWidget();
+    WidgetRefresh.request();
   }
 
   /// Removes orphaned *pending* attendances whose schedule no longer
@@ -454,7 +454,7 @@ class AttendanceRepository {
       }
     });
     if (deletedCount > 0) {
-      WidgetService.instance.updateWidget();
+      WidgetRefresh.request();
     }
     return deletedCount;
   }
@@ -565,7 +565,7 @@ class AttendanceRepository {
       }
     });
 
-    WidgetService.instance.updateWidget();
+    WidgetRefresh.request();
   }
 
   /// Marks only the specified scheduled/manual classes for [date] with [status]
@@ -687,7 +687,7 @@ class AttendanceRepository {
       }
     });
 
-    WidgetService.instance.updateWidget();
+    WidgetRefresh.request();
   }
 }
 

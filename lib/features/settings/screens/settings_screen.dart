@@ -1759,7 +1759,7 @@ class _SemesterManagementDialogState extends State<_SemesterManagementDialog> {
   void initState() {
     super.initState();
     _activeSemesterId = PreferencesService.instance.getInt(
-      'active_semester_id',
+      PreferencesService.keyActiveSemesterId,
       defaultValue: 1,
     );
     _loadSemesters();
@@ -1768,7 +1768,7 @@ class _SemesterManagementDialogState extends State<_SemesterManagementDialog> {
   Future<void> _loadSemesters() async {
     final repo = widget.ref.read(semesterRepositoryProvider);
     final activeProfileId = PreferencesService.instance.getInt(
-      'active_profile_id',
+      PreferencesService.keyActiveProfileId,
       defaultValue: 1,
     );
     final sems = await repo.getSemestersByProfile(activeProfileId);
@@ -1819,7 +1819,7 @@ class _SemesterManagementDialogState extends State<_SemesterManagementDialog> {
     setState(() => _switching = true);
     final repo = widget.ref.read(semesterRepositoryProvider);
     final activeProfileId = PreferencesService.instance.getInt(
-      'active_profile_id',
+      PreferencesService.keyActiveProfileId,
       defaultValue: 1,
     );
     final now = DateTime.now();
@@ -1876,7 +1876,7 @@ class _SemesterManagementDialogState extends State<_SemesterManagementDialog> {
       final repo = widget.ref.read(semesterRepositoryProvider);
       await repo.deleteSemester(sem.id);
       final activeProfileId = PreferencesService.instance.getInt(
-        'active_profile_id',
+        PreferencesService.keyActiveProfileId,
         defaultValue: 1,
       );
       if (isCurrent) {
@@ -1893,7 +1893,7 @@ class _SemesterManagementDialogState extends State<_SemesterManagementDialog> {
         }
       } else {
         final currentId = PreferencesService.instance.getInt(
-          'active_semester_id',
+          PreferencesService.keyActiveSemesterId,
           defaultValue: 1,
         );
         await widget.ref

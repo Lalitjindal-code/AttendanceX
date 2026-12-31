@@ -31,6 +31,7 @@ import 'services/notification_service.dart';
 import 'features/notifications/models/reminder_payload.dart';
 import 'features/sync/services/firebase_sync_service.dart';
 import 'features/security/widgets/app_lock_wrapper.dart';
+import 'core/utils/widget_refresh.dart';
 import 'services/widget_service.dart';
 import 'package:home_widget/home_widget.dart';
 import 'core/providers/firebase_provider.dart';
@@ -104,6 +105,8 @@ void _deliverNotificationTap() {
 }
 
 Future<void> _start() async {
+  WidgetRefresh.onDataChanged = () =>
+      unawaited(WidgetService.instance.updateWidget());
   await PreferencesService.instance.initialize().timeout(
     const Duration(seconds: 15),
   );
@@ -237,8 +240,8 @@ Future<void> _openSession(String? uid) async {
     if (pendingWipe == AppConfig.isarDbName) {
       await raw.remove('legacy_owner');
       await raw.remove(PreferencesService.keyIsOnboardingComplete);
-      await raw.remove('active_profile_id');
-      await raw.remove('active_semester_id');
+      await raw.remove(PreferencesService.keyActiveProfileId);
+      await raw.remove(PreferencesService.keyActiveSemesterId);
     }
     await raw.remove('pending_local_wipe');
   }

@@ -16,10 +16,14 @@ import '../database/collections/subject_collection.dart';
 import '../database/isar_service.dart';
 import '../database/repositories/attendance_repository.dart';
 import '../engines/attendance_engine.dart';
+import '../core/utils/widget_refresh.dart';
 import '../features/settings/models/app_settings.dart';
 
 Future<bool> _initBackgroundSession() async {
   if (!kDebugMode) debugPrint = (message, {wrapWidth}) {};
+  WidgetRefresh.onDataChanged = () {
+    WidgetService.instance.updateWidget();
+  };
   await PreferencesService.instance.initialize();
   final store = PreferencesService.instance;
   await store.prefs.reload();
@@ -53,7 +57,7 @@ Future<void> widgetInteractiveCallback(Uri? uri) async {
 
     final isar = IsarService.instance.isar;
     final activeSemesterId = PreferencesService.instance.getInt(
-      'active_semester_id',
+      PreferencesService.keyActiveSemesterId,
       defaultValue: 1,
     );
     final schedule = await isar.schedules.get(scheduleId);
@@ -189,11 +193,11 @@ class WidgetService {
       final todayWeekday = now.weekday; // 1=Mon … 7=Sun
 
       final activeSemesterId = PreferencesService.instance.getInt(
-        'active_semester_id',
+        PreferencesService.keyActiveSemesterId,
         defaultValue: 1,
       );
       final activeProfileId = PreferencesService.instance.getInt(
-        'active_profile_id',
+        PreferencesService.keyActiveProfileId,
         defaultValue: 1,
       );
 
@@ -349,12 +353,12 @@ class WidgetService {
               PreferencesService.instance.prefs.getString('session_uid') ||
           activeSemesterId !=
               PreferencesService.instance.getInt(
-                'active_semester_id',
+                PreferencesService.keyActiveSemesterId,
                 defaultValue: 1,
               ) ||
           activeProfileId !=
               PreferencesService.instance.getInt(
-                'active_profile_id',
+                PreferencesService.keyActiveProfileId,
                 defaultValue: 1,
               )) {
         return;

@@ -9,7 +9,7 @@ import '../collections/attendance_history_collection.dart';
 import '../collections/academic_task_collection.dart';
 import '../../core/errors/app_exception.dart';
 import '../../services/preferences_service.dart';
-import '../../services/widget_service.dart';
+import '../../core/utils/widget_refresh.dart';
 
 final semesterRepositoryProvider = Provider((ref) {
   return SemesterRepository(ref.watch(isarProvider));
@@ -61,13 +61,17 @@ class SemesterRepository {
     // Never leave the active-semester pointer aimed at a deleted row.
     try {
       final prefs = PreferencesService.instance;
-      if (prefs.getInt('active_semester_id', defaultValue: -1) == semesterId) {
-        await prefs.remove('active_semester_id');
+      if (prefs.getInt(
+            PreferencesService.keyActiveSemesterId,
+            defaultValue: -1,
+          ) ==
+          semesterId) {
+        await prefs.remove(PreferencesService.keyActiveSemesterId);
       }
     } catch (_) {
       // Prefs not initialized (tests) — pointer cleanup is best-effort.
     }
-    WidgetService.instance.updateWidget();
+    WidgetRefresh.request();
   }
 
   Future<Semester?> getSemester(int id) async {

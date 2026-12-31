@@ -4,7 +4,7 @@ import '../../engines/schedule_engine.dart';
 import '../collections/attendance_collection.dart';
 import 'package:isar_community/isar.dart';
 import '../collections/schedule_collection.dart';
-import '../../services/widget_service.dart';
+import '../../core/utils/widget_refresh.dart';
 
 /// Repository for [Schedule] operations following clean architecture constraints.
 ///
@@ -59,7 +59,7 @@ class ScheduleRepository {
 
   Future<void> _write(Schedule schedule, {required bool create}) async {
     await _isar.writeTxn(() => _save(schedule, create: create));
-    WidgetService.instance.updateWidget();
+    WidgetRefresh.request();
   }
 
   Future<void> importClasses(List<Schedule> items) async {
@@ -71,7 +71,7 @@ class ScheduleRepository {
         await _save(item, create: true);
       }
     });
-    WidgetService.instance.updateWidget();
+    WidgetRefresh.request();
   }
 
   Future<void> _save(Schedule schedule, {required bool create}) async {
@@ -135,7 +135,7 @@ class ScheduleRepository {
       await _detachRecords(id);
       await _isar.schedules.delete(id);
     });
-    WidgetService.instance.updateWidget();
+    WidgetRefresh.request();
   }
 
   /// Batch updates the order field of multiple schedules for drag-and-drop.

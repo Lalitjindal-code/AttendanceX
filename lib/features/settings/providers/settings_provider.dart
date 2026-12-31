@@ -62,7 +62,7 @@ class Settings extends _$Settings {
     }
 
     final enabledTaskTypes = _prefs.getStringList(
-      'enabled_task_types',
+      PreferencesService.keyEnabledTaskTypes,
       defaultValue: const [
         'assignment',
         'homework',
@@ -114,7 +114,7 @@ class Settings extends _$Settings {
   }
 
   int get _activeProfileId =>
-      _prefs.getInt('active_profile_id', defaultValue: 1);
+      _prefs.getInt(PreferencesService.keyActiveProfileId, defaultValue: 1);
 
   Future<void> _profileQueue = Future.value();
 
@@ -170,7 +170,7 @@ class Settings extends _$Settings {
         .upsertProfile(profile);
     profile.id = savedId;
     _activeProfile = profile;
-    await _prefs.setInt('active_profile_id', savedId);
+    await _prefs.setInt(PreferencesService.keyActiveProfileId, savedId);
     return savedId;
   }
 
@@ -321,6 +321,6 @@ class Settings extends _$Settings {
 
   Future<void> updateEnabledTaskTypes(List<String> types) async {
     state = state.copyWith(enabledTaskTypes: types);
-    await _prefs.setStringList('enabled_task_types', types);
+    await _prefs.setStringList(PreferencesService.keyEnabledTaskTypes, types);
   }
 }

@@ -51,11 +51,19 @@ class BackupRestoreService {
     // Snapshot prefs that restore mutates, so rollback can put them back
     // before settings are re-applied onto the (correct) active profile.
     final prefsSnapshot = PreferencesService.instance;
-    final prevProfileId = prefsSnapshot.containsKey('active_profile_id')
-        ? prefsSnapshot.getInt('active_profile_id', defaultValue: 1)
+    final prevProfileId =
+        prefsSnapshot.containsKey(PreferencesService.keyActiveProfileId)
+        ? prefsSnapshot.getInt(
+            PreferencesService.keyActiveProfileId,
+            defaultValue: 1,
+          )
         : null;
-    final prevSemesterId = prefsSnapshot.containsKey('active_semester_id')
-        ? prefsSnapshot.getInt('active_semester_id', defaultValue: 1)
+    final prevSemesterId =
+        prefsSnapshot.containsKey(PreferencesService.keyActiveSemesterId)
+        ? prefsSnapshot.getInt(
+            PreferencesService.keyActiveSemesterId,
+            defaultValue: 1,
+          )
         : null;
     final prevSettings = settingsNotifier.currentSettings;
     // Validate settings before mutating anything: an out-of-range goal in
@@ -88,7 +96,7 @@ class BackupRestoreService {
       final prefs = PreferencesService.instance;
       if (backupModel.profiles.isNotEmpty) {
         final currentProfileId = prefs.getInt(
-          'active_profile_id',
+          PreferencesService.keyActiveProfileId,
           defaultValue: 1,
         );
         final preferredProfileId = backupModel.metadata.activeProfileId;
@@ -99,11 +107,14 @@ class BackupRestoreService {
             : backupModel.profiles.any((p) => p.id == currentProfileId)
             ? currentProfileId
             : backupModel.profiles.first.id;
-        await prefs.setInt('active_profile_id', activeProfile);
+        await prefs.setInt(
+          PreferencesService.keyActiveProfileId,
+          activeProfile,
+        );
 
         if (backupModel.semesters.isNotEmpty) {
           final currentSemesterId = prefs.getInt(
-            'active_semester_id',
+            PreferencesService.keyActiveSemesterId,
             defaultValue: 1,
           );
           final owned = backupModel.semesters
@@ -118,7 +129,10 @@ class BackupRestoreService {
               : candidates.any((s) => s.id == currentSemesterId)
               ? currentSemesterId
               : candidates.first.id;
-          await prefs.setInt('active_semester_id', activeSemester);
+          await prefs.setInt(
+            PreferencesService.keyActiveSemesterId,
+            activeSemester,
+          );
         }
       }
 
@@ -179,16 +193,20 @@ class BackupRestoreService {
       appVersion: (await PackageInfo.fromPlatform()).version,
       databaseVersion: 1,
       activeProfileId:
-          PreferencesService.instance.containsKey('active_profile_id')
+          PreferencesService.instance.containsKey(
+            PreferencesService.keyActiveProfileId,
+          )
           ? PreferencesService.instance.getInt(
-              'active_profile_id',
+              PreferencesService.keyActiveProfileId,
               defaultValue: 1,
             )
           : null,
       activeSemesterId:
-          PreferencesService.instance.containsKey('active_semester_id')
+          PreferencesService.instance.containsKey(
+            PreferencesService.keyActiveSemesterId,
+          )
           ? PreferencesService.instance.getInt(
-              'active_semester_id',
+              PreferencesService.keyActiveSemesterId,
               defaultValue: 1,
             )
           : null,
@@ -222,14 +240,17 @@ class BackupRestoreService {
 
     final prefs = PreferencesService.instance;
     if (prevProfileId == null) {
-      await prefs.remove('active_profile_id');
+      await prefs.remove(PreferencesService.keyActiveProfileId);
     } else {
-      await prefs.setInt('active_profile_id', prevProfileId);
+      await prefs.setInt(PreferencesService.keyActiveProfileId, prevProfileId);
     }
     if (prevSemesterId == null) {
-      await prefs.remove('active_semester_id');
+      await prefs.remove(PreferencesService.keyActiveSemesterId);
     } else {
-      await prefs.setInt('active_semester_id', prevSemesterId);
+      await prefs.setInt(
+        PreferencesService.keyActiveSemesterId,
+        prevSemesterId,
+      );
     }
     await _restoreSettings(prevSettings);
     await WidgetService.instance.updateWidget();

@@ -283,8 +283,14 @@ class FirebaseSyncService {
         .findAllSync()
         .map((x) => x.toMap())
         .toList(),
-    'profile': _prefs.getInt('active_profile_id', defaultValue: 1),
-    'semester': _prefs.getInt('active_semester_id', defaultValue: 1),
+    'profile': _prefs.getInt(
+      PreferencesService.keyActiveProfileId,
+      defaultValue: 1,
+    ),
+    'semester': _prefs.getInt(
+      PreferencesService.keyActiveSemesterId,
+      defaultValue: 1,
+    ),
   };
 
   String _revision(Map<String, dynamic>? data) {
@@ -506,8 +512,8 @@ class FirebaseSyncService {
       });
       if (_owner != uid) return 'Account changed.';
       await Future.wait([
-        _prefs.setInt('active_profile_id', profile.id),
-        _prefs.setInt('active_semester_id', semester.id),
+        _prefs.setInt(PreferencesService.keyActiveProfileId, profile.id),
+        _prefs.setInt(PreferencesService.keyActiveSemesterId, semester.id),
         _prefs.setString('sync_revision', revision),
         _prefs.setBool('sync_pending', false),
       ]);
