@@ -28,3 +28,11 @@ README.md
 .metadata
 LICENSE
 *.md
+.git/
+store_assets/
+*.dart
+*.dll
+*.isar-lck
+*.log
+prompt
+!landing/**

@@ -102,8 +102,6 @@ jobs:
       - name: Install dependencies
         run: flutter pub get --enforce-lockfile
 
-          fi
-
       - name: Configure protected Android build
         env:
           GOOGLE_SERVICES: ${{ secrets.GOOGLE_SERVICES_JSON_BASE64 }}

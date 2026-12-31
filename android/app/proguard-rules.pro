@@ -23,3 +23,6 @@
 
 # ML Kit Text Recognition (Prevent R8 crash for missing language models)
 -dontwarn com.google.mlkit.vision.text.**
+
+# Home widget (Glance/HomeWidget reflection safety)
+-keep class com.lalitjindal.attendify.widget.** { *; }

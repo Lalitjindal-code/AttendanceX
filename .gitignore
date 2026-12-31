@@ -102,3 +102,6 @@ landing/.vercel
 *.p12
 *.mobileprovision
 credentials.json
+
+# Golden test failure artifacts
+test/widget/failures/

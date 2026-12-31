@@ -6,9 +6,9 @@
 
 ---
 
-> **Document Status:** Archived / superseded (was: Active)  
-> **Audience:** Design Team, Flutter Engineers, QA, Product Management  
-> **Scope:** Full UI/UX Redesign — Visual Layer Only (Architecture Unchanged)  
+> **Document Status:** Archived / superseded (was: Active)
+> **Audience:** Design Team, Flutter Engineers, QA, Product Management
+> **Scope:** Full UI/UX Redesign — Visual Layer Only (Architecture Unchanged)
 > **Last Updated:** August 2026
 
 ---
