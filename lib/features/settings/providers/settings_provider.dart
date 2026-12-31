@@ -17,13 +17,12 @@ part 'settings_provider.g.dart';
 /// Reads from and writes to [PreferencesService] and Isar [Profile].
 @Riverpod(keepAlive: true)
 class Settings extends _$Settings {
-  late PreferencesService _prefs;
+  final PreferencesService _prefs = PreferencesService.instance;
   late Isar _isar;
   late Profile _activeProfile;
 
   @override
   AppSettings build() {
-    _prefs = PreferencesService.instance;
     _isar = ref.watch(isarProvider);
     return _loadSettings();
   }

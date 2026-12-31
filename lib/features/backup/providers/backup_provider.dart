@@ -25,11 +25,10 @@ part 'backup_provider.g.dart';
 @Riverpod(keepAlive: true)
 class BackupController extends _$BackupController {
   late BackupRestoreService _restoreService;
-  late BackupEngine _engine;
+  final BackupEngine _engine = BackupEngine(LocalStorageRepository());
 
   @override
   double? build() {
-    _engine = BackupEngine(LocalStorageRepository());
     final isar = ref.watch(isarProvider);
     final settings = ref.watch(settingsProvider.notifier);
     _restoreService = BackupRestoreService(isar, _engine, settings);
