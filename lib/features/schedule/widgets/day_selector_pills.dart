@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:attendify/core/constants/app_colors.dart';
 import '../../../core/constants/app_durations.dart';
 import '../../../core/widgets/scene_card.dart';
 import '../../../core/enums/day_of_week.dart';
@@ -32,7 +33,7 @@ class DaySelectorPills extends StatelessWidget {
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(24),
           gradient: const LinearGradient(
-            colors: [Color(0xff142954), Color(0xff454593)],
+            colors: [AppColors.heroGradientStart, AppColors.heroGradientEnd],
           ),
         ),
         child: DefaultTextStyle(

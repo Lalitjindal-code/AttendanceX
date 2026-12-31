@@ -298,7 +298,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                             ? '?'
                             : name.characters.first.toUpperCase(),
                         style: const TextStyle(
-                          color: Color(0xff142954),
+                          color: AppColors.heroGradientStart,
                           fontSize: 26,
                           fontWeight: FontWeight.bold,
                         ),

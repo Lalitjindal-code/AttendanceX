@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:attendify/core/constants/app_colors.dart';
 import '../../../core/constants/app_durations.dart';
 import '../../../core/constants/app_radius.dart';
 import '../../../core/widgets/app_dialog.dart';
@@ -329,7 +330,10 @@ class MoreMenu extends StatelessWidget {
               scene: CardScene.alpine,
               decoration: const BoxDecoration(
                 gradient: LinearGradient(
-                  colors: [Color(0xff142954), Color(0xff454593)],
+                  colors: [
+                    AppColors.heroGradientStart,
+                    AppColors.heroGradientEnd,
+                  ],
                 ),
               ),
               child: InkWell(
@@ -348,7 +352,7 @@ class MoreMenu extends StatelessWidget {
                           style: const TextStyle(
                             fontSize: 23,
                             fontWeight: FontWeight.w800,
-                            color: Color(0xff142954),
+                            color: AppColors.heroGradientStart,
                           ),
                         ),
                       ),

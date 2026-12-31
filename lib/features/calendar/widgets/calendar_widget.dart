@@ -205,7 +205,10 @@ class _CalendarWidgetState extends ConsumerState<CalendarWidget> {
               gradient: const LinearGradient(
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
-                colors: [Color(0xff142954), Color(0xff454593)],
+                colors: [
+                  AppColors.heroGradientStart,
+                  AppColors.heroGradientEnd,
+                ],
               ),
             ),
             child: Row(

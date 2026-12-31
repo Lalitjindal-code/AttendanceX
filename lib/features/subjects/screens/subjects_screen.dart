@@ -225,7 +225,10 @@ class _CourseListState extends State<CourseList> {
                     decoration: BoxDecoration(
                       borderRadius: BorderRadius.circular(24),
                       gradient: const LinearGradient(
-                        colors: [Color(0xff142954), Color(0xff454593)],
+                        colors: [
+                          AppColors.heroGradientStart,
+                          AppColors.heroGradientEnd,
+                        ],
                       ),
                     ),
                     child: DefaultTextStyle(

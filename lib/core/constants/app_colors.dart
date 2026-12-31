@@ -105,4 +105,15 @@ abstract final class AppColors {
   static const Color taskHigh = Color(0xFFB4532A);
   static const Color taskMedium = gt;
   static const Color taskLow = present;
+
+  // ── Hero surfaces ─────────────────────────────────────────────────────────
+
+  /// Shared hero/header gradient (single token; do not hardcode per screen).
+  static const Color heroGradientStart = Color(0xFF142954);
+  static const Color heroGradientEnd = Color(0xFF454593);
+  static const LinearGradient heroGradient = LinearGradient(
+    colors: [heroGradientStart, heroGradientEnd],
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+  );
 }

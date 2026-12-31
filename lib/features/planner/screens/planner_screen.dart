@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:attendify/core/constants/app_colors.dart';
 import 'package:flutter/material.dart';
 import '../../../core/widgets/scene_card.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -284,7 +285,10 @@ class _AgendaState extends State<PlannerAgenda> {
                   padding: const EdgeInsets.all(20),
                   decoration: BoxDecoration(
                     gradient: const LinearGradient(
-                      colors: [Color(0xff142954), Color(0xff454593)],
+                      colors: [
+                        AppColors.heroGradientStart,
+                        AppColors.heroGradientEnd,
+                      ],
                     ),
                     borderRadius: BorderRadius.circular(24),
                   ),

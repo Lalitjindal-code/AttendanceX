@@ -1,4 +1,5 @@
 import 'package:local_auth/local_auth.dart';
+import 'package:attendify/core/constants/app_colors.dart';
 import 'package:attendify/features/settings/models/app_settings.dart';
 import 'package:attendify/services/notification_service.dart';
 import 'package:flutter/material.dart';
@@ -209,7 +210,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                       gradient: LinearGradient(
                         begin: Alignment.topLeft,
                         end: Alignment.bottomRight,
-                        colors: [Color(0xff142954), Color(0xff454593)],
+                        colors: [
+                          AppColors.heroGradientStart,
+                          AppColors.heroGradientEnd,
+                        ],
                       ),
                     ),
                     child: InkWell(
