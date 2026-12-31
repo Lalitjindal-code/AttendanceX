@@ -5,6 +5,7 @@ import '../../core/errors/app_exception.dart';
 import '../collections/attendance_collection.dart';
 import '../collections/attendance_history_collection.dart';
 import '../collections/schedule_collection.dart';
+import '../collections/subject_collection.dart';
 import '../../services/widget_service.dart';
 
 /// Repository for [Attendance] and [AttendanceHistory] operations.
@@ -486,7 +487,17 @@ class AttendanceRepository {
           .where((r) => isSameCalendarDay(r.date, day))
           .toList();
 
+      final subjects = await _isar.subjects
+          .filter()
+          .semesterIdEqualTo(semesterId)
+          .findAll();
+      final activeSubjectIds = {
+        for (final subject in subjects)
+          if (subject.isActive) subject.id,
+      };
       for (final schedule in schedules) {
+        // Never create/overwrite attendance for inactive or deleted subjects.
+        if (!activeSubjectIds.contains(schedule.subjectId)) continue;
         final existing = existingAttendances
             .where((a) => a.scheduleId == schedule.id)
             .firstOrNull;
@@ -528,7 +539,8 @@ class AttendanceRepository {
 
       // Also update any manual (unscheduled) attendances for this date, if they exist
       for (final attendance in existingAttendances) {
-        if (attendance.scheduleId == null) {
+        if (attendance.scheduleId == null &&
+            activeSubjectIds.contains(attendance.subjectId)) {
           final previousStatus = attendance.status;
           if (previousStatus == status && attendance.examType == examType) {
             continue;
