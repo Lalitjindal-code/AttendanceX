@@ -57,6 +57,15 @@ class _NativeAdWidgetState extends ConsumerState<NativeAdWidget> {
         onAdFailedToLoad: (Ad ad, LoadAdError error) {
           debugPrint('NativeAd failedToLoad: $error');
           ad.dispose();
+          if (mounted) {
+            setState(() {
+              _nativeAd = null;
+              _nativeAdIsLoaded = false;
+            });
+          } else {
+            _nativeAd = null;
+            _nativeAdIsLoaded = false;
+          }
         },
         onAdOpened: (Ad ad) => debugPrint('NativeAd onAdOpened.'),
         onAdClosed: (Ad ad) => debugPrint('NativeAd onAdClosed.'),
@@ -98,14 +107,21 @@ class _NativeAdWidgetState extends ConsumerState<NativeAdWidget> {
     final isAdMobActive =
         AdNetworkController.instance.activeNetwork == AdNetworkType.admob;
 
-    if (isAdFree) {
-      if (_nativeAd != null) {
-        _nativeAd?.dispose();
-        _nativeAd = null;
-        _nativeAdIsLoaded = false;
-      }
-      return const SizedBox.shrink();
-    }
+    ref.listen(adFreeProvider, (_, next) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        if (next) {
+          _nativeAd?.dispose();
+          setState(() {
+            _nativeAd = null;
+            _nativeAdIsLoaded = false;
+          });
+        } else if (_nativeAd == null) {
+          _loadAd();
+        }
+      });
+    });
+    if (isAdFree) return const SizedBox.shrink();
 
     if (!_nativeAdIsLoaded ||
         _nativeAd == null ||

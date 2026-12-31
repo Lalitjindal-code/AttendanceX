@@ -14,6 +14,8 @@ class InterstitialAdManager {
   InterstitialAd? _interstitialAd;
   bool _isAdLoaded = false;
   bool _isShowingAd = false;
+  AdNetworkType? _loadedNetwork;
+  AdNetworkType? _loadingNetwork;
 
   final String _realAdMobUnitId = 'ca-app-pub-1540123321445233/6219657470';
   final String _testAdMobUnitIdAndroid =
@@ -35,7 +37,9 @@ class InterstitialAdManager {
     return Platform.isAndroid ? _unityAdUnitIdAndroid : _unityAdUnitIdIOS;
   }
 
-  bool get isLoaded => _isAdLoaded;
+  bool get isLoaded =>
+      _isAdLoaded &&
+      _loadedNetwork == AdNetworkController.instance.activeNetwork;
 
   bool canShowBasedOnFrequencyCapping(String feature) {
     final lastTimeStr = PreferencesService.instance.getStringNullable(
@@ -59,9 +63,14 @@ class InterstitialAdManager {
   void loadAd() {
     if (kIsWeb || Platform.isWindows) return;
     if (AdEligibilityService.isAdFree) return;
-    if (_isAdLoaded) return;
-
     final network = AdNetworkController.instance.activeNetwork;
+    if (_loadingNetwork == network) return;
+    if (_isAdLoaded && _loadedNetwork == network) return;
+    if (_isAdLoaded && _loadedNetwork != network) {
+      _isAdLoaded = false;
+      _loadedNetwork = null;
+    }
+    _loadingNetwork = network;
 
     if (network == AdNetworkType.admob) {
       _loadAdMobAd();
@@ -79,11 +88,15 @@ class InterstitialAdManager {
           debugPrint('AdMob InterstitialAd loaded.');
           _interstitialAd = ad;
           _isAdLoaded = true;
+          _loadedNetwork = AdNetworkType.admob;
+          _loadingNetwork = null;
         },
         onAdFailedToLoad: (error) {
           debugPrint('AdMob InterstitialAd failed to load: $error');
           _interstitialAd = null;
           _isAdLoaded = false;
+          _loadedNetwork = null;
+          _loadingNetwork = null;
         },
       ),
     );
@@ -95,10 +108,14 @@ class InterstitialAdManager {
       onComplete: (placementId) {
         debugPrint('Unity InterstitialAd loaded: $placementId');
         _isAdLoaded = true;
+        _loadedNetwork = AdNetworkType.unity;
+        _loadingNetwork = null;
       },
       onFailed: (placementId, error, message) {
         debugPrint('Unity InterstitialAd failed to load: $error $message');
         _isAdLoaded = false;
+        _loadedNetwork = null;
+        _loadingNetwork = null;
       },
     );
   }
@@ -125,7 +142,7 @@ class InterstitialAdManager {
     }
 
     _isShowingAd = true;
-    final network = AdNetworkController.instance.activeNetwork;
+    final network = _loadedNetwork;
 
     if (network == AdNetworkType.admob) {
       _showAdMobAd(feature, safeNavigate);
@@ -150,6 +167,7 @@ class InterstitialAdManager {
         ad.dispose();
         _interstitialAd = null;
         _isAdLoaded = false;
+        _loadedNetwork = null;
         safeNavigate();
         loadAd(); // Preload next one
       },
@@ -159,6 +177,7 @@ class InterstitialAdManager {
         ad.dispose();
         _interstitialAd = null;
         _isAdLoaded = false;
+        _loadedNetwork = null;
         safeNavigate();
         loadAd(); // Retry preload
       },
@@ -179,6 +198,7 @@ class InterstitialAdManager {
         debugPrint('Unity InterstitialAd skipped');
         _isShowingAd = false;
         _isAdLoaded = false;
+        _loadedNetwork = null;
         safeNavigate();
         loadAd();
       },
@@ -186,6 +206,7 @@ class InterstitialAdManager {
         debugPrint('Unity InterstitialAd completed');
         _isShowingAd = false;
         _isAdLoaded = false;
+        _loadedNetwork = null;
         safeNavigate();
         loadAd();
       },
@@ -193,6 +214,7 @@ class InterstitialAdManager {
         debugPrint('Unity InterstitialAd failed to show: $message');
         _isShowingAd = false;
         _isAdLoaded = false;
+        _loadedNetwork = null;
         safeNavigate();
         loadAd();
       },

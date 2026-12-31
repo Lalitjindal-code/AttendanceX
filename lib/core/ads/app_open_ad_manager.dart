@@ -11,6 +11,8 @@ class AppOpenAdManager {
 
   AppOpenAd? _appOpenAd;
   bool _isShowingAd = false;
+  bool _isLoadingAd = false;
+  final List<(VoidCallback?, VoidCallback?)> _pendingCallbacks = [];
   DateTime? _appOpenLoadTime;
   bool isPaused = false;
 
@@ -59,19 +61,39 @@ class AppOpenAdManager {
       }
     } catch (_) {}
 
+    if (_appOpenAd != null && !_isAdExpired()) {
+      onAdLoaded?.call();
+      return;
+    }
+    if (_isLoadingAd) {
+      _pendingCallbacks.add((onAdLoaded, onAdFailedToLoad));
+      return;
+    }
+    _isLoadingAd = true;
     AppOpenAd.load(
       adUnitId: _adUnitId,
       request: const AdRequest(),
       adLoadCallback: AppOpenAdLoadCallback(
         onAdLoaded: (ad) {
           debugPrint('AppOpenAd loaded');
+          _isLoadingAd = false;
+          _appOpenAd?.dispose();
           _appOpenLoadTime = DateTime.now();
           _appOpenAd = ad;
           onAdLoaded?.call();
+          for (final callback in _pendingCallbacks) {
+            callback.$1?.call();
+          }
+          _pendingCallbacks.clear();
         },
         onAdFailedToLoad: (error) {
           debugPrint('AppOpenAd failed to load: $error');
+          _isLoadingAd = false;
           onAdFailedToLoad?.call();
+          for (final callback in _pendingCallbacks) {
+            callback.$2?.call();
+          }
+          _pendingCallbacks.clear();
         },
       ),
     );

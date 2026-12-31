@@ -63,9 +63,13 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
         _navigateToDashboard();
       }
     });
-    ConsentManager().gatherConsent(() async {
+    ConsentManager().gatherConsent((canRequestAds) async {
       _consentTimeout?.cancel();
       if (!mounted || _navigating) return;
+      if (!canRequestAds) {
+        _navigateToDashboard();
+        return;
+      }
       try {
         await AdNetworkController.instance.initialize();
         await MobileAds.instance.initialize();

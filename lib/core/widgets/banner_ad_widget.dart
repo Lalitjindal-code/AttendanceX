@@ -42,7 +42,18 @@ class _BannerAdWidgetState extends ConsumerState<BannerAdWidget> {
   @override
   void initState() {
     super.initState();
-    if (!kIsWeb && Platform.isWindows) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _maybeLoad();
+    });
+  }
+
+  void _maybeLoad() {
+    if (kIsWeb || !(Platform.isAndroid || Platform.isIOS)) return;
+    if (Firebase.apps.isEmpty) return;
+    if (ref.read(adFreeProvider)) return;
+    if (AdNetworkController.instance.activeNetwork == AdNetworkType.admob) {
+      _loadAdMobAd();
+    }
   }
 
   void _loadAdMobAd() {
@@ -62,6 +73,15 @@ class _BannerAdWidgetState extends ConsumerState<BannerAdWidget> {
         onAdFailedToLoad: (ad, err) {
           debugPrint('BannerAd failed to load: $err');
           ad.dispose();
+          if (mounted) {
+            setState(() {
+              _admobBannerAd = null;
+              _isAdmobLoaded = false;
+            });
+          } else {
+            _admobBannerAd = null;
+            _isAdmobLoaded = false;
+          }
         },
       ),
     )..load();
@@ -81,22 +101,25 @@ class _BannerAdWidgetState extends ConsumerState<BannerAdWidget> {
       return const SizedBox.shrink();
     }
     final isAdFree = ref.watch(adFreeProvider);
-    if (isAdFree) {
-      if (_admobBannerAd != null) {
-        _admobBannerAd?.dispose();
-        _admobBannerAd = null;
-        _isAdmobLoaded = false;
-      }
-      return const SizedBox(); // Completely hide ad space
-    }
+    ref.listen(adFreeProvider, (_, next) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        if (next) {
+          _admobBannerAd?.dispose();
+          setState(() {
+            _admobBannerAd = null;
+            _isAdmobLoaded = false;
+          });
+        } else {
+          _maybeLoad();
+        }
+      });
+    });
+    if (isAdFree) return const SizedBox();
 
     final network = AdNetworkController.instance.activeNetwork;
 
     if (network == AdNetworkType.admob) {
-      if (!_isAdmobLoaded && _admobBannerAd == null) {
-        _loadAdMobAd();
-      }
-
       if (_isAdmobLoaded && _admobBannerAd != null) {
         return Container(
           width: _admobBannerAd!.size.width.toDouble(),

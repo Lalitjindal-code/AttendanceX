@@ -6,12 +6,14 @@ class ConsentManager {
   static final ConsentManager _instance = ConsentManager._internal();
   factory ConsentManager() => _instance;
   ConsentManager._internal();
+  bool _completed = false;
 
   /// Gathers consent using the UMP SDK.
   /// Returns true if MobileAds can be initialized, false otherwise.
   Future<void> gatherConsent(
-    void Function() onConsentGatheringCompleteListener,
+    void Function(bool canRequestAds) onConsentGatheringCompleteListener,
   ) async {
+    _completed = false;
     final params = ConsentRequestParameters(
       consentDebugSettings: kDebugMode
           ? ConsentDebugSettings(
@@ -38,7 +40,9 @@ class ConsentManager {
     );
   }
 
-  void _loadConsentForm(void Function() onConsentGatheringCompleteListener) {
+  void _loadConsentForm(
+    void Function(bool canRequestAds) onConsentGatheringCompleteListener,
+  ) {
     ConsentForm.loadConsentForm(
       (ConsentForm consentForm) async {
         final status = await ConsentInformation.instance.getConsentStatus();
@@ -47,8 +51,7 @@ class ConsentManager {
             if (formError != null) {
               debugPrint('Consent form show failed: ${formError.message}');
             }
-            // Try loading again if required, but usually we just proceed to init
-            _loadConsentForm(onConsentGatheringCompleteListener);
+            _initializeIfReady(onConsentGatheringCompleteListener);
           });
         } else {
           _initializeIfReady(onConsentGatheringCompleteListener);
@@ -62,14 +65,16 @@ class ConsentManager {
   }
 
   Future<void> _initializeIfReady(
-    void Function() onConsentGatheringCompleteListener,
+    void Function(bool canRequestAds) onConsentGatheringCompleteListener,
   ) async {
+    if (_completed) return;
+    _completed = true;
     // According to Google Mobile Ads docs, we can initialize if consent is obtained or not required.
     // However, the standard implementation is to just call the completion listener
     // and let the caller initialize the SDK, because UMP caches consent state.
     // Wait, is it safe to initialize if consent status is unknown?
     // Yes, the UMP SDK will handle whether to serve personalized or non-personalized ads.
-    onConsentGatheringCompleteListener();
+    onConsentGatheringCompleteListener(await canRequestAds());
   }
 
   Future<bool> canRequestAds() async {
