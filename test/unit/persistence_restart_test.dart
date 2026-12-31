@@ -489,75 +489,78 @@ void main() {
       expect(summary.effectiveTotal, 202);
     });
 
-    test('old stored false migrates to true once, then user OFF stays off', () async {
-      final dbName = 'persist_med_mig_${dbCounter++}';
-      var isar = await _openDb(dbDir, dbName);
-      await isar.writeTxn(() async {
-        await isar.profiles.put(
-          Profile()
-            ..id = 1
-            ..name = 'Legacy Student'
-            ..isDefault = true
-            ..medicalCountsAsPresent = false
-            ..gtMode = GtMode.exclude,
+    test(
+      'old stored false migrates to true once, then user OFF stays off',
+      () async {
+        final dbName = 'persist_med_mig_${dbCounter++}';
+        var isar = await _openDb(dbDir, dbName);
+        await isar.writeTxn(() async {
+          await isar.profiles.put(
+            Profile()
+              ..id = 1
+              ..name = 'Legacy Student'
+              ..isDefault = true
+              ..medicalCountsAsPresent = false
+              ..gtMode = GtMode.exclude,
+          );
+        });
+
+        final sem = Semester()
+          ..id = 1
+          ..profileId = 1
+          ..name = 'Sem 1'
+          ..startDate = DateTime(2026, 7, 1);
+        final records = build170Of202Records();
+
+        // First launch after update: old false -> true once, persisted in Isar.
+        final c1 = ProviderContainer(
+          overrides: [isarProvider.overrideWithValue(isar)],
         );
-      });
+        final s1 = c1.read(settingsProvider);
+        expect(s1.medicalCountsAsPresent, isTrue);
+        expect(s1.gtMode, GtMode.exclude);
+        expect(
+          PreferencesService.instance.getBool(
+            PreferencesService.keyMedicalDefaultMigratedV1,
+            defaultValue: false,
+          ),
+          isTrue,
+        );
+        final migratedSummary = AttendanceEngine.calculateOverallSummary(
+          records,
+          s1,
+          sem,
+          today: DateTime(2026, 12, 31),
+        );
+        expect(migratedSummary.effectivePresent, 170);
+        expect(migratedSummary.effectiveTotal, 202);
+        expect((await isar.profiles.get(1))?.medicalCountsAsPresent, isTrue);
 
-      final sem = Semester()
-        ..id = 1
-        ..profileId = 1
-        ..name = 'Sem 1'
-        ..startDate = DateTime(2026, 7, 1);
-      final records = build170Of202Records();
+        // User explicitly toggles Medical OFF after migration.
+        await c1.read(settingsProvider.notifier).updateMedicalPolicy(false);
+        c1.dispose();
 
-      // First launch after update: old false -> true once, persisted in Isar.
-      final c1 = ProviderContainer(
-        overrides: [isarProvider.overrideWithValue(isar)],
-      );
-      final s1 = c1.read(settingsProvider);
-      expect(s1.medicalCountsAsPresent, isTrue);
-      expect(s1.gtMode, GtMode.exclude);
-      expect(
-        PreferencesService.instance.getBool(
-          PreferencesService.keyMedicalDefaultMigratedV1,
-          defaultValue: false,
-        ),
-        isTrue,
-      );
-      final migratedSummary = AttendanceEngine.calculateOverallSummary(
-        records,
-        s1,
-        sem,
-        today: DateTime(2026, 12, 31),
-      );
-      expect(migratedSummary.effectivePresent, 170);
-      expect(migratedSummary.effectiveTotal, 202);
-      expect((await isar.profiles.get(1))?.medicalCountsAsPresent, isTrue);
-
-      // User explicitly toggles Medical OFF after migration.
-      await c1.read(settingsProvider.notifier).updateMedicalPolicy(false);
-      c1.dispose();
-
-      // Simulate restart: migration flag is set, so OFF must stay OFF (63/95).
-      await isar.close();
-      isar = await _openDb(dbDir, dbName);
-      addTearDown(() async {
-        if (isar.isOpen) await isar.close();
-      });
-      final c2 = ProviderContainer(
-        overrides: [isarProvider.overrideWithValue(isar)],
-      );
-      addTearDown(c2.dispose);
-      final s2 = c2.read(settingsProvider);
-      expect(s2.medicalCountsAsPresent, isFalse);
-      final offSummary = AttendanceEngine.calculateOverallSummary(
-        records,
-        s2,
-        sem,
-        today: DateTime(2026, 12, 31),
-      );
-      expect(offSummary.effectivePresent, 63);
-      expect(offSummary.effectiveTotal, 95);
-    });
+        // Simulate restart: migration flag is set, so OFF must stay OFF (63/95).
+        await isar.close();
+        isar = await _openDb(dbDir, dbName);
+        addTearDown(() async {
+          if (isar.isOpen) await isar.close();
+        });
+        final c2 = ProviderContainer(
+          overrides: [isarProvider.overrideWithValue(isar)],
+        );
+        addTearDown(c2.dispose);
+        final s2 = c2.read(settingsProvider);
+        expect(s2.medicalCountsAsPresent, isFalse);
+        final offSummary = AttendanceEngine.calculateOverallSummary(
+          records,
+          s2,
+          sem,
+          today: DateTime(2026, 12, 31),
+        );
+        expect(offSummary.effectivePresent, 63);
+        expect(offSummary.effectiveTotal, 95);
+      },
+    );
   });
 }
