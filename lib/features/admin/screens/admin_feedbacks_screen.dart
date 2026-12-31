@@ -1,4 +1,5 @@
 import '../../../core/widgets/account_widgets.dart';
+import 'package:attendify/core/utils/remote_doc.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:attendify/core/constants/app_colors.dart';
@@ -152,21 +153,21 @@ class _AdminFeedbackCardState extends ConsumerState<_AdminFeedbackCard> {
     final data = widget.data;
     final theme = widget.theme;
 
-    final name = data['name'] as String? ?? 'Anonymous';
-    final email = data['email'] as String? ?? 'No Email';
-    final message = data['message'] as String? ?? '';
-    final imageUrl = data['imageUrl'] as String? ?? '';
-    final status = data['status'] as String? ?? 'new';
-    final isChatClosed = data['isChatClosed'] as bool? ?? false;
-    final timestamp = data['createdAt'] as Timestamp?;
+    final name = remoteString(data, 'name', 'Anonymous');
+    final email = remoteString(data, 'email', 'No Email');
+    final message = remoteString(data, 'message', '');
+    final imageUrl = remoteString(data, 'imageUrl', '');
+    final status = remoteString(data, 'status', 'new');
+    final isChatClosed = remoteBool(data, 'isChatClosed', false);
+    final timestampDate = remoteDate(data, 'createdAt');
 
-    final dateStr = timestamp != null
-        ? DateFormat('MMM dd, yyyy - hh:mm a').format(timestamp.toDate())
+    final dateStr = timestampDate != null
+        ? DateFormat('MMM dd, yyyy - hh:mm a').format(timestampDate)
         : '';
 
     // Normalize messages
     final List<Map<String, dynamic>> messages = [];
-    final rawMessages = data['messages'] as List<dynamic>? ?? [];
+    final rawMessages = remoteList(data, 'messages');
     for (final rm in rawMessages) {
       messages.add(Map<String, dynamic>.from(rm as Map));
     }

@@ -1,4 +1,5 @@
 import '../../../core/widgets/account_widgets.dart';
+import 'package:attendify/core/utils/remote_doc.dart';
 import 'package:flutter/material.dart';
 import 'package:attendify/core/constants/app_colors.dart';
 import 'package:attendify/core/enums/attendance_status.dart';
@@ -152,8 +153,10 @@ class _AdminRequestCardState extends ConsumerState<_AdminRequestCard> {
     final status = data['status'] ?? 'pending';
     final adminMessage = data['adminMessage'] ?? '';
     final userMessage = data['userMessage'] ?? '';
-    final isChatClosed = data['isChatClosed'] as bool? ?? false;
-    final timestamp = data['createdAt'] as Timestamp?;
+    final isChatClosed = remoteBool(data, 'isChatClosed', false);
+    final timestamp = data['createdAt'] is Timestamp
+        ? data['createdAt'] as Timestamp
+        : null;
 
     // Normalize messages
     final List<Map<String, dynamic>> messages = [];
@@ -172,7 +175,7 @@ class _AdminRequestCardState extends ConsumerState<_AdminRequestCard> {
       });
     }
 
-    final rawMessages = data['messages'] as List<dynamic>? ?? [];
+    final rawMessages = remoteList(data, 'messages');
     for (final rm in rawMessages) {
       messages.add(Map<String, dynamic>.from(rm as Map));
     }

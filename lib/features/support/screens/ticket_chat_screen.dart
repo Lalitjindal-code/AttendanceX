@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:attendify/core/utils/remote_doc.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
@@ -273,14 +274,16 @@ class _TicketChatScreenState extends ConsumerState<TicketChatScreen> {
           }
 
           final data = doc.data()!;
-          final isChatClosed = data['isChatClosed'] as bool? ?? false;
+          final isChatClosed = remoteBool(data, 'isChatClosed', false);
 
           final messages = <Map<String, dynamic>>[];
 
           // Legacy admin/user messages (schedule_requests)
-          final adminMessage = data['adminMessage'] as String? ?? '';
-          final userMessage = data['userMessage'] as String? ?? '';
-          final timestamp = data['createdAt'] as Timestamp?;
+          final adminMessage = remoteString(data, 'adminMessage', '');
+          final userMessage = remoteString(data, 'userMessage', '');
+          final timestamp = data['createdAt'] is Timestamp
+              ? data['createdAt'] as Timestamp
+              : null;
 
           if (adminMessage.isNotEmpty) {
             messages.add({
@@ -298,7 +301,7 @@ class _TicketChatScreenState extends ConsumerState<TicketChatScreen> {
           }
 
           // New chat messages
-          final rawMessages = data['messages'] as List<dynamic>? ?? [];
+          final rawMessages = remoteList(data, 'messages');
           for (final rm in rawMessages) {
             messages.add(Map<String, dynamic>.from(rm as Map));
           }

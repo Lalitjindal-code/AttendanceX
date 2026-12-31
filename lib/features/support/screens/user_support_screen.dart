@@ -1,4 +1,5 @@
 import '../../../core/widgets/account_widgets.dart';
+import 'package:attendify/core/utils/remote_doc.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:attendify/core/constants/app_colors.dart';
@@ -137,15 +138,13 @@ class UserSupportScreen extends ConsumerWidget {
               final type = ticket['type'] as String;
               final data = ticket['data'] as Map<String, dynamic>;
 
-              final timestamp = data['createdAt'] as Timestamp?;
-              final dateStr = timestamp != null
-                  ? DateFormat(
-                      'MMM dd, yyyy - hh:mm a',
-                    ).format(timestamp.toDate())
+              final timestampDate = remoteDate(data, 'createdAt');
+              final dateStr = timestampDate != null
+                  ? DateFormat('MMM dd, yyyy - hh:mm a').format(timestampDate)
                   : '';
 
               String title = '';
-              final String status = data['status'] as String? ?? 'new';
+              final String status = remoteString(data, 'status', 'new');
               IconData icon = Icons.support_agent;
 
               if (type == 'feedback') {
@@ -160,7 +159,7 @@ class UserSupportScreen extends ConsumerWidget {
               }
 
               // Count unread? We can just show total messages
-              final messages = data['messages'] as List<dynamic>? ?? [];
+              final messages = remoteList(data, 'messages');
               final replyCount = messages.length;
 
               final brightness = theme.brightness;

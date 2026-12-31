@@ -1,4 +1,5 @@
 import '../../../core/constants/app_colors.dart';
+import 'package:attendify/core/utils/remote_doc.dart';
 import '../../../core/enums/attendance_status.dart';
 import '../../../core/widgets/app_dialog.dart';
 import '../../../core/widgets/account_widgets.dart';
@@ -336,16 +337,14 @@ class _AdminRemindersScreenState extends State<AdminRemindersScreen>
           itemCount: docs.length,
           itemBuilder: (context, index) {
             final data = docs[index].data() as Map<String, dynamic>;
-            final title = data['title'] as String? ?? 'Reminder';
-            final message = data['message'] as String? ?? '';
-            final target = data['target'] as String? ?? 'all';
-            final success = data['success'] as bool? ?? false;
-            final response = data['response'] as String? ?? '';
-            final timestamp = data['sentAt'] as Timestamp?;
-            final dateStr = timestamp != null
-                ? DateFormat(
-                    'MMM dd, yyyy • hh:mm a',
-                  ).format(timestamp.toDate())
+            final title = remoteString(data, 'title', 'Reminder');
+            final message = remoteString(data, 'message', '');
+            final target = remoteString(data, 'target', 'all');
+            final success = remoteBool(data, 'success', false);
+            final response = remoteString(data, 'response', '');
+            final timestampDate = remoteDate(data, 'sentAt');
+            final dateStr = timestampDate != null
+                ? DateFormat('MMM dd, yyyy • hh:mm a').format(timestampDate)
                 : 'Unknown date';
 
             final brightness = Theme.of(context).brightness;
