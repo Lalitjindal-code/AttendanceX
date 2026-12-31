@@ -129,7 +129,20 @@ jobs:
           aab=build/app/outputs/bundle/release/app-release.aab
           "$sdk/apksigner" verify --verbose "$apk"
           "$sdk/zipalign" -c -P 16 4 "$apk"
-          signer=$("$sdk/apksigner" verify --print-certs "$apk" | awk '/^Signer #1 certificate SHA-256 digest:/ {print $NF}')
+          cert_output=$("$sdk/apksigner" verify --print-certs "$apk")
+          mapfile -t signers < <(
+            printf '%s\n' "$cert_output" \
+              | sed -nE 's/.*certificate SHA-256 digest:[[:space:]]*([0-9A-Fa-f:-]+).*/\1/p' \
+              | tr -d ':-' \
+              | tr '[:upper:]' '[:lower:]' \
+              | sort -u
+          )
+          if [ "${#signers[@]}" -ne 1 ] || ! [[ "${signers[0]}" =~ ^[0-9a-f]{64}$ ]]; then
+            echo "Expected exactly one unique 64-hex APK signer SHA-256 digest, found ${#signers[@]}:" >&2
+            printf '%s\n' "$cert_output" >&2
+            exit 1
+          fi
+          signer="${signers[0]}"
           java tool/VerifyRelease.java "$aab" "$apk" "$signer"
 
       - name: Upload verified APK

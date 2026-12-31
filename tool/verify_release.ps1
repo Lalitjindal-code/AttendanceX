@@ -29,8 +29,18 @@ try {
     if ($LASTEXITCODE -ne 0 -or !$result -or ($result -match 'CN=Android Debug')) {
         throw 'APK release signature failed'
     }
-    $fingerprint = ($result | Select-String '^Signer #1 certificate SHA-256 digest: ([a-fA-F0-9]{64})$').Matches.Groups[1].Value
-    if (!$fingerprint) { throw 'Could not read APK signing certificate' }
+    $fingerprints = @(
+        $result | ForEach-Object {
+            if ($_ -match 'certificate SHA-256 digest:\s*([0-9a-fA-F:\s-]+)') {
+                ($matches[1] -replace '[:\s-]', '').ToLowerInvariant()
+            }
+        } | Where-Object { $_ -match '^[0-9a-f]{64}$' } | Sort-Object -Unique
+    )
+    if ($fingerprints.Count -ne 1) {
+        Write-Error ("Expected exactly one unique 64-hex APK signer SHA-256 digest, found $($fingerprints.Count):`n" + ($result -join "`n"))
+        throw 'Could not read unique APK signing certificate'
+    }
+    $fingerprint = $fingerprints[0]
     & "$tools/zipalign.exe" -c -P 16 4 $apk
     if ($LASTEXITCODE -ne 0) { throw 'APK ZIP alignment failed' }
     & java tool/VerifyRelease.java $aab $apk $fingerprint
