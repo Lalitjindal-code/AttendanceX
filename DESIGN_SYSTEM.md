@@ -79,9 +79,9 @@ Currently scattered as static constants or inline literals; **target** is a sing
 
 | Custom Role | Purpose | Current Code Location |
 |---|---|---|
-| `heroGradient` / `heroBackground` | Top hero cards (Calendar, Settings, Analytics, Subjects, Schedule, Planner, More) | `AppColorScheme.heroGradient` (`#0D2B3E → #0F6E7A`) in Calendar & Settings; **5 other screens still hardcode `#142954 → #454593` / `#464596`** |
+| `heroGradient` / `heroBackground` | Top hero cards (Calendar, Settings, Analytics, Subjects, Schedule, Planner, More) | `AppColors.heroGradientStart/End` (`#142954 → #454593`) shared token used by Calendar, Settings, Analytics, Subjects, Schedule, Planner, More and Profile (errata 2026-12-31: exact-value token migration done; palette unchanged) |
 | `sceneSky*`, `sceneRidge*` | `HeaderIllustration` (day/twilight/night) and `SceneCard` artwork | Inline literals in `header_illustration.dart` and `scene_card.dart` (cool blue/indigo/aqua palette) |
-| `status{Name}Ink` / `status{Name}Container` | Separate high-contrast ink vs. tinted fill for all 7 attendance statuses | Missing as separate ink tokens; `AppColors` currently holds single mid-tone colors |
+| `status{Name}Ink` / `status{Name}Container` | Separate high-contrast ink vs. tinted fill for all 7 attendance statuses | `AppColors.statusInk/statusContainer` brightness-aware pairs (errata 2026-12-31) |
 | `chartSeries` | Line/bar chart strokes, gridlines, heatmap ramps | Hardcoded in `atd_line_chart.dart` (now `colorScheme.primary`), `day_of_week_chart.dart`, `attendance_activity_heatmap.dart`, `bunk_heatmap_chart.dart` |
 | `subjectSwatches` | 8-color cycle for user-selectable subject badges | `AppColorScheme.subjectColors` (currently Ocean Slate palette) |
 
@@ -195,10 +195,9 @@ Exact enum values (7): `present`, `absent`, `medical`, `gt`, `holiday`, `exam`, 
 - `TaskStatus` (`lib/core/enums/task_status.dart`): `pending`, `inProgress`, `completed`, `cancelled`, `overdue`.
 - `TaskType` (`lib/core/enums/task_type.dart`): `assignment`, `homework`, `quiz`, `labFile`, `practical`, `viva`, `assessment`, `midSem`, `endSem`, `project`, `presentation`, `seminar`, `internship`, `other`.
 
-### 4.5 Icon Mismatch (`AppIcons` vs. `AttendanceStatusUI`)
-- [lib/core/constants/app_icons.dart](lib/core/constants/app_icons.dart): `gt = verified_rounded`, `holiday = beach_access_rounded`, `medical = local_hospital_rounded`, `pending = radio_button_unchecked_rounded` (missing `exam`).
-- [lib/core/extensions/attendance_status_extension.dart](lib/core/extensions/attendance_status_extension.dart): `gt = directions_walk`, `holiday = celebration`, `medical = local_hospital`, `exam = assignment_rounded`, `pending = help_outline` — **plus old Material colors (`Colors.purple` for Holiday, `Colors.blue` for GT, `Colors.green` for Present)**.
-- **Target:** Consolidate into one status metadata source so Calendar, Dashboard, Schedule, and Analytics never disagree.
+### 4.5 Status Icons (resolved, errata 2026-12-31)
+- [lib/core/constants/app_icons.dart](lib/core/constants/app_icons.dart) is the single icon source, including `exam = assignment_rounded`.
+- [lib/core/extensions/attendance_status_extension.dart](lib/core/extensions/attendance_status_extension.dart) delegates icons to `AppIcons` and colours to `AppColors.statusInk/statusContainer`; no mismatched icons or old Material status colours remain.
 
 ### 4.6 Non-Color Status Rule
 Every attendance status must combine **color + icon + text label** (e.g., check icon + `"Present"`). In `ScheduleTimelineCard`, marked statuses currently always use `colorScheme.primary` — update to the status's semantic ink + icon.
@@ -249,7 +248,7 @@ Verified in [lib/core/widgets/motion.dart](lib/core/widgets/motion.dart) and [li
 ## 6. Motion & Animated Illustrations
 
 Preserves Attendify's existing animated experiences (**verified in code**):
-- **`AnimatedSplashScreen`** (`lib/features/splash/screens/animated_splash_screen.dart`): `timelineMs = 2000`, `playbackRate = 0.5` (`4s` total), `handoff = 1750/2000`, pauses cleanly if `ready == false`, respects `MediaQuery.disableAnimationsOf(context)` (jumps straight to handoff and skips haptic tap).
+- **`AnimatedSplashScreen`** (`lib/features/splash/screens/animated_splash_screen.dart`): `timelineMs = 2000`, `playbackRate = 0.3` first launch / `0.6` returning (about `6.7s` / `3.3s` wall-clock; see `docs/splash.md`), `handoff = 1750/2000`, pauses cleanly if `ready == false`, respects `MediaQuery.disableAnimationsOf(context)` (jumps straight to handoff and skips haptic tap).
 - **`HeaderIllustration`** (`lib/features/dashboard/widgets/header_illustration.dart`): Time-of-day alpine lake scene (day / twilight / night) with `AppDurations.skyEntrance` (`10s`) one-shot entrance, wrapped in `RepaintBoundary`.
   - *Battery note:* Verify lifecycle pausing — unlike `SceneCard`, `HeaderIllustration` currently checks `disableAnimationsOf` but does **not** check `TickerMode.valuesOf(context).enabled`. Adding a `TickerMode` guard prevents off-tab ticks.
 - **`SceneCard` / `CardSky`** (`lib/core/widgets/scene_card.dart`): One-shot `4200ms` canvas animation (`alpine`, `coast`, `flight`, `campus`, `orbit`), wrapped in `IgnorePointer` + `RepaintBoundary`, pauses/completes when `disableAnimationsOf` is `true` **or** `TickerMode.enabled` is `false`.
@@ -271,7 +270,7 @@ Preserves Attendify's existing animated experiences (**verified in code**):
 | `skyEntrance` | `10s` | Dashboard alpine sky entrance |
 
 ### Performance & Low-End Device Rules
-- No new animation packages required (Flutter's built-in `AnimationController`, `CustomPainter`, `AnimatedSwitcher`, and `flutter_animate` already in `pubspec.yaml` suffice).
+- No new animation packages required (Flutter's built-in `AnimationController`, `CustomPainter` and `AnimatedSwitcher` suffice (`flutter_animate` was removed from `pubspec.yaml`)).
 - Isolate `CustomPainter` and swipeable calendar/heatmap grids inside `RepaintBoundary`.
 - Avoid continuous infinite animations on content screens; stop/complete ambient artwork when off-screen (`TickerMode`) or backgrounded (`AppLifecycleState`).
 - Respect `MediaQuery.disableAnimationsOf(context)` everywhere with `Duration.zero` or instant final state.
@@ -301,18 +300,18 @@ Preserves Attendify's existing animated experiences (**verified in code**):
 |---|---|---|
 | Color schemes | `lib/core/theme/app_color_scheme.dart` | Add `ThemeExtension<AttendifyPalette>` for `canvas`/`card`, hero panels, status inks/tints, and scene tokens |
 | Status/risk colors | `lib/core/constants/app_colors.dart` | Split single colors into `ink` + `container` (Light & Dark); reconcile `atRisk`/`danger` with `AppConfig` |
-| Status UI metadata | `lib/core/extensions/attendance_status_extension.dart` | Replace hardcoded Material colors & mismatched icons with `AppColors` + `AppIcons` |
-| Icon registry | `lib/core/constants/app_icons.dart` | Add `exam` icon; align `gt`/`holiday`/`pending` with `AttendanceStatusUI` |
+| Status UI metadata | `lib/core/extensions/attendance_status_extension.dart` | Done (errata 2026-12-31): delegates to `AppColors` + `AppIcons` |
+| Icon registry | `lib/core/constants/app_icons.dart` | Done (errata 2026-12-31): `exam` present, single source |
 | Typography | `lib/core/theme/app_text_theme.dart` | Clarify 2-font role split; fix `displaySmall` weight & `11/12/13` bottom scale |
 | Spacing & Radii | `lib/core/constants/app_spacing.dart`, `app_radius.dart` | Replace hardcoded literals across feature widgets |
 | Component themes | `lib/core/theme/app_theme.dart` | Add compact button style helper; remove inline overrides |
 | Durations | `lib/core/constants/app_durations.dart` | Reuse existing tokens instead of inline `Duration(milliseconds: ...)` |
 | Motion & scenes | `lib/core/widgets/motion.dart`, `scene_card.dart`, `lib/features/dashboard/widgets/header_illustration.dart`, `lib/features/splash/screens/animated_splash_screen.dart` | Add `TickerMode` check to `HeaderIllustration`; align hero gradients with approved direction |
 | Attendance engine | `lib/engines/attendance_engine.dart` | Reconcile hardcoded `Medical`/`GT` logic with `AppSettings` |
-| Screen hero panels | `attendance_overview.dart`, `more_screen.dart`, `planner_screen.dart`, `day_selector_pills.dart`, `subjects_screen.dart` | Still hardcode `#142954 → #454593` / `#464596` |
+| Screen hero panels | `attendance_overview.dart`, `more_screen.dart`, `planner_screen.dart`, `day_selector_pills.dart`, `subjects_screen.dart` | Done (errata 2026-12-31): shared `AppColors.heroGradientStart/End` token |
 
 ### Dependency Guidance
-- **No additional packages are required.** Flutter's built-in `ThemeExtension<T>`, `ColorScheme`, `MediaQuery`, `CustomPainter`, and existing repo dependencies (`fl_chart`, `table_calendar`, `flutter_animate`, `showcaseview`) cover every requirement.
+- **No additional packages are required.** Flutter's built-in `ThemeExtension<T>`, `ColorScheme`, `MediaQuery`, `CustomPainter`, and existing repo dependencies (`fl_chart`, `table_calendar`, `showcaseview`) cover every requirement.
 - *Optional (only if manual `ThemeExtension` boilerplate grows large):* `theme_tailor` (code-gen for `ThemeExtension` `copyWith`/`lerp`) — **trade-off:** adds another `build_runner` generator in a repo that already isolates Isar's `source_gen` version via `tool/generate_isar.dart`. Official link: https://pub.dev/packages/theme_tailor. **Not recommended** unless the custom extension exceeds ~30 fields.
 
 ---
@@ -322,7 +321,7 @@ Preserves Attendify's existing animated experiences (**verified in code**):
 ### Verified in Code
 - Bundled offline fonts: `PlusJakartaSans.ttf` and `Inter.ttf` declared in `pubspec.yaml`.
 - App launcher icon (`assets/images/app_logo.png`) is blue-to-violet with a teal-emerald checkmark badge.
-- `AppSettings` constructor defaults to `ThemeMode.dark` + `isAmoled: true`; `fromMap` falls back to `ThemeMode.system` + `isAmoled: false`.
+- `AppSettings` constructor and `fromMap` fallback both default to `ThemeMode.dark` + `isAmoled: true` (errata 2026-12-31).
 - `AppSpacing` uses `4dp` increments (`4, 8, 12, 16, 20, 24, 32, 40, 48`) with `8dp` preferred rhythm.
 - `AppDurations` defines 10 duration tokens including `skyEntrance` (`10s`) and `attendance` (`650ms`).
 - `AttendanceEngine` hardcodes **Medical = Present** and **GT = Excluded**, ignoring `AppSettings.medicalCountsAsPresent` and `AppSettings.gtMode`.
@@ -333,7 +332,7 @@ Preserves Attendify's existing animated experiences (**verified in code**):
 ### Needs Product / Design Decision
 1. **Medical & GT Rules:** Should `AttendanceEngine` honor `AppSettings.medicalCountsAsPresent` and `AppSettings.gtMode` with real Settings controls, or remain fixed rules with dead config removed?
 2. **Risk Thresholds:** Binary (`>= goal` vs `< goal`) or 3-state (`safe`, `atRisk`, `danger`) with exact rules across `goalPercentage`, `minimumPercentage`, and `AppConfig.dangerThreshold` (`65.0`).
-3. **Default Theme on First Install:** Align `AppSettings()` constructor (`dark` + `isAmoled: true`) and `AppSettings.fromMap` fallback (`system` + `isAmoled: false`).
+3. ~~**Default Theme on First Install**~~ Resolved (errata 2026-12-31): constructor and `fromMap` fallback agree (`dark` + `isAmoled: true`).
 
 ---
 
