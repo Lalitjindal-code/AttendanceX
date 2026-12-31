@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/enums/attendance_status.dart';
+import '../../../core/enums/gt_mode.dart';
 import '../../../database/collections/attendance_collection.dart';
+import '../../settings/models/app_settings.dart';
 
 class DayAttendanceStats {
   final int present;
@@ -20,30 +22,45 @@ class AttendanceActivityHeatmap extends StatefulWidget {
   const AttendanceActivityHeatmap({
     super.key,
     required this.attendances,
+    this.settings = const AppSettings(),
     this.weeks = 16,
     this.today,
   });
 
   final List<Attendance> attendances;
+  final AppSettings settings;
   final int weeks;
   final DateTime? today;
 
   /// Aggregates attendance records by normalized local calendar date.
   static Map<DateTime, DayAttendanceStats> buildDailyStats(
-    List<Attendance> attendances,
-  ) {
+    List<Attendance> attendances, {
+    AppSettings settings = const AppSettings(),
+  }) {
     final map = <DateTime, DayAttendanceStats>{};
     for (final a in attendances) {
       final day = DateTime(a.date.year, a.date.month, a.date.day);
       final prev = map[day] ?? const DayAttendanceStats();
       switch (a.status) {
         case AttendanceStatus.present:
-        case AttendanceStatus.medical:
           map[day] = DayAttendanceStats(
             present: prev.present + 1,
             absent: prev.absent,
             other: prev.other,
           );
+          break;
+        case AttendanceStatus.medical:
+          map[day] = settings.medicalCountsAsPresent
+              ? DayAttendanceStats(
+                  present: prev.present + 1,
+                  absent: prev.absent,
+                  other: prev.other,
+                )
+              : DayAttendanceStats(
+                  present: prev.present,
+                  absent: prev.absent,
+                  other: prev.other + 1,
+                );
           break;
         case AttendanceStatus.absent:
           map[day] = DayAttendanceStats(
@@ -52,8 +69,26 @@ class AttendanceActivityHeatmap extends StatefulWidget {
             other: prev.other,
           );
           break;
-        case AttendanceStatus.holiday:
         case AttendanceStatus.gt:
+          map[day] = switch (settings.gtMode) {
+            GtMode.countAsPresent => DayAttendanceStats(
+              present: prev.present + 1,
+              absent: prev.absent,
+              other: prev.other,
+            ),
+            GtMode.countAsAbsent => DayAttendanceStats(
+              present: prev.present,
+              absent: prev.absent + 1,
+              other: prev.other,
+            ),
+            GtMode.exclude => DayAttendanceStats(
+              present: prev.present,
+              absent: prev.absent,
+              other: prev.other + 1,
+            ),
+          };
+          break;
+        case AttendanceStatus.holiday:
         case AttendanceStatus.exam:
           map[day] = DayAttendanceStats(
             present: prev.present,
@@ -120,6 +155,7 @@ class _AttendanceActivityHeatmapState extends State<AttendanceActivityHeatmap> {
     final today = DateTime(nowRaw.year, nowRaw.month, nowRaw.day);
     final dailyStats = AttendanceActivityHeatmap.buildDailyStats(
       widget.attendances,
+      settings: widget.settings,
     );
 
     // Align grid start to Monday of (weeks - 1) weeks ago

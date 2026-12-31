@@ -2,6 +2,7 @@ import 'package:go_router/go_router.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_radius.dart';
 import '../../../navigation/app_routes.dart';
+import '../../settings/models/app_settings.dart';
 import '../../settings/providers/settings_provider.dart';
 import '../widgets/attendance_patterns.dart';
 import '../widgets/attendance_overview.dart';
@@ -196,6 +197,7 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
             key: ValueKey(semester?.id),
             data: value,
             goal: goal,
+            settings: ref.watch(settingsProvider),
             onSimulate: () => context.push(AppRoutes.bunkSimulator),
           );
         },
@@ -209,11 +211,13 @@ class AnalyticsReport extends StatelessWidget {
     super.key,
     required this.data,
     required this.goal,
+    this.settings = const AppSettings(),
     required this.onSimulate,
     this.banner = true,
   });
   final AnalyticsState data;
   final double goal;
+  final AppSettings settings;
   final VoidCallback onSimulate;
   final bool banner;
   @override
@@ -378,7 +382,10 @@ class AnalyticsReport extends StatelessWidget {
             ),
           ),
         heading('Activity heatmap'),
-        AttendanceActivityHeatmap(attendances: data.allAttendances),
+        AttendanceActivityHeatmap(
+          attendances: data.allAttendances,
+          settings: settings,
+        ),
         heading('Absence calendar'),
         BunkHeatmapChart(heatmapData: data.bunkHeatmap),
         if (planner != null && planner.totalTasks > 0) ...[

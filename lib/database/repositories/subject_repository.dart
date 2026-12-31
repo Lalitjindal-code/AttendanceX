@@ -62,6 +62,17 @@ class SubjectRepository {
     return await _isar.subjects.get(id);
   }
 
+  void _validate(Subject subject) {
+    final errors = [
+      SubjectValidator.validateName(subject.name),
+      SubjectValidator.validateCredits('${subject.credits}'),
+      SubjectValidator.validateGoal('${subject.goalPercentage}'),
+      SubjectValidator.validateGoal('${subject.minimumPercentage}'),
+      SubjectValidator.validateNotes(subject.notes),
+    ].whereType<String>();
+    if (errors.isNotEmpty) throw ValidationException(errors.first);
+  }
+
   /// Creates a new subject if the name is not a duplicate.
   Future<void> create(Subject subject) async {
     if (subject.id != Isar.autoIncrement) {
@@ -69,6 +80,7 @@ class SubjectRepository {
         'A new subject cannot reuse an existing subject ID.',
       );
     }
+    _validate(subject);
     final normalizedName = SubjectValidator.normalizeName(subject.name);
 
     await _isar.writeTxn(() async {
@@ -98,6 +110,7 @@ class SubjectRepository {
 
   /// Updates an existing subject. Prevents renaming to an existing subject's name.
   Future<void> update(Subject subject) async {
+    _validate(subject);
     final normalizedName = SubjectValidator.normalizeName(subject.name);
 
     await _isar.writeTxn(() async {

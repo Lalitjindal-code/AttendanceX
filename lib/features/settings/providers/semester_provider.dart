@@ -127,11 +127,14 @@ class SemesterState extends _$SemesterState {
   Future<void> updateSemesterName(String name) async {
     final current = state;
     if (current == null) return;
-
-    current.name = name;
-    await ref.read(semesterRepositoryProvider).upsertSemester(current);
-    state = await ref.read(semesterRepositoryProvider).getSemester(current.id);
-    await _syncProfileAndWidget(name);
+    final trimmed = name.trim();
+    if (trimmed.isEmpty) {
+      throw ArgumentError.value(name, 'name', 'Semester name is required');
+    }
+    final updated = Semester.fromMap(current.toMap())..name = trimmed;
+    await ref.read(semesterRepositoryProvider).upsertSemester(updated);
+    state = await ref.read(semesterRepositoryProvider).getSemester(updated.id);
+    await _syncProfileAndWidget(trimmed);
   }
 
   Future<void> updateSemester(String name, DateTime startDate) async {
@@ -170,17 +173,27 @@ class SemesterState extends _$SemesterState {
       state = current;
       await _syncProfileAndWidget(name);
     } else {
-      current.name = name;
-      current.startDate = DateTime(
-        startDate.year,
-        startDate.month,
-        startDate.day,
-      );
-      await ref.read(semesterRepositoryProvider).upsertSemester(current);
+      final trimmed = name.trim();
+      if (trimmed.isEmpty) {
+        throw ArgumentError.value(name, 'name', 'Semester name is required');
+      }
+      final start = DateTime(startDate.year, startDate.month, startDate.day);
+      if (current.endDate != null &&
+          DateTime(
+            current.endDate!.year,
+            current.endDate!.month,
+            current.endDate!.day,
+          ).isBefore(start)) {
+        throw ArgumentError('Semester start is after its end date');
+      }
+      final updated = Semester.fromMap(current.toMap())
+        ..name = trimmed
+        ..startDate = start;
+      await ref.read(semesterRepositoryProvider).upsertSemester(updated);
       state = await ref
           .read(semesterRepositoryProvider)
-          .getSemester(current.id);
-      await _syncProfileAndWidget(name);
+          .getSemester(updated.id);
+      await _syncProfileAndWidget(trimmed);
     }
   }
 
@@ -198,11 +211,22 @@ class SemesterState extends _$SemesterState {
     required DateTime startDate,
     DateTime? endDate,
   }) async {
+    if (name.trim().isEmpty) {
+      throw ArgumentError.value(name, 'name', 'Semester name is required');
+    }
+    if (endDate != null &&
+        DateTime(
+          endDate.year,
+          endDate.month,
+          endDate.day,
+        ).isBefore(DateTime(startDate.year, startDate.month, startDate.day))) {
+      throw ArgumentError('End date precedes semester start');
+    }
     final prefs = PreferencesService.instance;
     final activeProfileId = prefs.getInt('active_profile_id', defaultValue: 1);
     final sem = Semester()
       ..profileId = activeProfileId
-      ..name = name
+      ..name = name.trim()
       ..startDate = DateTime(startDate.year, startDate.month, startDate.day)
       ..endDate = endDate != null
           ? DateTime(endDate.year, endDate.month, endDate.day)
@@ -224,16 +248,17 @@ class SemesterState extends _$SemesterState {
     WidgetService.instance.updateWidget();
   }
 
-  Future<void> setActiveSemester(int id) async {
+  Future<bool> setActiveSemester(int id) async {
     final prefs = PreferencesService.instance;
     final selected = await ref.read(semesterRepositoryProvider).getSemester(id);
     if (selected == null ||
         selected.profileId !=
             prefs.getInt('active_profile_id', defaultValue: 1)) {
-      return;
+      return false;
     }
     await prefs.setInt('active_semester_id', id);
     state = selected;
     await _syncProfileAndWidget(selected.name);
+    return true;
   }
 }
