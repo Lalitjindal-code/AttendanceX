@@ -90,7 +90,7 @@ dev_dependencies:
   mocktail: ^1.0.3
 
   # ── Code Generation ───────────────────────────────────────────────────────────
-  build_runner: ^2.4.12
+  build_runner: ^2.4.15
   # Isar uses tool/generate_isar.dart to isolate source_gen versions.
   riverpod_generator: ^2.3.3
 
