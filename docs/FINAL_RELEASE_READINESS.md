@@ -1,5 +1,7 @@
 # Attendify — Final Release Readiness Audit
 
+> **Historical snapshot — superseded.** Kept for audit history only; do not treat findings below as current. The living release checklist is `DEPLOYMENT.md` at the repository root.
+
 - **Audit Date:** 2026-12-30
 - **Audited Commit (`origin/main`):** `481dc5d` (`docs: finalize publisher details in PRIVACY_POLICY.md`)
 - **Repository:** `https://github.com/Lalitjindal-code/AttendanceX.git`

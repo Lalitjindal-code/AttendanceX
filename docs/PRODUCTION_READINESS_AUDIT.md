@@ -1,5 +1,7 @@
 # Attendify — Production Readiness Audit (Phase 0)
 
+> **Historical snapshot — superseded.** Kept for audit history only; do not treat findings below as current. The living release checklist is `DEPLOYMENT.md` at the repository root.
+
 > **Audit Date:** 2026-12-30
 > **Repository:** `Lalitjindal-code/AttendanceX` (local workspace: `c:\Users\lalit\projects\attendify`)
 > **HEAD Commit:** `0f07756` (`main`) — *Note: 4 files are currently staged in the git index (`calendar_widget.dart`, `daily_attendance_card.dart`, `day_detail_panel.dart`, `settings_screen.dart`).*

@@ -1,5 +1,7 @@
 # Attendify release checklist
 
+> This is the single living release checklist. Older audit/readiness documents under `docs/` are historical snapshots; where they conflict with this file or the code, this file and the code win.
+
 1. Back up Firestore and compare existing production rules with firestore.rules. Test owner, other user, signed-out and administrator access in a Firebase emulator before publishing rules. No live environment is changed by this patch.
 2. Assign the boolean custom claim admin to verified operator UIDs through a trusted Firebase Admin environment. Preserve existing claims. Ask operators to sign in again. Never identify administrators by email alone.
 3. Deploy backend as its own Vercel project with the existing FIREBASE_SERVICE_ACCOUNT secret. Do not commit a key. Run npm ci and npm test from backend. Confirm missing identity returns 401 and non-admin returns 403. Verify the app host before rollout.
@@ -11,3 +13,5 @@
 9. Before production approval, test offline sign-out and account change, local and cloud restore, alarm cancellation, multiple phones, legacy migration and FCM refresh on devices. Export a private copy before replacing local data. Local exports and recovery files are not encrypted by the app.
 
 Run owner isolation checks locally from the project root with firebase emulators:exec --only firestore --project demo-attendify "node backend/rules-check.js". The script refuses non-loopback targets.
+
+10. Before any release: confirm GitHub CI is green on the merge commit (including golden compare), deploy Firestore rules and the backend, set Remote Config `latest_apk_sha256` to the release APK SHA-256, complete a phone end-to-end pass (sign-in, marking, backup/restore, notifications, account deletion on a staging account), and only then publish a GitHub Release.
