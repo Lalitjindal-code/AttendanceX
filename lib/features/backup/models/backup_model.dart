@@ -18,6 +18,8 @@ class BackupMetadata {
     required this.platform,
     required this.checksum,
     required this.compressionType,
+    this.activeProfileId,
+    this.activeSemesterId,
     this.reservedFutureFields = const {},
     this.cloudMetadata = const {},
   });
@@ -29,6 +31,8 @@ class BackupMetadata {
   final String platform;
   final String checksum;
   final String compressionType;
+  final int? activeProfileId;
+  final int? activeSemesterId;
   final Map<String, dynamic> reservedFutureFields;
   final Map<String, dynamic> cloudMetadata;
 
@@ -41,6 +45,8 @@ class BackupMetadata {
       'platform': platform,
       'checksum': checksum,
       'compressionType': compressionType,
+      'activeProfileId': activeProfileId,
+      'activeSemesterId': activeSemesterId,
       'reservedFutureFields': reservedFutureFields,
       'cloudMetadata': cloudMetadata,
     };
@@ -57,8 +63,18 @@ class BackupMetadata {
       platform: map['platform'] ?? 'unknown',
       checksum: map['checksum'] ?? '',
       compressionType: map['compressionType'] ?? 'gzip',
-      reservedFutureFields: map['reservedFutureFields'] ?? {},
-      cloudMetadata: map['cloudMetadata'] ?? {},
+      activeProfileId: map['activeProfileId'] is num
+          ? (map['activeProfileId'] as num).toInt()
+          : null,
+      activeSemesterId: map['activeSemesterId'] is num
+          ? (map['activeSemesterId'] as num).toInt()
+          : null,
+      reservedFutureFields: map['reservedFutureFields'] is Map
+          ? Map<String, dynamic>.from(map['reservedFutureFields'] as Map)
+          : const {},
+      cloudMetadata: map['cloudMetadata'] is Map
+          ? Map<String, dynamic>.from(map['cloudMetadata'] as Map)
+          : const {},
     );
   }
 }

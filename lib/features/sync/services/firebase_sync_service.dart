@@ -110,6 +110,7 @@ class FirebaseSyncService {
   Timer? _timer;
   bool _disposed = false;
   bool _restoring = false;
+  bool _pendingDuringRestore = false;
   int _changes = 0;
   Future<void> _tail = Future.value();
   final _prefs = PreferencesService.instance;
@@ -148,7 +149,11 @@ class FirebaseSyncService {
       _subscriptions.add(
         stream.listen((_) {
           _changes++;
-          if (!_restoring) _schedule();
+          if (_restoring) {
+            _pendingDuringRestore = true;
+          } else {
+            _schedule();
+          }
         }),
       );
     }
@@ -358,12 +363,12 @@ class FirebaseSyncService {
         'name': (profile['name']?.toString().trim().isNotEmpty ?? false)
             ? profile['name'].toString().trim()
             : 'Unknown',
-        'email': _auth!.currentUser?.email,
+        'email': _auth?.currentUser?.email,
         'branch': profile['branch'],
         'semester': profile['currentSemester'],
         'complete': [
           profile['name'],
-          _auth!.currentUser?.email,
+          _auth?.currentUser?.email,
           profile['branch'],
           profile['currentSemester'],
         ].every((x) => x != null && x.toString().trim().isNotEmpty),
@@ -472,6 +477,7 @@ class FirebaseSyncService {
       return 'Local changes detected. Restore cancelled.';
     }
     _restoring = true;
+    _pendingDuringRestore = false;
     _timer?.cancel();
     try {
       await db.writeTxn(() async {
@@ -512,6 +518,12 @@ class FirebaseSyncService {
       return 'Restore complete! Restart Attendify to refresh all views.';
     } finally {
       _restoring = false;
+      // A genuine edit that landed while restore suppressed scheduling
+      // must still upload afterwards.
+      if (_pendingDuringRestore) {
+        _pendingDuringRestore = false;
+        _schedule();
+      }
     }
   });
 }

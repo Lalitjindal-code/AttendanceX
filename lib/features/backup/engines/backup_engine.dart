@@ -31,6 +31,8 @@ class BackupEngine {
     required AppSettings settings,
     required String appVersion,
     required int databaseVersion,
+    int? activeProfileId,
+    int? activeSemesterId,
     void Function(double)? onProgress,
   }) async {
     onProgress?.call(0.1);
@@ -45,6 +47,8 @@ class BackupEngine {
         platform: Platform.operatingSystem,
         checksum: '', // Placeholder, will be computed later
         compressionType: 'gzip',
+        activeProfileId: activeProfileId,
+        activeSemesterId: activeSemesterId,
       ),
       profiles: profiles,
       semesters: semesters,
@@ -121,6 +125,8 @@ class BackupEngine {
     required AppSettings settings,
     required String appVersion,
     required int databaseVersion,
+    int? activeProfileId,
+    int? activeSemesterId,
     void Function(double)? onProgress,
   }) async {
     onProgress?.call(0.1);
@@ -134,6 +140,8 @@ class BackupEngine {
         platform: Platform.operatingSystem,
         checksum: '',
         compressionType: 'none',
+        activeProfileId: activeProfileId,
+        activeSemesterId: activeSemesterId,
       ),
       profiles: profiles,
       semesters: semesters,
@@ -167,6 +175,8 @@ class BackupEngine {
     required AppSettings settings,
     required String appVersion,
     required int databaseVersion,
+    int? activeProfileId,
+    int? activeSemesterId,
     void Function(double)? onProgress,
   }) async {
     onProgress?.call(0.1);
@@ -180,6 +190,8 @@ class BackupEngine {
         platform: Platform.operatingSystem,
         checksum: '',
         compressionType: 'none',
+        activeProfileId: activeProfileId,
+        activeSemesterId: activeSemesterId,
       ),
       profiles: profiles,
       semesters: semesters,
@@ -210,6 +222,8 @@ class BackupEngine {
     required AppSettings settings,
     required String appVersion,
     required int databaseVersion,
+    int? activeProfileId,
+    int? activeSemesterId,
     void Function(double)? onProgress,
   }) async {
     onProgress?.call(0.1);
@@ -223,6 +237,8 @@ class BackupEngine {
         platform: Platform.operatingSystem,
         checksum: '',
         compressionType: 'gzip',
+        activeProfileId: activeProfileId,
+        activeSemesterId: activeSemesterId,
       ),
       profiles: profiles,
       semesters: semesters,

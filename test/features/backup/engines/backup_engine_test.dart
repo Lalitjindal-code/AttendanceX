@@ -45,6 +45,8 @@ void main() {
         settings: const AppSettings(),
         appVersion: '1.0.0',
         databaseVersion: 1,
+        activeProfileId: 7,
+        activeSemesterId: 9,
       );
 
       final file = File(testPath);
@@ -55,12 +57,16 @@ void main() {
       expect(preview.appVersion, equals('1.0.0'));
       expect(preview.version, equals(1));
       expect(preview.checksum, isNotEmpty);
+      expect(preview.activeProfileId, 7);
+      expect(preview.activeSemesterId, 9);
 
       // 3. Parse and Validate
       final parsedModel = await engine.parseAndValidateBackup(testPath);
       expect(parsedModel.subjects.length, equals(1));
       expect(parsedModel.subjects.first.name, equals('Test Subject'));
       expect(parsedModel.settings.themeMode.name, equals('dark'));
+      expect(parsedModel.metadata.activeProfileId, 7);
+      expect(parsedModel.metadata.activeSemesterId, 9);
     });
 
     test('Corrupted backup should throw checksum error', () async {

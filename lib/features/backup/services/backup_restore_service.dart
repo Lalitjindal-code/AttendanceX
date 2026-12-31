@@ -91,8 +91,12 @@ class BackupRestoreService {
           'active_profile_id',
           defaultValue: 1,
         );
+        final preferredProfileId = backupModel.metadata.activeProfileId;
         final activeProfile =
-            backupModel.profiles.any((p) => p.id == currentProfileId)
+            preferredProfileId != null &&
+                backupModel.profiles.any((p) => p.id == preferredProfileId)
+            ? preferredProfileId
+            : backupModel.profiles.any((p) => p.id == currentProfileId)
             ? currentProfileId
             : backupModel.profiles.first.id;
         await prefs.setInt('active_profile_id', activeProfile);
@@ -106,8 +110,12 @@ class BackupRestoreService {
               .where((s) => s.profileId == activeProfile)
               .toList();
           final candidates = owned.isNotEmpty ? owned : backupModel.semesters;
+          final preferredSemesterId = backupModel.metadata.activeSemesterId;
           final activeSemester =
-              candidates.any((s) => s.id == currentSemesterId)
+              preferredSemesterId != null &&
+                  candidates.any((s) => s.id == preferredSemesterId)
+              ? preferredSemesterId
+              : candidates.any((s) => s.id == currentSemesterId)
               ? currentSemesterId
               : candidates.first.id;
           await prefs.setInt('active_semester_id', activeSemester);
@@ -170,6 +178,20 @@ class BackupRestoreService {
       settings: currentSettings,
       appVersion: (await PackageInfo.fromPlatform()).version,
       databaseVersion: 1,
+      activeProfileId:
+          PreferencesService.instance.containsKey('active_profile_id')
+          ? PreferencesService.instance.getInt(
+              'active_profile_id',
+              defaultValue: 1,
+            )
+          : null,
+      activeSemesterId:
+          PreferencesService.instance.containsKey('active_semester_id')
+          ? PreferencesService.instance.getInt(
+              'active_semester_id',
+              defaultValue: 1,
+            )
+          : null,
     );
 
     return tempPath;

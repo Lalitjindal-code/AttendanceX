@@ -6,6 +6,7 @@ import 'package:intl/intl.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:isar_community/isar.dart';
 import '../../../database/database_providers.dart';
+import '../../../services/preferences_service.dart';
 import '../../../database/collections/academic_task_collection.dart';
 import '../../../database/collections/attendance_collection.dart';
 import '../../../database/collections/attendance_history_collection.dart';
@@ -58,6 +59,18 @@ class BackupController extends _$BackupController {
     ),
   );
 
+  int? get _activeProfileId =>
+      PreferencesService.instance.containsKey('active_profile_id')
+      ? PreferencesService.instance.getInt('active_profile_id', defaultValue: 1)
+      : null;
+  int? get _activeSemesterId =>
+      PreferencesService.instance.containsKey('active_semester_id')
+      ? PreferencesService.instance.getInt(
+          'active_semester_id',
+          defaultValue: 1,
+        )
+      : null;
+
   Future<void> createBackup(String customPath) async {
     state = 0.0;
     try {
@@ -88,6 +101,8 @@ class BackupController extends _$BackupController {
         appVersion: (await PackageInfo.fromPlatform())
             .version, // Standardize app version
         databaseVersion: 1,
+        activeProfileId: _activeProfileId,
+        activeSemesterId: _activeSemesterId,
         onProgress: (progress) {
           state = progress;
         },
@@ -126,6 +141,8 @@ class BackupController extends _$BackupController {
         appVersion: (await PackageInfo.fromPlatform())
             .version, // Standardize app version
         databaseVersion: 1,
+        activeProfileId: _activeProfileId,
+        activeSemesterId: _activeSemesterId,
         onProgress: (progress) {
           state = progress;
         },
@@ -165,6 +182,8 @@ class BackupController extends _$BackupController {
         appVersion: (await PackageInfo.fromPlatform())
             .version, // Standardize app version
         databaseVersion: 1,
+        activeProfileId: _activeProfileId,
+        activeSemesterId: _activeSemesterId,
         onProgress: (progress) {
           state = progress;
         },
@@ -203,6 +222,8 @@ class BackupController extends _$BackupController {
         appVersion: (await PackageInfo.fromPlatform())
             .version, // Standardize app version
         databaseVersion: 1,
+        activeProfileId: _activeProfileId,
+        activeSemesterId: _activeSemesterId,
         onProgress: (progress) {
           state = progress;
         },
@@ -265,6 +286,8 @@ class BackupController extends _$BackupController {
         appVersion: (await PackageInfo.fromPlatform())
             .version, // Standardize app version
         databaseVersion: 1,
+        activeProfileId: _activeProfileId,
+        activeSemesterId: _activeSemesterId,
         onProgress: (progress) {
           state = progress;
         },
