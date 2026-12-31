@@ -1,3 +1,4 @@
+import 'dart:async' show unawaited;
 import '../../../core/widgets/app_dialog.dart';
 import '../../../core/widgets/account_widgets.dart';
 import 'package:flutter/material.dart';
@@ -271,12 +272,14 @@ class _CollegeZoneScreenState extends ConsumerState<CollegeZoneScreen> {
                   return;
                 }
                 try {
-                  showDialog(
-                    context: context,
-                    barrierDismissible: false,
-                    builder: (context) => const PopScope(
-                      canPop: false,
-                      child: Center(child: CircularProgressIndicator()),
+                  unawaited(
+                    showDialog<void>(
+                      context: context,
+                      barrierDismissible: false,
+                      builder: (context) => const PopScope(
+                        canPop: false,
+                        child: Center(child: CircularProgressIndicator()),
+                      ),
                     ),
                   );
 

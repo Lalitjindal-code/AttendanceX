@@ -97,7 +97,7 @@ class _HeaderState extends ConsumerState<DashboardHeader>
           ..hideCurrentSnackBar()
           ..showSnackBar(SnackBar(content: Text(status)));
       },
-      onProfile: () => context.push(AppRoutes.profile),
+      onProfile: () => unawaited(context.push(AppRoutes.profile)),
       onBell: () async {
         await context.push(AppRoutes.notifications);
         if (mounted) refreshCount();

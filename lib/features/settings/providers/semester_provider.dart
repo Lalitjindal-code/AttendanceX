@@ -1,3 +1,4 @@
+import 'dart:async' show unawaited;
 import 'package:isar_community/isar.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import '../../../database/database_providers.dart';
@@ -77,7 +78,7 @@ class SemesterState extends _$SemesterState {
     await ref
         .read(settingsProvider.notifier)
         .updateProfile(currentSemester: semesterName);
-    WidgetService.instance.updateWidget();
+    unawaited(WidgetService.instance.updateWidget());
   }
 
   /// Suggests the next semester name based on existing semesters (e.g.,
@@ -258,7 +259,7 @@ class SemesterState extends _$SemesterState {
       PreferencesService.keyActiveSemesterId,
     );
     state = null;
-    WidgetService.instance.updateWidget();
+    unawaited(WidgetService.instance.updateWidget());
   }
 
   Future<bool> setActiveSemester(int id) async {

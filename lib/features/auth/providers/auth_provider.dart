@@ -73,12 +73,21 @@ final authStateProvider = StreamProvider<User?>((ref) async* {
 
   // Wait for Firebase to initialize before reading auth state
   await ref.watch(firebaseInitProvider.future);
-  final owner = PreferencesService.instance.prefs.getString('session_uid');
-  yield* ref
-      .watch(firebaseAuthProvider)
-      .authStateChanges()
-      .where((user) => user?.uid == owner);
+  yield* ref.watch(firebaseAuthProvider).authStateChanges().map((user) {
+    // Read the session owner at event time, not once at provider build:
+    // a stale captured owner silently swallowed a legitimate sign-in
+    // (the where-filter dropped it and the router never refreshed).
+    // A mismatched user is reported as signed out until the session
+    // switch publishes them, instead of vanishing entirely.
+    final owner = PreferencesService.instance.prefs.getString('session_uid');
+    return sessionVisibleUid(user?.uid, owner) ? user : null;
+  });
 });
+
+/// Whether [uid] may be exposed as the signed-in user for the session
+/// owned by [sessionOwner]. Pure so the swallow regression is testable.
+bool sessionVisibleUid(String? uid, String? sessionOwner) =>
+    uid != null && uid == sessionOwner;
 
 // Provider to handle authentication logic
 final authProvider = Provider<AuthService>((ref) {

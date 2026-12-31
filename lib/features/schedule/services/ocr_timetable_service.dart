@@ -415,19 +415,14 @@ class OcrTimetableService {
       }
     }
 
-    // Deduplicate
-    final unique = <String, ParsedScheduleEntry>{};
-    for (final e in entries) {
-      final key = '${e.dayOfWeek}_${e.startTime}_${e.subjectName}';
-      unique.putIfAbsent(key, () => e);
-    }
+    final unique = dedupeEntries(entries);
 
     if (unique.isEmpty) {
       final rawText = fallbackText ?? lines.map((l) => l.text).join('\n');
       return parseText(rawText);
     }
 
-    final result = unique.values.toList()
+    final result = unique.toList()
       ..sort((a, b) {
         final dayCompare = a.dayOfWeek.compareTo(b.dayOfWeek);
         if (dayCompare != 0) return dayCompare;
@@ -733,13 +728,22 @@ class OcrTimetableService {
       }
     }
 
+    return dedupeEntries(entries);
+  }
+
+  /// Drops exact duplicate rows only. Parallel batches of the same
+  /// subject at the same start time (different end/type/room/faculty)
+  /// are real classes and must survive.
+  static List<ParsedScheduleEntry> dedupeEntries(
+    List<ParsedScheduleEntry> entries,
+  ) {
     final unique = <String, ParsedScheduleEntry>{};
     for (final e in entries) {
       final key =
-          '${e.dayOfWeek}_${e.subjectName}_${e.startTime}_${e.endTime}_${e.type.name}';
+          '${e.dayOfWeek}_${e.subjectName}_${e.startTime}_${e.endTime}_'
+          '${e.type.name}_${e.room ?? ''}_${e.faculty ?? ''}';
       unique.putIfAbsent(key, () => e);
     }
-
     return unique.values.toList();
   }
 

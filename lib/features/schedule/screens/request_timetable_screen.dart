@@ -1,5 +1,6 @@
 import '../../../core/widgets/account_widgets.dart';
 import '../../../core/widgets/app_dialog.dart';
+import 'dart:async' show unawaited;
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -49,27 +50,29 @@ class _RequestTimetableScreenState
           .requestTimetable(widget.branch, widget.semester, _selectedImage!);
 
       if (mounted) {
-        showDialog(
-          context: context,
-          barrierDismissible: false,
-          builder: (context) => AlertDialog(
-            title: appDialogTitle(
-              context,
-              icon: Icons.check_circle_outline_rounded,
-              title: 'Request submitted',
-            ),
-            content: const Text(
-              'Your timetable request has been successfully submitted. We will review it shortly. Thank you!',
-            ),
-            actions: [
-              FilledButton(
-                onPressed: () {
-                  Navigator.pop(context); // Close dialog
-                  context.pop(); // Go back to College Zone
-                },
-                child: const Text('Okay'),
+        unawaited(
+          showDialog<void>(
+            context: context,
+            barrierDismissible: false,
+            builder: (context) => AlertDialog(
+              title: appDialogTitle(
+                context,
+                icon: Icons.check_circle_outline_rounded,
+                title: 'Request submitted',
               ),
-            ],
+              content: const Text(
+                'Your timetable request has been successfully submitted. We will review it shortly. Thank you!',
+              ),
+              actions: [
+                FilledButton(
+                  onPressed: () {
+                    Navigator.pop(context); // Close dialog
+                    context.pop(); // Go back to College Zone
+                  },
+                  child: const Text('Okay'),
+                ),
+              ],
+            ),
           ),
         );
       }

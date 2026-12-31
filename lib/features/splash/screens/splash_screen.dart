@@ -37,13 +37,13 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
   @override
   void initState() {
     super.initState();
-    _initializeApp();
+    unawaited(_initializeApp());
   }
 
   Future<void> _initializeApp() async {
     // 1. Mobile Ads are only supported on Android/iOS (not web)
     if (kIsWeb || (!Platform.isAndroid && !Platform.isIOS)) {
-      _navigateToDashboard();
+      unawaited(_navigateToDashboard());
       return;
     }
 
@@ -51,7 +51,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
     final isAdmin = await _checkAdminAdExemption();
     if (!mounted) return;
     if (isAdmin) {
-      _navigateToDashboard();
+      unawaited(_navigateToDashboard());
       return;
     }
 
@@ -60,14 +60,14 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
     _consentTimeout = Timer(const Duration(seconds: 4), () {
       if (mounted && !_navigating) {
         debugPrint('Consent gathering timed out during splash screen.');
-        _navigateToDashboard();
+        unawaited(_navigateToDashboard());
       }
     });
     ConsentManager().gatherConsent((canRequestAds) async {
       _consentTimeout?.cancel();
       if (!mounted || _navigating) return;
       if (!canRequestAds) {
-        _navigateToDashboard();
+        unawaited(_navigateToDashboard());
         return;
       }
       try {
@@ -86,7 +86,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
         // If the active network is Unity, we don't need to show an AdMob App Open Ad.
         // Navigate to dashboard immediately to speed up startup.
         if (AdNetworkController.instance.activeNetwork == AdNetworkType.unity) {
-          if (mounted && !_navigating) _navigateToDashboard();
+          if (mounted && !_navigating) unawaited(_navigateToDashboard());
           return;
         }
 
@@ -100,11 +100,11 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
         // If it WAS shown, the ad's onAdDismissedFullScreenContent callback
         // will handle the navigation to the dashboard.
         if (!adShown && mounted && !_navigating) {
-          _navigateToDashboard();
+          unawaited(_navigateToDashboard());
         }
       } catch (error) {
         debugPrint('Startup ads unavailable: $error');
-        if (mounted && !_navigating) _navigateToDashboard();
+        if (mounted && !_navigating) unawaited(_navigateToDashboard());
       }
     });
   }
@@ -168,7 +168,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
           AppOpenAdManager.instance.showAdIfAvailable(
             onAdDismissed: () {
               if (mounted) {
-                _navigateToDashboard();
+                unawaited(_navigateToDashboard());
               }
             },
           );
