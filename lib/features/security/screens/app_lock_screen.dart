@@ -68,41 +68,48 @@ class _AppLockScreenState extends State<AppLockScreen> {
   Widget build(BuildContext context) {
     // PopScope prevents back button navigation to bypass the lock
     return PopScope(
-        canPop: false,
-        child: Scaffold(
-            body: SafeArea(
-                child: Center(
-                    child: SingleChildScrollView(
-                        padding: const EdgeInsets.all(24),
-                        child: ConstrainedBox(
-                            constraints: const BoxConstraints(maxWidth: 440),
-                            child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.stretch,
-                                children: [
-                                  const AccountBanner(
-                                      scene: CardScene.orbit,
-                                      label: 'Attendify',
-                                      title: 'App locked',
-                                      detail:
-                                          'Verify your identity to view your attendance.',
-                                      leading: Icon(Icons.lock_outline_rounded,
-                                          color: Colors.white)),
-                                  const SizedBox(height: 24),
-                                  if (_error != null)
-                                    Semantics(
-                                        liveRegion: true,
-                                        child: Padding(
-                                            padding: const EdgeInsets.only(
-                                                bottom: 16),
-                                            child: Text(_error!))),
-                                  FilledButton.icon(
-                                      icon: const Icon(Icons.fingerprint),
-                                      onPressed: _isAuthenticating
-                                          ? null
-                                          : _authenticate,
-                                      label: Text(_isAuthenticating
-                                          ? 'Verifying…'
-                                          : 'Unlock'))
-                                ])))))));
+      canPop: false,
+      child: Scaffold(
+        body: SafeArea(
+          child: Center(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(24),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 440),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const AccountBanner(
+                      scene: CardScene.orbit,
+                      label: 'Attendify',
+                      title: 'App locked',
+                      detail: 'Verify your identity to view your attendance.',
+                      leading: Icon(
+                        Icons.lock_outline_rounded,
+                        color: Colors.white,
+                      ),
+                    ),
+                    const SizedBox(height: 24),
+                    if (_error != null)
+                      Semantics(
+                        liveRegion: true,
+                        child: Padding(
+                          padding: const EdgeInsets.only(bottom: 16),
+                          child: Text(_error!),
+                        ),
+                      ),
+                    FilledButton.icon(
+                      icon: const Icon(Icons.fingerprint),
+                      onPressed: _isAuthenticating ? null : _authenticate,
+                      label: Text(_isAuthenticating ? 'Verifying…' : 'Unlock'),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
   }
 }

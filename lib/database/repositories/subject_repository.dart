@@ -1,7 +1,7 @@
 import 'package:isar_community/isar.dart';
 import '../../core/errors/app_exception.dart';
 import '../../engines/subject_validator.dart';
-import '../../services/widget_service.dart';
+import '../../core/utils/widget_refresh.dart';
 import '../collections/attendance_collection.dart';
 import '../collections/attendance_history_collection.dart';
 import '../collections/schedule_collection.dart';
@@ -62,12 +62,30 @@ class SubjectRepository {
     return await _isar.subjects.get(id);
   }
 
+  void _validate(Subject subject) {
+    final errors = [
+      SubjectValidator.validateName(subject.name),
+      SubjectValidator.validateCredits('${subject.credits}'),
+      SubjectValidator.validateGoal('${subject.goalPercentage}'),
+      SubjectValidator.validateGoal('${subject.minimumPercentage}'),
+      SubjectValidator.validateNotes(subject.notes),
+    ].whereType<String>();
+    if (errors.isNotEmpty) throw ValidationException(errors.first);
+  }
+
   /// Creates a new subject if the name is not a duplicate.
   Future<void> create(Subject subject) async {
+    if (subject.id != Isar.autoIncrement) {
+      throw const ValidationException(
+        'A new subject cannot reuse an existing subject ID.',
+      );
+    }
+    _validate(subject);
     final normalizedName = SubjectValidator.normalizeName(subject.name);
 
     await _isar.writeTxn(() async {
-      final exists = await _isar.subjects
+      final exists =
+          await _isar.subjects
               .filter()
               .semesterIdEqualTo(subject.semesterId)
               .and()
@@ -77,7 +95,8 @@ class SubjectRepository {
 
       if (exists) {
         throw const DuplicateException(
-            'A subject with this name already exists.');
+          'A subject with this name already exists.',
+        );
       }
 
       subject.name = normalizedName;
@@ -86,11 +105,12 @@ class SubjectRepository {
 
       await _isar.subjects.put(subject);
     });
-    WidgetService.instance.updateWidget();
+    WidgetRefresh.request();
   }
 
   /// Updates an existing subject. Prevents renaming to an existing subject's name.
   Future<void> update(Subject subject) async {
+    _validate(subject);
     final normalizedName = SubjectValidator.normalizeName(subject.name);
 
     await _isar.writeTxn(() async {
@@ -110,7 +130,8 @@ class SubjectRepository {
 
       if (existingDuplicate != null) {
         throw const DuplicateException(
-            'Another subject with this name already exists.');
+          'Another subject with this name already exists.',
+        );
       }
 
       subject.name = normalizedName;
@@ -118,22 +139,28 @@ class SubjectRepository {
 
       await _isar.subjects.put(subject);
     });
-    WidgetService.instance.updateWidget();
+    WidgetRefresh.request();
   }
 
   /// Calculates how many dependent records will be deleted.
   /// Used for the pre-deletion confirmation dialog.
   Future<SubjectDeletionImpact> getDeletionImpact(int subjectId) async {
-    final schedulesCount =
-        await _isar.schedules.filter().subjectIdEqualTo(subjectId).count();
-    final attendancesCount =
-        await _isar.attendances.filter().subjectIdEqualTo(subjectId).count();
+    final schedulesCount = await _isar.schedules
+        .filter()
+        .subjectIdEqualTo(subjectId)
+        .count();
+    final attendancesCount = await _isar.attendances
+        .filter()
+        .subjectIdEqualTo(subjectId)
+        .count();
     final historyCount = await _isar.attendanceHistorys
         .filter()
         .subjectIdEqualTo(subjectId)
         .count();
-    final tasksCount =
-        await _isar.academicTasks.filter().subjectIdEqualTo(subjectId).count();
+    final tasksCount = await _isar.academicTasks
+        .filter()
+        .subjectIdEqualTo(subjectId)
+        .count();
 
     return SubjectDeletionImpact(
       schedulesCount: schedulesCount,
@@ -167,6 +194,6 @@ class SubjectRepository {
       // 5. Delete the Subject
       await _isar.subjects.delete(subjectId);
     });
-    WidgetService.instance.updateWidget();
+    WidgetRefresh.request();
   }
 }

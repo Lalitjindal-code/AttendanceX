@@ -6,18 +6,26 @@ import 'package:flutter_test/flutter_test.dart';
 void main() {
   test('rejects invalid clock values', () {
     for (final time in ['24:00', '10:60', '-1:10', '12:5']) {
-      expect(() => ScheduleEngine.timeToMinutes(time),
-          throwsA(isA<ValidationException>()));
+      expect(
+        () => ScheduleEngine.timeToMinutes(time),
+        throwsA(isA<ValidationException>()),
+      );
     }
   });
   group('ScheduleEngine time format validation', () {
     test('throws ValidationException for invalid format', () {
-      expect(() => ScheduleEngine.timeToMinutes('900'),
-          throwsA(isA<ValidationException>()));
-      expect(() => ScheduleEngine.timeToMinutes('09-00'),
-          throwsA(isA<ValidationException>()));
-      expect(() => ScheduleEngine.timeToMinutes('aa:bb'),
-          throwsA(isA<ValidationException>()));
+      expect(
+        () => ScheduleEngine.timeToMinutes('900'),
+        throwsA(isA<ValidationException>()),
+      );
+      expect(
+        () => ScheduleEngine.timeToMinutes('09-00'),
+        throwsA(isA<ValidationException>()),
+      );
+      expect(
+        () => ScheduleEngine.timeToMinutes('aa:bb'),
+        throwsA(isA<ValidationException>()),
+      );
     });
 
     test('correctly parses HH:mm', () {
@@ -29,18 +37,24 @@ void main() {
 
   group('ScheduleEngine.validateTimeRange', () {
     test('throws ValidationException when endTime is before startTime', () {
-      expect(() => ScheduleEngine.validateTimeRange('10:00', '09:00'),
-          throwsA(isA<ValidationException>()));
+      expect(
+        () => ScheduleEngine.validateTimeRange('10:00', '09:00'),
+        throwsA(isA<ValidationException>()),
+      );
     });
 
     test('throws ValidationException when endTime is equal to startTime', () {
-      expect(() => ScheduleEngine.validateTimeRange('10:00', '10:00'),
-          throwsA(isA<ValidationException>()));
+      expect(
+        () => ScheduleEngine.validateTimeRange('10:00', '10:00'),
+        throwsA(isA<ValidationException>()),
+      );
     });
 
     test('returns normally for valid time range', () {
-      expect(() => ScheduleEngine.validateTimeRange('09:00', '10:00'),
-          returnsNormally);
+      expect(
+        () => ScheduleEngine.validateTimeRange('09:00', '10:00'),
+        returnsNormally,
+      );
     });
   });
 
@@ -66,9 +80,9 @@ void main() {
         ..endTime = '11:00';
 
       expect(
-          () =>
-              ScheduleEngine.checkForConflicts(newSchedule, existingSchedules),
-          returnsNormally);
+        () => ScheduleEngine.checkForConflicts(newSchedule, existingSchedules),
+        returnsNormally,
+      );
     });
 
     test('throws for exact overlap', () {
@@ -77,9 +91,9 @@ void main() {
         ..endTime = '10:00';
 
       expect(
-          () =>
-              ScheduleEngine.checkForConflicts(newSchedule, existingSchedules),
-          throwsA(isA<TimeConflictException>()));
+        () => ScheduleEngine.checkForConflicts(newSchedule, existingSchedules),
+        throwsA(isA<TimeConflictException>()),
+      );
     });
 
     test('throws for partial overlap (starts during)', () {
@@ -88,9 +102,9 @@ void main() {
         ..endTime = '10:30';
 
       expect(
-          () =>
-              ScheduleEngine.checkForConflicts(newSchedule, existingSchedules),
-          throwsA(isA<TimeConflictException>()));
+        () => ScheduleEngine.checkForConflicts(newSchedule, existingSchedules),
+        throwsA(isA<TimeConflictException>()),
+      );
     });
 
     test('throws for partial overlap (ends during)', () {
@@ -99,9 +113,9 @@ void main() {
         ..endTime = '09:30';
 
       expect(
-          () =>
-              ScheduleEngine.checkForConflicts(newSchedule, existingSchedules),
-          throwsA(isA<TimeConflictException>()));
+        () => ScheduleEngine.checkForConflicts(newSchedule, existingSchedules),
+        throwsA(isA<TimeConflictException>()),
+      );
     });
 
     test('throws for complete containment', () {
@@ -110,21 +124,36 @@ void main() {
         ..endTime = '10:30';
 
       expect(
-          () =>
-              ScheduleEngine.checkForConflicts(newSchedule, existingSchedules),
-          throwsA(isA<TimeConflictException>()));
+        () => ScheduleEngine.checkForConflicts(newSchedule, existingSchedules),
+        throwsA(isA<TimeConflictException>()),
+      );
     });
 
     test('self-edit conflict exclusion', () {
       final editingSchedule = Schedule()
-        ..id = 1 // Same ID as existing
+        ..id =
+            1 // Same ID as existing
         ..startTime = '09:00'
         ..endTime = '10:00';
 
       expect(
-          () => ScheduleEngine.checkForConflicts(
-              editingSchedule, existingSchedules),
-          returnsNormally);
+        () => ScheduleEngine.checkForConflicts(
+          editingSchedule,
+          existingSchedules,
+        ),
+        returnsNormally,
+      );
     });
+  });
+
+  test('normalizeTime zero-pads for chronological string sort', () {
+    expect(ScheduleEngine.normalizeTime('9:00'), '09:00');
+    expect(ScheduleEngine.normalizeTime('10:00'), '10:00');
+    expect(
+      ScheduleEngine.normalizeTime(
+        '9:00',
+      ).compareTo(ScheduleEngine.normalizeTime('10:00')),
+      lessThan(0),
+    );
   });
 }

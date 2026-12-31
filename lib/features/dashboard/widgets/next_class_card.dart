@@ -31,7 +31,7 @@ ClassSlot featuredClass(List<LectureCardModel> classes, DateTime now) {
       return (
         index: i,
         label: 'Live now · ${end - minute} min left',
-        live: true
+        live: true,
       );
     }
     if (start > minute && start - minute < wait) {
@@ -47,13 +47,14 @@ ClassSlot featuredClass(List<LectureCardModel> classes, DateTime now) {
 }
 
 class PendingClasses extends StatefulWidget {
-  const PendingClasses(
-      {super.key,
-      this.now,
-      required this.classes,
-      required this.hasMarked,
-      required this.onMore,
-      required this.onMark});
+  const PendingClasses({
+    super.key,
+    this.now,
+    required this.classes,
+    required this.hasMarked,
+    required this.onMore,
+    required this.onMark,
+  });
   final DateTime? now;
   final List<LectureCardModel> classes;
   final bool hasMarked;
@@ -97,13 +98,14 @@ class _PendingClassesState extends State<PendingClasses>
     }
     final now = DateTime.now();
     _timer = Timer(
-        Duration(milliseconds: 60000 - now.second * 1000 - now.millisecond),
-        () {
-      if (mounted) {
-        setState(() {});
-        _schedule();
-      }
-    });
+      Duration(milliseconds: 60000 - now.second * 1000 - now.millisecond),
+      () {
+        if (mounted) {
+          setState(() {});
+          _schedule();
+        }
+      },
+    );
   }
 
   @override
@@ -135,121 +137,160 @@ class _PendingClassesState extends State<PendingClasses>
     final remaining = widget.classes.where((l) => l != item).toList();
     final shape = BorderRadius.circular(AppRadius.card);
     final summary = item.summary;
-    return Column(children: [
-      Padding(
+    return Column(
+      children: [
+        Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
           child: AttendanceSwipe(
             key: ValueKey('featured_${s.id}'),
             enabled: !_saving,
             onMark: (status) => _mark(item, status),
             child: Material(
-                color: slot.live
-                    ? Color.alphaBlend(c.primary.withValues(alpha: .055),
-                        theme.cardTheme.color ?? c.surface)
-                    : theme.cardTheme.color,
-                shape: RoundedRectangleBorder(
-                    borderRadius: shape,
-                    side: BorderSide(
-                        color: slot.live
-                            ? c.primary.withValues(alpha: .45)
-                            : c.outlineVariant.withValues(alpha: .55))),
-                child: InkWell(
-                    borderRadius: shape,
-                    onTap: _saving ? null : () => widget.onMore(item),
-                    child: Padding(
-                        padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-                        child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
+              color: slot.live
+                  ? Color.alphaBlend(
+                      c.primary.withValues(alpha: .055),
+                      theme.cardTheme.color ?? c.surface,
+                    )
+                  : theme.cardTheme.color,
+              shape: RoundedRectangleBorder(
+                borderRadius: shape,
+                side: BorderSide(
+                  color: slot.live
+                      ? c.primary.withValues(alpha: .45)
+                      : c.outlineVariant.withValues(alpha: .55),
+                ),
+              ),
+              child: InkWell(
+                borderRadius: shape,
+                onTap: _saving ? null : () => widget.onMore(item),
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Row(
+                        children: [
+                          Icon(
+                            slot.live
+                                ? Icons.sensors_rounded
+                                : Icons.schedule_rounded,
+                            size: 18,
+                            color: c.primary,
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: AnimatedSwitcher(
+                              duration: MediaQuery.disableAnimationsOf(context)
+                                  ? Duration.zero
+                                  : const Duration(milliseconds: 220),
+                              child: Align(
+                                alignment: Alignment.centerLeft,
+                                key: ValueKey(slot.label),
+                                child: Text(
+                                  slot.label,
+                                  style: theme.textTheme.labelLarge?.copyWith(
+                                    color: c.primary,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                          IconButton(
+                            tooltip: 'More attendance options',
+                            onPressed: _saving
+                                ? null
+                                : () => widget.onMore(item),
+                            icon: const Icon(Icons.more_horiz_rounded),
+                          ),
+                        ],
+                      ),
+                      Text(
+                        item.subject.name,
+                        style: theme.textTheme.titleLarge,
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        [
+                          '${s.startTime} – ${s.endTime}',
+                          if (room.isNotEmpty) room,
+                          if (summary.effectiveTotal > 0)
+                            '${summary.attendancePercentage.toStringAsFixed(1)}% attended',
+                        ].join('  ·  '),
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          color: c.onSurfaceVariant,
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                      LayoutBuilder(
+                        builder: (context, box) {
+                          final stacked =
+                              box.maxWidth < 265 ||
+                              MediaQuery.textScalerOf(context).scale(14) > 17;
+                          final width = stacked
+                              ? box.maxWidth
+                              : (box.maxWidth - 10) / 2;
+                          return Wrap(
+                            spacing: 10,
+                            runSpacing: 8,
                             children: [
-                              Row(children: [
-                                Icon(
-                                    slot.live
-                                        ? Icons.sensors_rounded
-                                        : Icons.schedule_rounded,
-                                    size: 18,
-                                    color: c.primary),
-                                const SizedBox(width: 8),
-                                Expanded(
-                                    child: AnimatedSwitcher(
-                                        duration: MediaQuery
-                                                .disableAnimationsOf(context)
-                                            ? Duration.zero
-                                            : const Duration(milliseconds: 220),
-                                        child: Align(
-                                            alignment: Alignment.centerLeft,
-                                            key: ValueKey(slot.label),
-                                            child: Text(slot.label,
-                                                style: theme
-                                                    .textTheme.labelLarge
-                                                    ?.copyWith(
-                                                        color: c.primary))))),
-                                IconButton(
-                                    tooltip: 'More attendance options',
-                                    onPressed: _saving
-                                        ? null
-                                        : () => widget.onMore(item),
-                                    icon: const Icon(Icons.more_horiz_rounded)),
-                              ]),
-                              Text(item.subject.name,
-                                  style: theme.textTheme.titleLarge),
-                              const SizedBox(height: 6),
-                              Text(
-                                  [
-                                    '${s.startTime} – ${s.endTime}',
-                                    if (room.isNotEmpty) room,
-                                    if (summary.effectiveTotal > 0)
-                                      '${summary.attendancePercentage.toStringAsFixed(1)}% attended'
-                                  ].join('  ·  '),
-                                  style: theme.textTheme.bodyMedium
-                                      ?.copyWith(color: c.onSurfaceVariant)),
-                              const SizedBox(height: 16),
-                              LayoutBuilder(builder: (context, box) {
-                                final stacked = box.maxWidth < 265 ||
-                                    MediaQuery.textScalerOf(context).scale(14) >
-                                        17;
-                                final width = stacked
-                                    ? box.maxWidth
-                                    : (box.maxWidth - 10) / 2;
-                                return Wrap(
-                                    spacing: 10,
-                                    runSpacing: 8,
-                                    children: [
-                                      SizedBox(
-                                          width: width,
-                                          child: OutlinedButton(
-                                              onPressed: _saving
-                                                  ? null
-                                                  : () => _mark(item,
-                                                      AttendanceStatus.absent),
-                                              style: OutlinedButton.styleFrom(
-                                                  foregroundColor: c.error),
-                                              child: const Text('Absent',
-                                                  style: TextStyle(
-                                                      fontWeight:
-                                                          FontWeight.w700)))),
-                                      SizedBox(
-                                          width: width,
-                                          child: FilledButton(
-                                              onPressed: _saving
-                                                  ? null
-                                                  : () => _mark(item,
-                                                      AttendanceStatus.present),
-                                              child: const Text('Present',
-                                                  style: TextStyle(
-                                                      fontWeight:
-                                                          FontWeight.w700)))),
-                                    ]);
-                              }),
-                            ])))),
-          )),
-      for (var i = 0; i < remaining.length; i++)
-        TimelineConnector(
+                              SizedBox(
+                                width: width,
+                                child: OutlinedButton(
+                                  onPressed: _saving
+                                      ? null
+                                      : () => _mark(
+                                          item,
+                                          AttendanceStatus.absent,
+                                        ),
+                                  style: OutlinedButton.styleFrom(
+                                    foregroundColor: c.error,
+                                  ),
+                                  child: const Text(
+                                    'Absent',
+                                    style: TextStyle(
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              SizedBox(
+                                width: width,
+                                child: FilledButton(
+                                  onPressed: _saving
+                                      ? null
+                                      : () => _mark(
+                                          item,
+                                          AttendanceStatus.present,
+                                        ),
+                                  child: const Text(
+                                    'Present',
+                                    style: TextStyle(
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          );
+                        },
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+        for (var i = 0; i < remaining.length; i++)
+          TimelineConnector(
             key: ValueKey(remaining[i].schedule.id),
             isLast: i == remaining.length - 1 && !widget.hasMarked,
             child: LectureCard(
-                model: remaining[i],
-                onMarkAttendance: (status) =>
-                    widget.onMark(remaining[i], status))),
-    ]);
+              model: remaining[i],
+              onMarkAttendance: (status) => widget.onMark(remaining[i], status),
+            ),
+          ),
+      ],
+    );
   }
 }

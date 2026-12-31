@@ -11,7 +11,7 @@ import '../../../database/collections/schedule_collection.dart';
 import '../../../database/collections/subject_collection.dart';
 import '../../../database/collections/profile_collection.dart';
 import '../../../database/collections/semester_collection.dart';
-import '../../settings/models/app_settings.dart';
+import 'package:attendify/core/models/app_settings.dart';
 
 class BackupEngine {
   BackupEngine(this._repository);
@@ -31,6 +31,8 @@ class BackupEngine {
     required AppSettings settings,
     required String appVersion,
     required int databaseVersion,
+    int? activeProfileId,
+    int? activeSemesterId,
     void Function(double)? onProgress,
   }) async {
     onProgress?.call(0.1);
@@ -42,9 +44,11 @@ class BackupEngine {
         appVersion: appVersion,
         databaseVersion: databaseVersion,
         createdAt: DateTime.now(),
-        platform: Platform.operatingSystem,
+        platform: kIsWeb ? 'web' : Platform.operatingSystem,
         checksum: '', // Placeholder, will be computed later
         compressionType: 'gzip',
+        activeProfileId: activeProfileId,
+        activeSemesterId: activeSemesterId,
       ),
       profiles: profiles,
       semesters: semesters,
@@ -96,8 +100,11 @@ class BackupEngine {
     final data = map['data'];
     if (data is! Map ||
         map['metadata']['version'] != 1 ||
-        !['subjects', 'schedules', 'attendanceRecords']
-            .every((key) => data[key] is List) ||
+        ![
+          'subjects',
+          'schedules',
+          'attendanceRecords',
+        ].every((key) => data[key] is List) ||
         data.containsKey('profiles') != data.containsKey('semesters')) {
       throw const FormatException('Invalid backup data or unsupported version');
     }
@@ -118,6 +125,8 @@ class BackupEngine {
     required AppSettings settings,
     required String appVersion,
     required int databaseVersion,
+    int? activeProfileId,
+    int? activeSemesterId,
     void Function(double)? onProgress,
   }) async {
     onProgress?.call(0.1);
@@ -128,9 +137,11 @@ class BackupEngine {
         appVersion: appVersion,
         databaseVersion: databaseVersion,
         createdAt: DateTime.now(),
-        platform: Platform.operatingSystem,
+        platform: kIsWeb ? 'web' : Platform.operatingSystem,
         checksum: '',
         compressionType: 'none',
+        activeProfileId: activeProfileId,
+        activeSemesterId: activeSemesterId,
       ),
       profiles: profiles,
       semesters: semesters,
@@ -164,6 +175,8 @@ class BackupEngine {
     required AppSettings settings,
     required String appVersion,
     required int databaseVersion,
+    int? activeProfileId,
+    int? activeSemesterId,
     void Function(double)? onProgress,
   }) async {
     onProgress?.call(0.1);
@@ -174,9 +187,11 @@ class BackupEngine {
         appVersion: appVersion,
         databaseVersion: databaseVersion,
         createdAt: DateTime.now(),
-        platform: Platform.operatingSystem,
+        platform: kIsWeb ? 'web' : Platform.operatingSystem,
         checksum: '',
         compressionType: 'none',
+        activeProfileId: activeProfileId,
+        activeSemesterId: activeSemesterId,
       ),
       profiles: profiles,
       semesters: semesters,
@@ -207,6 +222,8 @@ class BackupEngine {
     required AppSettings settings,
     required String appVersion,
     required int databaseVersion,
+    int? activeProfileId,
+    int? activeSemesterId,
     void Function(double)? onProgress,
   }) async {
     onProgress?.call(0.1);
@@ -217,9 +234,11 @@ class BackupEngine {
         appVersion: appVersion,
         databaseVersion: databaseVersion,
         createdAt: DateTime.now(),
-        platform: Platform.operatingSystem,
+        platform: kIsWeb ? 'web' : Platform.operatingSystem,
         checksum: '',
         compressionType: 'gzip',
+        activeProfileId: activeProfileId,
+        activeSemesterId: activeSemesterId,
       ),
       profiles: profiles,
       semesters: semesters,
@@ -243,8 +262,9 @@ class BackupEngine {
 // ── Isolates ─────────────────────────────────────────────────────────────────
 
 List<int> _serializeJson(Map<String, dynamic> rawMap) {
-  rawMap['metadata']['checksum'] =
-      sha256.convert(utf8.encode(json.encode(rawMap))).toString();
+  rawMap['metadata']['checksum'] = sha256
+      .convert(utf8.encode(json.encode(rawMap)))
+      .toString();
   final jsonString = const JsonEncoder.withIndent('  ').convert(rawMap);
   return utf8.encode(jsonString);
 }
@@ -274,7 +294,8 @@ Map<String, dynamic> _decompressBackup(List<int> compressedBytes) {
   if (compressedBytes.length > maxSize) {
     throw const FormatException('File too large');
   }
-  final binary = compressedBytes.length >= 2 &&
+  final binary =
+      compressedBytes.length >= 2 &&
       compressedBytes[0] == 31 &&
       compressedBytes[1] == 139;
   String jsonString;
@@ -294,7 +315,8 @@ Map<String, dynamic> _decompressBackup(List<int> compressedBytes) {
       jsonString = utf8.decode(compressedBytes);
     } catch (_) {
       throw Exception(
-          'Invalid backup format: Not GZIP and not valid UTF-8 JSON.');
+        'Invalid backup format: Not GZIP and not valid UTF-8 JSON.',
+      );
     }
   }
 
@@ -311,7 +333,15 @@ Map<String, dynamic> _decompressBackup(List<int> compressedBytes) {
   final compressionType = metadata['compressionType'] as String? ?? 'gzip';
   final storedChecksum = metadata['checksum'] as String? ?? '';
 
-  if (binary && (compressionType != 'gzip' || storedChecksum.isEmpty)) {
+  if (storedChecksum.isEmpty) {
+    // Every current backup format writes a checksum; a missing one means
+    // the file was tampered with or hand-crafted. Reject instead of
+    // restoring unverified data.
+    throw const FormatException(
+      'Missing backup checksum. This backup cannot be verified.',
+    );
+  }
+  if (binary && compressionType != 'gzip') {
     throw const FormatException('Missing backup checksum');
   }
   if (storedChecksum.isNotEmpty) {
@@ -325,7 +355,8 @@ Map<String, dynamic> _decompressBackup(List<int> compressedBytes) {
 
     if (storedChecksum != computedChecksum) {
       throw Exception(
-          'Backup checksum validation failed. The file may be corrupted.');
+        'Backup checksum validation failed. The file may be corrupted.',
+      );
     }
   }
 

@@ -10,16 +10,19 @@ String _$analyticsNotifierHash() => r'a60c986dce1678803b031f176aa316ac0401e9cf';
 
 /// See also [AnalyticsNotifier].
 @ProviderFor(AnalyticsNotifier)
-final analyticsNotifierProvider = AutoDisposeStreamNotifierProvider<
-    AnalyticsNotifier, AnalyticsState>.internal(
-  AnalyticsNotifier.new,
-  name: r'analyticsNotifierProvider',
-  debugGetCreateSourceHash: const bool.fromEnvironment('dart.vm.product')
-      ? null
-      : _$analyticsNotifierHash,
-  dependencies: null,
-  allTransitiveDependencies: null,
-);
+final analyticsNotifierProvider =
+    AutoDisposeStreamNotifierProvider<
+      AnalyticsNotifier,
+      AnalyticsState
+    >.internal(
+      AnalyticsNotifier.new,
+      name: r'analyticsNotifierProvider',
+      debugGetCreateSourceHash: const bool.fromEnvironment('dart.vm.product')
+          ? null
+          : _$analyticsNotifierHash,
+      dependencies: null,
+      allTransitiveDependencies: null,
+    );
 
 typedef _$AnalyticsNotifier = AutoDisposeStreamNotifier<AnalyticsState>;
 // ignore_for_file: type=lint

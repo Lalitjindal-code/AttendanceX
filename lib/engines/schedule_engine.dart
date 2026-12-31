@@ -26,6 +26,14 @@ class ScheduleEngine {
     return hours * 60 + minutes;
   }
 
+  /// Canonical zero-padded "HH:mm" form so string sort is chronological.
+  static String normalizeTime(String time) {
+    final mins = timeToMinutes(time);
+    final h = (mins ~/ 60).toString().padLeft(2, '0');
+    final m = (mins % 60).toString().padLeft(2, '0');
+    return '$h:$m';
+  }
+
   /// Validates that endTime is strictly after startTime.
   static void validateTimeRange(String startTime, String endTime) {
     final startMins = timeToMinutes(startTime);
@@ -40,7 +48,9 @@ class ScheduleEngine {
   ///
   /// Ignores the schedule with the same ID (for editing).
   static void checkForConflicts(
-      Schedule newSchedule, List<Schedule> existingSchedules) {
+    Schedule newSchedule,
+    List<Schedule> existingSchedules,
+  ) {
     final newStart = timeToMinutes(newSchedule.startTime);
     final newEnd = timeToMinutes(newSchedule.endTime);
 
@@ -57,7 +67,8 @@ class ScheduleEngine {
       // Overlap condition: StartA < EndB AND EndA > StartB
       if (newStart < existingEnd && newEnd > existingStart) {
         throw TimeConflictException(
-            'Overlaps with the class at ${existing.startTime} – ${existing.endTime}.');
+          'Overlaps with the class at ${existing.startTime} – ${existing.endTime}.',
+        );
       }
     }
   }

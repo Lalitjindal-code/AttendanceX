@@ -7,12 +7,13 @@ import '../../../core/widgets/motion.dart';
 
 /// Distance, not release speed, determines whether a mark is requested.
 class AttendanceSwipe extends StatefulWidget {
-  const AttendanceSwipe(
-      {super.key,
-      required this.child,
-      required this.onMark,
-      this.enabled = true,
-      this.radius = 20});
+  const AttendanceSwipe({
+    super.key,
+    required this.child,
+    required this.onMark,
+    this.enabled = true,
+    this.radius = 20,
+  });
   final Widget child;
   final Future<void> Function(AttendanceStatus) onMark;
   final bool enabled;
@@ -56,8 +57,10 @@ class _AttendanceSwipeState extends State<AttendanceSwipe>
 
   void _update(DragUpdateDetails details) {
     if (!_dragging) return;
-    _distance =
-        (_distance + details.delta.dx / context.size!.width).clamp(-1.0, 1.0);
+    _distance = (_distance + details.delta.dx / context.size!.width).clamp(
+      -1.0,
+      1.0,
+    );
     final amount = _distance.abs();
     final sign = _distance.sign;
     if (amount >= MarkCue.threshold && _buzzed != sign) {
@@ -66,7 +69,8 @@ class _AttendanceSwipeState extends State<AttendanceSwipe>
     }
     _progress.value = amount;
     // Keep part of the class visible even on a long drag.
-    _offset.value = sign *
+    _offset.value =
+        sign *
         (amount <= MarkCue.threshold
             ? amount
             : MarkCue.threshold + (amount - MarkCue.threshold) * .28);
@@ -78,12 +82,15 @@ class _AttendanceSwipeState extends State<AttendanceSwipe>
     if (MediaQuery.disableAnimationsOf(context) || _offset.value == 0) {
       _offset.value = 0;
     } else {
-      _offset.animateWith(SpringSimulation(
+      _offset.animateWith(
+        SpringSimulation(
           const SpringDescription(mass: 1, stiffness: 580, damping: 49),
           _offset.value,
           0,
           0,
-          snapToEnd: true));
+          snapToEnd: true,
+        ),
+      );
     }
     if (cancel ||
         _saving ||
@@ -109,43 +116,52 @@ class _AttendanceSwipeState extends State<AttendanceSwipe>
   Widget build(BuildContext context) {
     final enabled = widget.enabled && !_saving;
     return IgnorePointer(
-        ignoring: _saving,
-        child: Listener(
-            // A drag recognizer can deliver an end callback for a cancelled pointer.
-            onPointerCancel: (_) => _release(cancel: true),
-            child: GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              excludeFromSemantics: true,
-              dragStartBehavior: DragStartBehavior.down,
-              onHorizontalDragStart: enabled ? _start : null,
-              onHorizontalDragUpdate: enabled ? _update : null,
-              onHorizontalDragCancel:
-                  enabled ? () => _release(cancel: true) : null,
-              onHorizontalDragEnd: enabled ? (_) => _release() : null,
-              child: AnimatedBuilder(
-                  animation: _offset,
-                  child: widget.child,
-                  builder: (context, child) {
-                    final x = _offset.value;
-                    return Stack(
-                        fit: StackFit.passthrough,
-                        clipBehavior: Clip.none,
-                        children: [
-                          if (x != 0)
-                            Positioned.fill(
-                                child: ExcludeSemantics(
-                                    child: MarkCue(
-                                        present: (x > 0) ==
-                                            (Directionality.of(context) ==
-                                                TextDirection.ltr),
-                                        progress: _progress,
-                                        radius: widget.radius))),
-                          ClipRect(
-                              clipBehavior: x == 0 ? Clip.none : Clip.hardEdge,
-                              child: FractionalTranslation(
-                                  translation: Offset(x, 0), child: child)),
-                        ]);
-                  }),
-            )));
+      ignoring: _saving,
+      child: Listener(
+        // A drag recognizer can deliver an end callback for a cancelled pointer.
+        onPointerCancel: (_) => _release(cancel: true),
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          excludeFromSemantics: true,
+          dragStartBehavior: DragStartBehavior.down,
+          onHorizontalDragStart: enabled ? _start : null,
+          onHorizontalDragUpdate: enabled ? _update : null,
+          onHorizontalDragCancel: enabled ? () => _release(cancel: true) : null,
+          onHorizontalDragEnd: enabled ? (_) => _release() : null,
+          child: AnimatedBuilder(
+            animation: _offset,
+            child: widget.child,
+            builder: (context, child) {
+              final x = _offset.value;
+              return Stack(
+                fit: StackFit.passthrough,
+                clipBehavior: Clip.none,
+                children: [
+                  if (x != 0)
+                    Positioned.fill(
+                      child: ExcludeSemantics(
+                        child: MarkCue(
+                          present:
+                              (x > 0) ==
+                              (Directionality.of(context) == TextDirection.ltr),
+                          progress: _progress,
+                          radius: widget.radius,
+                        ),
+                      ),
+                    ),
+                  ClipRect(
+                    clipBehavior: x == 0 ? Clip.none : Clip.hardEdge,
+                    child: FractionalTranslation(
+                      translation: Offset(x, 0),
+                      child: child,
+                    ),
+                  ),
+                ],
+              );
+            },
+          ),
+        ),
+      ),
+    );
   }
 }

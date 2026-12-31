@@ -6,7 +6,7 @@ import '../../../database/collections/schedule_collection.dart';
 import '../../../database/collections/subject_collection.dart';
 import '../../../database/collections/profile_collection.dart';
 import '../../../database/collections/semester_collection.dart';
-import '../../settings/models/app_settings.dart';
+import 'package:attendify/core/models/app_settings.dart';
 
 /// Metadata describing the backup file.
 class BackupMetadata {
@@ -18,6 +18,8 @@ class BackupMetadata {
     required this.platform,
     required this.checksum,
     required this.compressionType,
+    this.activeProfileId,
+    this.activeSemesterId,
     this.reservedFutureFields = const {},
     this.cloudMetadata = const {},
   });
@@ -29,6 +31,8 @@ class BackupMetadata {
   final String platform;
   final String checksum;
   final String compressionType;
+  final int? activeProfileId;
+  final int? activeSemesterId;
   final Map<String, dynamic> reservedFutureFields;
   final Map<String, dynamic> cloudMetadata;
 
@@ -41,6 +45,8 @@ class BackupMetadata {
       'platform': platform,
       'checksum': checksum,
       'compressionType': compressionType,
+      'activeProfileId': activeProfileId,
+      'activeSemesterId': activeSemesterId,
       'reservedFutureFields': reservedFutureFields,
       'cloudMetadata': cloudMetadata,
     };
@@ -57,8 +63,18 @@ class BackupMetadata {
       platform: map['platform'] ?? 'unknown',
       checksum: map['checksum'] ?? '',
       compressionType: map['compressionType'] ?? 'gzip',
-      reservedFutureFields: map['reservedFutureFields'] ?? {},
-      cloudMetadata: map['cloudMetadata'] ?? {},
+      activeProfileId: map['activeProfileId'] is num
+          ? (map['activeProfileId'] as num).toInt()
+          : null,
+      activeSemesterId: map['activeSemesterId'] is num
+          ? (map['activeSemesterId'] as num).toInt()
+          : null,
+      reservedFutureFields: map['reservedFutureFields'] is Map
+          ? Map<String, dynamic>.from(map['reservedFutureFields'] as Map)
+          : const {},
+      cloudMetadata: map['cloudMetadata'] is Map
+          ? Map<String, dynamic>.from(map['cloudMetadata'] as Map)
+          : const {},
     );
   }
 }
@@ -114,9 +130,11 @@ class BackupModel {
 
     if (data.containsKey('profiles') && data.containsKey('semesters')) {
       profiles = List<Profile>.from(
-          (data['profiles'] ?? []).map((x) => Profile.fromMap(x)));
+        (data['profiles'] ?? []).map((x) => Profile.fromMap(x)),
+      );
       semesters = List<Semester>.from(
-          (data['semesters'] ?? []).map((x) => Semester.fromMap(x)));
+        (data['semesters'] ?? []).map((x) => Semester.fromMap(x)),
+      );
     } else {
       // Legacy V1 import: Create default profile and semester
       final p = Profile()
@@ -144,16 +162,22 @@ class BackupModel {
     }
 
     final subjects = List<Subject>.from(
-        (data['subjects'] ?? []).map((x) => Subject.fromMap(x)));
+      (data['subjects'] ?? []).map((x) => Subject.fromMap(x)),
+    );
     final schedules = List<Schedule>.from(
-        (data['schedules'] ?? []).map((x) => Schedule.fromMap(x)));
+      (data['schedules'] ?? []).map((x) => Schedule.fromMap(x)),
+    );
     final attendanceRecords = List<Attendance>.from(
-        (data['attendanceRecords'] ?? []).map((x) => Attendance.fromMap(x)));
+      (data['attendanceRecords'] ?? []).map((x) => Attendance.fromMap(x)),
+    );
     final attendanceHistory = List<AttendanceHistory>.from(
-        (data['attendanceHistory'] ?? [])
-            .map((x) => AttendanceHistory.fromMap(x)));
+      (data['attendanceHistory'] ?? []).map(
+        (x) => AttendanceHistory.fromMap(x),
+      ),
+    );
     final tasks = List<AcademicTask>.from(
-        (data['tasks'] ?? []).map((x) => AcademicTask.fromMap(x)));
+      (data['tasks'] ?? []).map((x) => AcademicTask.fromMap(x)),
+    );
 
     // Ensure all imported records belong to the default semester if not set
     if (!data.containsKey('semesters')) {

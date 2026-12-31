@@ -1,27 +1,37 @@
 import '../core/enums/attendance_status.dart';
+import '../core/enums/gt_mode.dart';
 import '../core/enums/lecture_type.dart';
 import '../database/collections/attendance_collection.dart';
 import '../database/collections/schedule_collection.dart';
-import '../features/dashboard/models/attendance_summary.dart';
-import '../features/dashboard/models/smart_suggestion.dart';
-import '../features/settings/models/app_settings.dart';
+import 'package:attendify/core/models/attendance_summary.dart';
+import 'package:attendify/core/models/smart_suggestion.dart';
+import 'package:attendify/core/models/app_settings.dart';
 
 import '../database/collections/semester_collection.dart';
 
+DateTime _calendarDay(DateTime d) => DateTime(d.year, d.month, d.day);
+
 /// Pure business logic engine for calculating attendance percentages.
 /// Never stores anything in the database.
+
 class AttendanceEngine {
   /// Filters attendances based on semester boundaries (local calendar dates).
   static bool isWithinSemester(DateTime date, Semester semester) {
     final recordDate = DateTime(date.year, date.month, date.day);
-    final start = DateTime(semester.startDate.year, semester.startDate.month,
-        semester.startDate.day);
+    final start = DateTime(
+      semester.startDate.year,
+      semester.startDate.month,
+      semester.startDate.day,
+    );
 
     if (recordDate.isBefore(start)) return false;
 
     if (semester.endDate != null) {
-      final end = DateTime(semester.endDate!.year, semester.endDate!.month,
-          semester.endDate!.day);
+      final end = DateTime(
+        semester.endDate!.year,
+        semester.endDate!.month,
+        semester.endDate!.day,
+      );
       if (recordDate.isAfter(end)) return false;
     }
     return true;
@@ -33,8 +43,10 @@ class AttendanceEngine {
     int subjectId,
     List<Attendance> attendances,
     AppSettings settings,
-    Semester semester,
-  ) {
+    Semester semester, {
+    DateTime? today,
+  }) {
+    final todayDay = _calendarDay(today ?? DateTime.now());
     int effectivePresent = 0;
     int effectiveTotal = 0;
 
@@ -49,6 +61,9 @@ class AttendanceEngine {
     for (final attendance in attendances) {
       if (attendance.subjectId != subjectId) continue;
       if (!isWithinSemester(attendance.date, semester)) continue;
+      // Future-dated marks have not happened yet; they must not inflate
+      // today's percentage or safe bunks.
+      if (_calendarDay(attendance.date).isAfter(todayDay)) continue;
 
       switch (attendance.status) {
         case AttendanceStatus.present:
@@ -74,13 +89,24 @@ class AttendanceEngine {
           break;
         case AttendanceStatus.medical:
           totalMedicalRecords++;
-          // Medical always counts as Present
-          effectivePresent++;
-          effectiveTotal++;
+          if (settings.medicalCountsAsPresent) {
+            effectivePresent++;
+            effectiveTotal++;
+          }
           break;
         case AttendanceStatus.gt:
           totalGTRecords++;
-          // GT is always excluded from calculations (ignored like Holiday)
+          switch (settings.gtMode) {
+            case GtMode.exclude:
+              break;
+            case GtMode.countAsPresent:
+              effectivePresent++;
+              effectiveTotal++;
+              break;
+            case GtMode.countAsAbsent:
+              effectiveTotal++;
+              break;
+          }
           break;
       }
     }
@@ -114,20 +140,27 @@ class AttendanceEngine {
     // Filter attendances that match the subject and the desired lecture type
     final filteredAttendances = attendances.where((a) {
       if (a.subjectId != subjectId) return false;
-      final aType = scheduleTypeMap[a.scheduleId] ?? LectureType.lecture;
-      return aType == type;
+      // Manual/orphaned records have no lecture type; do not attribute
+      // them to lectures.
+      return scheduleTypeMap[a.scheduleId] == type;
     }).toList();
 
     return calculateSubjectSummary(
-        subjectId, filteredAttendances, settings, semester);
+      subjectId,
+      filteredAttendances,
+      settings,
+      semester,
+    );
   }
 
   /// Calculates the overall attendance summary aggregated across all subjects.
   static OverallAttendanceSummary calculateOverallSummary(
     List<Attendance> allAttendances,
     AppSettings settings,
-    Semester semester,
-  ) {
+    Semester semester, {
+    DateTime? today,
+  }) {
+    final todayDay = _calendarDay(today ?? DateTime.now());
     int effectivePresent = 0;
     int effectiveTotal = 0;
 
@@ -141,6 +174,9 @@ class AttendanceEngine {
 
     for (final attendance in allAttendances) {
       if (!isWithinSemester(attendance.date, semester)) continue;
+      // Future-dated marks have not happened yet; they must not inflate
+      // today's percentage or safe bunks.
+      if (_calendarDay(attendance.date).isAfter(todayDay)) continue;
 
       switch (attendance.status) {
         case AttendanceStatus.present:
@@ -163,13 +199,24 @@ class AttendanceEngine {
           break;
         case AttendanceStatus.medical:
           totalMedicalRecords++;
-          // Medical always counts as Present
-          effectivePresent++;
-          effectiveTotal++;
+          if (settings.medicalCountsAsPresent) {
+            effectivePresent++;
+            effectiveTotal++;
+          }
           break;
         case AttendanceStatus.gt:
           totalGTRecords++;
-          // GT is always excluded from calculations (ignored like Holiday)
+          switch (settings.gtMode) {
+            case GtMode.exclude:
+              break;
+            case GtMode.countAsPresent:
+              effectivePresent++;
+              effectiveTotal++;
+              break;
+            case GtMode.countAsAbsent:
+              effectiveTotal++;
+              break;
+          }
           break;
       }
     }
@@ -197,6 +244,10 @@ class AttendanceEngine {
     required int effectiveTotal,
     required double goalPercentage,
   }) {
+    // Impossible inputs must not produce impossible advice.
+    effectiveTotal = effectiveTotal < 0 ? 0 : effectiveTotal;
+    effectivePresent = effectivePresent.clamp(0, effectiveTotal);
+    if (!goalPercentage.isFinite) goalPercentage = 0;
     if (effectiveTotal == 0) {
       return SmartSuggestion(
         type: SmartSuggestionType.noData,
@@ -217,7 +268,9 @@ class AttendanceEngine {
 
     // Compare scaled integers so exact boundaries never round up.
     const scale = 1000000;
-    final goal = (goalPercentage.clamp(0, 100) * scale / 100).round();
+    final goal = goalPercentage >= 100
+        ? scale
+        : (goalPercentage.clamp(0, 100) * scale / 100).floor();
     final deficit = goal * effectiveTotal - scale * effectivePresent;
     if (deficit <= 0) {
       final safeBunks = goal == 0 ? 0 : (-deficit) ~/ goal;

@@ -4,8 +4,8 @@ version: 1.2.0+6
 publish_to: none
 
 environment:
-  sdk: ">=3.3.0 <4.0.0"
-  flutter: ">=3.22.0"
+  sdk: ">=3.10.3 <4.0.0"
+  flutter: ">=3.38.4"
 
 dependencies:
   flutter:
@@ -19,8 +19,6 @@ dependencies:
   go_router: ^14.2.7
 
   # Icon font used by adaptive controls
-  cupertino_icons: ^1.0.8
-
   # ── Local Database ───────────────────────────────────────────────────────────
   isar_community: 3.3.2
   isar_community_flutter_libs: 3.3.2   # Provides native Isar binary for Android/iOS
@@ -88,8 +86,6 @@ dependencies:
 dev_dependencies:
   flutter_test:
     sdk: flutter
-  integration_test:
-    sdk: flutter
   golden_toolkit: ^0.15.0
   mocktail: ^1.0.3
 
@@ -99,8 +95,6 @@ dev_dependencies:
   riverpod_generator: ^2.3.3
 
   # ── Linting ───────────────────────────────────────────────────────────────────
-  custom_lint: ^0.5.11
-  riverpod_lint: ^2.1.1
   flutter_lints: ^4.0.0
   flutter_launcher_icons: ^0.14.4
 
@@ -119,7 +113,6 @@ flutter:
     - assets/fonts/Inter-OFL.txt
     - assets/images/
     - assets/icons/
-    - shorebird.yaml
 
 flutter_launcher_icons:
   android: "ic_launcher"

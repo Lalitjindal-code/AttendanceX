@@ -9,11 +9,7 @@ class MarkExamDialog extends StatefulWidget {
   final DateTime date;
   final ExamType? initialExamType;
 
-  const MarkExamDialog({
-    super.key,
-    required this.date,
-    this.initialExamType,
-  });
+  const MarkExamDialog({super.key, required this.date, this.initialExamType});
 
   static Future<ExamType?> show(
     BuildContext context, {
@@ -22,10 +18,8 @@ class MarkExamDialog extends StatefulWidget {
   }) {
     return showDialog<ExamType>(
       context: context,
-      builder: (context) => MarkExamDialog(
-        date: date,
-        initialExamType: initialExamType,
-      ),
+      builder: (context) =>
+          MarkExamDialog(date: date, initialExamType: initialExamType),
     );
   }
 
@@ -83,61 +77,59 @@ class _MarkExamDialogState extends State<MarkExamDialog> {
         ],
       ),
       content: RadioGroup<ExamType>(
-          groupValue: _selectedType,
-          onChanged: (value) {
-            if (value != null) {
-              setState(() => _selectedType = value);
-            }
-          },
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'Select the type of exam. Attendance on exam days will be excluded from calculation.',
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  color: colorScheme.onSurfaceVariant,
-                ),
+        groupValue: _selectedType,
+        onChanged: (value) {
+          if (value != null) {
+            setState(() => _selectedType = value);
+          }
+        },
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Select the type of exam. Attendance on exam days will be excluded from calculation.',
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: colorScheme.onSurfaceVariant,
               ),
-              const SizedBox(height: AppSpacing.md),
-              ...ExamType.values.map((type) {
-                final isSelected = _selectedType == type;
-                return Padding(
-                  padding: const EdgeInsets.only(bottom: AppSpacing.xs),
-                  child: Material(
-                    color: Colors.transparent,
-                    child: InkWell(
-                      onTap: () {
-                        setState(() {
-                          _selectedType = type;
-                        });
-                      },
-                      borderRadius: BorderRadius.circular(12),
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: AppSpacing.md,
-                          vertical: AppSpacing.sm,
-                        ),
-                        decoration: BoxDecoration(
+            ),
+            const SizedBox(height: AppSpacing.md),
+            ...ExamType.values.map((type) {
+              final isSelected = _selectedType == type;
+              return Padding(
+                padding: const EdgeInsets.only(bottom: AppSpacing.xs),
+                child: Material(
+                  color: Colors.transparent,
+                  child: InkWell(
+                    onTap: () {
+                      setState(() {
+                        _selectedType = type;
+                      });
+                    },
+                    borderRadius: BorderRadius.circular(12),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppSpacing.md,
+                        vertical: AppSpacing.sm,
+                      ),
+                      decoration: BoxDecoration(
+                        color: isSelected
+                            ? colorScheme.primaryContainer
+                            : colorScheme.surfaceContainerLow,
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(
                           color: isSelected
-                              ? colorScheme.primaryContainer
-                              : colorScheme.surfaceContainerLow,
-                          borderRadius: BorderRadius.circular(12),
-                          border: Border.all(
-                            color: isSelected
-                                ? colorScheme.primary
-                                : Colors.transparent,
-                            width: 1.5,
-                          ),
+                              ? colorScheme.primary
+                              : Colors.transparent,
+                          width: 1.5,
                         ),
-                        child: Row(
-                          children: [
-                            Radio<ExamType>(
-                              value: type,
-                            ),
-                            const SizedBox(width: AppSpacing.xs),
-                            Flexible(
-                                child: Text(
+                      ),
+                      child: Row(
+                        children: [
+                          Radio<ExamType>(value: type),
+                          const SizedBox(width: AppSpacing.xs),
+                          Flexible(
+                            child: Text(
                               type.displayName,
                               style: theme.textTheme.titleSmall?.copyWith(
                                 fontWeight: isSelected
@@ -147,16 +139,18 @@ class _MarkExamDialogState extends State<MarkExamDialog> {
                                     ? colorScheme.onPrimaryContainer
                                     : colorScheme.onSurface,
                               ),
-                            )),
-                          ],
-                        ),
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                   ),
-                );
-              }),
-            ],
-          )),
+                ),
+              );
+            }),
+          ],
+        ),
+      ),
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context),

@@ -26,8 +26,8 @@ abstract final class AppConfig {
   static const double dangerThreshold = 65.0;
 
   // ── Notification Defaults ─────────────────────────────────────────────────────
-  static const int defaultLectureReminderMinutes = 15;
-  static const String defaultDailyReminderTime = '20:00';
+  static const int defaultLectureReminderMinutes = 10;
+  static const String defaultDailyReminderTime = '08:00';
 
   // ── Validation Limits ────────────────────────────────────────────────────────
   static const int maxSubjectNameLength = 60;

@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:attendify/core/ads/ad_eligibility_service.dart';
 import 'package:attendify/core/ads/interstitial_ad_manager.dart';
 import 'package:attendify/core/ads/providers/ad_free_provider.dart';
@@ -38,16 +36,10 @@ void main() {
         isFalse,
       );
       expect(
-        isAuthorizedAdminEmail(
-          'student@example.com',
-          emailVerified: true,
-        ),
+        isAuthorizedAdminEmail('student@example.com', emailVerified: true),
         isFalse,
       );
-      expect(
-        isAuthorizedAdminEmail(null, emailVerified: true),
-        isFalse,
-      );
+      expect(isAuthorizedAdminEmail(null, emailVerified: true), isFalse);
     });
   });
 
@@ -64,8 +56,8 @@ void main() {
       expect(AdEligibilityService.isAdFree, isFalse);
     });
 
-    test('non-admin still respects 24-hour reward timestamp', () {
-      AdEligibilityService.grantReward();
+    test('non-admin still respects 24-hour reward timestamp', () async {
+      await AdEligibilityService.grantReward();
       expect(AdEligibilityService.isAdFree, isTrue);
 
       AdEligibilityService.setAdmin(true);
@@ -74,45 +66,52 @@ void main() {
       AdEligibilityService.setAdmin(false);
       expect(AdEligibilityService.isAdFree, isTrue);
     });
+
+    test('expired reward does not make user ad-free', () async {
+      await PreferencesService.instance.setString(
+        PreferencesService.keyAdFreeUntil,
+        DateTime.now().subtract(const Duration(minutes: 1)).toIso8601String(),
+      );
+      expect(AdEligibilityService.isAdFree, isFalse);
+    });
+
+    test('reward never shortens a longer existing grant', () async {
+      final longer = DateTime.now().add(const Duration(days: 7));
+      await PreferencesService.instance.setString(
+        PreferencesService.keyAdFreeUntil,
+        longer.toIso8601String(),
+      );
+      await AdEligibilityService.grantReward();
+      expect(
+        PreferencesService.instance.getStringNullable(
+          PreferencesService.keyAdFreeUntil,
+        ),
+        longer.toIso8601String(),
+      );
+    });
   });
 
   group('adFreeProvider admin sync', () {
-    test('updates reactively when adminAccessProvider resolves to true',
-        () async {
-      final adminController = Completer<bool>();
-      final container = ProviderContainer(
-        overrides: [
-          adminAccessProvider.overrideWith((ref) => adminController.future),
-        ],
-      );
+    // CORE-20: core/ads no longer imports the auth feature; the app entry
+    // point listens to adminAccessProvider and pushes via syncAdminExemption.
+    test('syncAdminExemption(true) makes the user ad-free', () {
+      final container = ProviderContainer();
       addTearDown(container.dispose);
-
       expect(container.read(adFreeProvider), isFalse);
 
-      adminController.complete(true);
-      await container.read(adminAccessProvider.future);
-      await pumpEventQueue();
+      container.read(adFreeProvider.notifier).syncAdminExemption(true);
 
       expect(AdEligibilityService.isAdmin, isTrue);
       expect(container.read(adFreeProvider), isTrue);
     });
 
-    test('resets admin exemption when adminAccessProvider emits false',
-        () async {
+    test('syncAdminExemption(false) resets admin exemption', () {
       AdEligibilityService.setAdmin(true);
-      final adminController = Completer<bool>();
-      final container = ProviderContainer(
-        overrides: [
-          adminAccessProvider.overrideWith((ref) => adminController.future),
-        ],
-      );
+      final container = ProviderContainer();
       addTearDown(container.dispose);
-
       expect(container.read(adFreeProvider), isTrue);
 
-      adminController.complete(false);
-      await container.read(adminAccessProvider.future);
-      await pumpEventQueue();
+      container.read(adFreeProvider.notifier).syncAdminExemption(false);
 
       expect(AdEligibilityService.isAdmin, isFalse);
       expect(container.read(adFreeProvider), isFalse);
@@ -130,17 +129,19 @@ void main() {
       expect(navigated, isTrue);
     });
 
-    test('RewardedAdManager completes immediately without reward for admin',
-        () {
-      AdEligibilityService.setAdmin(true);
-      var rewarded = false;
-      var completed = false;
-      RewardedAdManager.instance.showAdIfAvailable(
-        onRewardEarned: () => rewarded = true,
-        onCompletion: () => completed = true,
-      );
-      expect(rewarded, isFalse);
-      expect(completed, isTrue);
-    });
+    test(
+      'RewardedAdManager completes immediately without reward for admin',
+      () {
+        AdEligibilityService.setAdmin(true);
+        var rewarded = false;
+        var completed = false;
+        RewardedAdManager.instance.showAdIfAvailable(
+          onRewardEarned: () => rewarded = true,
+          onCompletion: () => completed = true,
+        );
+        expect(rewarded, isFalse);
+        expect(completed, isTrue);
+      },
+    );
   });
 }

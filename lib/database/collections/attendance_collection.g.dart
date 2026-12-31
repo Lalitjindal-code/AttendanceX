@@ -62,6 +62,7 @@ const AttendanceSchema = CollectionSchema(
       type: IsarType.dateTime,
     ),
   },
+
   estimateSize: _attendanceEstimateSize,
   serialize: _attendanceSerialize,
   deserialize: _attendanceDeserialize,
@@ -123,6 +124,7 @@ const AttendanceSchema = CollectionSchema(
   },
   links: {},
   embeddedSchemas: {},
+
   getId: _attendanceGetId,
   getLinks: _attendanceGetLinks,
   attach: _attendanceAttach,
@@ -193,7 +195,7 @@ Attendance _attendanceDeserialize(
   object.semesterId = reader.readLong(offsets[6]);
   object.status =
       _AttendancestatusValueEnumMap[reader.readStringOrNull(offsets[7])] ??
-          AttendanceStatus.present;
+      AttendanceStatus.present;
   object.subjectId = reader.readLong(offsets[8]);
   object.updatedAt = reader.readDateTime(offsets[9]);
   return object;
@@ -223,7 +225,8 @@ P _attendanceDeserializeProp<P>(
       return (reader.readLong(offset)) as P;
     case 7:
       return (_AttendancestatusValueEnumMap[reader.readStringOrNull(offset)] ??
-          AttendanceStatus.present) as P;
+              AttendanceStatus.present)
+          as P;
     case 8:
       return (reader.readLong(offset)) as P;
     case 9:
@@ -711,7 +714,7 @@ extension AttendanceQueryWhere
   }
 
   QueryBuilder<Attendance, Attendance, QAfterWhereClause>
-      scheduleIdIsNotNull() {
+  scheduleIdIsNotNull() {
     return QueryBuilder.apply(this, (query) {
       return query.addWhereClause(
         IndexWhereClause.between(
@@ -843,7 +846,7 @@ extension AttendanceQueryFilter
   }
 
   QueryBuilder<Attendance, Attendance, QAfterFilterCondition>
-      createdAtGreaterThan(DateTime value, {bool include = false}) {
+  createdAtGreaterThan(DateTime value, {bool include = false}) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         FilterCondition.greaterThan(
@@ -957,7 +960,7 @@ extension AttendanceQueryFilter
   }
 
   QueryBuilder<Attendance, Attendance, QAfterFilterCondition>
-      examTypeIsNotNull() {
+  examTypeIsNotNull() {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         const FilterCondition.isNotNull(property: r'examType'),
@@ -981,7 +984,7 @@ extension AttendanceQueryFilter
   }
 
   QueryBuilder<Attendance, Attendance, QAfterFilterCondition>
-      examTypeGreaterThan(
+  examTypeGreaterThan(
     ExamType? value, {
     bool include = false,
     bool caseSensitive = true,
@@ -1037,7 +1040,7 @@ extension AttendanceQueryFilter
   }
 
   QueryBuilder<Attendance, Attendance, QAfterFilterCondition>
-      examTypeStartsWith(String value, {bool caseSensitive = true}) {
+  examTypeStartsWith(String value, {bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         FilterCondition.startsWith(
@@ -1095,7 +1098,7 @@ extension AttendanceQueryFilter
   }
 
   QueryBuilder<Attendance, Attendance, QAfterFilterCondition>
-      examTypeIsEmpty() {
+  examTypeIsEmpty() {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         FilterCondition.equalTo(property: r'examType', value: ''),
@@ -1104,7 +1107,7 @@ extension AttendanceQueryFilter
   }
 
   QueryBuilder<Attendance, Attendance, QAfterFilterCondition>
-      examTypeIsNotEmpty() {
+  examTypeIsNotEmpty() {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         FilterCondition.greaterThan(property: r'examType', value: ''),
@@ -1113,7 +1116,7 @@ extension AttendanceQueryFilter
   }
 
   QueryBuilder<Attendance, Attendance, QAfterFilterCondition>
-      holidayReasonIsNull() {
+  holidayReasonIsNull() {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         const FilterCondition.isNull(property: r'holidayReason'),
@@ -1122,7 +1125,7 @@ extension AttendanceQueryFilter
   }
 
   QueryBuilder<Attendance, Attendance, QAfterFilterCondition>
-      holidayReasonIsNotNull() {
+  holidayReasonIsNotNull() {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         const FilterCondition.isNotNull(property: r'holidayReason'),
@@ -1131,7 +1134,7 @@ extension AttendanceQueryFilter
   }
 
   QueryBuilder<Attendance, Attendance, QAfterFilterCondition>
-      holidayReasonEqualTo(String? value, {bool caseSensitive = true}) {
+  holidayReasonEqualTo(String? value, {bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         FilterCondition.equalTo(
@@ -1144,7 +1147,7 @@ extension AttendanceQueryFilter
   }
 
   QueryBuilder<Attendance, Attendance, QAfterFilterCondition>
-      holidayReasonGreaterThan(
+  holidayReasonGreaterThan(
     String? value, {
     bool include = false,
     bool caseSensitive = true,
@@ -1162,7 +1165,7 @@ extension AttendanceQueryFilter
   }
 
   QueryBuilder<Attendance, Attendance, QAfterFilterCondition>
-      holidayReasonLessThan(
+  holidayReasonLessThan(
     String? value, {
     bool include = false,
     bool caseSensitive = true,
@@ -1180,7 +1183,7 @@ extension AttendanceQueryFilter
   }
 
   QueryBuilder<Attendance, Attendance, QAfterFilterCondition>
-      holidayReasonBetween(
+  holidayReasonBetween(
     String? lower,
     String? upper, {
     bool includeLower = true,
@@ -1202,7 +1205,7 @@ extension AttendanceQueryFilter
   }
 
   QueryBuilder<Attendance, Attendance, QAfterFilterCondition>
-      holidayReasonStartsWith(String value, {bool caseSensitive = true}) {
+  holidayReasonStartsWith(String value, {bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         FilterCondition.startsWith(
@@ -1215,7 +1218,7 @@ extension AttendanceQueryFilter
   }
 
   QueryBuilder<Attendance, Attendance, QAfterFilterCondition>
-      holidayReasonEndsWith(String value, {bool caseSensitive = true}) {
+  holidayReasonEndsWith(String value, {bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         FilterCondition.endsWith(
@@ -1228,7 +1231,7 @@ extension AttendanceQueryFilter
   }
 
   QueryBuilder<Attendance, Attendance, QAfterFilterCondition>
-      holidayReasonContains(String value, {bool caseSensitive = true}) {
+  holidayReasonContains(String value, {bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         FilterCondition.contains(
@@ -1241,7 +1244,7 @@ extension AttendanceQueryFilter
   }
 
   QueryBuilder<Attendance, Attendance, QAfterFilterCondition>
-      holidayReasonMatches(String pattern, {bool caseSensitive = true}) {
+  holidayReasonMatches(String pattern, {bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         FilterCondition.matches(
@@ -1254,7 +1257,7 @@ extension AttendanceQueryFilter
   }
 
   QueryBuilder<Attendance, Attendance, QAfterFilterCondition>
-      holidayReasonIsEmpty() {
+  holidayReasonIsEmpty() {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         FilterCondition.equalTo(property: r'holidayReason', value: ''),
@@ -1263,7 +1266,7 @@ extension AttendanceQueryFilter
   }
 
   QueryBuilder<Attendance, Attendance, QAfterFilterCondition>
-      holidayReasonIsNotEmpty() {
+  holidayReasonIsNotEmpty() {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         FilterCondition.greaterThan(property: r'holidayReason', value: ''),
@@ -1485,7 +1488,7 @@ extension AttendanceQueryFilter
   }
 
   QueryBuilder<Attendance, Attendance, QAfterFilterCondition>
-      notesIsNotEmpty() {
+  notesIsNotEmpty() {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         FilterCondition.greaterThan(property: r'notes', value: ''),
@@ -1494,7 +1497,7 @@ extension AttendanceQueryFilter
   }
 
   QueryBuilder<Attendance, Attendance, QAfterFilterCondition>
-      scheduleIdIsNull() {
+  scheduleIdIsNull() {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         const FilterCondition.isNull(property: r'scheduleId'),
@@ -1503,7 +1506,7 @@ extension AttendanceQueryFilter
   }
 
   QueryBuilder<Attendance, Attendance, QAfterFilterCondition>
-      scheduleIdIsNotNull() {
+  scheduleIdIsNotNull() {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         const FilterCondition.isNotNull(property: r'scheduleId'),
@@ -1522,7 +1525,7 @@ extension AttendanceQueryFilter
   }
 
   QueryBuilder<Attendance, Attendance, QAfterFilterCondition>
-      scheduleIdGreaterThan(int? value, {bool include = false}) {
+  scheduleIdGreaterThan(int? value, {bool include = false}) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         FilterCondition.greaterThan(
@@ -1535,7 +1538,7 @@ extension AttendanceQueryFilter
   }
 
   QueryBuilder<Attendance, Attendance, QAfterFilterCondition>
-      scheduleIdLessThan(int? value, {bool include = false}) {
+  scheduleIdLessThan(int? value, {bool include = false}) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         FilterCondition.lessThan(
@@ -1577,7 +1580,7 @@ extension AttendanceQueryFilter
   }
 
   QueryBuilder<Attendance, Attendance, QAfterFilterCondition>
-      semesterIdGreaterThan(int value, {bool include = false}) {
+  semesterIdGreaterThan(int value, {bool include = false}) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         FilterCondition.greaterThan(
@@ -1590,7 +1593,7 @@ extension AttendanceQueryFilter
   }
 
   QueryBuilder<Attendance, Attendance, QAfterFilterCondition>
-      semesterIdLessThan(int value, {bool include = false}) {
+  semesterIdLessThan(int value, {bool include = false}) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         FilterCondition.lessThan(
@@ -1760,7 +1763,7 @@ extension AttendanceQueryFilter
   }
 
   QueryBuilder<Attendance, Attendance, QAfterFilterCondition>
-      statusIsNotEmpty() {
+  statusIsNotEmpty() {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         FilterCondition.greaterThan(property: r'status', value: ''),
@@ -1779,7 +1782,7 @@ extension AttendanceQueryFilter
   }
 
   QueryBuilder<Attendance, Attendance, QAfterFilterCondition>
-      subjectIdGreaterThan(int value, {bool include = false}) {
+  subjectIdGreaterThan(int value, {bool include = false}) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         FilterCondition.greaterThan(
@@ -1836,7 +1839,7 @@ extension AttendanceQueryFilter
   }
 
   QueryBuilder<Attendance, Attendance, QAfterFilterCondition>
-      updatedAtGreaterThan(DateTime value, {bool include = false}) {
+  updatedAtGreaterThan(DateTime value, {bool include = false}) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         FilterCondition.greaterThan(
@@ -2272,7 +2275,7 @@ extension AttendanceQueryProperty
   }
 
   QueryBuilder<Attendance, AttendanceStatus, QQueryOperations>
-      statusProperty() {
+  statusProperty() {
     return QueryBuilder.apply(this, (query) {
       return query.addPropertyName(r'status');
     });

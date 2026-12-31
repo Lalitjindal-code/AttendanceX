@@ -1,17 +1,21 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../constants/app_radius.dart';
-import '../../features/backup/providers/backup_provider.dart';
 import '../../services/update_service.dart';
 
 class UpdateDialog extends ConsumerStatefulWidget {
   final UpdateInfo updateInfo;
   final UpdateService updateService;
 
+  /// Creates the pre-update auto-backup; injected by the caller so core
+  /// never imports the backup feature (CORE-20). Returns success.
+  final Future<bool> Function() createAutoBackup;
+
   const UpdateDialog({
     super.key,
     required this.updateInfo,
     required this.updateService,
+    required this.createAutoBackup,
   });
 
   @override
@@ -33,8 +37,7 @@ class _UpdateDialogState extends ConsumerState<UpdateDialog> {
       _error = null;
     });
 
-    final saved =
-        await ref.read(backupControllerProvider.notifier).createAutoBackup();
+    final saved = await widget.createAutoBackup();
     if (!mounted) return;
     _backupReady = saved;
     if (!saved) {
@@ -51,6 +54,7 @@ class _UpdateDialogState extends ConsumerState<UpdateDialog> {
     await widget.updateService.downloadAndInstallUpdate(
       url: widget.updateInfo.apkUrl,
       fileName: fileName,
+      expectedSha256: widget.updateInfo.apkSha256,
       onProgress: (progress) {
         if (mounted) {
           setState(() => _progress = progress);
@@ -84,12 +88,12 @@ class _UpdateDialogState extends ConsumerState<UpdateDialog> {
     final percent = (_progress * 100).clamp(0, 100).toStringAsFixed(1);
 
     return PopScope(
-      canPop: !info.isMandatory && !_isDownloading,
+      canPop:
+          !_isDownloading &&
+          (!info.isMandatory || _error != null || _installerOpened),
       child: AlertDialog(
         scrollable: true,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(24),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
         titlePadding: const EdgeInsets.fromLTRB(22, 22, 22, 10),
         contentPadding: const EdgeInsets.fromLTRB(22, 4, 22, 16),
         actionsPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
@@ -126,7 +130,9 @@ class _UpdateDialogState extends ConsumerState<UpdateDialog> {
                     children: [
                       Container(
                         padding: const EdgeInsets.symmetric(
-                            horizontal: 8, vertical: 2),
+                          horizontal: 8,
+                          vertical: 2,
+                        ),
                         decoration: BoxDecoration(
                           color: c.primaryContainer.withValues(alpha: .7),
                           borderRadius: BorderRadius.circular(999),
@@ -143,7 +149,9 @@ class _UpdateDialogState extends ConsumerState<UpdateDialog> {
                       if (info.isMandatory)
                         Container(
                           padding: const EdgeInsets.symmetric(
-                              horizontal: 8, vertical: 2),
+                            horizontal: 8,
+                            vertical: 2,
+                          ),
                           decoration: BoxDecoration(
                             color: c.errorContainer,
                             borderRadius: BorderRadius.circular(999),
@@ -202,8 +210,10 @@ class _UpdateDialogState extends ConsumerState<UpdateDialog> {
             ],
             if (_error != null) ...[
               Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 10,
+                ),
                 decoration: BoxDecoration(
                   color: c.errorContainer,
                   borderRadius: BorderRadius.circular(12),
@@ -211,8 +221,11 @@ class _UpdateDialogState extends ConsumerState<UpdateDialog> {
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Icon(Icons.error_outline_rounded,
-                        size: 18, color: c.onErrorContainer),
+                    Icon(
+                      Icons.error_outline_rounded,
+                      size: 18,
+                      color: c.onErrorContainer,
+                    ),
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
@@ -293,7 +306,8 @@ class _UpdateDialogState extends ConsumerState<UpdateDialog> {
           ],
         ),
         actions: [
-          if (!info.isMandatory && !_isDownloading)
+          if (!_isDownloading &&
+              (!info.isMandatory || _error != null || _installerOpened))
             TextButton(
               onPressed: () => Navigator.of(context).pop(),
               child: const Text('Later'),
@@ -301,8 +315,9 @@ class _UpdateDialogState extends ConsumerState<UpdateDialog> {
           if (_error != null && !_isDownloading && _backupReady)
             TextButton(
               onPressed: () async {
-                final opened =
-                    await widget.updateService.openInBrowser(info.apkUrl);
+                final opened = await widget.updateService.openInBrowser(
+                  info.apkUrl,
+                );
                 if (mounted && !opened) {
                   setState(() => _error = 'Could not open the browser.');
                 }

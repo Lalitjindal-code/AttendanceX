@@ -23,7 +23,14 @@ class LocalStorageRepository implements BackupRepository {
       await parentDir.create(recursive: true);
     }
 
-    await file.writeAsBytes(data, flush: true);
+    final temp = File('${file.path}.tmp');
+    try {
+      await temp.writeAsBytes(data, flush: true);
+      await temp.rename(file.path);
+    } catch (_) {
+      if (await temp.exists()) await temp.delete();
+      rethrow;
+    }
   }
 
   @override

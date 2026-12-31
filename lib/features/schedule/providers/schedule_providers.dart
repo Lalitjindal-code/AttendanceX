@@ -30,7 +30,9 @@ Stream<List<Schedule>> allSchedules(AllSchedulesRef ref) {
 
 @riverpod
 Stream<List<Schedule>> schedulesForDaySortedByTime(
-    SchedulesForDaySortedByTimeRef ref, int dayOfWeek) {
+  SchedulesForDaySortedByTimeRef ref,
+  int dayOfWeek,
+) {
   final repository = ref.watch(scheduleRepositoryProvider);
   final semester = ref.watch(semesterStateProvider);
   if (semester == null) return Stream.value([]);

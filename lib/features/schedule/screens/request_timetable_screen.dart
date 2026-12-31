@@ -1,5 +1,6 @@
 import '../../../core/widgets/account_widgets.dart';
 import '../../../core/widgets/app_dialog.dart';
+import 'dart:async' show unawaited;
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -49,24 +50,29 @@ class _RequestTimetableScreenState
           .requestTimetable(widget.branch, widget.semester, _selectedImage!);
 
       if (mounted) {
-        showDialog(
-          context: context,
-          barrierDismissible: false,
-          builder: (context) => AlertDialog(
-            title: appDialogTitle(context,
+        unawaited(
+          showDialog<void>(
+            context: context,
+            barrierDismissible: false,
+            builder: (context) => AlertDialog(
+              title: appDialogTitle(
+                context,
                 icon: Icons.check_circle_outline_rounded,
-                title: 'Request submitted'),
-            content: const Text(
-                'Your timetable request has been successfully submitted. We will review it shortly. Thank you!'),
-            actions: [
-              FilledButton(
-                onPressed: () {
-                  Navigator.pop(context); // Close dialog
-                  context.pop(); // Go back to College Zone
-                },
-                child: const Text('Okay'),
+                title: 'Request submitted',
               ),
-            ],
+              content: const Text(
+                'Your timetable request has been successfully submitted. We will review it shortly. Thank you!',
+              ),
+              actions: [
+                FilledButton(
+                  onPressed: () {
+                    Navigator.pop(context); // Close dialog
+                    context.pop(); // Go back to College Zone
+                  },
+                  child: const Text('Okay'),
+                ),
+              ],
+            ),
           ),
         );
       }
@@ -74,8 +80,10 @@ class _RequestTimetableScreenState
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-              content:
-                  Text('Upload failed. Check your connection and try again.')),
+            content: Text(
+              'Upload failed. Check your connection and try again.',
+            ),
+          ),
         );
       }
     } finally {
@@ -98,11 +106,11 @@ class _RequestTimetableScreenState
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             AccountBanner(
-                scene: CardScene.flight,
-                label: 'Semester ${widget.semester}',
-                title: widget.branch,
-                detail:
-                    'Upload a clear photo of the full timetable for review.'),
+              scene: CardScene.flight,
+              label: 'Semester ${widget.semester}',
+              title: widget.branch,
+              detail: 'Upload a clear photo of the full timetable for review.',
+            ),
             const SizedBox(height: 20),
             GestureDetector(
               onTap: _isLoading ? null : _pickImage,
@@ -120,10 +128,7 @@ class _RequestTimetableScreenState
                 child: _selectedImage != null
                     ? ClipRRect(
                         borderRadius: BorderRadius.circular(18),
-                        child: Image.file(
-                          _selectedImage!,
-                          fit: BoxFit.contain,
-                        ),
+                        child: Image.file(_selectedImage!, fit: BoxFit.contain),
                       )
                     : Column(
                         mainAxisAlignment: MainAxisAlignment.center,
@@ -162,12 +167,16 @@ class _RequestTimetableScreenState
                       height: 20,
                       width: 20,
                       child: CircularProgressIndicator(
-                          strokeWidth: 2, color: Colors.white),
+                        strokeWidth: 2,
+                        color: Colors.white,
+                      ),
                     )
                   : const Text(
                       'Submit Request',
-                      style:
-                          TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.bold,
+                      ),
                     ),
             ),
           ],

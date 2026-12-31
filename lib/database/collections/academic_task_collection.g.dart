@@ -104,6 +104,7 @@ const AcademicTaskSchema = CollectionSchema(
       type: IsarType.dateTime,
     ),
   },
+
   estimateSize: _academicTaskEstimateSize,
   serialize: _academicTaskSerialize,
   deserialize: _academicTaskDeserialize,
@@ -152,6 +153,7 @@ const AcademicTaskSchema = CollectionSchema(
   },
   links: {},
   embeddedSchemas: {},
+
   getId: _academicTaskGetId,
   getLinks: _academicTaskGetLinks,
   attach: _academicTaskAttach,
@@ -257,18 +259,18 @@ AcademicTask _academicTaskDeserialize(
   object.notificationOffsets = reader.readLongList(offsets[9]) ?? [];
   object.priority =
       _AcademicTaskpriorityValueEnumMap[reader.readStringOrNull(offsets[10])] ??
-          TaskPriority.low;
+      TaskPriority.low;
   object.repeatRule = reader.readStringOrNull(offsets[11]);
   object.semesterId = reader.readLong(offsets[12]);
   object.status =
       _AcademicTaskstatusValueEnumMap[reader.readStringOrNull(offsets[13])] ??
-          TaskStatus.pending;
+      TaskStatus.pending;
   object.subjectId = reader.readLong(offsets[14]);
   object.submissionUrls = reader.readStringList(offsets[15]) ?? [];
   object.title = reader.readString(offsets[16]);
   object.type =
       _AcademicTasktypeValueEnumMap[reader.readStringOrNull(offsets[17])] ??
-          TaskType.assignment;
+      TaskType.assignment;
   object.updatedAt = reader.readDateTime(offsets[18]);
   return object;
 }
@@ -302,18 +304,20 @@ P _academicTaskDeserializeProp<P>(
       return (reader.readLongList(offset) ?? []) as P;
     case 10:
       return (_AcademicTaskpriorityValueEnumMap[reader.readStringOrNull(
-            offset,
-          )] ??
-          TaskPriority.low) as P;
+                offset,
+              )] ??
+              TaskPriority.low)
+          as P;
     case 11:
       return (reader.readStringOrNull(offset)) as P;
     case 12:
       return (reader.readLong(offset)) as P;
     case 13:
       return (_AcademicTaskstatusValueEnumMap[reader.readStringOrNull(
-            offset,
-          )] ??
-          TaskStatus.pending) as P;
+                offset,
+              )] ??
+              TaskStatus.pending)
+          as P;
     case 14:
       return (reader.readLong(offset)) as P;
     case 15:
@@ -322,7 +326,8 @@ P _academicTaskDeserializeProp<P>(
       return (reader.readString(offset)) as P;
     case 17:
       return (_AcademicTasktypeValueEnumMap[reader.readStringOrNull(offset)] ??
-          TaskType.assignment) as P;
+              TaskType.assignment)
+          as P;
     case 18:
       return (reader.readDateTime(offset)) as P;
     default:
@@ -521,7 +526,7 @@ extension AcademicTaskQueryWhere
   }
 
   QueryBuilder<AcademicTask, AcademicTask, QAfterWhereClause>
-      semesterIdNotEqualTo(int semesterId) {
+  semesterIdNotEqualTo(int semesterId) {
     return QueryBuilder.apply(this, (query) {
       if (query.whereSort == Sort.asc) {
         return query
@@ -564,7 +569,7 @@ extension AcademicTaskQueryWhere
   }
 
   QueryBuilder<AcademicTask, AcademicTask, QAfterWhereClause>
-      semesterIdGreaterThan(int semesterId, {bool include = false}) {
+  semesterIdGreaterThan(int semesterId, {bool include = false}) {
     return QueryBuilder.apply(this, (query) {
       return query.addWhereClause(
         IndexWhereClause.between(
@@ -578,7 +583,7 @@ extension AcademicTaskQueryWhere
   }
 
   QueryBuilder<AcademicTask, AcademicTask, QAfterWhereClause>
-      semesterIdLessThan(int semesterId, {bool include = false}) {
+  semesterIdLessThan(int semesterId, {bool include = false}) {
     return QueryBuilder.apply(this, (query) {
       return query.addWhereClause(
         IndexWhereClause.between(
@@ -621,7 +626,7 @@ extension AcademicTaskQueryWhere
   }
 
   QueryBuilder<AcademicTask, AcademicTask, QAfterWhereClause>
-      subjectIdNotEqualTo(int subjectId) {
+  subjectIdNotEqualTo(int subjectId) {
     return QueryBuilder.apply(this, (query) {
       if (query.whereSort == Sort.asc) {
         return query
@@ -664,7 +669,7 @@ extension AcademicTaskQueryWhere
   }
 
   QueryBuilder<AcademicTask, AcademicTask, QAfterWhereClause>
-      subjectIdGreaterThan(int subjectId, {bool include = false}) {
+  subjectIdGreaterThan(int subjectId, {bool include = false}) {
     return QueryBuilder.apply(this, (query) {
       return query.addWhereClause(
         IndexWhereClause.between(
@@ -767,7 +772,7 @@ extension AcademicTaskQueryWhere
   }
 
   QueryBuilder<AcademicTask, AcademicTask, QAfterWhereClause>
-      dueDateGreaterThan(DateTime dueDate, {bool include = false}) {
+  dueDateGreaterThan(DateTime dueDate, {bool include = false}) {
     return QueryBuilder.apply(this, (query) {
       return query.addWhereClause(
         IndexWhereClause.between(
@@ -819,7 +824,7 @@ extension AcademicTaskQueryWhere
 extension AcademicTaskQueryFilter
     on QueryBuilder<AcademicTask, AcademicTask, QFilterCondition> {
   QueryBuilder<AcademicTask, AcademicTask, QAfterFilterCondition>
-      attachmentsElementEqualTo(String value, {bool caseSensitive = true}) {
+  attachmentsElementEqualTo(String value, {bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         FilterCondition.equalTo(
@@ -832,7 +837,7 @@ extension AcademicTaskQueryFilter
   }
 
   QueryBuilder<AcademicTask, AcademicTask, QAfterFilterCondition>
-      attachmentsElementGreaterThan(
+  attachmentsElementGreaterThan(
     String value, {
     bool include = false,
     bool caseSensitive = true,
@@ -850,7 +855,7 @@ extension AcademicTaskQueryFilter
   }
 
   QueryBuilder<AcademicTask, AcademicTask, QAfterFilterCondition>
-      attachmentsElementLessThan(
+  attachmentsElementLessThan(
     String value, {
     bool include = false,
     bool caseSensitive = true,
@@ -868,7 +873,7 @@ extension AcademicTaskQueryFilter
   }
 
   QueryBuilder<AcademicTask, AcademicTask, QAfterFilterCondition>
-      attachmentsElementBetween(
+  attachmentsElementBetween(
     String lower,
     String upper, {
     bool includeLower = true,
@@ -890,7 +895,7 @@ extension AcademicTaskQueryFilter
   }
 
   QueryBuilder<AcademicTask, AcademicTask, QAfterFilterCondition>
-      attachmentsElementStartsWith(String value, {bool caseSensitive = true}) {
+  attachmentsElementStartsWith(String value, {bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         FilterCondition.startsWith(
@@ -903,7 +908,7 @@ extension AcademicTaskQueryFilter
   }
 
   QueryBuilder<AcademicTask, AcademicTask, QAfterFilterCondition>
-      attachmentsElementEndsWith(String value, {bool caseSensitive = true}) {
+  attachmentsElementEndsWith(String value, {bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         FilterCondition.endsWith(
@@ -916,7 +921,7 @@ extension AcademicTaskQueryFilter
   }
 
   QueryBuilder<AcademicTask, AcademicTask, QAfterFilterCondition>
-      attachmentsElementContains(String value, {bool caseSensitive = true}) {
+  attachmentsElementContains(String value, {bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         FilterCondition.contains(
@@ -929,7 +934,7 @@ extension AcademicTaskQueryFilter
   }
 
   QueryBuilder<AcademicTask, AcademicTask, QAfterFilterCondition>
-      attachmentsElementMatches(String pattern, {bool caseSensitive = true}) {
+  attachmentsElementMatches(String pattern, {bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         FilterCondition.matches(
@@ -942,7 +947,7 @@ extension AcademicTaskQueryFilter
   }
 
   QueryBuilder<AcademicTask, AcademicTask, QAfterFilterCondition>
-      attachmentsElementIsEmpty() {
+  attachmentsElementIsEmpty() {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         FilterCondition.equalTo(property: r'attachments', value: ''),
@@ -951,7 +956,7 @@ extension AcademicTaskQueryFilter
   }
 
   QueryBuilder<AcademicTask, AcademicTask, QAfterFilterCondition>
-      attachmentsElementIsNotEmpty() {
+  attachmentsElementIsNotEmpty() {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         FilterCondition.greaterThan(property: r'attachments', value: ''),
@@ -960,42 +965,42 @@ extension AcademicTaskQueryFilter
   }
 
   QueryBuilder<AcademicTask, AcademicTask, QAfterFilterCondition>
-      attachmentsLengthEqualTo(int length) {
+  attachmentsLengthEqualTo(int length) {
     return QueryBuilder.apply(this, (query) {
       return query.listLength(r'attachments', length, true, length, true);
     });
   }
 
   QueryBuilder<AcademicTask, AcademicTask, QAfterFilterCondition>
-      attachmentsIsEmpty() {
+  attachmentsIsEmpty() {
     return QueryBuilder.apply(this, (query) {
       return query.listLength(r'attachments', 0, true, 0, true);
     });
   }
 
   QueryBuilder<AcademicTask, AcademicTask, QAfterFilterCondition>
-      attachmentsIsNotEmpty() {
+  attachmentsIsNotEmpty() {
     return QueryBuilder.apply(this, (query) {
       return query.listLength(r'attachments', 0, false, 999999, true);
     });
   }
 
   QueryBuilder<AcademicTask, AcademicTask, QAfterFilterCondition>
-      attachmentsLengthLessThan(int length, {bool include = false}) {
+  attachmentsLengthLessThan(int length, {bool include = false}) {
     return QueryBuilder.apply(this, (query) {
       return query.listLength(r'attachments', 0, true, length, include);
     });
   }
 
   QueryBuilder<AcademicTask, AcademicTask, QAfterFilterCondition>
-      attachmentsLengthGreaterThan(int length, {bool include = false}) {
+  attachmentsLengthGreaterThan(int length, {bool include = false}) {
     return QueryBuilder.apply(this, (query) {
       return query.listLength(r'attachments', length, include, 999999, true);
     });
   }
 
   QueryBuilder<AcademicTask, AcademicTask, QAfterFilterCondition>
-      attachmentsLengthBetween(
+  attachmentsLengthBetween(
     int lower,
     int upper, {
     bool includeLower = true,
@@ -1013,7 +1018,7 @@ extension AcademicTaskQueryFilter
   }
 
   QueryBuilder<AcademicTask, AcademicTask, QAfterFilterCondition>
-      completedAtIsNull() {
+  completedAtIsNull() {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         const FilterCondition.isNull(property: r'completedAt'),
@@ -1022,7 +1027,7 @@ extension AcademicTaskQueryFilter
   }
 
   QueryBuilder<AcademicTask, AcademicTask, QAfterFilterCondition>
-      completedAtIsNotNull() {
+  completedAtIsNotNull() {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         const FilterCondition.isNotNull(property: r'completedAt'),
@@ -1031,7 +1036,7 @@ extension AcademicTaskQueryFilter
   }
 
   QueryBuilder<AcademicTask, AcademicTask, QAfterFilterCondition>
-      completedAtEqualTo(DateTime? value) {
+  completedAtEqualTo(DateTime? value) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         FilterCondition.equalTo(property: r'completedAt', value: value),
@@ -1040,7 +1045,7 @@ extension AcademicTaskQueryFilter
   }
 
   QueryBuilder<AcademicTask, AcademicTask, QAfterFilterCondition>
-      completedAtGreaterThan(DateTime? value, {bool include = false}) {
+  completedAtGreaterThan(DateTime? value, {bool include = false}) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         FilterCondition.greaterThan(
@@ -1053,7 +1058,7 @@ extension AcademicTaskQueryFilter
   }
 
   QueryBuilder<AcademicTask, AcademicTask, QAfterFilterCondition>
-      completedAtLessThan(DateTime? value, {bool include = false}) {
+  completedAtLessThan(DateTime? value, {bool include = false}) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         FilterCondition.lessThan(
@@ -1066,7 +1071,7 @@ extension AcademicTaskQueryFilter
   }
 
   QueryBuilder<AcademicTask, AcademicTask, QAfterFilterCondition>
-      completedAtBetween(
+  completedAtBetween(
     DateTime? lower,
     DateTime? upper, {
     bool includeLower = true,
@@ -1086,7 +1091,7 @@ extension AcademicTaskQueryFilter
   }
 
   QueryBuilder<AcademicTask, AcademicTask, QAfterFilterCondition>
-      createdAtEqualTo(DateTime value) {
+  createdAtEqualTo(DateTime value) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         FilterCondition.equalTo(property: r'createdAt', value: value),
@@ -1095,7 +1100,7 @@ extension AcademicTaskQueryFilter
   }
 
   QueryBuilder<AcademicTask, AcademicTask, QAfterFilterCondition>
-      createdAtGreaterThan(DateTime value, {bool include = false}) {
+  createdAtGreaterThan(DateTime value, {bool include = false}) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         FilterCondition.greaterThan(
@@ -1108,7 +1113,7 @@ extension AcademicTaskQueryFilter
   }
 
   QueryBuilder<AcademicTask, AcademicTask, QAfterFilterCondition>
-      createdAtLessThan(DateTime value, {bool include = false}) {
+  createdAtLessThan(DateTime value, {bool include = false}) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         FilterCondition.lessThan(
@@ -1121,7 +1126,7 @@ extension AcademicTaskQueryFilter
   }
 
   QueryBuilder<AcademicTask, AcademicTask, QAfterFilterCondition>
-      createdAtBetween(
+  createdAtBetween(
     DateTime lower,
     DateTime upper, {
     bool includeLower = true,
@@ -1141,7 +1146,7 @@ extension AcademicTaskQueryFilter
   }
 
   QueryBuilder<AcademicTask, AcademicTask, QAfterFilterCondition>
-      descriptionIsNull() {
+  descriptionIsNull() {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         const FilterCondition.isNull(property: r'description'),
@@ -1150,7 +1155,7 @@ extension AcademicTaskQueryFilter
   }
 
   QueryBuilder<AcademicTask, AcademicTask, QAfterFilterCondition>
-      descriptionIsNotNull() {
+  descriptionIsNotNull() {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         const FilterCondition.isNotNull(property: r'description'),
@@ -1159,7 +1164,7 @@ extension AcademicTaskQueryFilter
   }
 
   QueryBuilder<AcademicTask, AcademicTask, QAfterFilterCondition>
-      descriptionEqualTo(String? value, {bool caseSensitive = true}) {
+  descriptionEqualTo(String? value, {bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         FilterCondition.equalTo(
@@ -1172,7 +1177,7 @@ extension AcademicTaskQueryFilter
   }
 
   QueryBuilder<AcademicTask, AcademicTask, QAfterFilterCondition>
-      descriptionGreaterThan(
+  descriptionGreaterThan(
     String? value, {
     bool include = false,
     bool caseSensitive = true,
@@ -1190,7 +1195,7 @@ extension AcademicTaskQueryFilter
   }
 
   QueryBuilder<AcademicTask, AcademicTask, QAfterFilterCondition>
-      descriptionLessThan(
+  descriptionLessThan(
     String? value, {
     bool include = false,
     bool caseSensitive = true,
@@ -1208,7 +1213,7 @@ extension AcademicTaskQueryFilter
   }
 
   QueryBuilder<AcademicTask, AcademicTask, QAfterFilterCondition>
-      descriptionBetween(
+  descriptionBetween(
     String? lower,
     String? upper, {
     bool includeLower = true,
@@ -1230,7 +1235,7 @@ extension AcademicTaskQueryFilter
   }
 
   QueryBuilder<AcademicTask, AcademicTask, QAfterFilterCondition>
-      descriptionStartsWith(String value, {bool caseSensitive = true}) {
+  descriptionStartsWith(String value, {bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         FilterCondition.startsWith(
@@ -1243,7 +1248,7 @@ extension AcademicTaskQueryFilter
   }
 
   QueryBuilder<AcademicTask, AcademicTask, QAfterFilterCondition>
-      descriptionEndsWith(String value, {bool caseSensitive = true}) {
+  descriptionEndsWith(String value, {bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         FilterCondition.endsWith(
@@ -1256,7 +1261,7 @@ extension AcademicTaskQueryFilter
   }
 
   QueryBuilder<AcademicTask, AcademicTask, QAfterFilterCondition>
-      descriptionContains(String value, {bool caseSensitive = true}) {
+  descriptionContains(String value, {bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         FilterCondition.contains(
@@ -1269,7 +1274,7 @@ extension AcademicTaskQueryFilter
   }
 
   QueryBuilder<AcademicTask, AcademicTask, QAfterFilterCondition>
-      descriptionMatches(String pattern, {bool caseSensitive = true}) {
+  descriptionMatches(String pattern, {bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         FilterCondition.matches(
@@ -1282,7 +1287,7 @@ extension AcademicTaskQueryFilter
   }
 
   QueryBuilder<AcademicTask, AcademicTask, QAfterFilterCondition>
-      descriptionIsEmpty() {
+  descriptionIsEmpty() {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         FilterCondition.equalTo(property: r'description', value: ''),
@@ -1291,7 +1296,7 @@ extension AcademicTaskQueryFilter
   }
 
   QueryBuilder<AcademicTask, AcademicTask, QAfterFilterCondition>
-      descriptionIsNotEmpty() {
+  descriptionIsNotEmpty() {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         FilterCondition.greaterThan(property: r'description', value: ''),
@@ -1300,7 +1305,7 @@ extension AcademicTaskQueryFilter
   }
 
   QueryBuilder<AcademicTask, AcademicTask, QAfterFilterCondition>
-      dueDateEqualTo(DateTime value) {
+  dueDateEqualTo(DateTime value) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         FilterCondition.equalTo(property: r'dueDate', value: value),
@@ -1309,7 +1314,7 @@ extension AcademicTaskQueryFilter
   }
 
   QueryBuilder<AcademicTask, AcademicTask, QAfterFilterCondition>
-      dueDateGreaterThan(DateTime value, {bool include = false}) {
+  dueDateGreaterThan(DateTime value, {bool include = false}) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         FilterCondition.greaterThan(
@@ -1322,7 +1327,7 @@ extension AcademicTaskQueryFilter
   }
 
   QueryBuilder<AcademicTask, AcademicTask, QAfterFilterCondition>
-      dueDateLessThan(DateTime value, {bool include = false}) {
+  dueDateLessThan(DateTime value, {bool include = false}) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         FilterCondition.lessThan(
@@ -1335,7 +1340,7 @@ extension AcademicTaskQueryFilter
   }
 
   QueryBuilder<AcademicTask, AcademicTask, QAfterFilterCondition>
-      dueDateBetween(
+  dueDateBetween(
     DateTime lower,
     DateTime upper, {
     bool includeLower = true,
@@ -1355,7 +1360,7 @@ extension AcademicTaskQueryFilter
   }
 
   QueryBuilder<AcademicTask, AcademicTask, QAfterFilterCondition>
-      dueTimeIsNull() {
+  dueTimeIsNull() {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         const FilterCondition.isNull(property: r'dueTime'),
@@ -1364,7 +1369,7 @@ extension AcademicTaskQueryFilter
   }
 
   QueryBuilder<AcademicTask, AcademicTask, QAfterFilterCondition>
-      dueTimeIsNotNull() {
+  dueTimeIsNotNull() {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         const FilterCondition.isNotNull(property: r'dueTime'),
@@ -1373,7 +1378,7 @@ extension AcademicTaskQueryFilter
   }
 
   QueryBuilder<AcademicTask, AcademicTask, QAfterFilterCondition>
-      dueTimeEqualTo(String? value, {bool caseSensitive = true}) {
+  dueTimeEqualTo(String? value, {bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         FilterCondition.equalTo(
@@ -1386,7 +1391,7 @@ extension AcademicTaskQueryFilter
   }
 
   QueryBuilder<AcademicTask, AcademicTask, QAfterFilterCondition>
-      dueTimeGreaterThan(
+  dueTimeGreaterThan(
     String? value, {
     bool include = false,
     bool caseSensitive = true,
@@ -1404,7 +1409,7 @@ extension AcademicTaskQueryFilter
   }
 
   QueryBuilder<AcademicTask, AcademicTask, QAfterFilterCondition>
-      dueTimeLessThan(
+  dueTimeLessThan(
     String? value, {
     bool include = false,
     bool caseSensitive = true,
@@ -1422,7 +1427,7 @@ extension AcademicTaskQueryFilter
   }
 
   QueryBuilder<AcademicTask, AcademicTask, QAfterFilterCondition>
-      dueTimeBetween(
+  dueTimeBetween(
     String? lower,
     String? upper, {
     bool includeLower = true,
@@ -1444,7 +1449,7 @@ extension AcademicTaskQueryFilter
   }
 
   QueryBuilder<AcademicTask, AcademicTask, QAfterFilterCondition>
-      dueTimeStartsWith(String value, {bool caseSensitive = true}) {
+  dueTimeStartsWith(String value, {bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         FilterCondition.startsWith(
@@ -1457,7 +1462,7 @@ extension AcademicTaskQueryFilter
   }
 
   QueryBuilder<AcademicTask, AcademicTask, QAfterFilterCondition>
-      dueTimeEndsWith(String value, {bool caseSensitive = true}) {
+  dueTimeEndsWith(String value, {bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         FilterCondition.endsWith(
@@ -1470,7 +1475,7 @@ extension AcademicTaskQueryFilter
   }
 
   QueryBuilder<AcademicTask, AcademicTask, QAfterFilterCondition>
-      dueTimeContains(String value, {bool caseSensitive = true}) {
+  dueTimeContains(String value, {bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         FilterCondition.contains(
@@ -1483,7 +1488,7 @@ extension AcademicTaskQueryFilter
   }
 
   QueryBuilder<AcademicTask, AcademicTask, QAfterFilterCondition>
-      dueTimeMatches(String pattern, {bool caseSensitive = true}) {
+  dueTimeMatches(String pattern, {bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         FilterCondition.matches(
@@ -1496,7 +1501,7 @@ extension AcademicTaskQueryFilter
   }
 
   QueryBuilder<AcademicTask, AcademicTask, QAfterFilterCondition>
-      dueTimeIsEmpty() {
+  dueTimeIsEmpty() {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         FilterCondition.equalTo(property: r'dueTime', value: ''),
@@ -1505,7 +1510,7 @@ extension AcademicTaskQueryFilter
   }
 
   QueryBuilder<AcademicTask, AcademicTask, QAfterFilterCondition>
-      dueTimeIsNotEmpty() {
+  dueTimeIsNotEmpty() {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         FilterCondition.greaterThan(property: r'dueTime', value: ''),
@@ -1514,7 +1519,7 @@ extension AcademicTaskQueryFilter
   }
 
   QueryBuilder<AcademicTask, AcademicTask, QAfterFilterCondition>
-      estimatedDurationIsNull() {
+  estimatedDurationIsNull() {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         const FilterCondition.isNull(property: r'estimatedDuration'),
@@ -1523,7 +1528,7 @@ extension AcademicTaskQueryFilter
   }
 
   QueryBuilder<AcademicTask, AcademicTask, QAfterFilterCondition>
-      estimatedDurationIsNotNull() {
+  estimatedDurationIsNotNull() {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         const FilterCondition.isNotNull(property: r'estimatedDuration'),
@@ -1532,7 +1537,7 @@ extension AcademicTaskQueryFilter
   }
 
   QueryBuilder<AcademicTask, AcademicTask, QAfterFilterCondition>
-      estimatedDurationEqualTo(int? value) {
+  estimatedDurationEqualTo(int? value) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         FilterCondition.equalTo(property: r'estimatedDuration', value: value),
@@ -1541,7 +1546,7 @@ extension AcademicTaskQueryFilter
   }
 
   QueryBuilder<AcademicTask, AcademicTask, QAfterFilterCondition>
-      estimatedDurationGreaterThan(int? value, {bool include = false}) {
+  estimatedDurationGreaterThan(int? value, {bool include = false}) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         FilterCondition.greaterThan(
@@ -1554,7 +1559,7 @@ extension AcademicTaskQueryFilter
   }
 
   QueryBuilder<AcademicTask, AcademicTask, QAfterFilterCondition>
-      estimatedDurationLessThan(int? value, {bool include = false}) {
+  estimatedDurationLessThan(int? value, {bool include = false}) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         FilterCondition.lessThan(
@@ -1567,7 +1572,7 @@ extension AcademicTaskQueryFilter
   }
 
   QueryBuilder<AcademicTask, AcademicTask, QAfterFilterCondition>
-      estimatedDurationBetween(
+  estimatedDurationBetween(
     int? lower,
     int? upper, {
     bool includeLower = true,
@@ -1587,7 +1592,7 @@ extension AcademicTaskQueryFilter
   }
 
   QueryBuilder<AcademicTask, AcademicTask, QAfterFilterCondition>
-      facultyIdIsNull() {
+  facultyIdIsNull() {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         const FilterCondition.isNull(property: r'facultyId'),
@@ -1596,7 +1601,7 @@ extension AcademicTaskQueryFilter
   }
 
   QueryBuilder<AcademicTask, AcademicTask, QAfterFilterCondition>
-      facultyIdIsNotNull() {
+  facultyIdIsNotNull() {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         const FilterCondition.isNotNull(property: r'facultyId'),
@@ -1605,7 +1610,7 @@ extension AcademicTaskQueryFilter
   }
 
   QueryBuilder<AcademicTask, AcademicTask, QAfterFilterCondition>
-      facultyIdEqualTo(int? value) {
+  facultyIdEqualTo(int? value) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         FilterCondition.equalTo(property: r'facultyId', value: value),
@@ -1614,7 +1619,7 @@ extension AcademicTaskQueryFilter
   }
 
   QueryBuilder<AcademicTask, AcademicTask, QAfterFilterCondition>
-      facultyIdGreaterThan(int? value, {bool include = false}) {
+  facultyIdGreaterThan(int? value, {bool include = false}) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         FilterCondition.greaterThan(
@@ -1627,7 +1632,7 @@ extension AcademicTaskQueryFilter
   }
 
   QueryBuilder<AcademicTask, AcademicTask, QAfterFilterCondition>
-      facultyIdLessThan(int? value, {bool include = false}) {
+  facultyIdLessThan(int? value, {bool include = false}) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         FilterCondition.lessThan(
@@ -1640,7 +1645,7 @@ extension AcademicTaskQueryFilter
   }
 
   QueryBuilder<AcademicTask, AcademicTask, QAfterFilterCondition>
-      facultyIdBetween(
+  facultyIdBetween(
     int? lower,
     int? upper, {
     bool includeLower = true,
@@ -1719,7 +1724,7 @@ extension AcademicTaskQueryFilter
   }
 
   QueryBuilder<AcademicTask, AcademicTask, QAfterFilterCondition>
-      notesIsNull() {
+  notesIsNull() {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         const FilterCondition.isNull(property: r'notes'),
@@ -1728,7 +1733,7 @@ extension AcademicTaskQueryFilter
   }
 
   QueryBuilder<AcademicTask, AcademicTask, QAfterFilterCondition>
-      notesIsNotNull() {
+  notesIsNotNull() {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         const FilterCondition.isNotNull(property: r'notes'),
@@ -1752,7 +1757,7 @@ extension AcademicTaskQueryFilter
   }
 
   QueryBuilder<AcademicTask, AcademicTask, QAfterFilterCondition>
-      notesGreaterThan(
+  notesGreaterThan(
     String? value, {
     bool include = false,
     bool caseSensitive = true,
@@ -1808,7 +1813,7 @@ extension AcademicTaskQueryFilter
   }
 
   QueryBuilder<AcademicTask, AcademicTask, QAfterFilterCondition>
-      notesStartsWith(String value, {bool caseSensitive = true}) {
+  notesStartsWith(String value, {bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         FilterCondition.startsWith(
@@ -1866,7 +1871,7 @@ extension AcademicTaskQueryFilter
   }
 
   QueryBuilder<AcademicTask, AcademicTask, QAfterFilterCondition>
-      notesIsEmpty() {
+  notesIsEmpty() {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         FilterCondition.equalTo(property: r'notes', value: ''),
@@ -1875,7 +1880,7 @@ extension AcademicTaskQueryFilter
   }
 
   QueryBuilder<AcademicTask, AcademicTask, QAfterFilterCondition>
-      notesIsNotEmpty() {
+  notesIsNotEmpty() {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         FilterCondition.greaterThan(property: r'notes', value: ''),
@@ -1884,7 +1889,7 @@ extension AcademicTaskQueryFilter
   }
 
   QueryBuilder<AcademicTask, AcademicTask, QAfterFilterCondition>
-      notificationOffsetsElementEqualTo(int value) {
+  notificationOffsetsElementEqualTo(int value) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         FilterCondition.equalTo(property: r'notificationOffsets', value: value),
@@ -1893,7 +1898,7 @@ extension AcademicTaskQueryFilter
   }
 
   QueryBuilder<AcademicTask, AcademicTask, QAfterFilterCondition>
-      notificationOffsetsElementGreaterThan(int value, {bool include = false}) {
+  notificationOffsetsElementGreaterThan(int value, {bool include = false}) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         FilterCondition.greaterThan(
@@ -1906,7 +1911,7 @@ extension AcademicTaskQueryFilter
   }
 
   QueryBuilder<AcademicTask, AcademicTask, QAfterFilterCondition>
-      notificationOffsetsElementLessThan(int value, {bool include = false}) {
+  notificationOffsetsElementLessThan(int value, {bool include = false}) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         FilterCondition.lessThan(
@@ -1919,7 +1924,7 @@ extension AcademicTaskQueryFilter
   }
 
   QueryBuilder<AcademicTask, AcademicTask, QAfterFilterCondition>
-      notificationOffsetsElementBetween(
+  notificationOffsetsElementBetween(
     int lower,
     int upper, {
     bool includeLower = true,
@@ -1939,7 +1944,7 @@ extension AcademicTaskQueryFilter
   }
 
   QueryBuilder<AcademicTask, AcademicTask, QAfterFilterCondition>
-      notificationOffsetsLengthEqualTo(int length) {
+  notificationOffsetsLengthEqualTo(int length) {
     return QueryBuilder.apply(this, (query) {
       return query.listLength(
         r'notificationOffsets',
@@ -1952,28 +1957,28 @@ extension AcademicTaskQueryFilter
   }
 
   QueryBuilder<AcademicTask, AcademicTask, QAfterFilterCondition>
-      notificationOffsetsIsEmpty() {
+  notificationOffsetsIsEmpty() {
     return QueryBuilder.apply(this, (query) {
       return query.listLength(r'notificationOffsets', 0, true, 0, true);
     });
   }
 
   QueryBuilder<AcademicTask, AcademicTask, QAfterFilterCondition>
-      notificationOffsetsIsNotEmpty() {
+  notificationOffsetsIsNotEmpty() {
     return QueryBuilder.apply(this, (query) {
       return query.listLength(r'notificationOffsets', 0, false, 999999, true);
     });
   }
 
   QueryBuilder<AcademicTask, AcademicTask, QAfterFilterCondition>
-      notificationOffsetsLengthLessThan(int length, {bool include = false}) {
+  notificationOffsetsLengthLessThan(int length, {bool include = false}) {
     return QueryBuilder.apply(this, (query) {
       return query.listLength(r'notificationOffsets', 0, true, length, include);
     });
   }
 
   QueryBuilder<AcademicTask, AcademicTask, QAfterFilterCondition>
-      notificationOffsetsLengthGreaterThan(int length, {bool include = false}) {
+  notificationOffsetsLengthGreaterThan(int length, {bool include = false}) {
     return QueryBuilder.apply(this, (query) {
       return query.listLength(
         r'notificationOffsets',
@@ -1986,7 +1991,7 @@ extension AcademicTaskQueryFilter
   }
 
   QueryBuilder<AcademicTask, AcademicTask, QAfterFilterCondition>
-      notificationOffsetsLengthBetween(
+  notificationOffsetsLengthBetween(
     int lower,
     int upper, {
     bool includeLower = true,
@@ -2004,7 +2009,7 @@ extension AcademicTaskQueryFilter
   }
 
   QueryBuilder<AcademicTask, AcademicTask, QAfterFilterCondition>
-      priorityEqualTo(TaskPriority value, {bool caseSensitive = true}) {
+  priorityEqualTo(TaskPriority value, {bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         FilterCondition.equalTo(
@@ -2017,7 +2022,7 @@ extension AcademicTaskQueryFilter
   }
 
   QueryBuilder<AcademicTask, AcademicTask, QAfterFilterCondition>
-      priorityGreaterThan(
+  priorityGreaterThan(
     TaskPriority value, {
     bool include = false,
     bool caseSensitive = true,
@@ -2035,7 +2040,7 @@ extension AcademicTaskQueryFilter
   }
 
   QueryBuilder<AcademicTask, AcademicTask, QAfterFilterCondition>
-      priorityLessThan(
+  priorityLessThan(
     TaskPriority value, {
     bool include = false,
     bool caseSensitive = true,
@@ -2053,7 +2058,7 @@ extension AcademicTaskQueryFilter
   }
 
   QueryBuilder<AcademicTask, AcademicTask, QAfterFilterCondition>
-      priorityBetween(
+  priorityBetween(
     TaskPriority lower,
     TaskPriority upper, {
     bool includeLower = true,
@@ -2075,7 +2080,7 @@ extension AcademicTaskQueryFilter
   }
 
   QueryBuilder<AcademicTask, AcademicTask, QAfterFilterCondition>
-      priorityStartsWith(String value, {bool caseSensitive = true}) {
+  priorityStartsWith(String value, {bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         FilterCondition.startsWith(
@@ -2088,7 +2093,7 @@ extension AcademicTaskQueryFilter
   }
 
   QueryBuilder<AcademicTask, AcademicTask, QAfterFilterCondition>
-      priorityEndsWith(String value, {bool caseSensitive = true}) {
+  priorityEndsWith(String value, {bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         FilterCondition.endsWith(
@@ -2101,7 +2106,7 @@ extension AcademicTaskQueryFilter
   }
 
   QueryBuilder<AcademicTask, AcademicTask, QAfterFilterCondition>
-      priorityContains(String value, {bool caseSensitive = true}) {
+  priorityContains(String value, {bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         FilterCondition.contains(
@@ -2114,7 +2119,7 @@ extension AcademicTaskQueryFilter
   }
 
   QueryBuilder<AcademicTask, AcademicTask, QAfterFilterCondition>
-      priorityMatches(String pattern, {bool caseSensitive = true}) {
+  priorityMatches(String pattern, {bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         FilterCondition.matches(
@@ -2127,7 +2132,7 @@ extension AcademicTaskQueryFilter
   }
 
   QueryBuilder<AcademicTask, AcademicTask, QAfterFilterCondition>
-      priorityIsEmpty() {
+  priorityIsEmpty() {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         FilterCondition.equalTo(property: r'priority', value: ''),
@@ -2136,7 +2141,7 @@ extension AcademicTaskQueryFilter
   }
 
   QueryBuilder<AcademicTask, AcademicTask, QAfterFilterCondition>
-      priorityIsNotEmpty() {
+  priorityIsNotEmpty() {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         FilterCondition.greaterThan(property: r'priority', value: ''),
@@ -2145,7 +2150,7 @@ extension AcademicTaskQueryFilter
   }
 
   QueryBuilder<AcademicTask, AcademicTask, QAfterFilterCondition>
-      repeatRuleIsNull() {
+  repeatRuleIsNull() {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         const FilterCondition.isNull(property: r'repeatRule'),
@@ -2154,7 +2159,7 @@ extension AcademicTaskQueryFilter
   }
 
   QueryBuilder<AcademicTask, AcademicTask, QAfterFilterCondition>
-      repeatRuleIsNotNull() {
+  repeatRuleIsNotNull() {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         const FilterCondition.isNotNull(property: r'repeatRule'),
@@ -2163,7 +2168,7 @@ extension AcademicTaskQueryFilter
   }
 
   QueryBuilder<AcademicTask, AcademicTask, QAfterFilterCondition>
-      repeatRuleEqualTo(String? value, {bool caseSensitive = true}) {
+  repeatRuleEqualTo(String? value, {bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         FilterCondition.equalTo(
@@ -2176,7 +2181,7 @@ extension AcademicTaskQueryFilter
   }
 
   QueryBuilder<AcademicTask, AcademicTask, QAfterFilterCondition>
-      repeatRuleGreaterThan(
+  repeatRuleGreaterThan(
     String? value, {
     bool include = false,
     bool caseSensitive = true,
@@ -2194,7 +2199,7 @@ extension AcademicTaskQueryFilter
   }
 
   QueryBuilder<AcademicTask, AcademicTask, QAfterFilterCondition>
-      repeatRuleLessThan(
+  repeatRuleLessThan(
     String? value, {
     bool include = false,
     bool caseSensitive = true,
@@ -2212,7 +2217,7 @@ extension AcademicTaskQueryFilter
   }
 
   QueryBuilder<AcademicTask, AcademicTask, QAfterFilterCondition>
-      repeatRuleBetween(
+  repeatRuleBetween(
     String? lower,
     String? upper, {
     bool includeLower = true,
@@ -2234,7 +2239,7 @@ extension AcademicTaskQueryFilter
   }
 
   QueryBuilder<AcademicTask, AcademicTask, QAfterFilterCondition>
-      repeatRuleStartsWith(String value, {bool caseSensitive = true}) {
+  repeatRuleStartsWith(String value, {bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         FilterCondition.startsWith(
@@ -2247,7 +2252,7 @@ extension AcademicTaskQueryFilter
   }
 
   QueryBuilder<AcademicTask, AcademicTask, QAfterFilterCondition>
-      repeatRuleEndsWith(String value, {bool caseSensitive = true}) {
+  repeatRuleEndsWith(String value, {bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         FilterCondition.endsWith(
@@ -2260,7 +2265,7 @@ extension AcademicTaskQueryFilter
   }
 
   QueryBuilder<AcademicTask, AcademicTask, QAfterFilterCondition>
-      repeatRuleContains(String value, {bool caseSensitive = true}) {
+  repeatRuleContains(String value, {bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         FilterCondition.contains(
@@ -2273,7 +2278,7 @@ extension AcademicTaskQueryFilter
   }
 
   QueryBuilder<AcademicTask, AcademicTask, QAfterFilterCondition>
-      repeatRuleMatches(String pattern, {bool caseSensitive = true}) {
+  repeatRuleMatches(String pattern, {bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         FilterCondition.matches(
@@ -2286,7 +2291,7 @@ extension AcademicTaskQueryFilter
   }
 
   QueryBuilder<AcademicTask, AcademicTask, QAfterFilterCondition>
-      repeatRuleIsEmpty() {
+  repeatRuleIsEmpty() {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         FilterCondition.equalTo(property: r'repeatRule', value: ''),
@@ -2295,7 +2300,7 @@ extension AcademicTaskQueryFilter
   }
 
   QueryBuilder<AcademicTask, AcademicTask, QAfterFilterCondition>
-      repeatRuleIsNotEmpty() {
+  repeatRuleIsNotEmpty() {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         FilterCondition.greaterThan(property: r'repeatRule', value: ''),
@@ -2304,7 +2309,7 @@ extension AcademicTaskQueryFilter
   }
 
   QueryBuilder<AcademicTask, AcademicTask, QAfterFilterCondition>
-      semesterIdEqualTo(int value) {
+  semesterIdEqualTo(int value) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         FilterCondition.equalTo(property: r'semesterId', value: value),
@@ -2313,7 +2318,7 @@ extension AcademicTaskQueryFilter
   }
 
   QueryBuilder<AcademicTask, AcademicTask, QAfterFilterCondition>
-      semesterIdGreaterThan(int value, {bool include = false}) {
+  semesterIdGreaterThan(int value, {bool include = false}) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         FilterCondition.greaterThan(
@@ -2326,7 +2331,7 @@ extension AcademicTaskQueryFilter
   }
 
   QueryBuilder<AcademicTask, AcademicTask, QAfterFilterCondition>
-      semesterIdLessThan(int value, {bool include = false}) {
+  semesterIdLessThan(int value, {bool include = false}) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         FilterCondition.lessThan(
@@ -2339,7 +2344,7 @@ extension AcademicTaskQueryFilter
   }
 
   QueryBuilder<AcademicTask, AcademicTask, QAfterFilterCondition>
-      semesterIdBetween(
+  semesterIdBetween(
     int lower,
     int upper, {
     bool includeLower = true,
@@ -2374,7 +2379,7 @@ extension AcademicTaskQueryFilter
   }
 
   QueryBuilder<AcademicTask, AcademicTask, QAfterFilterCondition>
-      statusGreaterThan(
+  statusGreaterThan(
     TaskStatus value, {
     bool include = false,
     bool caseSensitive = true,
@@ -2392,7 +2397,7 @@ extension AcademicTaskQueryFilter
   }
 
   QueryBuilder<AcademicTask, AcademicTask, QAfterFilterCondition>
-      statusLessThan(
+  statusLessThan(
     TaskStatus value, {
     bool include = false,
     bool caseSensitive = true,
@@ -2431,7 +2436,7 @@ extension AcademicTaskQueryFilter
   }
 
   QueryBuilder<AcademicTask, AcademicTask, QAfterFilterCondition>
-      statusStartsWith(String value, {bool caseSensitive = true}) {
+  statusStartsWith(String value, {bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         FilterCondition.startsWith(
@@ -2444,7 +2449,7 @@ extension AcademicTaskQueryFilter
   }
 
   QueryBuilder<AcademicTask, AcademicTask, QAfterFilterCondition>
-      statusEndsWith(String value, {bool caseSensitive = true}) {
+  statusEndsWith(String value, {bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         FilterCondition.endsWith(
@@ -2457,7 +2462,7 @@ extension AcademicTaskQueryFilter
   }
 
   QueryBuilder<AcademicTask, AcademicTask, QAfterFilterCondition>
-      statusContains(String value, {bool caseSensitive = true}) {
+  statusContains(String value, {bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         FilterCondition.contains(
@@ -2485,7 +2490,7 @@ extension AcademicTaskQueryFilter
   }
 
   QueryBuilder<AcademicTask, AcademicTask, QAfterFilterCondition>
-      statusIsEmpty() {
+  statusIsEmpty() {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         FilterCondition.equalTo(property: r'status', value: ''),
@@ -2494,7 +2499,7 @@ extension AcademicTaskQueryFilter
   }
 
   QueryBuilder<AcademicTask, AcademicTask, QAfterFilterCondition>
-      statusIsNotEmpty() {
+  statusIsNotEmpty() {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         FilterCondition.greaterThan(property: r'status', value: ''),
@@ -2503,7 +2508,7 @@ extension AcademicTaskQueryFilter
   }
 
   QueryBuilder<AcademicTask, AcademicTask, QAfterFilterCondition>
-      subjectIdEqualTo(int value) {
+  subjectIdEqualTo(int value) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         FilterCondition.equalTo(property: r'subjectId', value: value),
@@ -2512,7 +2517,7 @@ extension AcademicTaskQueryFilter
   }
 
   QueryBuilder<AcademicTask, AcademicTask, QAfterFilterCondition>
-      subjectIdGreaterThan(int value, {bool include = false}) {
+  subjectIdGreaterThan(int value, {bool include = false}) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         FilterCondition.greaterThan(
@@ -2525,7 +2530,7 @@ extension AcademicTaskQueryFilter
   }
 
   QueryBuilder<AcademicTask, AcademicTask, QAfterFilterCondition>
-      subjectIdLessThan(int value, {bool include = false}) {
+  subjectIdLessThan(int value, {bool include = false}) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         FilterCondition.lessThan(
@@ -2538,7 +2543,7 @@ extension AcademicTaskQueryFilter
   }
 
   QueryBuilder<AcademicTask, AcademicTask, QAfterFilterCondition>
-      subjectIdBetween(
+  subjectIdBetween(
     int lower,
     int upper, {
     bool includeLower = true,
@@ -2558,7 +2563,7 @@ extension AcademicTaskQueryFilter
   }
 
   QueryBuilder<AcademicTask, AcademicTask, QAfterFilterCondition>
-      submissionUrlsElementEqualTo(String value, {bool caseSensitive = true}) {
+  submissionUrlsElementEqualTo(String value, {bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         FilterCondition.equalTo(
@@ -2571,7 +2576,7 @@ extension AcademicTaskQueryFilter
   }
 
   QueryBuilder<AcademicTask, AcademicTask, QAfterFilterCondition>
-      submissionUrlsElementGreaterThan(
+  submissionUrlsElementGreaterThan(
     String value, {
     bool include = false,
     bool caseSensitive = true,
@@ -2589,7 +2594,7 @@ extension AcademicTaskQueryFilter
   }
 
   QueryBuilder<AcademicTask, AcademicTask, QAfterFilterCondition>
-      submissionUrlsElementLessThan(
+  submissionUrlsElementLessThan(
     String value, {
     bool include = false,
     bool caseSensitive = true,
@@ -2607,7 +2612,7 @@ extension AcademicTaskQueryFilter
   }
 
   QueryBuilder<AcademicTask, AcademicTask, QAfterFilterCondition>
-      submissionUrlsElementBetween(
+  submissionUrlsElementBetween(
     String lower,
     String upper, {
     bool includeLower = true,
@@ -2629,8 +2634,7 @@ extension AcademicTaskQueryFilter
   }
 
   QueryBuilder<AcademicTask, AcademicTask, QAfterFilterCondition>
-      submissionUrlsElementStartsWith(String value,
-          {bool caseSensitive = true}) {
+  submissionUrlsElementStartsWith(String value, {bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         FilterCondition.startsWith(
@@ -2643,7 +2647,7 @@ extension AcademicTaskQueryFilter
   }
 
   QueryBuilder<AcademicTask, AcademicTask, QAfterFilterCondition>
-      submissionUrlsElementEndsWith(String value, {bool caseSensitive = true}) {
+  submissionUrlsElementEndsWith(String value, {bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         FilterCondition.endsWith(
@@ -2656,7 +2660,7 @@ extension AcademicTaskQueryFilter
   }
 
   QueryBuilder<AcademicTask, AcademicTask, QAfterFilterCondition>
-      submissionUrlsElementContains(String value, {bool caseSensitive = true}) {
+  submissionUrlsElementContains(String value, {bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         FilterCondition.contains(
@@ -2669,8 +2673,7 @@ extension AcademicTaskQueryFilter
   }
 
   QueryBuilder<AcademicTask, AcademicTask, QAfterFilterCondition>
-      submissionUrlsElementMatches(String pattern,
-          {bool caseSensitive = true}) {
+  submissionUrlsElementMatches(String pattern, {bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         FilterCondition.matches(
@@ -2683,7 +2686,7 @@ extension AcademicTaskQueryFilter
   }
 
   QueryBuilder<AcademicTask, AcademicTask, QAfterFilterCondition>
-      submissionUrlsElementIsEmpty() {
+  submissionUrlsElementIsEmpty() {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         FilterCondition.equalTo(property: r'submissionUrls', value: ''),
@@ -2692,7 +2695,7 @@ extension AcademicTaskQueryFilter
   }
 
   QueryBuilder<AcademicTask, AcademicTask, QAfterFilterCondition>
-      submissionUrlsElementIsNotEmpty() {
+  submissionUrlsElementIsNotEmpty() {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         FilterCondition.greaterThan(property: r'submissionUrls', value: ''),
@@ -2701,42 +2704,42 @@ extension AcademicTaskQueryFilter
   }
 
   QueryBuilder<AcademicTask, AcademicTask, QAfterFilterCondition>
-      submissionUrlsLengthEqualTo(int length) {
+  submissionUrlsLengthEqualTo(int length) {
     return QueryBuilder.apply(this, (query) {
       return query.listLength(r'submissionUrls', length, true, length, true);
     });
   }
 
   QueryBuilder<AcademicTask, AcademicTask, QAfterFilterCondition>
-      submissionUrlsIsEmpty() {
+  submissionUrlsIsEmpty() {
     return QueryBuilder.apply(this, (query) {
       return query.listLength(r'submissionUrls', 0, true, 0, true);
     });
   }
 
   QueryBuilder<AcademicTask, AcademicTask, QAfterFilterCondition>
-      submissionUrlsIsNotEmpty() {
+  submissionUrlsIsNotEmpty() {
     return QueryBuilder.apply(this, (query) {
       return query.listLength(r'submissionUrls', 0, false, 999999, true);
     });
   }
 
   QueryBuilder<AcademicTask, AcademicTask, QAfterFilterCondition>
-      submissionUrlsLengthLessThan(int length, {bool include = false}) {
+  submissionUrlsLengthLessThan(int length, {bool include = false}) {
     return QueryBuilder.apply(this, (query) {
       return query.listLength(r'submissionUrls', 0, true, length, include);
     });
   }
 
   QueryBuilder<AcademicTask, AcademicTask, QAfterFilterCondition>
-      submissionUrlsLengthGreaterThan(int length, {bool include = false}) {
+  submissionUrlsLengthGreaterThan(int length, {bool include = false}) {
     return QueryBuilder.apply(this, (query) {
       return query.listLength(r'submissionUrls', length, include, 999999, true);
     });
   }
 
   QueryBuilder<AcademicTask, AcademicTask, QAfterFilterCondition>
-      submissionUrlsLengthBetween(
+  submissionUrlsLengthBetween(
     int lower,
     int upper, {
     bool includeLower = true,
@@ -2769,7 +2772,7 @@ extension AcademicTaskQueryFilter
   }
 
   QueryBuilder<AcademicTask, AcademicTask, QAfterFilterCondition>
-      titleGreaterThan(
+  titleGreaterThan(
     String value, {
     bool include = false,
     bool caseSensitive = true,
@@ -2825,7 +2828,7 @@ extension AcademicTaskQueryFilter
   }
 
   QueryBuilder<AcademicTask, AcademicTask, QAfterFilterCondition>
-      titleStartsWith(String value, {bool caseSensitive = true}) {
+  titleStartsWith(String value, {bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         FilterCondition.startsWith(
@@ -2883,7 +2886,7 @@ extension AcademicTaskQueryFilter
   }
 
   QueryBuilder<AcademicTask, AcademicTask, QAfterFilterCondition>
-      titleIsEmpty() {
+  titleIsEmpty() {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         FilterCondition.equalTo(property: r'title', value: ''),
@@ -2892,7 +2895,7 @@ extension AcademicTaskQueryFilter
   }
 
   QueryBuilder<AcademicTask, AcademicTask, QAfterFilterCondition>
-      titleIsNotEmpty() {
+  titleIsNotEmpty() {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         FilterCondition.greaterThan(property: r'title', value: ''),
@@ -2916,7 +2919,7 @@ extension AcademicTaskQueryFilter
   }
 
   QueryBuilder<AcademicTask, AcademicTask, QAfterFilterCondition>
-      typeGreaterThan(
+  typeGreaterThan(
     TaskType value, {
     bool include = false,
     bool caseSensitive = true,
@@ -2972,7 +2975,7 @@ extension AcademicTaskQueryFilter
   }
 
   QueryBuilder<AcademicTask, AcademicTask, QAfterFilterCondition>
-      typeStartsWith(String value, {bool caseSensitive = true}) {
+  typeStartsWith(String value, {bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         FilterCondition.startsWith(
@@ -3030,7 +3033,7 @@ extension AcademicTaskQueryFilter
   }
 
   QueryBuilder<AcademicTask, AcademicTask, QAfterFilterCondition>
-      typeIsEmpty() {
+  typeIsEmpty() {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         FilterCondition.equalTo(property: r'type', value: ''),
@@ -3039,7 +3042,7 @@ extension AcademicTaskQueryFilter
   }
 
   QueryBuilder<AcademicTask, AcademicTask, QAfterFilterCondition>
-      typeIsNotEmpty() {
+  typeIsNotEmpty() {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         FilterCondition.greaterThan(property: r'type', value: ''),
@@ -3048,7 +3051,7 @@ extension AcademicTaskQueryFilter
   }
 
   QueryBuilder<AcademicTask, AcademicTask, QAfterFilterCondition>
-      updatedAtEqualTo(DateTime value) {
+  updatedAtEqualTo(DateTime value) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         FilterCondition.equalTo(property: r'updatedAt', value: value),
@@ -3057,7 +3060,7 @@ extension AcademicTaskQueryFilter
   }
 
   QueryBuilder<AcademicTask, AcademicTask, QAfterFilterCondition>
-      updatedAtGreaterThan(DateTime value, {bool include = false}) {
+  updatedAtGreaterThan(DateTime value, {bool include = false}) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         FilterCondition.greaterThan(
@@ -3070,7 +3073,7 @@ extension AcademicTaskQueryFilter
   }
 
   QueryBuilder<AcademicTask, AcademicTask, QAfterFilterCondition>
-      updatedAtLessThan(DateTime value, {bool include = false}) {
+  updatedAtLessThan(DateTime value, {bool include = false}) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         FilterCondition.lessThan(
@@ -3083,7 +3086,7 @@ extension AcademicTaskQueryFilter
   }
 
   QueryBuilder<AcademicTask, AcademicTask, QAfterFilterCondition>
-      updatedAtBetween(
+  updatedAtBetween(
     DateTime lower,
     DateTime upper, {
     bool includeLower = true,
@@ -3118,7 +3121,7 @@ extension AcademicTaskQuerySortBy
   }
 
   QueryBuilder<AcademicTask, AcademicTask, QAfterSortBy>
-      sortByCompletedAtDesc() {
+  sortByCompletedAtDesc() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'completedAt', Sort.desc);
     });
@@ -3143,7 +3146,7 @@ extension AcademicTaskQuerySortBy
   }
 
   QueryBuilder<AcademicTask, AcademicTask, QAfterSortBy>
-      sortByDescriptionDesc() {
+  sortByDescriptionDesc() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'description', Sort.desc);
     });
@@ -3174,14 +3177,14 @@ extension AcademicTaskQuerySortBy
   }
 
   QueryBuilder<AcademicTask, AcademicTask, QAfterSortBy>
-      sortByEstimatedDuration() {
+  sortByEstimatedDuration() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'estimatedDuration', Sort.asc);
     });
   }
 
   QueryBuilder<AcademicTask, AcademicTask, QAfterSortBy>
-      sortByEstimatedDurationDesc() {
+  sortByEstimatedDurationDesc() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'estimatedDuration', Sort.desc);
     });
@@ -3230,7 +3233,7 @@ extension AcademicTaskQuerySortBy
   }
 
   QueryBuilder<AcademicTask, AcademicTask, QAfterSortBy>
-      sortByRepeatRuleDesc() {
+  sortByRepeatRuleDesc() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'repeatRule', Sort.desc);
     });
@@ -3243,7 +3246,7 @@ extension AcademicTaskQuerySortBy
   }
 
   QueryBuilder<AcademicTask, AcademicTask, QAfterSortBy>
-      sortBySemesterIdDesc() {
+  sortBySemesterIdDesc() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'semesterId', Sort.desc);
     });
@@ -3319,7 +3322,7 @@ extension AcademicTaskQuerySortThenBy
   }
 
   QueryBuilder<AcademicTask, AcademicTask, QAfterSortBy>
-      thenByCompletedAtDesc() {
+  thenByCompletedAtDesc() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'completedAt', Sort.desc);
     });
@@ -3344,7 +3347,7 @@ extension AcademicTaskQuerySortThenBy
   }
 
   QueryBuilder<AcademicTask, AcademicTask, QAfterSortBy>
-      thenByDescriptionDesc() {
+  thenByDescriptionDesc() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'description', Sort.desc);
     });
@@ -3375,14 +3378,14 @@ extension AcademicTaskQuerySortThenBy
   }
 
   QueryBuilder<AcademicTask, AcademicTask, QAfterSortBy>
-      thenByEstimatedDuration() {
+  thenByEstimatedDuration() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'estimatedDuration', Sort.asc);
     });
   }
 
   QueryBuilder<AcademicTask, AcademicTask, QAfterSortBy>
-      thenByEstimatedDurationDesc() {
+  thenByEstimatedDurationDesc() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'estimatedDuration', Sort.desc);
     });
@@ -3443,7 +3446,7 @@ extension AcademicTaskQuerySortThenBy
   }
 
   QueryBuilder<AcademicTask, AcademicTask, QAfterSortBy>
-      thenByRepeatRuleDesc() {
+  thenByRepeatRuleDesc() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'repeatRule', Sort.desc);
     });
@@ -3456,7 +3459,7 @@ extension AcademicTaskQuerySortThenBy
   }
 
   QueryBuilder<AcademicTask, AcademicTask, QAfterSortBy>
-      thenBySemesterIdDesc() {
+  thenBySemesterIdDesc() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'semesterId', Sort.desc);
     });
@@ -3566,7 +3569,7 @@ extension AcademicTaskQueryWhereDistinct
   }
 
   QueryBuilder<AcademicTask, AcademicTask, QDistinct>
-      distinctByEstimatedDuration() {
+  distinctByEstimatedDuration() {
     return QueryBuilder.apply(this, (query) {
       return query.addDistinctBy(r'estimatedDuration');
     });
@@ -3587,7 +3590,7 @@ extension AcademicTaskQueryWhereDistinct
   }
 
   QueryBuilder<AcademicTask, AcademicTask, QDistinct>
-      distinctByNotificationOffsets() {
+  distinctByNotificationOffsets() {
     return QueryBuilder.apply(this, (query) {
       return query.addDistinctBy(r'notificationOffsets');
     });
@@ -3630,7 +3633,7 @@ extension AcademicTaskQueryWhereDistinct
   }
 
   QueryBuilder<AcademicTask, AcademicTask, QDistinct>
-      distinctBySubmissionUrls() {
+  distinctBySubmissionUrls() {
     return QueryBuilder.apply(this, (query) {
       return query.addDistinctBy(r'submissionUrls');
     });
@@ -3668,14 +3671,14 @@ extension AcademicTaskQueryProperty
   }
 
   QueryBuilder<AcademicTask, List<String>, QQueryOperations>
-      attachmentsProperty() {
+  attachmentsProperty() {
     return QueryBuilder.apply(this, (query) {
       return query.addPropertyName(r'attachments');
     });
   }
 
   QueryBuilder<AcademicTask, DateTime?, QQueryOperations>
-      completedAtProperty() {
+  completedAtProperty() {
     return QueryBuilder.apply(this, (query) {
       return query.addPropertyName(r'completedAt');
     });
@@ -3706,7 +3709,7 @@ extension AcademicTaskQueryProperty
   }
 
   QueryBuilder<AcademicTask, int?, QQueryOperations>
-      estimatedDurationProperty() {
+  estimatedDurationProperty() {
     return QueryBuilder.apply(this, (query) {
       return query.addPropertyName(r'estimatedDuration');
     });
@@ -3725,14 +3728,14 @@ extension AcademicTaskQueryProperty
   }
 
   QueryBuilder<AcademicTask, List<int>, QQueryOperations>
-      notificationOffsetsProperty() {
+  notificationOffsetsProperty() {
     return QueryBuilder.apply(this, (query) {
       return query.addPropertyName(r'notificationOffsets');
     });
   }
 
   QueryBuilder<AcademicTask, TaskPriority, QQueryOperations>
-      priorityProperty() {
+  priorityProperty() {
     return QueryBuilder.apply(this, (query) {
       return query.addPropertyName(r'priority');
     });
@@ -3763,7 +3766,7 @@ extension AcademicTaskQueryProperty
   }
 
   QueryBuilder<AcademicTask, List<String>, QQueryOperations>
-      submissionUrlsProperty() {
+  submissionUrlsProperty() {
     return QueryBuilder.apply(this, (query) {
       return query.addPropertyName(r'submissionUrls');
     });

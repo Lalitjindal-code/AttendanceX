@@ -6,7 +6,7 @@ import 'package:attendify/engines/attendance_engine.dart';
 import 'package:attendify/features/analytics/engines/analytics_engine.dart';
 import 'package:attendify/features/analytics/models/analytics_state.dart';
 import 'package:attendify/features/analytics/models/subject_statistics.dart';
-import 'package:attendify/features/dashboard/models/attendance_summary.dart';
+import 'package:attendify/core/models/attendance_summary.dart';
 import 'package:attendify/features/settings/providers/settings_provider.dart';
 import 'package:attendify/features/settings/providers/semester_provider.dart';
 import 'package:attendify/features/attendance/providers/attendance_providers.dart';
@@ -42,8 +42,9 @@ class AnalyticsNotifier extends _$AnalyticsNotifier {
 
     final clock = DateTime.now();
     final midnight = Timer(
-        DateTime(clock.year, clock.month, clock.day + 1).difference(clock),
-        ref.invalidateSelf);
+      DateTime(clock.year, clock.month, clock.day + 1).difference(clock),
+      ref.invalidateSelf,
+    );
     ref.onDispose(midnight.cancel);
     Timer? deadline;
     ref.onDispose(() => deadline?.cancel());
@@ -52,8 +53,12 @@ class AnalyticsNotifier extends _$AnalyticsNotifier {
       attendanceRepo.watchAll(semester.id),
       plannerRepo.watchAllTasks(semester.id),
       scheduleRepo.watchAll(semester.id),
-      (List<Subject> subjects, List<Attendance> allAttendances,
-          List<AcademicTask> allTasks, List<Schedule> allSchedules) {
+      (
+        List<Subject> subjects,
+        List<Attendance> allAttendances,
+        List<AcademicTask> allTasks,
+        List<Schedule> allSchedules,
+      ) {
         final active = subjects.where((s) => s.isActive).toList();
         if (active.isEmpty) {
           return const AnalyticsState(isLoading: false);
@@ -64,23 +69,35 @@ class AnalyticsNotifier extends _$AnalyticsNotifier {
             .map((s) => s.id)
             .toSet();
         final overallRecords = allAttendances
-            .where((a) =>
-                included.contains(a.subjectId) &&
-                AttendanceEngine.isWithinSemester(a.date, semester))
+            .where(
+              (a) =>
+                  included.contains(a.subjectId) &&
+                  AttendanceEngine.isWithinSemester(a.date, semester),
+            )
             .toList();
         // 1. Overall Monthly Trends
         final monthlyTrends = AnalyticsEngine.calculateMonthlyTrends(
-            overallRecords, settings, semester);
+          overallRecords,
+          settings,
+          semester,
+        );
 
         // 1.5. Day of Week Trends & Bunk Heatmap
         final dayOfWeekTrends = AnalyticsEngine.calculateDayOfWeekTrends(
-            overallRecords, settings, semester);
-        final bunkHeatmap =
-            AnalyticsEngine.calculateBunkHeatmap(overallRecords);
+          overallRecords,
+          settings,
+          semester,
+        );
+        final bunkHeatmap = AnalyticsEngine.calculateBunkHeatmap(
+          overallRecords,
+        );
 
         // 2. Overall Forecast
         final overallSummary = AttendanceEngine.calculateOverallSummary(
-            overallRecords, settings, semester);
+          overallRecords,
+          settings,
+          semester,
+        );
 
         final overallGoal = settings.defaultGoalPercentage / 100;
 
@@ -96,8 +113,10 @@ class AnalyticsNotifier extends _$AnalyticsNotifier {
           totalPendingRecords: overallSummary.totalPendingRecords,
         );
 
-        final overallForecast =
-            AnalyticsEngine.calculateForecast(dummySubjectSummary, overallGoal);
+        final overallForecast = AnalyticsEngine.calculateForecast(
+          dummySubjectSummary,
+          overallGoal,
+        );
 
         // 3. Subject Stats
         final subjectStats = <SubjectStatistics>[];
@@ -109,9 +128,11 @@ class AnalyticsNotifier extends _$AnalyticsNotifier {
 
         final ids = active.map((s) => s.id).toSet();
         final scoped = allAttendances
-            .where((a) =>
-                ids.contains(a.subjectId) &&
-                AttendanceEngine.isWithinSemester(a.date, semester))
+            .where(
+              (a) =>
+                  ids.contains(a.subjectId) &&
+                  AttendanceEngine.isWithinSemester(a.date, semester),
+            )
             .toList();
         final recordsById = groupBy(scoped, (a) => a.subjectId);
         final slotsById = groupBy(allSchedules, (s) => s.subjectId);
@@ -120,55 +141,79 @@ class AnalyticsNotifier extends _$AnalyticsNotifier {
               recordsById[subject.id] ?? const <Attendance>[];
           final slots = slotsById[subject.id] ?? const <Schedule>[];
           final summary = AttendanceEngine.calculateSubjectSummary(
-              subject.id, subjectAttendances, settings, semester);
+            subject.id,
+            subjectAttendances,
+            settings,
+            semester,
+          );
           final lectureSummary = AttendanceEngine.calculateSubjectSummaryByType(
-              subject.id,
-              LectureType.lecture,
-              subjectAttendances,
-              slots,
-              settings,
-              semester);
+            subject.id,
+            LectureType.lecture,
+            subjectAttendances,
+            slots,
+            settings,
+            semester,
+          );
           final labSummary = AttendanceEngine.calculateSubjectSummaryByType(
-              subject.id,
-              LectureType.lab,
-              subjectAttendances,
-              slots,
-              settings,
-              semester);
+            subject.id,
+            LectureType.lab,
+            subjectAttendances,
+            slots,
+            settings,
+            semester,
+          );
 
           final forecast = AnalyticsEngine.calculateForecast(
-              summary, subject.goalPercentage / 100.0);
+            summary,
+            subject.goalPercentage / 100.0,
+          );
 
           final currentMonthAttendances = subjectAttendances
-              .where((a) =>
-                  a.date.year == currentYear && a.date.month == currentMonth)
+              .where(
+                (a) =>
+                    a.date.year == currentYear && a.date.month == currentMonth,
+              )
               .toList();
           final prevMonthAttendances = subjectAttendances
               .where(
-                  (a) => a.date.year == prevYear && a.date.month == prevMonth)
+                (a) => a.date.year == prevYear && a.date.month == prevMonth,
+              )
               .toList();
 
           final currentSummary = AttendanceEngine.calculateSubjectSummary(
-              subject.id, currentMonthAttendances, settings, semester);
+            subject.id,
+            currentMonthAttendances,
+            settings,
+            semester,
+          );
           final prevSummary = AttendanceEngine.calculateSubjectSummary(
-              subject.id, prevMonthAttendances, settings, semester);
+            subject.id,
+            prevMonthAttendances,
+            settings,
+            semester,
+          );
 
-          final trend =
-              AnalyticsEngine.calculateTrend(currentSummary, prevSummary);
+          final trend = AnalyticsEngine.calculateTrend(
+            currentSummary,
+            prevSummary,
+          );
 
-          subjectStats.add(SubjectStatistics(
-            subject: subject,
-            summary: summary,
-            lectureSummary: lectureSummary,
-            labSummary: labSummary,
-            forecast: forecast,
-            trend: trend,
-          ));
+          subjectStats.add(
+            SubjectStatistics(
+              subject: subject,
+              summary: summary,
+              lectureSummary: lectureSummary,
+              labSummary: labSummary,
+              forecast: forecast,
+              trend: trend,
+            ),
+          );
         }
 
         // 4. Planner Metrics
-        final completedTasks =
-            allTasks.where((t) => t.status == TaskStatus.completed).length;
+        final completedTasks = allTasks
+            .where((t) => t.status == TaskStatus.completed)
+            .length;
         final open = allTasks.where(PlannerEngine.active).toList();
         final overdueTasks = open
             .where((task) => PlannerEngine.isOverdue(task, now: now))
@@ -180,8 +225,10 @@ class AnalyticsNotifier extends _$AnalyticsNotifier {
             .where((time) => !time.isBefore(now))
             .minOrNull;
         if (next != null) {
-          deadline = Timer(next.difference(now) + const Duration(seconds: 1),
-              ref.invalidateSelf);
+          deadline = Timer(
+            next.difference(now) + const Duration(seconds: 1),
+            ref.invalidateSelf,
+          );
         }
         final upcomingTasks = open.length - overdueTasks;
         final plannerMetrics = PlannerMetrics(

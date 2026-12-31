@@ -1,3 +1,4 @@
+import 'dart:async';
 import '../../../engines/attendance_engine.dart';
 import '../../../core/enums/task_status.dart';
 import 'package:attendify/database/collections/attendance_collection.dart'
@@ -20,41 +21,105 @@ import 'package:rxdart/rxdart.dart' hide Subject;
 
 part 'calendar_provider.g.dart';
 
+DateTime _today() {
+  final now = DateTime.now();
+  return DateTime(now.year, now.month, now.day);
+}
+
+/// Schedules [onRollover] just after the next local midnight and returns
+/// the timer so the caller can cancel it on dispose. Without this, an
+/// app left open overnight keeps showing yesterday as "today".
+/// The date to show after midnight: advance only when the user was
+/// following "today", never yank a deliberately browsed date forward.
+DateTime rolloverDate(DateTime current, bool followingToday, DateTime today) =>
+    followingToday ? today : current;
+
+Timer _midnightTimer(void Function() onRollover) {
+  final now = DateTime.now();
+  final midnight = DateTime(now.year, now.month, now.day + 1);
+  return Timer(
+    midnight.difference(now) + const Duration(milliseconds: 50),
+    onRollover,
+  );
+}
+
 @riverpod
 class CalendarSelectedDate extends _$CalendarSelectedDate {
+  bool _followingToday = true;
+  Timer? _timer;
+
   @override
   DateTime build() {
-    final now = DateTime.now();
-    return DateTime(now.year, now.month, now.day);
+    _timer?.cancel();
+    _timer = _midnightTimer(_rollover);
+    ref.onDispose(() => _timer?.cancel());
+    return _today();
+  }
+
+  void _rollover() {
+    // Only advance when the user was viewing "today"; a date the user
+    // deliberately browsed to must not jump at midnight.
+    state = rolloverDate(state, _followingToday, _today());
+    _timer = _midnightTimer(_rollover);
   }
 
   void setDate(DateTime date) {
-    state = DateTime(date.year, date.month, date.day);
+    final normalized = DateTime(date.year, date.month, date.day);
+    _followingToday = normalized == _today();
+    state = normalized;
   }
 }
 
 @riverpod
 class CalendarFocusedDate extends _$CalendarFocusedDate {
+  bool _followingToday = true;
+  Timer? _timer;
+
   @override
   DateTime build() {
-    final now = DateTime.now();
-    return DateTime(now.year, now.month, now.day);
+    _timer?.cancel();
+    _timer = _midnightTimer(_rollover);
+    ref.onDispose(() => _timer?.cancel());
+    return _today();
+  }
+
+  void _rollover() {
+    state = rolloverDate(state, _followingToday, _today());
+    _timer = _midnightTimer(_rollover);
   }
 
   void setDate(DateTime date) {
-    state = DateTime(date.year, date.month, date.day);
+    final normalized = DateTime(date.year, date.month, date.day);
+    _followingToday = normalized == _today();
+    state = normalized;
   }
 }
 
 @riverpod
 class CalendarVisibleMonth extends _$CalendarVisibleMonth {
+  bool _followingCurrentMonth = true;
+  Timer? _timer;
+
   @override
   DateTime build() {
+    _timer?.cancel();
+    _timer = _midnightTimer(_rollover);
+    ref.onDispose(() => _timer?.cancel());
     final now = DateTime.now();
     return DateTime(now.year, now.month, 1);
   }
 
+  void _rollover() {
+    if (_followingCurrentMonth) {
+      final now = DateTime.now();
+      state = DateTime(now.year, now.month, 1);
+    }
+    _timer = _midnightTimer(_rollover);
+  }
+
   void setMonth(DateTime date) {
+    final now = DateTime.now();
+    _followingCurrentMonth = date.year == now.year && date.month == now.month;
     state = DateTime(date.year, date.month, 1);
   }
 }
@@ -87,75 +152,80 @@ class CalendarNotifier extends _$CalendarNotifier {
     ref.onDispose(dates.close);
     final semester = ref.watch(semesterStateProvider);
     if (semester == null) {
-      return dates.map((pair) => CalendarState(
-            selectedDate: pair.$1,
-            focusedDate: pair.$2,
-            attendanceMarkers:
-                UnmodifiableMapView<DateTime, List<AttendanceStatus>>({}),
-            taskMarkers: UnmodifiableMapView<DateTime, List<AcademicTask>>({}),
-            selectedDayDetails: DailyAttendanceDetails(date: pair.$1),
-            selectedDayTasks: [],
-            allSubjects: [],
-            isLoading: false,
-          ));
+      return dates.map(
+        (pair) => CalendarState(
+          selectedDate: pair.$1,
+          focusedDate: pair.$2,
+          attendanceMarkers:
+              UnmodifiableMapView<DateTime, List<AttendanceStatus>>({}),
+          taskMarkers: UnmodifiableMapView<DateTime, List<AcademicTask>>({}),
+          selectedDayDetails: DailyAttendanceDetails(date: pair.$1),
+          selectedDayTasks: [],
+          allSubjects: [],
+          isLoading: false,
+        ),
+      );
     }
 
     final data = Rx.combineLatest4(
-        subjectRepo.watchAll(semester.id),
-        scheduleRepo.watchAll(semester.id),
-        attendanceRepo.watchAll(semester.id),
-        plannerRepo.watchAllTasks(semester.id), (List<Subject> subjects,
-            List<Schedule> schedules,
-            List<Attendance> attendances,
-            List<AcademicTask> tasks) {
-      final active = subjects.where((s) => s.isActive).toList();
-      final ids = active.map((s) => s.id).toSet();
-      final records = attendances
-          .where((a) =>
-              ids.contains(a.subjectId) &&
-              AttendanceEngine.isWithinSemester(a.date, semester))
-          .toList();
-      final visibleTasks =
-          tasks.where((task) => task.status != TaskStatus.cancelled).toList();
-      return (
-        active,
-        schedules,
-        records,
-        CalendarEngine.generateMarkers(records),
-        CalendarEngine.generateTaskMarkers(visibleTasks)
-      );
-    });
-    return Rx.combineLatest2(
-      data,
-      dates,
-      (snapshot, pair) {
-        final (subjects, schedules, attendances, markers, taskMarkersMap) =
-            snapshot;
-        final (selectedDate, focusedDate) = pair;
-        final details = CalendarEngine.buildDailyDetails(
-          selectedDate,
-          subjects,
+      subjectRepo.watchAll(semester.id),
+      scheduleRepo.watchAll(semester.id),
+      attendanceRepo.watchAll(semester.id),
+      plannerRepo.watchAllTasks(semester.id),
+      (
+        List<Subject> subjects,
+        List<Schedule> schedules,
+        List<Attendance> attendances,
+        List<AcademicTask> tasks,
+      ) {
+        final active = subjects.where((s) => s.isActive).toList();
+        final ids = active.map((s) => s.id).toSet();
+        final records = attendances
+            .where(
+              (a) =>
+                  ids.contains(a.subjectId) &&
+                  AttendanceEngine.isWithinSemester(a.date, semester),
+            )
+            .toList();
+        final visibleTasks = tasks
+            .where((task) => task.status != TaskStatus.cancelled)
+            .toList();
+        return (
+          active,
           schedules,
-          attendances,
-          semesterStartDate: semester.startDate,
-          semesterEndDate: semester.endDate,
-        );
-        final tasksForDay =
-            taskMarkersMap[selectedDate] ?? const <AcademicTask>[];
-
-        return CalendarState(
-          selectedDate: selectedDate,
-          focusedDate: focusedDate,
-          attendanceMarkers: markers,
-          taskMarkers: taskMarkersMap,
-          selectedDayDetails: details,
-          selectedDayTasks: tasksForDay,
-          allSubjects: subjects,
-          allSchedules: schedules,
-          allAttendances: attendances,
-          isLoading: false,
+          records,
+          CalendarEngine.generateMarkers(records),
+          CalendarEngine.generateTaskMarkers(visibleTasks),
         );
       },
     );
+    return Rx.combineLatest2(data, dates, (snapshot, pair) {
+      final (subjects, schedules, attendances, markers, taskMarkersMap) =
+          snapshot;
+      final (selectedDate, focusedDate) = pair;
+      final details = CalendarEngine.buildDailyDetails(
+        selectedDate,
+        subjects,
+        schedules,
+        attendances,
+        semesterStartDate: semester.startDate,
+        semesterEndDate: semester.endDate,
+      );
+      final tasksForDay =
+          taskMarkersMap[selectedDate] ?? const <AcademicTask>[];
+
+      return CalendarState(
+        selectedDate: selectedDate,
+        focusedDate: focusedDate,
+        attendanceMarkers: markers,
+        taskMarkers: taskMarkersMap,
+        selectedDayDetails: details,
+        selectedDayTasks: tasksForDay,
+        allSubjects: subjects,
+        allSchedules: schedules,
+        allAttendances: attendances,
+        isLoading: false,
+      );
+    });
   }
 }

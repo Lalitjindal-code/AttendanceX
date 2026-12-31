@@ -23,6 +23,7 @@ import '../widgets/quick_stats_row.dart';
 import '../widgets/next_class_card.dart';
 import '../widgets/timeline_connector.dart';
 import '../../auth/providers/auth_provider.dart';
+import '../../backup/providers/backup_provider.dart';
 import '../../../engines/attendance_engine.dart';
 import '../../../core/utils/haptics.dart';
 import '../../../core/widgets/banner_ad_widget.dart';
@@ -47,8 +48,12 @@ class DashboardScreen extends ConsumerStatefulWidget {
 }
 
 class _DashboardScreenState extends ConsumerState<DashboardScreen> {
-  Future<void> _markWithUndo(int scheduleId, int subjectId,
-      AttendanceStatus status, String name) async {
+  Future<void> _markWithUndo(
+    int scheduleId,
+    int subjectId,
+    AttendanceStatus status,
+    String name,
+  ) async {
     final messenger = ScaffoldMessenger.of(context);
     final repo = ref.read(attendanceRepositoryProvider);
     try {
@@ -61,11 +66,12 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
         return;
       }
       messenger.removeCurrentSnackBar();
-      messenger.showSnackBar(SnackBar(
-        behavior: SnackBarBehavior.floating,
-        duration: const Duration(seconds: 6),
-        content: Text('$name · ${status.displayName}'),
-        action: SnackBarAction(
+      messenger.showSnackBar(
+        SnackBar(
+          behavior: SnackBarBehavior.floating,
+          duration: const Duration(seconds: 6),
+          content: Text('$name · ${status.displayName}'),
+          action: SnackBarAction(
             label: 'Undo',
             onPressed: () async {
               if (!mounted ||
@@ -75,23 +81,34 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
               try {
                 final ok = await repo.undoMark(change);
                 if (mounted && !ok) {
-                  messenger.showSnackBar(const SnackBar(
+                  messenger.showSnackBar(
+                    const SnackBar(
                       content: Text(
-                          'Attendance has changed since then. Latest mark kept.')));
+                        'Attendance has changed since then. Latest mark kept.',
+                      ),
+                    ),
+                  );
                 }
               } catch (_) {
                 if (mounted) {
-                  messenger.showSnackBar(const SnackBar(
-                      content:
-                          Text('Could not undo. Please check this class.')));
+                  messenger.showSnackBar(
+                    const SnackBar(
+                      content: Text('Could not undo. Please check this class.'),
+                    ),
+                  );
                 }
               }
-            }),
-      ));
+            },
+          ),
+        ),
+      );
     } catch (_) {
       if (mounted) {
-        messenger.showSnackBar(const SnackBar(
-            content: Text('Could not save attendance. Please try again.')));
+        messenger.showSnackBar(
+          const SnackBar(
+            content: Text('Could not save attendance. Please try again.'),
+          ),
+        );
       }
     }
   }
@@ -109,12 +126,9 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
       if (!mounted) return;
       final hasShown = ref.read(dashboardTutorialNotifierProvider);
       if (!hasShown) {
-        ShowcaseView.get().startShowCase([
-          _headerKey,
-          _heroHealthKey,
-          _scheduleKey,
-        ]);
-        ref.read(dashboardTutorialNotifierProvider.notifier).markShown();
+        startTutorial([_headerKey, _heroHealthKey, _scheduleKey], () {
+          ref.read(dashboardTutorialNotifierProvider.notifier).markShown();
+        });
       }
       _checkAppUpdate();
     });
@@ -130,8 +144,9 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
       final currentVersion = packageInfo.version;
 
       final prefs = PreferencesService.instance;
-      final lastSeenVersion =
-          prefs.getStringNullable(PreferencesService.keyLastSeenAppVersion);
+      final lastSeenVersion = prefs.getStringNullable(
+        PreferencesService.keyLastSeenAppVersion,
+      );
 
       final remoteConfig = FirebaseRemoteConfig.instance;
       final updateService = UpdateService(remoteConfig);
@@ -147,33 +162,46 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
           await showDialog<void>(
             context: context,
             builder: (_) => WhatsNewDialog(
-                releaseNotes: releaseNotes, version: currentVersion),
+              releaseNotes: releaseNotes,
+              version: currentVersion,
+            ),
           );
           if (mounted) {
             await prefs.setString(
-                PreferencesService.keyLastSeenAppVersion, currentVersion);
+              PreferencesService.keyLastSeenAppVersion,
+              currentVersion,
+            );
           }
         });
       } else if (lastSeenVersion == null) {
         await prefs.setString(
-            PreferencesService.keyLastSeenAppVersion, currentVersion);
+          PreferencesService.keyLastSeenAppVersion,
+          currentVersion,
+        );
       }
       if (!mounted) return;
 
       if (updateInfo.isUpdateAvailable) {
         DashboardPrompts.enqueue(
-            context,
-            updateInfo.isMandatory
-                ? DashboardPrompt.mandatoryUpdate
-                : DashboardPrompt.update, () async {
-          if (!mounted) return;
-          await showDialog<void>(
-            context: context,
-            barrierDismissible: !updateInfo.isMandatory,
-            builder: (_) => UpdateDialog(
-                updateInfo: updateInfo, updateService: updateService),
-          );
-        });
+          context,
+          updateInfo.isMandatory
+              ? DashboardPrompt.mandatoryUpdate
+              : DashboardPrompt.update,
+          () async {
+            if (!mounted) return;
+            await showDialog<void>(
+              context: context,
+              barrierDismissible: !updateInfo.isMandatory,
+              builder: (_) => UpdateDialog(
+                updateInfo: updateInfo,
+                updateService: updateService,
+                createAutoBackup: () => ref
+                    .read(backupControllerProvider.notifier)
+                    .createAutoBackup(),
+              ),
+            );
+          },
+        );
       }
     } catch (e) {
       debugPrint('Error checking for updates: $e');
@@ -264,8 +292,11 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
       await ref.read(dashboardNotifierProvider.future);
     } catch (_) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-            content: Text('Could not refresh dashboard. Try again.')));
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Could not refresh dashboard. Try again.'),
+          ),
+        );
       }
     }
   }
@@ -290,292 +321,354 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
     final user = ref.watch(authStateProvider).valueOrNull;
     final profile = ref.watch(activeProfileStreamProvider).valueOrNull;
     final name = profile?.name.trim() ?? '';
-    final userName =
-        name.isEmpty || name == 'Default Profile' ? user?.displayName : name;
+    final userName = name.isEmpty || name == 'Default Profile'
+        ? user?.displayName
+        : name;
     final semester = ref.watch(semesterStateProvider);
 
     return Scaffold(
-        body: stateStream.when(
-      skipLoadingOnReload: false,
-      data: (state) {
-        if (state.isLoading) {
-          return _buildSkeleton(context);
-        }
+      body: stateStream.when(
+        skipLoadingOnReload: false,
+        data: (state) {
+          if (state.isLoading) {
+            return _buildSkeleton(context);
+          }
 
-        if (state.errorMessage != null) {
-          return Center(child: Text('Error: ${state.errorMessage}'));
-        }
+          if (state.errorMessage != null) {
+            return Center(child: Text('Error: ${state.errorMessage}'));
+          }
 
-        final pendingLectures = state.pendingLectures;
-        final markedLectures = state.markedLectures;
+          final pendingLectures = state.pendingLectures;
+          final markedLectures = state.markedLectures;
 
-        final total = pendingLectures.length + markedLectures.length;
-        final outside = semester != null &&
-            !AttendanceEngine.isWithinSemester(DateTime.now(), semester);
-        return SafeArea(
-          child: RefreshIndicator(
-            onRefresh: () => _onRefresh(ref),
-            color: Theme.of(context).colorScheme.primary,
-            backgroundColor: Theme.of(context).colorScheme.surfaceContainer,
-            child: CustomScrollView(
-              physics: const AlwaysScrollableScrollPhysics(),
-              slivers: [
-                SliverToBoxAdapter(
-                  child: Showcase(
-                    key: _headerKey,
-                    description:
-                        'Welcome to your Dashboard! Start your day here.',
-                    child: DashboardHeader(
-                        userName: userName ?? '', photoUrl: user?.photoURL),
-                  ),
-                ),
-// Hero Attendance Health Card
-                SliverToBoxAdapter(
-                  child: Showcase(
-                    key: _heroHealthKey,
-                    description:
-                        'Track your overall attendance health. Keep it in the green zone!',
-                    child: HeroHealthCard(
-                        state: state,
-                        goal: ref.watch(settingsProvider
-                            .select((s) => s.defaultGoalPercentage)),
-                        onDetails: () => context.push(AppRoutes.analytics)),
-                  ),
-                ),
-
-                SliverToBoxAdapter(
+          final total = pendingLectures.length + markedLectures.length;
+          final outside =
+              semester != null &&
+              !AttendanceEngine.isWithinSemester(DateTime.now(), semester);
+          return SafeArea(
+            child: RefreshIndicator(
+              onRefresh: () => _onRefresh(ref),
+              color: Theme.of(context).colorScheme.primary,
+              backgroundColor: Theme.of(context).colorScheme.surfaceContainer,
+              child: CustomScrollView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                slivers: [
+                  SliverToBoxAdapter(
                     child: Showcase(
-                        key: _scheduleKey,
-                        description: 'Mark each class or edit the full day.',
-                        child: TodayHeading(
-                            marked: markedLectures.length,
-                            total: total,
-                            edit: () => _showMarkFullDayBottomSheet(
-                                context, ref, DateTime.now())))),
-                if (pendingLectures.isNotEmpty)
-                  SliverToBoxAdapter(
-                      child: PendingClasses(
-                          classes: pendingLectures,
-                          hasMarked: markedLectures.isNotEmpty,
-                          onMore: (item) =>
-                              _showAttendanceBottomSheet(context, ref, item),
-                          onMark: (item, status) => _markWithUndo(
-                              item.schedule.id,
-                              item.subject.id,
-                              status,
-                              item.subject.name))),
-                if (pendingLectures.isEmpty)
-                  SliverToBoxAdapter(
-                      child: Padding(
-                          padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-                          child: Material(
-                              color: Theme.of(context).cardTheme.color,
-                              borderRadius: BorderRadius.circular(20),
-                              child: Padding(
-                                  padding: const EdgeInsets.all(16),
-                                  child: Column(children: [
-                                    Icon(
-                                        total > 0
-                                            ? Icons.check_circle_outline_rounded
-                                            : Icons.event_available_outlined,
-                                        color: Theme.of(context)
-                                            .colorScheme
-                                            .primary,
-                                        size: 30),
-                                    const SizedBox(height: 10),
-                                    Text(
-                                        total > 0
-                                            ? 'All classes marked'
-                                            : semester == null
-                                                ? 'Set up your semester'
-                                                : outside
-                                                    ? 'Today is outside your semester'
-                                                    : 'No classes scheduled today',
-                                        style: Theme.of(context)
-                                            .textTheme
-                                            .titleMedium,
-                                        textAlign: TextAlign.center),
-                                    TextButton(
-                                        onPressed: () {
-                                          if (total > 0) {
-                                            context.go(AppRoutes.planner);
-                                          } else if (outside ||
-                                              semester == null) {
-                                            context.push(AppRoutes.settings);
-                                          } else {
-                                            context.go(AppRoutes.schedule);
-                                          }
-                                        },
-                                        child: Text(total > 0
-                                            ? 'Open planner'
-                                            : outside || semester == null
-                                                ? 'Open settings'
-                                                : 'View timetable'))
-                                  ]))))),
-                SliverToBoxAdapter(
-                    child: Showcase(
-                        key: _quickStatsKey,
-                        description:
-                            'Compare attended classes across current periods.',
-                        child: QuickStatsRow(quickStats: state.quickStats))),
-                if (state.patternInsight != null)
-                  SliverToBoxAdapter(
-                      child: Padding(
-                          padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
-                          child: Text(state.patternInsight!,
-                              style: Theme.of(context).textTheme.bodySmall))),
-// Upcoming Deadlines Section
-                if (state.upcomingTasks.isNotEmpty) ...[
-                  SliverToBoxAdapter(
-                    child: Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 24, 16, 8),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Expanded(
-                              child: Text('Upcoming deadlines',
-                                  style:
-                                      Theme.of(context).textTheme.titleMedium)),
-                          TextButton(
-                            onPressed: () => context.go(AppRoutes.planner),
-                            child: const Text('View all'),
-                          ),
-                        ],
+                      key: _headerKey,
+                      description:
+                          'Welcome to your Dashboard! Start your day here.',
+                      child: DashboardHeader(
+                        userName: userName ?? '',
+                        photoUrl: user?.photoURL,
                       ),
                     ),
                   ),
+                  // Hero Attendance Health Card
                   SliverToBoxAdapter(
-                    child: Column(
-                      children: state.upcomingTasks.map((task) {
-                        final subject = state.subjectsById[task.subjectId];
-                        return Padding(
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 16.0, vertical: 4.0),
-                          child: TaskCard(
-                            task: task,
-                            subject: subject,
-                            onEdit: () {
-                              showTaskFormSheet(context, taskId: task.id);
-                            },
+                    child: Showcase(
+                      key: _heroHealthKey,
+                      description:
+                          'Track your overall attendance health. Keep it in the green zone!',
+                      child: HeroHealthCard(
+                        state: state,
+                        goal: ref.watch(
+                          settingsProvider.select(
+                            (s) => s.defaultGoalPercentage,
                           ),
-                        );
-                      }).toList(),
+                        ),
+                        onDetails: () => context.push(AppRoutes.analytics),
+                      ),
                     ),
                   ),
-                ],
 
-                // Marked Classes
-                if (markedLectures.isNotEmpty) ...[
                   SliverToBoxAdapter(
-                    child: Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 24, 16, 8),
-                      child: Text(
-                        'Marked Classes',
-                        style: TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.bold,
-                          color: Theme.of(context)
-                              .colorScheme
-                              .onSurface
-                              .withValues(alpha: 0.5),
+                    child: Showcase(
+                      key: _scheduleKey,
+                      description: 'Mark each class or edit the full day.',
+                      child: TodayHeading(
+                        marked: markedLectures.length,
+                        total: total,
+                        edit: () => _showMarkFullDayBottomSheet(
+                          context,
+                          ref,
+                          DateTime.now(),
                         ),
                       ),
                     ),
                   ),
+                  if (pendingLectures.isNotEmpty)
+                    SliverToBoxAdapter(
+                      child: PendingClasses(
+                        classes: pendingLectures,
+                        hasMarked: markedLectures.isNotEmpty,
+                        onMore: (item) =>
+                            _showAttendanceBottomSheet(context, ref, item),
+                        onMark: (item, status) => _markWithUndo(
+                          item.schedule.id,
+                          item.subject.id,
+                          status,
+                          item.subject.name,
+                        ),
+                      ),
+                    ),
+                  if (pendingLectures.isEmpty)
+                    SliverToBoxAdapter(
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                        child: Material(
+                          color: Theme.of(context).cardTheme.color,
+                          borderRadius: BorderRadius.circular(20),
+                          child: Padding(
+                            padding: const EdgeInsets.all(16),
+                            child: Column(
+                              children: [
+                                Icon(
+                                  total > 0
+                                      ? Icons.check_circle_outline_rounded
+                                      : Icons.event_available_outlined,
+                                  color: Theme.of(context).colorScheme.primary,
+                                  size: 30,
+                                ),
+                                const SizedBox(height: 10),
+                                Text(
+                                  total > 0
+                                      ? 'All classes marked'
+                                      : semester == null
+                                      ? 'Set up your semester'
+                                      : outside
+                                      ? 'Today is outside your semester'
+                                      : 'No classes scheduled today',
+                                  style: Theme.of(
+                                    context,
+                                  ).textTheme.titleMedium,
+                                  textAlign: TextAlign.center,
+                                ),
+                                TextButton(
+                                  onPressed: () {
+                                    if (total > 0) {
+                                      context.go(AppRoutes.planner);
+                                    } else if (outside || semester == null) {
+                                      context.push(AppRoutes.settings);
+                                    } else {
+                                      context.go(AppRoutes.schedule);
+                                    }
+                                  },
+                                  child: Text(
+                                    total > 0
+                                        ? 'Open planner'
+                                        : outside || semester == null
+                                        ? 'Open settings'
+                                        : 'View timetable',
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
                   SliverToBoxAdapter(
-                    child: Column(
-                      children: markedLectures.mapIndexed((index, lecture) {
-                        return TimelineConnector(
-                          isLast: index == markedLectures.length - 1,
-                          isPast: true,
-                          child: LectureCard(
-                            key: ValueKey('marked_${lecture.schedule.id}'),
-                            model: lecture,
-                            onMarkAttendance: (status) {
-                              return _markWithUndo(
+                    child: Showcase(
+                      key: _quickStatsKey,
+                      description:
+                          'Compare attended classes across current periods.',
+                      child: QuickStatsRow(
+                        quickStats: state.quickStats,
+                        goal: ref.watch(
+                          settingsProvider.select(
+                            (s) => s.defaultGoalPercentage,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                  if (state.patternInsight != null)
+                    SliverToBoxAdapter(
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
+                        child: Text(
+                          state.patternInsight!,
+                          style: Theme.of(context).textTheme.bodySmall,
+                        ),
+                      ),
+                    ),
+                  // Upcoming Deadlines Section
+                  if (state.upcomingTasks.isNotEmpty) ...[
+                    SliverToBoxAdapter(
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 24, 16, 8),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Expanded(
+                              child: Text(
+                                'Upcoming deadlines',
+                                style: Theme.of(context).textTheme.titleMedium,
+                              ),
+                            ),
+                            TextButton(
+                              onPressed: () => context.go(AppRoutes.planner),
+                              child: const Text('View all'),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    SliverToBoxAdapter(
+                      child: Column(
+                        children: state.upcomingTasks.map((task) {
+                          final subject = state.subjectsById[task.subjectId];
+                          return Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 16.0,
+                              vertical: 4.0,
+                            ),
+                            child: TaskCard(
+                              task: task,
+                              subject: subject,
+                              onEdit: () {
+                                showTaskFormSheet(context, taskId: task.id);
+                              },
+                            ),
+                          );
+                        }).toList(),
+                      ),
+                    ),
+                  ],
+
+                  // Marked Classes
+                  if (markedLectures.isNotEmpty) ...[
+                    SliverToBoxAdapter(
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 24, 16, 8),
+                        child: Text(
+                          'Marked Classes',
+                          style: TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.bold,
+                            color: Theme.of(
+                              context,
+                            ).colorScheme.onSurface.withValues(alpha: 0.5),
+                          ),
+                        ),
+                      ),
+                    ),
+                    SliverToBoxAdapter(
+                      child: Column(
+                        children: markedLectures.mapIndexed((index, lecture) {
+                          return TimelineConnector(
+                            isLast: index == markedLectures.length - 1,
+                            isPast: true,
+                            child: LectureCard(
+                              key: ValueKey('marked_${lecture.schedule.id}'),
+                              model: lecture,
+                              onMarkAttendance: (status) {
+                                return _markWithUndo(
                                   lecture.schedule.id,
                                   lecture.subject.id,
                                   status,
-                                  lecture.subject.name);
-                            },
-                          ),
-                        );
-                      }).toList(),
+                                  lecture.subject.name,
+                                );
+                              },
+                            ),
+                          );
+                        }).toList(),
+                      ),
                     ),
-                  ),
+                  ],
+                  const SliverToBoxAdapter(child: SizedBox(height: 16)),
+                  const SliverToBoxAdapter(child: BannerAdWidget()),
+                  const SliverToBoxAdapter(child: SizedBox(height: 32)),
                 ],
-                const SliverToBoxAdapter(child: SizedBox(height: 16)),
-                const SliverToBoxAdapter(
-                  child: BannerAdWidget(),
-                ),
-                const SliverToBoxAdapter(child: SizedBox(height: 32)),
-              ],
+              ),
             ),
-          ),
-        );
-      },
-      loading: () => _buildSkeleton(context),
-      error: (err, stack) => Center(
+          );
+        },
+        loading: () => _buildSkeleton(context),
+        error: (err, stack) => Center(
           child: FilledButton.icon(
-              onPressed: () => ref.invalidate(dashboardNotifierProvider),
-              icon: const Icon(Icons.refresh),
-              label: const Text('Dashboard unavailable · Retry'))),
-    ));
+            onPressed: () => ref.invalidate(dashboardNotifierProvider),
+            icon: const Icon(Icons.refresh),
+            label: const Text('Dashboard unavailable · Retry'),
+          ),
+        ),
+      ),
+    );
   }
 
-  Future<AttendanceStatus?> _pickStatus(BuildContext context,
-      {required String title,
-      required String subtitle,
-      required Iterable<AttendanceStatus> options,
-      bool fullDay = false}) {
+  Future<AttendanceStatus?> _pickStatus(
+    BuildContext context, {
+    required String title,
+    required String subtitle,
+    required Iterable<AttendanceStatus> options,
+    bool fullDay = false,
+  }) {
     final theme = Theme.of(context);
     return showModalBottomSheet<AttendanceStatus>(
-        context: context,
-        isScrollControlled: true,
-        useRootNavigator: true,
-        useSafeArea: true,
-        showDragHandle: true,
-        builder: (sheet) => SafeArea(
-            top: false,
-            child: SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
-                child: Column(mainAxisSize: MainAxisSize.min, children: [
-                  Text(title, style: theme.textTheme.titleLarge),
-                  const SizedBox(height: 6),
-                  Text(subtitle,
-                      textAlign: TextAlign.center,
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                          color: theme.colorScheme.onSurfaceVariant)),
-                  const SizedBox(height: 16),
-                  for (final status in options)
-                    ListTile(
-                        leading: Icon(status.icon, color: status.color),
-                        title: Text(status.displayName),
-                        shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(14)),
-                        onTap: () => Navigator.pop(sheet, status)),
-                  if (fullDay) ...[
-                    const Divider(),
-                    ListTile(
-                        leading: const Icon(Icons.delete_outline_rounded),
-                        textColor: theme.colorScheme.error,
-                        iconColor: theme.colorScheme.error,
-                        title: const Text('Clear all marks'),
-                        onTap: () =>
-                            Navigator.pop(sheet, AttendanceStatus.pending))
-                  ]
-                ]))));
+      context: context,
+      isScrollControlled: true,
+      useRootNavigator: true,
+      useSafeArea: true,
+      showDragHandle: true,
+      builder: (sheet) => SafeArea(
+        top: false,
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(title, style: theme.textTheme.titleLarge),
+              const SizedBox(height: 6),
+              Text(
+                subtitle,
+                textAlign: TextAlign.center,
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
+              const SizedBox(height: 16),
+              for (final status in options)
+                ListTile(
+                  leading: Icon(status.icon, color: status.color),
+                  title: Text(status.displayName),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  onTap: () => Navigator.pop(sheet, status),
+                ),
+              if (fullDay) ...[
+                const Divider(),
+                ListTile(
+                  leading: const Icon(Icons.delete_outline_rounded),
+                  textColor: theme.colorScheme.error,
+                  iconColor: theme.colorScheme.error,
+                  title: const Text('Clear all marks'),
+                  onTap: () => Navigator.pop(sheet, AttendanceStatus.pending),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
   }
 
   Future<void> _showAttendanceBottomSheet(
-      BuildContext context, WidgetRef ref, LectureCardModel lecture) async {
+    BuildContext context,
+    WidgetRef ref,
+    LectureCardModel lecture,
+  ) async {
     final semester = ref.read(semesterStateProvider)?.id;
     final date = DateTime.now();
-    final status = await _pickStatus(context,
-        title: 'Mark attendance',
-        subtitle: lecture.subject.name,
-        options: AttendanceStatus.values
-            .where((s) => s != AttendanceStatus.pending));
+    final status = await _pickStatus(
+      context,
+      title: 'Mark attendance',
+      subtitle: lecture.subject.name,
+      options: AttendanceStatus.values.where(
+        (s) => s != AttendanceStatus.pending,
+      ),
+    );
     if (!mounted ||
         status == null ||
         semester != ref.read(semesterStateProvider)?.id ||
@@ -583,53 +676,68 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
       return;
     }
     await _markWithUndo(
-        lecture.schedule.id, lecture.subject.id, status, lecture.subject.name);
+      lecture.schedule.id,
+      lecture.subject.id,
+      status,
+      lecture.subject.name,
+    );
   }
 
   bool _changingDay = false;
   Future<void> _showMarkFullDayBottomSheet(
-      BuildContext context, WidgetRef ref, DateTime date) async {
+    BuildContext context,
+    WidgetRef ref,
+    DateTime date,
+  ) async {
     final semester = ref.read(semesterStateProvider);
     if (semester == null || _changingDay) return;
     _changingDay = true;
     try {
       final label = DateFormat('EEEE, d MMM yyyy').format(date);
-      final status = await _pickStatus(context,
-          title: 'Mark entire day',
-          subtitle:
-              '$label\nApplies to all scheduled classes, including existing marks.',
-          fullDay: true,
-          options: const [
-            AttendanceStatus.gt,
-            AttendanceStatus.medical,
-            AttendanceStatus.holiday,
-            AttendanceStatus.exam
-          ]);
+      final status = await _pickStatus(
+        context,
+        title: 'Mark entire day',
+        subtitle:
+            '$label\nApplies to all scheduled classes, including existing marks.',
+        fullDay: true,
+        options: const [
+          AttendanceStatus.gt,
+          AttendanceStatus.medical,
+          AttendanceStatus.holiday,
+          AttendanceStatus.exam,
+        ],
+      );
       if (!context.mounted || status == null) return;
       final clear = status == AttendanceStatus.pending;
       if (clear) {
         final confirm = await showDialog<bool>(
-            context: context,
-            builder: (dialog) => AlertDialog(
-                    title: appDialogTitle(dialog,
-                        icon: Icons.cleaning_services_outlined,
-                        title: 'Clear all marks?',
-                        destructive: true),
-                    content: Text(
-                        'This removes all attendance records for $label. This cannot be undone.'),
-                    actions: [
-                      TextButton(
-                          onPressed: () => Navigator.pop(dialog, false),
-                          child: const Text('Cancel')),
-                      FilledButton(
-                          style: FilledButton.styleFrom(
-                              backgroundColor:
-                                  Theme.of(dialog).colorScheme.error,
-                              foregroundColor:
-                                  Theme.of(dialog).colorScheme.onError),
-                          onPressed: () => Navigator.pop(dialog, true),
-                          child: const Text('Clear all'))
-                    ]));
+          context: context,
+          builder: (dialog) => AlertDialog(
+            title: appDialogTitle(
+              dialog,
+              icon: Icons.cleaning_services_outlined,
+              title: 'Clear all marks?',
+              destructive: true,
+            ),
+            content: Text(
+              'This removes all attendance records for $label. This cannot be undone.',
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(dialog, false),
+                child: const Text('Cancel'),
+              ),
+              FilledButton(
+                style: FilledButton.styleFrom(
+                  backgroundColor: Theme.of(dialog).colorScheme.error,
+                  foregroundColor: Theme.of(dialog).colorScheme.onError,
+                ),
+                onPressed: () => Navigator.pop(dialog, true),
+                child: const Text('Clear all'),
+              ),
+            ],
+          ),
+        );
         if (!context.mounted || confirm != true) return;
       }
       final exam = status == AttendanceStatus.exam
@@ -641,22 +749,58 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
         return;
       }
       final repo = ref.read(attendanceRepositoryProvider);
+      final change = clear
+          ? null
+          : await repo.markFullDayStatus(
+              date,
+              semester.id,
+              status,
+              examType: exam,
+            );
       if (clear) {
         await repo.deleteAttendancesByDate(date, semester.id);
-      } else {
-        await repo.markFullDayStatus(date, semester.id, status, examType: exam);
       }
       if (!context.mounted) return;
       final result = clear
           ? 'Cleared attendance for $label'
           : 'Marked $label as ${exam?.displayName ?? status.displayName}';
-      ScaffoldMessenger.of(context)
+      final messenger = ScaffoldMessenger.of(context);
+      messenger
         ..hideCurrentSnackBar()
-        ..showSnackBar(SnackBar(content: Text(result)));
+        ..showSnackBar(
+          SnackBar(
+            content: Text(result),
+            duration: const Duration(seconds: 6),
+            action: change == null
+                ? null
+                : SnackBarAction(
+                    label: 'Undo',
+                    onPressed: () async {
+                      if (ref.read(semesterStateProvider)?.id != semester.id) {
+                        return;
+                      }
+                      final ok = await repo.undoFullDay(change);
+                      if (!ok && context.mounted) {
+                        messenger.showSnackBar(
+                          const SnackBar(
+                            content: Text(
+                              'Attendance has changed since then. '
+                              'Latest marks kept.',
+                            ),
+                          ),
+                        );
+                      }
+                    },
+                  ),
+          ),
+        );
     } catch (_) {
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-            content: Text('Could not update the day. Please try again.')));
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Could not update the day. Please try again.'),
+          ),
+        );
       }
     } finally {
       _changingDay = false;
@@ -664,13 +808,19 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
   }
 
   Widget _buildSkeleton(BuildContext context) => SafeArea(
-          child: ListView(padding: const EdgeInsets.all(16), children: [
+    child: ListView(
+      padding: const EdgeInsets.all(16),
+      children: [
         for (final h in [196.0, 186.0, 160.0])
           Container(
-              height: h,
-              margin: const EdgeInsets.only(bottom: 16),
-              decoration: BoxDecoration(
-                  color: Theme.of(context).colorScheme.surfaceContainer,
-                  borderRadius: BorderRadius.circular(24))),
-      ]));
+            height: h,
+            margin: const EdgeInsets.only(bottom: 16),
+            decoration: BoxDecoration(
+              color: Theme.of(context).colorScheme.surfaceContainer,
+              borderRadius: BorderRadius.circular(24),
+            ),
+          ),
+      ],
+    ),
+  );
 }

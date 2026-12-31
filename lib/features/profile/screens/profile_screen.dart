@@ -7,6 +7,8 @@ import '../../../core/widgets/app_dialog.dart';
 import '../../../core/widgets/account_widgets.dart';
 import '../../../navigation/app_routes.dart';
 import '../../auth/providers/auth_provider.dart';
+import '../../auth/services/account_deletion_service.dart';
+import '../../../services/preferences_service.dart';
 import '../../college/data/college_data.dart';
 import '../providers/active_profile_provider.dart';
 import '../../settings/providers/settings_provider.dart';
@@ -24,40 +26,51 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
 
   Future<bool> confirm(String title, String detail) async =>
       await showDialog<bool>(
-          context: context,
-          builder: (c) => AlertDialog(
-                  title: appDialogTitle(c,
-                      icon: Icons.logout_rounded,
-                      title: title,
-                      destructive: true),
-                  content: Text(detail),
-                  actions: [
-                    TextButton(
-                        onPressed: () => Navigator.pop(c),
-                        child: const Text('Cancel')),
-                    FilledButton(
-                        onPressed: () => Navigator.pop(c, true),
-                        child: const Text('Sign out'))
-                  ])) ??
+        context: context,
+        builder: (c) => AlertDialog(
+          title: appDialogTitle(
+            c,
+            icon: Icons.logout_rounded,
+            title: title,
+            destructive: true,
+          ),
+          content: Text(detail),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(c),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(c, true),
+              child: const Text('Sign out'),
+            ),
+          ],
+        ),
+      ) ??
       false;
 
   Future<void> logout() async {
     if (busy ||
-        !await confirm('Sign out of Attendify?',
-            'Attendify will try to save a local backup first.') ||
+        !await confirm(
+          'Sign out of Attendify?',
+          'Attendify will try to save a local backup first.',
+        ) ||
         !mounted) {
       return;
     }
     setState(() => busy = true);
     try {
-      final ok =
-          await ref.read(backupControllerProvider.notifier).createAutoBackup();
+      final ok = await ref
+          .read(backupControllerProvider.notifier)
+          .createAutoBackup();
       if (!mounted) {
         return;
       }
       if (!ok &&
           !await confirm(
-              'Backup failed', 'Sign out without a new local backup?')) {
+            'Backup failed',
+            'Sign out without a new local backup?',
+          )) {
         return;
       }
       if (mounted) {
@@ -66,12 +79,138 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Sign-out failed. Try again.')));
+          const SnackBar(content: Text('Sign-out failed. Try again.')),
+        );
       }
     } finally {
       if (mounted) {
         setState(() => busy = false);
       }
+    }
+  }
+
+  Future<void> deleteAccount() async {
+    if (busy) return;
+    final auth = ref.read(authProvider);
+    String? password;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (c) {
+        var typed = '';
+        return StatefulBuilder(
+          builder: (c, setDialogState) => AlertDialog(
+            title: appDialogTitle(
+              c,
+              icon: Icons.delete_forever_rounded,
+              title: 'Delete account permanently?',
+              destructive: true,
+            ),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'This deletes your cloud backup, feedback, timetable '
+                  'requests and account, and removes Attendify data from '
+                  'this device. Exported backup files you saved elsewhere '
+                  'are not deleted. This cannot be undone.',
+                ),
+                const SizedBox(height: 12),
+                if (auth.usesPasswordProvider)
+                  TextField(
+                    obscureText: true,
+                    decoration: const InputDecoration(
+                      labelText: 'Confirm your password',
+                    ),
+                    onChanged: (value) {
+                      password = value;
+                      setDialogState(() {});
+                    },
+                  )
+                else
+                  TextField(
+                    decoration: const InputDecoration(
+                      labelText: 'Type DELETE to confirm',
+                    ),
+                    onChanged: (value) => setDialogState(() => typed = value),
+                  ),
+              ],
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(c, false),
+                child: const Text('Cancel'),
+              ),
+              FilledButton(
+                onPressed:
+                    (auth.usesPasswordProvider
+                        ? (password?.isNotEmpty ?? false)
+                        : typed == 'DELETE')
+                    ? () => Navigator.pop(c, true)
+                    : null,
+                child: const Text('Delete account'),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+    if (confirmed != true || !mounted) return;
+    setState(() => busy = true);
+    try {
+      final reauthed = await auth.reauthenticate(password: password);
+      if (!reauthed) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Confirmation cancelled. Account not deleted.'),
+            ),
+          );
+        }
+        return;
+      }
+      final result = await AccountDeletionService(
+        tokenProvider: auth.freshIdToken,
+      ).deleteAccount();
+      if (!mounted) return;
+      switch (result.outcome) {
+        case AccountDeletionOutcome.deleted:
+          // Wipe this account's local store during the session switch.
+          final raw = PreferencesService.instance.prefs;
+          final storeName = raw.getString('session_store');
+          if (storeName != null) {
+            await raw.setString('pending_local_wipe', storeName);
+          }
+          await auth.signOut();
+        case AccountDeletionOutcome.reauthRequired:
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Please confirm again to delete your account.'),
+            ),
+          );
+        case AccountDeletionOutcome.forbidden:
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('This account cannot be deleted from the app.'),
+            ),
+          );
+        case AccountDeletionOutcome.failed:
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Deletion failed. Nothing was removed; try again.'),
+            ),
+          );
+      }
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Deletion failed. Nothing was removed; try again.'),
+          ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => busy = false);
     }
   }
 
@@ -89,9 +228,9 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     try {
       await ref.read(settingsProvider.notifier).updateProfile(branch: selected);
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Branch updated to $selected')),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('Branch updated to $selected')));
       }
     } catch (_) {
       if (mounted) {
@@ -109,159 +248,215 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     final auth = ref.watch(authStateProvider);
     final user = auth.valueOrNull;
     return Scaffold(
-        appBar: AppBar(title: const Text('Profile'), actions: [
+      appBar: AppBar(
+        title: const Text('Profile'),
+        actions: [
           IconButton(
-              tooltip: 'Settings',
-              onPressed: busy ? null : () => context.push(AppRoutes.settings),
-              icon: const Icon(Icons.settings_outlined))
-        ]),
-        body: auth.hasError
-            ? Center(
-                child: TextButton(
-                    onPressed: () => ref.invalidate(authStateProvider),
-                    child: const Text('Retry account')))
-            : user == null
-                ? Center(
-                    child: auth.isLoading
-                        ? const CircularProgressIndicator()
-                        : FilledButton(
-                            onPressed: () => context.go(AppRoutes.login),
-                            child: const Text('Sign in')))
-                : ref.watch(activeProfileStreamProvider).when(
-                    loading: () =>
-                        const Center(child: CircularProgressIndicator()),
-                    error: (_, __) => Center(
-                        child: TextButton(
-                            onPressed: () =>
-                                ref.invalidate(activeProfileStreamProvider),
-                            child: const Text('Retry profile'))),
-                    data: (profile) {
-                      final name = profile.name.trim().isEmpty
-                          ? user.displayName ?? 'Student'
-                          : profile.name.trim();
-                      final semester = ref.watch(semesterStateProvider);
-                      final photo = user.photoURL;
-                      final fallback = Center(
-                          child: Text(
-                              name.isEmpty
-                                  ? '?'
-                                  : name.characters.first.toUpperCase(),
-                              style: const TextStyle(
-                                  color: Color(0xff142954),
-                                  fontSize: 26,
-                                  fontWeight: FontWeight.bold)));
-                      return ListView(
-                          padding: const EdgeInsets.fromLTRB(16, 6, 16, 40),
-                          children: [
-                            AccountBanner(
-                                scene: CardScene.orbit,
-                                label: 'Student profile',
-                                title: name,
-                                detail: user.email ?? 'Signed in',
-                                leading: CircleAvatar(
-                                    radius: 29,
-                                    backgroundColor: const Color(0xffd8e4ff),
-                                    child: photo == null
-                                        ? fallback
-                                        : ClipOval(
-                                            child: Image.network(photo,
-                                                width: 58,
-                                                height: 58,
-                                                cacheWidth: 174,
-                                                fit: BoxFit.cover,
-                                                errorBuilder: (_, __, ___) =>
-                                                    fallback))),
-                                action: IconButton(
-                                    tooltip: 'Edit profile',
-                                    onPressed: busy
-                                        ? null
-                                        : () => showDialog<void>(
-                                            context: context,
-                                            barrierDismissible: false,
-                                            builder: (_) => _EditProfile(
-                                                name, profile.branch)),
-                                    icon: const Icon(Icons.edit_outlined,
-                                        color: Colors.white))),
-                            AccountSection('Academics', [
-                              ListTile(
-                                  leading: const Icon(Icons.school_outlined),
-                                  title: const Text('Branch'),
-                                  subtitle: Text(
-                                      profile.branch?.isNotEmpty == true
-                                          ? profile.branch!
-                                          : 'Not set'),
-                                  trailing: const Icon(Icons.chevron_right),
-                                  onTap: busy
-                                      ? null
-                                      : () => _selectBranch(profile.branch)),
-                              ListTile(
-                                  leading:
-                                      const Icon(Icons.calendar_month_outlined),
-                                  title: const Text('Semester'),
-                                  subtitle: Text(
-                                      semester?.name ?? 'Set up a semester'),
-                                  trailing: const Icon(Icons.chevron_right),
-                                  onTap: () =>
-                                      context.push(AppRoutes.settings)),
-                              ListTile(
-                                  leading: const Icon(Icons.track_changes),
-                                  title: const Text('Attendance goal'),
-                                  subtitle: Text(
-                                      '${NumberFormat("0.##").format(profile.defaultGoalPercentage)}% overall'),
-                                  trailing: const Icon(Icons.chevron_right),
-                                  onTap: () => context.push(AppRoutes.settings))
-                            ]),
-                            AccountSection('Account', [
-                              ListTile(
-                                  leading: Icon(
-                                      user.emailVerified
-                                          ? Icons.verified_outlined
-                                          : Icons.mail_outline,
-                                      color: user.emailVerified
-                                          ? (Theme.of(context).brightness ==
-                                                  Brightness.dark
-                                              ? AppColors.presentDark
-                                              : AppColors.present)
-                                          : null),
-                                  title: const Text('Email status'),
-                                  subtitle: Text(user.email == null
-                                      ? 'No email linked'
-                                      : user.emailVerified
-                                          ? 'Verified'
-                                          : 'Not verified'),
-                                  trailing: user.emailVerified
-                                      ? Icon(Icons.check_circle_rounded,
-                                          size: 18,
-                                          color: Theme.of(context).brightness ==
-                                                  Brightness.dark
-                                              ? AppColors.presentDark
-                                              : AppColors.present)
-                                      : null),
-                              ListTile(
-                                  leading: const Icon(
-                                      Icons.notifications_none_rounded),
-                                  title: const Text('Notification preferences'),
-                                  onTap: () => context
-                                      .push(AppRoutes.notificationManager),
-                                  trailing: const Icon(Icons.chevron_right)),
-                            ]),
-                            const SizedBox(height: 22),
-                            OutlinedButton.icon(
-                                style: OutlinedButton.styleFrom(
-                                    foregroundColor:
-                                        Theme.of(context).colorScheme.error,
-                                    minimumSize: const Size.fromHeight(48),
-                                    side: BorderSide(
-                                        color: Theme.of(context)
-                                            .colorScheme
-                                            .error
-                                            .withValues(alpha: .35))),
-                                onPressed: busy ? null : logout,
-                                icon:
-                                    const Icon(Icons.logout_rounded, size: 18),
-                                label: Text(busy ? 'Signing out…' : 'Sign out'))
-                          ]);
-                    }));
+            tooltip: 'Settings',
+            onPressed: busy ? null : () => context.push(AppRoutes.settings),
+            icon: const Icon(Icons.settings_outlined),
+          ),
+        ],
+      ),
+      body: auth.hasError
+          ? Center(
+              child: TextButton(
+                onPressed: () => ref.invalidate(authStateProvider),
+                child: const Text('Retry account'),
+              ),
+            )
+          : user == null
+          ? Center(
+              child: auth.isLoading
+                  ? const CircularProgressIndicator()
+                  : FilledButton(
+                      onPressed: () => context.go(AppRoutes.login),
+                      child: const Text('Sign in'),
+                    ),
+            )
+          : ref
+                .watch(activeProfileStreamProvider)
+                .when(
+                  loading: () =>
+                      const Center(child: CircularProgressIndicator()),
+                  error: (_, __) => Center(
+                    child: TextButton(
+                      onPressed: () =>
+                          ref.invalidate(activeProfileStreamProvider),
+                      child: const Text('Retry profile'),
+                    ),
+                  ),
+                  data: (profile) {
+                    final name = profile.name.trim().isEmpty
+                        ? user.displayName ?? 'Student'
+                        : profile.name.trim();
+                    final semester = ref.watch(semesterStateProvider);
+                    final photo = user.photoURL;
+                    final fallback = Center(
+                      child: Text(
+                        name.isEmpty
+                            ? '?'
+                            : name.characters.first.toUpperCase(),
+                        style: const TextStyle(
+                          color: AppColors.heroGradientStart,
+                          fontSize: 26,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    );
+                    return ListView(
+                      padding: const EdgeInsets.fromLTRB(16, 6, 16, 40),
+                      children: [
+                        AccountBanner(
+                          scene: CardScene.orbit,
+                          label: 'Student profile',
+                          title: name,
+                          detail: user.email ?? 'Signed in',
+                          leading: CircleAvatar(
+                            radius: 29,
+                            backgroundColor: const Color(0xffd8e4ff),
+                            child: photo == null
+                                ? fallback
+                                : ClipOval(
+                                    child: Image.network(
+                                      photo,
+                                      width: 58,
+                                      height: 58,
+                                      cacheWidth: 174,
+                                      fit: BoxFit.cover,
+                                      errorBuilder: (_, __, ___) => fallback,
+                                    ),
+                                  ),
+                          ),
+                          action: IconButton(
+                            tooltip: 'Edit profile',
+                            onPressed: busy
+                                ? null
+                                : () => showDialog<void>(
+                                    context: context,
+                                    barrierDismissible: false,
+                                    builder: (_) =>
+                                        _EditProfile(name, profile.branch),
+                                  ),
+                            icon: const Icon(
+                              Icons.edit_outlined,
+                              color: Colors.white,
+                            ),
+                          ),
+                        ),
+                        AccountSection('Academics', [
+                          ListTile(
+                            leading: const Icon(Icons.school_outlined),
+                            title: const Text('Branch'),
+                            subtitle: Text(
+                              profile.branch?.isNotEmpty == true
+                                  ? profile.branch!
+                                  : 'Not set',
+                            ),
+                            trailing: const Icon(Icons.chevron_right),
+                            onTap: busy
+                                ? null
+                                : () => _selectBranch(profile.branch),
+                          ),
+                          ListTile(
+                            leading: const Icon(Icons.calendar_month_outlined),
+                            title: const Text('Semester'),
+                            subtitle: Text(
+                              semester?.name ?? 'Set up a semester',
+                            ),
+                            trailing: const Icon(Icons.chevron_right),
+                            onTap: () => context.push(AppRoutes.settings),
+                          ),
+                          ListTile(
+                            leading: const Icon(Icons.track_changes),
+                            title: const Text('Attendance goal'),
+                            subtitle: Text(
+                              '${NumberFormat("0.##").format(profile.defaultGoalPercentage)}% overall',
+                            ),
+                            trailing: const Icon(Icons.chevron_right),
+                            onTap: () => context.push(AppRoutes.settings),
+                          ),
+                        ]),
+                        AccountSection('Account', [
+                          ListTile(
+                            leading: Icon(
+                              user.emailVerified
+                                  ? Icons.verified_outlined
+                                  : Icons.mail_outline,
+                              color: user.emailVerified
+                                  ? (Theme.of(context).brightness ==
+                                            Brightness.dark
+                                        ? AppColors.presentDark
+                                        : AppColors.present)
+                                  : null,
+                            ),
+                            title: const Text('Email status'),
+                            subtitle: Text(
+                              user.email == null
+                                  ? 'No email linked'
+                                  : user.emailVerified
+                                  ? 'Verified'
+                                  : 'Not verified',
+                            ),
+                            trailing: user.emailVerified
+                                ? Icon(
+                                    Icons.check_circle_rounded,
+                                    size: 18,
+                                    color:
+                                        Theme.of(context).brightness ==
+                                            Brightness.dark
+                                        ? AppColors.presentDark
+                                        : AppColors.present,
+                                  )
+                                : null,
+                          ),
+                          ListTile(
+                            leading: const Icon(
+                              Icons.notifications_none_rounded,
+                            ),
+                            title: const Text('Notification preferences'),
+                            onTap: () =>
+                                context.push(AppRoutes.notificationManager),
+                            trailing: const Icon(Icons.chevron_right),
+                          ),
+                        ]),
+                        const SizedBox(height: 22),
+                        OutlinedButton.icon(
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: Theme.of(
+                              context,
+                            ).colorScheme.error,
+                            minimumSize: const Size.fromHeight(48),
+                            side: BorderSide(
+                              color: Theme.of(
+                                context,
+                              ).colorScheme.error.withValues(alpha: .35),
+                            ),
+                          ),
+                          onPressed: busy ? null : logout,
+                          icon: const Icon(Icons.logout_rounded, size: 18),
+                          label: Text(busy ? 'Signing out…' : 'Sign out'),
+                        ),
+                        const SizedBox(height: 12),
+                        TextButton.icon(
+                          style: TextButton.styleFrom(
+                            foregroundColor: Theme.of(
+                              context,
+                            ).colorScheme.error,
+                            minimumSize: const Size.fromHeight(48),
+                          ),
+                          onPressed: busy ? null : deleteAccount,
+                          icon: const Icon(
+                            Icons.delete_forever_rounded,
+                            size: 18,
+                          ),
+                          label: const Text('Delete account'),
+                        ),
+                      ],
+                    );
+                  },
+                ),
+    );
   }
 }
 
@@ -315,46 +510,49 @@ class _EditProfileState extends ConsumerState<_EditProfile> {
     final t = Theme.of(context);
     final c = t.colorScheme;
     return AlertDialog(
-        scrollable: true,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(24),
-        ),
-        titlePadding: const EdgeInsets.fromLTRB(22, 22, 22, 10),
-        contentPadding: const EdgeInsets.fromLTRB(22, 4, 22, 16),
-        actionsPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-        title: Row(
-          children: [
-            Container(
-              width: 44,
-              height: 44,
-              decoration: BoxDecoration(
-                color: c.primaryContainer,
-                borderRadius: BorderRadius.circular(14),
-              ),
-              child: Icon(
-                Icons.edit_outlined,
-                color: c.onPrimaryContainer,
-                size: 22,
+      scrollable: true,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+      titlePadding: const EdgeInsets.fromLTRB(22, 22, 22, 10),
+      contentPadding: const EdgeInsets.fromLTRB(22, 4, 22, 16),
+      actionsPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+      title: Row(
+        children: [
+          Container(
+            width: 44,
+            height: 44,
+            decoration: BoxDecoration(
+              color: c.primaryContainer,
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: Icon(
+              Icons.edit_outlined,
+              color: c.onPrimaryContainer,
+              size: 22,
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text(
+              'Edit profile',
+              style: t.textTheme.titleMedium?.copyWith(
+                fontWeight: FontWeight.w800,
               ),
             ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Text(
-                'Edit profile',
-                style: t.textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-            ),
-          ],
-        ),
-        content: Column(mainAxisSize: MainAxisSize.min, children: [
+          ),
+        ],
+      ),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
           TextField(
-              enabled: !busy,
-              controller: name,
-              textCapitalization: TextCapitalization.words,
-              decoration:
-                  InputDecoration(labelText: 'Full name', errorText: error)),
+            enabled: !busy,
+            controller: name,
+            textCapitalization: TextCapitalization.words,
+            decoration: InputDecoration(
+              labelText: 'Full name',
+              errorText: error,
+            ),
+          ),
           const SizedBox(height: 16),
           InkWell(
             borderRadius: BorderRadius.circular(12),
@@ -392,16 +590,20 @@ class _EditProfileState extends ConsumerState<_EditProfile> {
           Text(
             'Manage your active semester in Settings.',
             style: t.textTheme.bodySmall?.copyWith(color: c.onSurfaceVariant),
-          )
-        ]),
-        actions: [
-          TextButton(
-              onPressed: busy ? null : () => Navigator.pop(context),
-              child: const Text('Cancel')),
-          FilledButton(
-              onPressed: busy ? null : save,
-              child: Text(busy ? 'Saving…' : 'Save'))
-        ]);
+          ),
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: busy ? null : () => Navigator.pop(context),
+          child: const Text('Cancel'),
+        ),
+        FilledButton(
+          onPressed: busy ? null : save,
+          child: Text(busy ? 'Saving…' : 'Save'),
+        ),
+      ],
+    );
   }
 }
 
@@ -436,8 +638,8 @@ class _BranchPickerSheetState extends State<_BranchPickerSheet> {
     final filtered = normalized.isEmpty
         ? allBranches
         : allBranches
-            .where((b) => b.toLowerCase().contains(normalized))
-            .toList();
+              .where((b) => b.toLowerCase().contains(normalized))
+              .toList();
 
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
@@ -453,10 +655,7 @@ class _BranchPickerSheetState extends State<_BranchPickerSheet> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(
-              'Select Branch',
-              style: theme.textTheme.titleLarge,
-            ),
+            Text('Select Branch', style: theme.textTheme.titleLarge),
             const SizedBox(height: 12),
             TextField(
               controller: _searchController,

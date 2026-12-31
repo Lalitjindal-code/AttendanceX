@@ -15,23 +15,23 @@ abstract final class AppTheme {
   // ── Theme Getters ─────────────────────────────────────────────────────────────
 
   /// Light theme.
-  static ThemeData get light => _build(AppColorScheme.light, Brightness.light);
+  static final ThemeData light = _build(AppColorScheme.light, Brightness.light);
 
   /// Dark theme.
-  static ThemeData get dark => _build(AppColorScheme.dark, Brightness.dark);
+  static final ThemeData dark = _build(AppColorScheme.dark, Brightness.dark);
 
   /// AMOLED / true-black dark theme.
   /// Uses [AppColorScheme.amoled] which has a pure #000000 surface.
-  static ThemeData get amoled => _build(AppColorScheme.amoled, Brightness.dark);
+  static final ThemeData amoled = _build(
+    AppColorScheme.amoled,
+    Brightness.dark,
+  );
 
   /// Reusable compact tonal button style for inline/trailing actions.
   ///
   /// Keeps a compact visual height (40dp) while preserving an accessible
   /// padded tap target and consistent [AppRadius.md] corner shape.
-  static ButtonStyle compactTonalButton(
-    ColorScheme scheme, {
-    Color? accent,
-  }) {
+  static ButtonStyle compactTonalButton(ColorScheme scheme, {Color? accent}) {
     final color = accent ?? scheme.primary;
     return TextButton.styleFrom(
       backgroundColor: color.withValues(alpha: 0.14),
@@ -248,10 +248,7 @@ abstract final class AppTheme {
       ),
       floatingLabelStyle: WidgetStateTextStyle.resolveWith((states) {
         if (states.contains(WidgetState.focused)) {
-          return TextStyle(
-            color: scheme.primary,
-            fontWeight: FontWeight.w600,
-          );
+          return TextStyle(color: scheme.primary, fontWeight: FontWeight.w600);
         }
         return TextStyle(
           color: scheme.onSurfaceVariant,
@@ -275,15 +272,9 @@ abstract final class AppTheme {
       labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
       iconTheme: WidgetStateProperty.resolveWith((states) {
         if (states.contains(WidgetState.selected)) {
-          return IconThemeData(
-            color: scheme.onPrimaryContainer,
-            size: 22,
-          );
+          return IconThemeData(color: scheme.onPrimaryContainer, size: 22);
         }
-        return IconThemeData(
-          color: scheme.onSurfaceVariant,
-          size: 22,
-        );
+        return IconThemeData(color: scheme.onSurfaceVariant, size: 22);
       }),
       labelTextStyle: WidgetStateProperty.resolveWith((states) {
         if (states.contains(WidgetState.selected)) {
@@ -476,7 +467,10 @@ abstract final class AppTheme {
       smallSize: 6,
       largeSize: 16,
       textStyle: const TextStyle(
-          fontFamily: 'Inter', fontSize: 10, fontWeight: FontWeight.w700),
+        fontFamily: 'Inter',
+        fontSize: 10,
+        fontWeight: FontWeight.w700,
+      ),
     );
   }
 

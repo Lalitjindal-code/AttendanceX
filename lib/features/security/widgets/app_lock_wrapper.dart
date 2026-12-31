@@ -36,11 +36,12 @@ class _AppLockWrapperState extends ConsumerState<AppLockWrapper>
     final isLockEnabled = ref.read(settingsProvider).isAppLockEnabled;
     if (!isLockEnabled) return;
 
-    if (state == AppLifecycleState.paused) {
-      // App went to background
-      setState(() {
-        _isLocked = true;
-      });
+    if (state == AppLifecycleState.paused ||
+        state == AppLifecycleState.hidden) {
+      // Cover content before app-switcher snapshots / backgrounding.
+      // Inactive is intentionally excluded: system prompts (biometric,
+      // permission, picker) use it and must not relock in a loop.
+      if (!_isLocked) setState(() => _isLocked = true);
     }
   }
 
@@ -52,20 +53,30 @@ class _AppLockWrapperState extends ConsumerState<AppLockWrapper>
 
   @override
   Widget build(BuildContext context) {
+    ref.listen<bool>(settingsProvider.select((s) => s.isAppLockEnabled), (
+      _,
+      enabled,
+    ) {
+      // Clear stale locked state so re-enabling later does not lock the
+      // already-foreground app without a background transition.
+      if (!enabled && _isLocked) setState(() => _isLocked = false);
+    });
+    // Turning app lock off takes effect immediately.
+    final lockEnabled = ref.watch(
+      settingsProvider.select((s) => s.isAppLockEnabled),
+    );
+    final locked = _isLocked && lockEnabled;
     return Stack(
       children: [
         ExcludeFocus(
-            excluding: _isLocked,
-            child: ExcludeSemantics(
-                excluding: _isLocked,
-                child:
-                    IgnorePointer(ignoring: _isLocked, child: widget.child))),
-        if (_isLocked)
-          Positioned.fill(
-            child: AppLockScreen(
-              onUnlocked: _handleUnlock,
-            ),
+          excluding: locked,
+          child: ExcludeSemantics(
+            excluding: locked,
+            child: IgnorePointer(ignoring: locked, child: widget.child),
           ),
+        ),
+        if (locked)
+          Positioned.fill(child: AppLockScreen(onUnlocked: _handleUnlock)),
       ],
     );
   }

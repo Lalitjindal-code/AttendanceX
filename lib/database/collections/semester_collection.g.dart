@@ -49,6 +49,7 @@ const SemesterSchema = CollectionSchema(
       type: IsarType.dateTime,
     ),
   },
+
   estimateSize: _semesterEstimateSize,
   serialize: _semesterSerialize,
   deserialize: _semesterDeserialize,
@@ -71,6 +72,7 @@ const SemesterSchema = CollectionSchema(
   },
   links: {},
   embeddedSchemas: {},
+
   getId: _semesterGetId,
   getLinks: _semesterGetLinks,
   attach: _semesterAttach,
@@ -425,7 +427,7 @@ extension SemesterQueryFilter
   }
 
   QueryBuilder<Semester, Semester, QAfterFilterCondition>
-      descriptionIsNotNull() {
+  descriptionIsNotNull() {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         const FilterCondition.isNotNull(property: r'description'),
@@ -449,7 +451,7 @@ extension SemesterQueryFilter
   }
 
   QueryBuilder<Semester, Semester, QAfterFilterCondition>
-      descriptionGreaterThan(
+  descriptionGreaterThan(
     String? value, {
     bool include = false,
     bool caseSensitive = true,
@@ -573,7 +575,7 @@ extension SemesterQueryFilter
   }
 
   QueryBuilder<Semester, Semester, QAfterFilterCondition>
-      descriptionIsNotEmpty() {
+  descriptionIsNotEmpty() {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         FilterCondition.greaterThan(property: r'description', value: ''),

@@ -86,7 +86,8 @@ class DayDetailPanel extends ConsumerWidget {
     if (items.isNotEmpty) {
       final markedCount = items
           .where(
-              (i) => i.status != null && i.status != AttendanceStatus.pending)
+            (i) => i.status != null && i.status != AttendanceStatus.pending,
+          )
           .length;
       final unmarkedCount = items.length - markedCount;
 
@@ -245,8 +246,8 @@ class _MarkDaySheetState extends ConsumerState<_MarkDaySheet> {
   String _keyFor(DailyAttendanceItem item) => item.schedule != null
       ? 's_${item.schedule!.id}'
       : (item.attendance != null
-          ? 'a_${item.attendance!.id}'
-          : 'm_${item.subject.id}');
+            ? 'a_${item.attendance!.id}'
+            : 'm_${item.subject.id}');
 
   void _syncSelectionForDate(DateTime date, List<DailyAttendanceItem> classes) {
     final normalized = DateTime(date.year, date.month, date.day);
@@ -357,8 +358,9 @@ class _MarkDaySheetState extends ConsumerState<_MarkDaySheet> {
     try {
       final repo = ref.read(attendanceRepositoryProvider);
       final isFullDay = selectedClasses.length == allClasses.length;
-      final examType =
-          status == AttendanceStatus.exam ? _selectedExamType : null;
+      final examType = status == AttendanceStatus.exam
+          ? _selectedExamType
+          : null;
       if (isFullDay) {
         await repo.markFullDayStatus(
           date,
@@ -373,11 +375,13 @@ class _MarkDaySheetState extends ConsumerState<_MarkDaySheet> {
           status: status,
           examType: examType,
           items: selectedClasses
-              .map((item) => (
-                    subjectId: item.subject.id,
-                    scheduleId: item.schedule?.id,
-                    attendanceId: item.attendance?.id,
-                  ))
+              .map(
+                (item) => (
+                  subjectId: item.subject.id,
+                  scheduleId: item.schedule?.id,
+                  attendanceId: item.attendance?.id,
+                ),
+              )
               .toList(),
         );
       }
@@ -414,10 +418,12 @@ class _MarkDaySheetState extends ConsumerState<_MarkDaySheet> {
       builder: (dialogContext) {
         final c = Theme.of(dialogContext).colorScheme;
         return AlertDialog(
-          title: appDialogTitle(dialogContext,
-              icon: Icons.cleaning_services_outlined,
-              title: 'Clear attendance for ${DateFormat.yMMMd().format(date)}?',
-              destructive: true),
+          title: appDialogTitle(
+            dialogContext,
+            icon: Icons.cleaning_services_outlined,
+            title: 'Clear attendance for ${DateFormat.yMMMd().format(date)}?',
+            destructive: true,
+          ),
           content: Text(
             'This will erase all attendance entries marked for this day.',
             style: TextStyle(color: c.onSurfaceVariant),
@@ -425,8 +431,10 @@ class _MarkDaySheetState extends ConsumerState<_MarkDaySheet> {
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(dialogContext, false),
-              child:
-                  Text('Cancel', style: TextStyle(color: c.onSurfaceVariant)),
+              child: Text(
+                'Cancel',
+                style: TextStyle(color: c.onSurfaceVariant),
+              ),
             ),
             TextButton(
               onPressed: () => Navigator.pop(dialogContext, true),
@@ -479,8 +487,9 @@ class _MarkDaySheetState extends ConsumerState<_MarkDaySheet> {
     final date = liveState.selectedDate;
     final classes = liveState.selectedDayDetails.items;
     _syncSelectionForDate(date, classes);
-    final selectedCount =
-        classes.where((item) => _selectedKeys.contains(_keyFor(item))).length;
+    final selectedCount = classes
+        .where((item) => _selectedKeys.contains(_keyFor(item)))
+        .length;
     final allSelected = classes.isNotEmpty && selectedCount == classes.length;
 
     return Container(
@@ -551,8 +560,9 @@ class _MarkDaySheetState extends ConsumerState<_MarkDaySheet> {
                       color: colorScheme.surfaceContainerLow,
                       borderRadius: BorderRadius.circular(14),
                       border: Border.all(
-                        color:
-                            colorScheme.outlineVariant.withValues(alpha: 0.7),
+                        color: colorScheme.outlineVariant.withValues(
+                          alpha: 0.7,
+                        ),
                       ),
                     ),
                     child: Row(
@@ -701,8 +711,9 @@ class _MarkDaySheetState extends ConsumerState<_MarkDaySheet> {
                             side: BorderSide(
                               color: isSelected
                                   ? color
-                                  : colorScheme.outlineVariant
-                                      .withValues(alpha: 0.6),
+                                  : colorScheme.outlineVariant.withValues(
+                                      alpha: 0.6,
+                                    ),
                               width: isSelected ? 1.4 : 1,
                             ),
                             materialTapTargetSize:
@@ -788,8 +799,9 @@ class _MarkDaySheetState extends ConsumerState<_MarkDaySheet> {
                               border: Border.all(
                                 color: selected
                                     ? color
-                                    : colorScheme.outlineVariant
-                                        .withValues(alpha: 0.7),
+                                    : colorScheme.outlineVariant.withValues(
+                                        alpha: 0.7,
+                                      ),
                                 width: selected ? 1.8 : 1,
                               ),
                             ),
@@ -809,11 +821,11 @@ class _MarkDaySheetState extends ConsumerState<_MarkDaySheet> {
                                         overflow: TextOverflow.ellipsis,
                                         style: theme.textTheme.labelMedium
                                             ?.copyWith(
-                                          fontWeight: FontWeight.w700,
-                                          color: selected
-                                              ? color
-                                              : colorScheme.onSurface,
-                                        ),
+                                              fontWeight: FontWeight.w700,
+                                              color: selected
+                                                  ? color
+                                                  : colorScheme.onSurface,
+                                            ),
                                       ),
                                       Text(
                                         option.subtitle,
@@ -821,9 +833,10 @@ class _MarkDaySheetState extends ConsumerState<_MarkDaySheet> {
                                         overflow: TextOverflow.ellipsis,
                                         style: theme.textTheme.labelSmall
                                             ?.copyWith(
-                                          color: colorScheme.onSurfaceVariant,
-                                          fontSize: 11,
-                                        ),
+                                              color:
+                                                  colorScheme.onSurfaceVariant,
+                                              fontSize: 11,
+                                            ),
                                       ),
                                     ],
                                   ),
@@ -867,7 +880,8 @@ class _MarkDaySheetState extends ConsumerState<_MarkDaySheet> {
                         borderRadius: BorderRadius.circular(14),
                       ),
                     ),
-                    onPressed: (!_saving &&
+                    onPressed:
+                        (!_saving &&
                             _selectedStatus != null &&
                             selectedCount > 0)
                         ? () => _applyStatus(date, classes)
@@ -881,10 +895,10 @@ class _MarkDaySheetState extends ConsumerState<_MarkDaySheet> {
                             _selectedStatus == null
                                 ? 'Select a Status'
                                 : (selectedCount == 0
-                                    ? 'Select at least 1 class'
-                                    : (allSelected
-                                        ? 'Apply to all ${classes.length} ${classes.length == 1 ? 'class' : 'classes'}'
-                                        : 'Apply to $selectedCount of ${classes.length} classes')),
+                                      ? 'Select at least 1 class'
+                                      : (allSelected
+                                            ? 'Apply to all ${classes.length} ${classes.length == 1 ? 'class' : 'classes'}'
+                                            : 'Apply to $selectedCount of ${classes.length} classes')),
                           ),
                   ),
                   const SizedBox(height: AppSpacing.xs),

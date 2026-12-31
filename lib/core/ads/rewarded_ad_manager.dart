@@ -12,6 +12,9 @@ class RewardedAdManager {
   RewardedAd? _rewardedAd;
   bool _isAdLoaded = false;
   bool _isShowingAd = false;
+  AdNetworkType? _loadedNetwork;
+  AdNetworkType? _loadingNetwork;
+  int _loadGeneration = 0;
 
   final String _realAdMobUnitId = 'ca-app-pub-1540123321445233/5445631850';
   final String _testAdMobUnitIdAndroid =
@@ -33,51 +36,76 @@ class RewardedAdManager {
     return Platform.isAndroid ? _unityAdUnitIdAndroid : _unityAdUnitIdIOS;
   }
 
-  bool get isLoaded => _isAdLoaded;
+  bool get isLoaded =>
+      _isAdLoaded &&
+      _loadedNetwork == AdNetworkController.instance.activeNetwork;
 
   void loadAd() {
     if (kIsWeb || Platform.isWindows) return;
     if (AdEligibilityService.isAdmin) return;
-    if (_isAdLoaded) return;
-
     final network = AdNetworkController.instance.activeNetwork;
+    if (_loadingNetwork == network) return;
+    if (_isAdLoaded && _loadedNetwork == network) return;
+    if (_isAdLoaded && _loadedNetwork != network) {
+      _isAdLoaded = false;
+      _loadedNetwork = null;
+    }
+    _loadingNetwork = network;
+    // A callback from a superseded load (network flipped mid-flight)
+    // must not clobber the newer load's state.
+    final generation = ++_loadGeneration;
 
     if (network == AdNetworkType.admob) {
-      _loadAdMobAd();
+      _loadAdMobAd(generation);
     } else {
-      _loadUnityAd();
+      _loadUnityAd(generation);
     }
   }
 
-  void _loadAdMobAd() {
+  void _loadAdMobAd(int generation) {
     RewardedAd.load(
       adUnitId: _adMobUnitId,
       request: const AdRequest(),
       rewardedAdLoadCallback: RewardedAdLoadCallback(
         onAdLoaded: (ad) {
+          if (generation != _loadGeneration) {
+            ad.dispose();
+            return;
+          }
           debugPrint('AdMob RewardedAd loaded.');
           _rewardedAd = ad;
           _isAdLoaded = true;
+          _loadedNetwork = AdNetworkType.admob;
+          _loadingNetwork = null;
         },
         onAdFailedToLoad: (error) {
+          if (generation != _loadGeneration) return;
           debugPrint('AdMob RewardedAd failed to load: $error');
           _rewardedAd = null;
           _isAdLoaded = false;
+          _loadedNetwork = null;
+          _loadingNetwork = null;
         },
       ),
     );
   }
 
-  void _loadUnityAd() {
+  void _loadUnityAd(int generation) {
     UnityAds.load(
       placementId: _unityAdUnitId,
       onComplete: (placementId) {
+        if (generation != _loadGeneration) return;
         debugPrint('Unity RewardedAd loaded: $placementId');
         _isAdLoaded = true;
+        _loadedNetwork = AdNetworkType.unity;
+        _loadingNetwork = null;
       },
       onFailed: (placementId, error, message) {
+        if (generation != _loadGeneration) return;
         debugPrint('Unity RewardedAd failed to load: $error $message');
         _isAdLoaded = false;
+        _loadedNetwork = null;
+        _loadingNetwork = null;
       },
     );
   }
@@ -92,7 +120,7 @@ class RewardedAdManager {
     }
 
     _isShowingAd = true;
-    final network = AdNetworkController.instance.activeNetwork;
+    final network = _loadedNetwork;
 
     if (network == AdNetworkType.admob) {
       _showAdMobAd(onRewardEarned, onCompletion);
@@ -115,6 +143,7 @@ class RewardedAdManager {
         ad.dispose();
         _rewardedAd = null;
         _isAdLoaded = false;
+        _loadedNetwork = null;
         onCompletion();
         loadAd(); // Preload next one
       },
@@ -124,15 +153,17 @@ class RewardedAdManager {
         ad.dispose();
         _rewardedAd = null;
         _isAdLoaded = false;
+        _loadedNetwork = null;
         onCompletion();
         loadAd(); // Retry preload
       },
     );
 
     _rewardedAd!.show(
-        onUserEarnedReward: (AdWithoutView ad, RewardItem reward) {
-      onRewardEarned();
-    });
+      onUserEarnedReward: (AdWithoutView ad, RewardItem reward) {
+        onRewardEarned();
+      },
+    );
   }
 
   void _showUnityAd(VoidCallback onRewardEarned, VoidCallback onCompletion) {
@@ -144,6 +175,7 @@ class RewardedAdManager {
         debugPrint('Unity ad skipped');
         _isShowingAd = false;
         _isAdLoaded = false;
+        _loadedNetwork = null;
         onCompletion();
         loadAd();
       },
@@ -159,6 +191,7 @@ class RewardedAdManager {
         debugPrint('Unity ad failed to show: $message');
         _isShowingAd = false;
         _isAdLoaded = false;
+        _loadedNetwork = null;
         onCompletion();
         loadAd();
       },

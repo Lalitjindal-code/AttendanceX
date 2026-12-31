@@ -8,6 +8,7 @@ import 'package:isar_community/isar.dart';
 import 'preferences_service.dart';
 
 import '../core/enums/attendance_status.dart';
+import '../core/utils/percent_format.dart';
 import '../database/collections/attendance_collection.dart';
 import '../database/collections/profile_collection.dart';
 import '../database/collections/schedule_collection.dart';
@@ -16,8 +17,14 @@ import '../database/collections/subject_collection.dart';
 import '../database/isar_service.dart';
 import '../database/repositories/attendance_repository.dart';
 import '../engines/attendance_engine.dart';
+import '../core/utils/widget_refresh.dart';
+import 'package:attendify/core/models/app_settings.dart';
 
 Future<bool> _initBackgroundSession() async {
+  if (!kDebugMode) debugPrint = (message, {wrapWidth}) {};
+  WidgetRefresh.onDataChanged = () {
+    WidgetService.instance.updateWidget();
+  };
   await PreferencesService.instance.initialize();
   final store = PreferencesService.instance;
   await store.prefs.reload();
@@ -50,13 +57,34 @@ Future<void> widgetInteractiveCallback(Uri? uri) async {
     if (!await _initBackgroundSession()) return;
 
     final isar = IsarService.instance.isar;
-    final activeSemesterId = PreferencesService.instance
-        .getInt('active_semester_id', defaultValue: 1);
+    final activeSemesterId = PreferencesService.instance.getInt(
+      PreferencesService.keyActiveSemesterId,
+      defaultValue: 1,
+    );
     final schedule = await isar.schedules.get(scheduleId);
     final now = DateTime.now();
-    if (schedule == null ||
+    final lockEnabled = PreferencesService.instance.getBool(
+      PreferencesService.keyIsAppLockEnabled,
+      defaultValue: false,
+    );
+    int? startMinutes;
+    if (schedule != null) {
+      final parts = schedule.startTime.split(':');
+      if (parts.length == 2) {
+        final h = int.tryParse(parts[0]);
+        final m = int.tryParse(parts[1]);
+        if (h != null && m != null && h >= 0 && h <= 23 && m >= 0 && m <= 59) {
+          startMinutes = h * 60 + m;
+        }
+      }
+    }
+    final nowMinutes = now.hour * 60 + now.minute;
+    if (lockEnabled ||
+        schedule == null ||
         schedule.semesterId != activeSemesterId ||
-        schedule.dayOfWeek != now.weekday) {
+        schedule.dayOfWeek != now.weekday ||
+        startMinutes == null ||
+        nowMinutes < startMinutes - 30) {
       await WidgetService.instance.updateWidget();
       return;
     }
@@ -69,7 +97,6 @@ Future<void> widgetInteractiveCallback(Uri? uri) async {
       ..status = status;
 
     await AttendanceRepository(isar).upsertAttendance(attendance);
-    await WidgetService.instance.updateWidget();
     await WidgetService.instance.updateWidget();
   }
 }
@@ -92,38 +119,85 @@ class WidgetService {
   WidgetService._();
   static final WidgetService instance = WidgetService._();
 
-  Future<void> clear() async {
-    if (kIsWeb || Platform.isWindows) return;
-    await HomeWidget.saveWidgetData<String>(_kWidgetDataKey, null);
-    await HomeWidget.updateWidget(qualifiedAndroidName: _kAndroidWidgetName);
+  /// Clears widget data, serialized behind any in-flight refresh so a
+  /// stale account payload can never land after the clear (session switch).
+  Future<void> clear() {
+    if (kIsWeb || Platform.isWindows) return Future.value();
+    final run = _tail.then((_) async {
+      await HomeWidget.saveWidgetData<String>(_kWidgetDataKey, null);
+      await HomeWidget.updateWidget(qualifiedAndroidName: _kAndroidWidgetName);
+    });
+    _tail = run.catchError((_) {});
+    return run;
   }
 
   bool _initialized = false;
+  Future<void>? _initializing;
 
   /// Must be called once (e.g., in [main]) before [updateWidget].
-  Future<void> initialize() async {
-    if (!kIsWeb && Platform.isWindows) return;
-    if (_initialized) return;
-    await HomeWidget.setAppGroupId(_kAppGroupId);
-    _initialized = true;
+  Future<void> initialize() {
+    if (!kIsWeb && Platform.isWindows) return Future.value();
+    if (_initialized) return Future.value();
+    return _initializing ??= () async {
+      try {
+        await HomeWidget.setAppGroupId(_kAppGroupId);
+        _initialized = true;
+      } finally {
+        _initializing = null;
+      }
+    }();
   }
 
   /// Reads today's schedule + subjects + attendance from Isar and pushes
   /// the serialized JSON to SharedPreferences so the Glance widget can render.
-  Future<void> updateWidget() async {
-    if (!kIsWeb && Platform.isWindows) return;
+  Future<void> _tail = Future.value();
+  bool _refreshRunning = false;
+  bool _refreshDirty = false;
+
+  Future<void> updateWidget() {
+    if (!kIsWeb && Platform.isWindows) return Future.value();
+    // Coalesce bursts: one running refresh plus at most one trailing run,
+    // instead of queueing a full-semester scan per repository write.
+    if (_refreshRunning) {
+      _refreshDirty = true;
+      return _tail;
+    }
+    _refreshRunning = true;
+    final run = _tail.then((_) async {
+      try {
+        do {
+          _refreshDirty = false;
+          await _updateWidgetNow();
+        } while (_refreshDirty);
+      } finally {
+        _refreshRunning = false;
+      }
+    });
+    _tail = run.catchError((_) {});
+    return run;
+  }
+
+  static String percentText(double value, double goal) =>
+      formatPercentForGoal(value, goal);
+
+  Future<void> _updateWidgetNow() async {
     try {
-      final account =
-          PreferencesService.instance.prefs.getString('session_uid');
+      final account = PreferencesService.instance.prefs.getString(
+        'session_uid',
+      );
       if (account == null) return;
       final isar = IsarService.instance.isar;
       final now = DateTime.now();
       final todayWeekday = now.weekday; // 1=Mon … 7=Sun
 
-      final activeSemesterId = PreferencesService.instance
-          .getInt('active_semester_id', defaultValue: 1);
-      final activeProfileId = PreferencesService.instance
-          .getInt('active_profile_id', defaultValue: 1);
+      final activeSemesterId = PreferencesService.instance.getInt(
+        PreferencesService.keyActiveSemesterId,
+        defaultValue: 1,
+      );
+      final activeProfileId = PreferencesService.instance.getInt(
+        PreferencesService.keyActiveProfileId,
+        defaultValue: 1,
+      );
 
       final activeSemester = await isar.semesters.get(activeSemesterId);
       final activeProfile = await isar.profiles.get(activeProfileId);
@@ -151,45 +225,56 @@ class WidgetService {
       final allAttendances = activeSemester == null
           ? rawAttendances
           : rawAttendances
-              .where((a) =>
-                  AttendanceEngine.isWithinSemester(a.date, activeSemester))
-              .toList();
+                .where(
+                  (a) =>
+                      AttendanceEngine.isWithinSemester(a.date, activeSemester),
+                )
+                .toList();
 
       final todayAttendances = allAttendances
-          .where((a) =>
-              a.date.year == now.year &&
-              a.date.month == now.month &&
-              a.date.day == now.day)
+          .where(
+            (a) =>
+                a.date.year == now.year &&
+                a.date.month == now.month &&
+                a.date.day == now.day,
+          )
           .toList();
 
-      // Build per-subject attendance percentages & overall attendance
+      // Build per-subject attendance percentages with the same
+      // Medical/GT policy and future-mark exclusion as the app engine.
       final Map<int, double> subjectPercentages = {};
       final Map<int, bool> subjectHasData = {};
-      int totalPresentAll = 0;
-      int totalLecturesAll = 0;
-
+      final settings = AppSettings(
+        medicalCountsAsPresent: activeProfile?.medicalCountsAsPresent ?? true,
+        gtMode: activeProfile?.gtMode ?? const AppSettings().gtMode,
+      );
+      var totalPresentAll = 0;
+      var totalLecturesAll = 0;
+      final attendancesBySubject = <int, List<Attendance>>{};
+      for (final a in allAttendances) {
+        attendancesBySubject.putIfAbsent(a.subjectId, () => []).add(a);
+      }
       for (final subject in subjects) {
-        final subjectRecords =
-            allAttendances.where((a) => a.subjectId == subject.id).toList();
-        final total = subjectRecords
-            .where((a) =>
-                a.status.name == 'present' ||
-                a.status.name == 'absent' ||
-                a.status.name == 'medical')
-            .length;
-        final present = subjectRecords
-            .where(
-                (a) => a.status.name == 'present' || a.status.name == 'medical')
-            .length;
-
-        if (subject.isIncludedInOverall) {
-          totalLecturesAll += total;
-          totalPresentAll += present;
+        if (activeSemester == null) {
+          subjectHasData[subject.id] = false;
+          subjectPercentages[subject.id] = 0;
+          continue;
         }
-
-        subjectHasData[subject.id] = total > 0;
-        subjectPercentages[subject.id] =
-            total == 0 ? 0.0 : (present / total) * 100.0;
+        final summary = AttendanceEngine.calculateSubjectSummary(
+          subject.id,
+          attendancesBySubject[subject.id] ?? const [],
+          settings,
+          activeSemester,
+          today: now,
+        );
+        if (subject.isIncludedInOverall) {
+          totalLecturesAll += summary.effectiveTotal;
+          totalPresentAll += summary.effectivePresent;
+        }
+        subjectHasData[subject.id] = summary.effectiveTotal > 0;
+        subjectPercentages[subject.id] = summary.effectiveTotal == 0
+            ? 0.0
+            : summary.effectivePresent / summary.effectiveTotal * 100.0;
       }
 
       final hasAttendanceData = totalLecturesAll > 0;
@@ -200,12 +285,14 @@ class WidgetService {
       // Build the card list
       final List<Map<String, dynamic>> cards = [];
       for (final schedule in schedules) {
-        final subject =
-            subjects.firstWhereOrNull((s) => s.id == schedule.subjectId);
+        final subject = subjects.firstWhereOrNull(
+          (s) => s.id == schedule.subjectId,
+        );
         if (subject == null) continue;
 
-        final attendanceForSlot = todayAttendances
-            .firstWhereOrNull((a) => a.scheduleId == schedule.id);
+        final attendanceForSlot = todayAttendances.firstWhereOrNull(
+          (a) => a.scheduleId == schedule.id,
+        );
 
         cards.add({
           'scheduleId': schedule.id,
@@ -221,17 +308,23 @@ class WidgetService {
               ? (attendanceForSlot?.status.name ?? 'pending')
               : 'pending',
           'hasSubjectData': subjectHasData[subject.id] ?? false,
-          'attendancePercent':
-              (subjectPercentages[subject.id] ?? 0.0).toStringAsFixed(1),
+          'attendancePercent': percentText(
+            subjectPercentages[subject.id] ?? 0.0,
+            subject.goalPercentage,
+          ),
           'goalPercent': subject.goalPercentage.toStringAsFixed(1),
         });
       }
 
       final prefs = PreferencesService.instance;
-      final isAmoled =
-          prefs.getBool(PreferencesService.keyIsAmoled, defaultValue: true);
-      final themeStr = prefs.getString(PreferencesService.keyThemeMode,
-          defaultValue: 'dark');
+      final isAmoled = prefs.getBool(
+        PreferencesService.keyIsAmoled,
+        defaultValue: true,
+      );
+      final themeStr = prefs.getString(
+        PreferencesService.keyThemeMode,
+        defaultValue: 'dark',
+      );
 
       bool isDarkMode = true;
       if (themeStr == 'light') {
@@ -246,7 +339,7 @@ class WidgetService {
       final payload = json.encode({
         'cards': cards,
         'hasAttendanceData': hasAttendanceData,
-        'overallAttendance': overallAttendance.toStringAsFixed(1),
+        'overallAttendance': percentText(overallAttendance, overallGoal),
         'overallGoal': overallGoal.toStringAsFixed(1),
         'updatedAt': now.millisecondsSinceEpoch,
         'isAmoled': isAmoled,
@@ -255,7 +348,17 @@ class WidgetService {
 
       await PreferencesService.instance.prefs.reload();
       if (account !=
-          PreferencesService.instance.prefs.getString('session_uid')) {
+              PreferencesService.instance.prefs.getString('session_uid') ||
+          activeSemesterId !=
+              PreferencesService.instance.getInt(
+                PreferencesService.keyActiveSemesterId,
+                defaultValue: 1,
+              ) ||
+          activeProfileId !=
+              PreferencesService.instance.getInt(
+                PreferencesService.keyActiveProfileId,
+                defaultValue: 1,
+              )) {
         return;
       }
       await HomeWidget.saveWidgetData<String>(_kWidgetDataKey, payload);

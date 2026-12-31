@@ -12,17 +12,17 @@ import 'package:attendify/database/repositories/subject_repository.dart';
 import 'package:attendify/database/repositories/schedule_repository.dart';
 import 'package:attendify/database/repositories/attendance_repository.dart';
 import 'package:attendify/features/attendance/providers/attendance_providers.dart';
-import 'package:attendify/features/notifications/models/scheduled_notification.dart';
+import 'package:attendify/core/models/scheduled_notification.dart';
 import 'package:attendify/features/notifications/providers/notification_provider.dart';
 import 'package:attendify/features/schedule/providers/schedule_providers.dart';
-import 'package:attendify/features/settings/models/app_settings.dart';
+import 'package:attendify/core/models/app_settings.dart';
 import 'package:attendify/features/settings/providers/settings_provider.dart';
 import 'package:attendify/features/settings/providers/semester_provider.dart';
 import 'package:attendify/features/subjects/providers/subject_providers.dart';
 import 'package:attendify/services/notification_service.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:attendify/features/notifications/models/reminder_payload.dart';
+import 'package:attendify/core/models/reminder_payload.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:isar_community/isar.dart';
 import '../../helpers/isar_test_core.dart';
@@ -36,7 +36,8 @@ class MockNotificationService implements NotificationService {
 
   @override
   Future<void> syncNotifications(
-      List<ScheduledNotification> desiredNotifications) async {
+    List<ScheduledNotification> desiredNotifications,
+  ) async {
     lastSyncedNotifications = desiredNotifications;
   }
 
@@ -44,13 +45,14 @@ class MockNotificationService implements NotificationService {
   Future<void> init() async {}
 
   @override
+  void deliverPendingLaunch() {}
+
+  @override
   Future<bool?> requestPermissions() async => true;
   @override
   Future<List<PendingNotificationRequest>> getPendingNotifications() async =>
       [];
   @override
-  Future<void> showTestNotification() async {}
-
   @override
   Future<void> cancelNotification(int id) async {}
 
@@ -61,10 +63,10 @@ class MockNotificationService implements NotificationService {
 class FakeSubjectRepository implements SubjectRepository {
   @override
   Stream<List<Subject>> watchAll(int semesterId) => Stream.value([
-        Subject()
-          ..id = 1
-          ..name = 'Mock Subject'
-      ]);
+    Subject()
+      ..id = 1
+      ..name = 'Mock Subject',
+  ]);
 
   @override
   Future<void> create(Subject subject) async {}
@@ -96,14 +98,16 @@ class FakeScheduleRepository implements ScheduleRepository {
 
   @override
   Stream<List<Schedule>> watchAll(int semesterId) => Stream.value([
-        Schedule()
-          ..id = 101
-          ..subjectId = 1
-          ..dayOfWeek = DayOfWeek.fromInt(DateTime.now().weekday).value
-          ..startTime = '12:00'
-          ..endTime = '13:00'
-          ..room = '101'
-      ]);
+    Schedule()
+      ..id = 101
+      ..subjectId = 1
+      ..dayOfWeek = DayOfWeek.fromInt(
+        DateTime.now().add(const Duration(days: 1)).weekday,
+      ).value
+      ..startTime = '12:00'
+      ..endTime = '13:00'
+      ..room = '101',
+  ]);
 
   @override
   Future<List<Schedule>> getByDay(int dayOfWeek, int semesterId) async => [];
@@ -120,12 +124,14 @@ class FakeScheduleRepository implements ScheduleRepository {
   Future<void> updateOrder(List<int> scheduleIds) async {}
   @override
   Stream<List<Schedule>> watchByDaySortedByOrder(
-          int dayOfWeek, int semesterId) =>
-      Stream.value([]);
+    int dayOfWeek,
+    int semesterId,
+  ) => Stream.value([]);
   @override
   Stream<List<Schedule>> watchByDaySortedByTime(
-          int dayOfWeek, int semesterId) =>
-      Stream.value([]);
+    int dayOfWeek,
+    int semesterId,
+  ) => Stream.value([]);
 }
 
 class FakeAttendanceRepository implements AttendanceRepository {
@@ -135,8 +141,7 @@ class FakeAttendanceRepository implements AttendanceRepository {
     required int subjectId,
     required DateTime date,
     bool includePending = false,
-  }) async =>
-      null;
+  }) async => null;
 
   @override
   Future<void> addManualAttendance(
@@ -159,9 +164,14 @@ class FakeAttendanceRepository implements AttendanceRepository {
   @override
   Future<void> deleteAttendancesByDate(DateTime date, int semesterId) async {}
   @override
-  Future<void> markFullDayStatus(
-      DateTime date, int semesterId, AttendanceStatus status,
-      {ExamType? examType}) async {}
+  Future<FullDayChange?> markFullDayStatus(
+    DateTime date,
+    int semesterId,
+    AttendanceStatus status, {
+    ExamType? examType,
+  }) async => null;
+  @override
+  Future<bool> undoFullDay(FullDayChange change) async => false;
   @override
   Future<void> markSelectedClassesStatus({
     required DateTime date,
@@ -175,18 +185,22 @@ class FakeAttendanceRepository implements AttendanceRepository {
       Stream.value([]);
   @override
   Future<List<Attendance>> getBySubjectId(
-          int subjectId, int semesterId) async =>
-      [];
+    int subjectId,
+    int semesterId,
+  ) async => [];
   @override
   Future<int> deleteOrphanedAttendances(int semesterId) async => 0;
   @override
   Stream<List<AttendanceHistory>> watchHistoryBySubject(
-          int subjectId, int semesterId) =>
-      Stream.value([]);
+    int subjectId,
+    int semesterId,
+  ) => Stream.value([]);
   @override
   Stream<List<Attendance>> watchByDateRange(
-          int semesterId, DateTime start, DateTime end) =>
-      Stream.value([]);
+    int semesterId,
+    DateTime start,
+    DateTime end,
+  ) => Stream.value([]);
   @override
   Future<Attendance?> getById(int id) async => null;
 }
@@ -194,9 +208,15 @@ class FakeAttendanceRepository implements AttendanceRepository {
 class FakeSettings extends Settings {
   @override
   AppSettings build() => const AppSettings(
-      notificationsEnabled: true,
-      lectureReminderMinutes: 10,
-      dailyReminderEnabled: false);
+    notificationsEnabled: true,
+    lectureReminderMinutes: 10,
+    dailyReminderEnabled: false,
+  );
+}
+
+class NullSemesterState extends SemesterState {
+  @override
+  Semester? build() => null;
 }
 
 class FakeSemesterState extends SemesterState {
@@ -225,9 +245,9 @@ void main() {
         ScheduleSchema,
         AttendanceSchema,
         AttendanceHistorySchema,
-        AcademicTaskSchema
+        AcademicTaskSchema,
       ],
-      directory: '',
+      directory: await testIsarDirectory(),
       name: 'notification_test_db_${DateTime.now().microsecondsSinceEpoch}',
     );
   });
@@ -240,18 +260,24 @@ void main() {
   });
   test('NotificationOrchestrator syncs generated notifications', () async {
     final mockService = MockNotificationService();
+    final originalService = NotificationService.instance;
     NotificationService.setInstanceForTesting(mockService);
+    addTearDown(
+      () => NotificationService.setInstanceForTesting(originalService),
+    );
 
     final container = ProviderContainer(
       overrides: [
         isarProvider.overrideWithValue(isar),
         subjectRepositoryProvider.overrideWithValue(FakeSubjectRepository()),
         scheduleRepositoryProvider.overrideWithValue(FakeScheduleRepository()),
-        attendanceRepositoryProvider
-            .overrideWithValue(FakeAttendanceRepository()),
+        attendanceRepositoryProvider.overrideWithValue(
+          FakeAttendanceRepository(),
+        ),
         settingsProvider.overrideWith(() => FakeSettings()),
         semesterStateProvider.overrideWith(
-            () => FakeSemesterState()), // provide null or a mock semester
+          () => FakeSemesterState(),
+        ), // provide null or a mock semester
       ],
     );
 
@@ -261,8 +287,45 @@ void main() {
     // Wait for the async map to emit
     await container.read(notificationOrchestratorProvider.future);
 
-    expect(mockService.lastSyncedNotifications, isNotNull);
+    final synced = mockService.lastSyncedNotifications;
+    expect(synced, isNotNull);
+    // Tomorrow's 12:00 lecture with a 10-minute lead: exactly one alert
+    // in the 7-day window, regardless of the time this test runs.
+    expect(synced, hasLength(1));
+    final tomorrow = DateTime.now().add(const Duration(days: 1));
+    expect(synced!.single.title, 'Upcoming Class: Mock Subject');
+    expect(synced.single.body, 'Starts at 12:00 in 101');
+    expect(
+      synced.single.scheduledDate,
+      DateTime(tomorrow.year, tomorrow.month, tomorrow.day, 11, 50),
+    );
+    expect(synced.single.payload, contains('"scheduleId":101'));
 
+    container.dispose();
+  });
+
+  test('null semester clears stale reminders (FEAT-30)', () async {
+    final mockService = MockNotificationService();
+    final originalService = NotificationService.instance;
+    NotificationService.setInstanceForTesting(mockService);
+    addTearDown(
+      () => NotificationService.setInstanceForTesting(originalService),
+    );
+    final container = ProviderContainer(
+      overrides: [
+        isarProvider.overrideWithValue(isar),
+        subjectRepositoryProvider.overrideWithValue(FakeSubjectRepository()),
+        scheduleRepositoryProvider.overrideWithValue(FakeScheduleRepository()),
+        attendanceRepositoryProvider.overrideWithValue(
+          FakeAttendanceRepository(),
+        ),
+        settingsProvider.overrideWith(() => FakeSettings()),
+        semesterStateProvider.overrideWith(() => NullSemesterState()),
+      ],
+    );
+    container.listen(notificationOrchestratorProvider, (_, __) {});
+    await container.read(notificationOrchestratorProvider.future);
+    expect(mockService.lastSyncedNotifications, isEmpty);
     container.dispose();
   });
 }

@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../ads/providers/ad_free_provider.dart';
 import '../ads/ad_eligibility_service.dart';
 import '../ads/ad_network_controller.dart';
+import '../theme/app_color_scheme.dart';
 
 class NativeAdWidget extends ConsumerStatefulWidget {
   const NativeAdWidget({super.key});
@@ -26,10 +27,25 @@ class _NativeAdWidgetState extends ConsumerState<NativeAdWidget> {
   @override
   void initState() {
     super.initState();
+    AdNetworkController.instance.networkNotifier.addListener(_onNetworkChanged);
     _loadAd();
   }
 
+  void _onNetworkChanged() {
+    if (!mounted) return;
+    if (AdNetworkController.instance.activeNetwork == AdNetworkType.admob) {
+      if (_nativeAd == null) _loadAd();
+    } else {
+      _nativeAd?.dispose();
+      setState(() {
+        _nativeAd = null;
+        _nativeAdIsLoaded = false;
+      });
+    }
+  }
+
   void _loadAd() {
+    if (_nativeAd != null) return;
     if (kIsWeb || Platform.isWindows) return;
     if (AdEligibilityService.isAdFree) return;
 
@@ -57,6 +73,15 @@ class _NativeAdWidgetState extends ConsumerState<NativeAdWidget> {
         onAdFailedToLoad: (Ad ad, LoadAdError error) {
           debugPrint('NativeAd failedToLoad: $error');
           ad.dispose();
+          if (mounted) {
+            setState(() {
+              _nativeAd = null;
+              _nativeAdIsLoaded = false;
+            });
+          } else {
+            _nativeAd = null;
+            _nativeAdIsLoaded = false;
+          }
         },
         onAdOpened: (Ad ad) => debugPrint('NativeAd onAdOpened.'),
         onAdClosed: (Ad ad) => debugPrint('NativeAd onAdClosed.'),
@@ -67,7 +92,7 @@ class _NativeAdWidgetState extends ConsumerState<NativeAdWidget> {
         callToActionTextStyle: NativeTemplateTextStyle(
           size: 16.0,
           textColor: Colors.white,
-          backgroundColor: const Color(0xFF0F6E7A),
+          backgroundColor: AppColorScheme.seedColor,
           style: NativeTemplateFontStyle.bold,
         ),
         primaryTextStyle: NativeTemplateTextStyle(
@@ -88,6 +113,9 @@ class _NativeAdWidgetState extends ConsumerState<NativeAdWidget> {
 
   @override
   void dispose() {
+    AdNetworkController.instance.networkNotifier.removeListener(
+      _onNetworkChanged,
+    );
     _nativeAd?.dispose();
     super.dispose();
   }
@@ -96,16 +124,24 @@ class _NativeAdWidgetState extends ConsumerState<NativeAdWidget> {
   Widget build(BuildContext context) {
     final isAdFree = ref.watch(adFreeProvider);
     final isAdMobActive =
-        AdNetworkController.instance.activeNetwork == AdNetworkType.admob;
+        AdNetworkController.instance.networkNotifier.value ==
+        AdNetworkType.admob;
 
-    if (isAdFree) {
-      if (_nativeAd != null) {
-        _nativeAd?.dispose();
-        _nativeAd = null;
-        _nativeAdIsLoaded = false;
-      }
-      return const SizedBox.shrink();
-    }
+    ref.listen(adFreeProvider, (_, next) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        if (next) {
+          _nativeAd?.dispose();
+          setState(() {
+            _nativeAd = null;
+            _nativeAdIsLoaded = false;
+          });
+        } else if (_nativeAd == null) {
+          _loadAd();
+        }
+      });
+    });
+    if (isAdFree) return const SizedBox.shrink();
 
     if (!_nativeAdIsLoaded ||
         _nativeAd == null ||

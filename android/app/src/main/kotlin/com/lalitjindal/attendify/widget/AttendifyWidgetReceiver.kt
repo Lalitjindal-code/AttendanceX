@@ -20,7 +20,7 @@ class AttendifyWidgetReceiver : GlanceAppWidgetReceiver() {
         appWidgetIds: IntArray,
     ) {
         super.onUpdate(context, appWidgetManager, appWidgetIds)
-        // Schedule per-period WorkManager jobs whenever the widget is updated/added
+        // Schedule per-period AlarmManager jobs whenever the widget is updated/added
         WidgetScheduler.scheduleAll(context)
     }
 }

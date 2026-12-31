@@ -15,22 +15,29 @@ void main() {
       expect(const CheckInMotion(965).point(i), CheckInMotion.tick[i]);
       expect(const CheckInMotion(1175).point(i), CheckInMotion.docked[i]);
       for (var ms = 321; ms <= 1750; ms++) {
-        final delta = CheckInMotion(ms.toDouble()).point(i) -
+        final delta =
+            CheckInMotion(ms.toDouble()).point(i) -
             CheckInMotion(ms - 1.0).point(i);
-        expect(delta.distance, lessThan(2.5),
-            reason: 'Stroke discontinuity at $ms ms');
+        expect(
+          delta.distance,
+          lessThan(2.5),
+          reason: 'Stroke discontinuity at $ms ms',
+        );
       }
     }
   });
   testWidgets('AMOLED cutout matches the unlit background', (tester) async {
     await tester.pumpWidget(
-        const MaterialApp(home: SplashArtwork(dark: true, amoled: true)));
+      const MaterialApp(home: SplashArtwork(dark: true, amoled: true)),
+    );
     final mark = find.byWidgetPredicate(
-        (w) => w is CustomPaint && w.painter is AttendifyLogoPainter);
+      (w) => w is CustomPaint && w.painter is AttendifyLogoPainter,
+    );
     expect(
-        (tester.widget<CustomPaint>(mark).painter! as AttendifyLogoPainter)
-            .background,
-        Colors.black);
+      (tester.widget<CustomPaint>(mark).painter! as AttendifyLogoPainter)
+          .background,
+      Colors.black,
+    );
   });
   test('Pen trace is anchored while the tip moves and the stroke tapers', () {
     const early = CheckInMotion(430), full = CheckInMotion(615);
@@ -53,8 +60,9 @@ void main() {
     expect(AttendifyLogoPainter.badgeScale(1300), 1);
   });
   for (final dark in [false, true]) {
-    testWidgets('One check-in, brand reveal and handoff, dark=$dark',
-        (tester) async {
+    testWidgets('One check-in, brand reveal and handoff, dark=$dark', (
+      tester,
+    ) async {
       var taps = 0, done = 0;
       final messenger = tester.binding.defaultBinaryMessenger;
       messenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
@@ -64,33 +72,44 @@ void main() {
         }
         return null;
       });
-      addTearDown(() =>
-          messenger.setMockMethodCallHandler(SystemChannels.platform, null));
+      addTearDown(
+        () => messenger.setMockMethodCallHandler(SystemChannels.platform, null),
+      );
       Widget app(bool ready) => MaterialApp(
-          home: MediaQuery(
-              data: MediaQueryData(
-                  platformBrightness: dark ? Brightness.dark : Brightness.light,
-                  textScaler: const TextScaler.linear(2)),
-              child: Center(
-                  child: SizedBox(
-                      width: 230,
-                      height: 240,
-                      child: AnimatedSplashScreen(
-                          amoled: false,
-                          ready: ready,
-                          onAnimationComplete: () => done++,
-                          child: const Text('Destination'))))));
+        home: MediaQuery(
+          data: MediaQueryData(
+            platformBrightness: dark ? Brightness.dark : Brightness.light,
+            textScaler: const TextScaler.linear(2),
+          ),
+          child: Center(
+            child: SizedBox(
+              width: 230,
+              height: 240,
+              child: AnimatedSplashScreen(
+                amoled: false,
+                ready: ready,
+                onAnimationComplete: () => done++,
+                child: const Text('Destination'),
+              ),
+            ),
+          ),
+        ),
+      );
       await tester.pumpWidget(app(!dark));
       final mark = find.byWidgetPredicate(
-          (w) => w is CustomPaint && w.painter is AttendifyLogoPainter);
+        (w) => w is CustomPaint && w.painter is AttendifyLogoPainter,
+      );
       final paint =
           tester.widget<CustomPaint>(mark).painter! as AttendifyLogoPainter;
       expect(paint.background, dark ? const Color(0xff0e1116) : Colors.white);
       final fades = find.descendant(
-          of: find.byType(AnimatedSplashScreen),
-          matching: find.byType(FadeTransition));
+        of: find.byType(AnimatedSplashScreen),
+        matching: find.byType(FadeTransition),
+      );
       final letterFades = find.descendant(
-          of: find.byType(Row), matching: find.byType(FadeTransition));
+        of: find.byType(Row),
+        matching: find.byType(FadeTransition),
+      );
       double opacity(Finder f) =>
           tester.widget<FadeTransition>(f).opacity.value;
       const hapticMs = 1150 ~/ AnimatedSplashScreen.defaultPlaybackRate;
@@ -98,18 +117,26 @@ void main() {
       expect(taps, 0);
       expect(done, 0);
       expect(
-          AnimatedSplashScreen.duration,
-          const Duration(
-              milliseconds: AnimatedSplashScreen.timelineMs ~/
-                  AnimatedSplashScreen.defaultPlaybackRate));
+        AnimatedSplashScreen.duration,
+        const Duration(
+          milliseconds:
+              AnimatedSplashScreen.timelineMs ~/
+              AnimatedSplashScreen.defaultPlaybackRate,
+        ),
+      );
       await tester.pump(const Duration(milliseconds: 2));
-      expect(taps, 1,
-          reason:
-              'clock ${paint.clock.value} lifecycle ${tester.binding.lifecycleState}');
+      expect(
+        taps,
+        1,
+        reason:
+            'clock ${paint.clock.value} lifecycle ${tester.binding.lifecycleState}',
+      );
       expect(opacity(letterFades.last), 0);
       await tester.pump(const Duration(milliseconds: 550));
       expect(
-          opacity(letterFades.first), greaterThan(opacity(letterFades.last)));
+        opacity(letterFades.first),
+        greaterThan(opacity(letterFades.last)),
+      );
       expect(opacity(letterFades.last), inExclusiveRange(0, 1));
       await tester.pump(const Duration(milliseconds: 500));
       expect(opacity(letterFades.last), 1);
@@ -123,55 +150,70 @@ void main() {
       expect(opacity(fades.first), inExclusiveRange(0, 1));
       await tester.pumpAndSettle();
       expect(done, 1);
-      expect(taps, 1,
-          reason:
-              'clock ${paint.clock.value} lifecycle ${tester.binding.lifecycleState}');
+      expect(
+        taps,
+        1,
+        reason:
+            'clock ${paint.clock.value} lifecycle ${tester.binding.lifecycleState}',
+      );
       expect(find.byType(SplashArtwork), findsNothing);
       expect(tester.takeException(), isNull);
     });
   }
-  testWidgets('Reduced motion skips artwork and preserves destination',
-      (tester) async {
+  testWidgets('Reduced motion skips artwork and preserves destination', (
+    tester,
+  ) async {
     var done = 0;
-    await tester.pumpWidget(MaterialApp(
+    await tester.pumpWidget(
+      MaterialApp(
         home: MediaQuery(
-            data: const MediaQueryData(disableAnimations: true),
-            child: AnimatedSplashScreen(
-                onAnimationComplete: () => done++,
-                child: const Text('Destination')))));
+          data: const MediaQueryData(disableAnimations: true),
+          child: AnimatedSplashScreen(
+            onAnimationComplete: () => done++,
+            child: const Text('Destination'),
+          ),
+        ),
+      ),
+    );
     await tester.pump();
     expect(done, 1);
     expect(find.byType(SplashArtwork), findsNothing);
     expect(find.text('Destination'), findsOneWidget);
   });
   testWidgets(
-      'Session bootstrap retains one splash and releases the destination',
-      (tester) async {
-    LaunchHost.complete = false;
-    LaunchHost.ready.value = false;
-    addTearDown(() {
-      LaunchHost.ready.value = false;
+    'Session bootstrap retains one splash and releases the destination',
+    (tester) async {
       LaunchHost.complete = false;
-    });
-    await tester.pumpWidget(const LaunchHost(session: SizedBox.expand()));
-    final state = tester.state(find.byType(AnimatedSplashScreen));
-    await tester.pump(const Duration(milliseconds: 400));
-    await tester.pumpWidget(
-        const LaunchHost(session: MaterialApp(home: Text('Ready'))));
-    expect(tester.state(find.byType(AnimatedSplashScreen)), same(state));
-    await tester.pump(AnimatedSplashScreen.duration);
-    expect(LaunchHost.complete, isFalse);
-    LaunchHost.ready.value = true;
-    await tester.pumpAndSettle();
-    expect(LaunchHost.complete, isTrue);
-    expect(find.byType(SplashArtwork), findsNothing);
-  });
+      LaunchHost.ready.value = false;
+      addTearDown(() {
+        LaunchHost.ready.value = false;
+        LaunchHost.complete = false;
+      });
+      await tester.pumpWidget(const LaunchHost(session: SizedBox.expand()));
+      final state = tester.state(find.byType(AnimatedSplashScreen));
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.pumpWidget(
+        const LaunchHost(session: MaterialApp(home: Text('Ready'))),
+      );
+      expect(tester.state(find.byType(AnimatedSplashScreen)), same(state));
+      await tester.pump(AnimatedSplashScreen.duration);
+      expect(LaunchHost.complete, isFalse);
+      LaunchHost.ready.value = true;
+      await tester.pumpAndSettle();
+      expect(LaunchHost.complete, isTrue);
+      expect(find.byType(SplashArtwork), findsNothing);
+    },
+  );
   testWidgets('Dispose mid-animation cancels completion', (tester) async {
     var calls = 0;
-    await tester.pumpWidget(MaterialApp(
+    await tester.pumpWidget(
+      MaterialApp(
         home: AnimatedSplashScreen(
-            onAnimationComplete: () => calls++,
-            child: const SizedBox.expand())));
+          onAnimationComplete: () => calls++,
+          child: const SizedBox.expand(),
+        ),
+      ),
+    );
     await tester.pump(const Duration(milliseconds: 230));
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump(AnimatedSplashScreen.duration);

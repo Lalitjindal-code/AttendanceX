@@ -19,9 +19,15 @@ final firebaseInitProvider = FutureProvider<FirebaseApp?>((ref) async {
         );
 
   if (kReleaseMode && !kIsWeb && (Platform.isAndroid || Platform.isIOS)) {
-    FlutterError.onError = FirebaseCrashlytics.instance.recordFlutterFatalError;
+    final previousFlutterHandler = FlutterError.onError;
+    FlutterError.onError = (details) {
+      FirebaseCrashlytics.instance.recordFlutterError(details);
+      previousFlutterHandler?.call(details);
+    };
     PlatformDispatcher.instance.onError = (error, stack) {
-      FirebaseCrashlytics.instance.recordError(error, stack, fatal: true);
+      // Record as non-fatal: marking every async error fatal/swallowed
+      // hides persistence failures from users and crash triage.
+      FirebaseCrashlytics.instance.recordError(error, stack, fatal: false);
       return true;
     };
   }

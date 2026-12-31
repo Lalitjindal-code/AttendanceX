@@ -4,7 +4,7 @@ import 'package:attendify/database/collections/subject_collection.dart';
 import 'package:attendify/features/attendance/providers/attendance_providers.dart';
 import 'package:attendify/features/notifications/engines/notification_engine.dart';
 import 'package:attendify/features/schedule/providers/schedule_providers.dart';
-import 'package:attendify/features/settings/models/app_settings.dart';
+import 'package:attendify/core/models/app_settings.dart';
 import 'package:attendify/features/settings/providers/settings_provider.dart';
 import 'package:attendify/features/subjects/providers/subject_providers.dart';
 import 'package:attendify/services/notification_service.dart';
@@ -30,7 +30,11 @@ class NotificationOrchestrator extends _$NotificationOrchestrator {
     final semester = ref.watch(semesterStateProvider);
 
     if (semester == null) {
-      return Stream.value(null);
+      // No active semester: clear previously scheduled reminders instead
+      // of leaving stale alerts from the deleted/switched semester.
+      return Stream.fromFuture(
+        NotificationService.instance.syncNotifications(const []),
+      );
     }
 
     return Rx.combineLatest4(
@@ -38,10 +42,20 @@ class NotificationOrchestrator extends _$NotificationOrchestrator {
       scheduleRepo.watchAll(semester.id),
       attendanceRepo.watchAll(semester.id),
       plannerRepo.watchAllTasks(semester.id),
-      (List<Subject> subjects, List<Schedule> schedules,
-          List<Attendance> attendances, List<AcademicTask> tasks) {
+      (
+        List<Subject> subjects,
+        List<Schedule> schedules,
+        List<Attendance> attendances,
+        List<AcademicTask> tasks,
+      ) {
         return () => _syncNotifications(
-            subjects, schedules, attendances, tasks, settings, semester);
+          subjects,
+          schedules,
+          attendances,
+          tasks,
+          settings,
+          semester,
+        );
       },
     ).asyncMap((sync) => sync());
   }

@@ -91,9 +91,16 @@ class _LectureCardState extends State<LectureCard> {
                         duration: reduced ? Duration.zero : AppDurations.medium,
                         child: isMarked
                             ? _buildMarkedContent(
-                                context, accentColor, status, brightness)
+                                context,
+                                accentColor,
+                                status,
+                                brightness,
+                              )
                             : _buildPendingContent(
-                                context, accentColor, brightness),
+                                context,
+                                accentColor,
+                                brightness,
+                              ),
                       ),
                     ),
                   ),
@@ -199,10 +206,11 @@ class _LectureCardState extends State<LectureCard> {
     final faculty = schedule.facultyOverride?.trim().isNotEmpty == true
         ? schedule.facultyOverride!.trim()
         : (subject.facultyName?.trim().isNotEmpty == true
-            ? subject.facultyName!.trim()
-            : null);
-    final room =
-        schedule.room?.trim().isNotEmpty == true ? schedule.room!.trim() : null;
+              ? subject.facultyName!.trim()
+              : null);
+    final room = schedule.room?.trim().isNotEmpty == true
+        ? schedule.room!.trim()
+        : null;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -281,9 +289,9 @@ class _LectureCardState extends State<LectureCard> {
       showCheckmark: false,
       backgroundColor: tint,
       labelStyle: Theme.of(context).textTheme.labelMedium?.copyWith(
-            color: ink,
-            fontWeight: FontWeight.w700,
-          ),
+        color: ink,
+        fontWeight: FontWeight.w700,
+      ),
       side: BorderSide(color: ink.withValues(alpha: 0.3)),
       onSelected: (_) {
         onMarkAttendance(status);

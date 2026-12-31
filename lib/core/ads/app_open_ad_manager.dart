@@ -11,6 +11,8 @@ class AppOpenAdManager {
 
   AppOpenAd? _appOpenAd;
   bool _isShowingAd = false;
+  bool _isLoadingAd = false;
+  final List<(VoidCallback?, VoidCallback?)> _pendingCallbacks = [];
   DateTime? _appOpenLoadTime;
   bool isPaused = false;
 
@@ -21,6 +23,7 @@ class AppOpenAdManager {
   final String _testAdUnitIdIOS = 'ca-app-pub-3940256099942544/5575463023';
 
   String get _adUnitId {
+    if (kIsWeb || Platform.isWindows) return '';
     if (kDebugMode) {
       return Platform.isAndroid ? _testAdUnitIdAndroid : _testAdUnitIdIOS;
     }
@@ -33,8 +36,14 @@ class AppOpenAdManager {
   }
 
   /// Load an AppOpenAd with optional callbacks.
-  void loadAdWithCallback(
-      {VoidCallback? onAdLoaded, VoidCallback? onAdFailedToLoad}) {
+  void loadAdWithCallback({
+    VoidCallback? onAdLoaded,
+    VoidCallback? onAdFailedToLoad,
+  }) {
+    if (kIsWeb || Platform.isWindows) {
+      onAdFailedToLoad?.call();
+      return;
+    }
     if (AdEligibilityService.isAdFree) {
       debugPrint('Ad-Free is active. Skipping AppOpenAd load.');
       onAdFailedToLoad?.call();
@@ -50,25 +59,48 @@ class AppOpenAdManager {
     try {
       if (FirebaseAuth.instance.currentUser == null || isPaused) {
         debugPrint(
-            'User not logged in or ads paused. Skipping AppOpenAd load.');
+          'User not logged in or ads paused. Skipping AppOpenAd load.',
+        );
         onAdFailedToLoad?.call();
         return;
       }
-    } catch (_) {}
+    } catch (_) {
+      // Optional eligibility check; fall through to normal ad flow.
+    }
 
+    if (_appOpenAd != null && !_isAdExpired()) {
+      onAdLoaded?.call();
+      return;
+    }
+    if (_isLoadingAd) {
+      _pendingCallbacks.add((onAdLoaded, onAdFailedToLoad));
+      return;
+    }
+    _isLoadingAd = true;
     AppOpenAd.load(
       adUnitId: _adUnitId,
       request: const AdRequest(),
       adLoadCallback: AppOpenAdLoadCallback(
         onAdLoaded: (ad) {
           debugPrint('AppOpenAd loaded');
+          _isLoadingAd = false;
+          _appOpenAd?.dispose();
           _appOpenLoadTime = DateTime.now();
           _appOpenAd = ad;
           onAdLoaded?.call();
+          for (final callback in _pendingCallbacks) {
+            callback.$1?.call();
+          }
+          _pendingCallbacks.clear();
         },
         onAdFailedToLoad: (error) {
           debugPrint('AppOpenAd failed to load: $error');
+          _isLoadingAd = false;
           onAdFailedToLoad?.call();
+          for (final callback in _pendingCallbacks) {
+            callback.$2?.call();
+          }
+          _pendingCallbacks.clear();
         },
       ),
     );
@@ -102,11 +134,14 @@ class AppOpenAdManager {
     try {
       if (FirebaseAuth.instance.currentUser == null || isPaused) {
         debugPrint(
-            'User not logged in or ads paused. Skipping AppOpenAd show.');
+          'User not logged in or ads paused. Skipping AppOpenAd show.',
+        );
         onAdDismissed?.call();
         return;
       }
-    } catch (_) {}
+    } catch (_) {
+      // Optional eligibility check; fall through to normal ad flow.
+    }
 
     if (!isAdAvailable) {
       debugPrint('Tried to show ad before available.');
@@ -128,7 +163,9 @@ class AppOpenAdManager {
       return;
     }
 
-    // Set the full screen content callback.
+    // Claim the show synchronously: onAdShowedFullScreenContent arrives
+    // later, and a second call in between must not show twice.
+    _isShowingAd = true;
     _appOpenAd!.fullScreenContentCallback = FullScreenContentCallback(
       onAdShowedFullScreenContent: (ad) {
         _isShowingAd = true;

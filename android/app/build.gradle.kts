@@ -6,7 +6,6 @@ plugins {
     // END: FlutterFire Configuration
     id("kotlin-android")
     id("org.jetbrains.kotlin.plugin.compose") version "2.0.0"
-    id("org.jetbrains.kotlin.plugin.serialization") version "2.0.0"
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")
 }
@@ -90,11 +89,8 @@ dependencies {
     implementation("androidx.glance:glance-appwidget:1.1.0")
     implementation("androidx.glance:glance-material3:1.1.0")
 
-    // ── WorkManager (triggers widget update at each class start time) ────────
-    implementation("androidx.work:work-runtime-ktx:2.9.1")
-
-    // ── Kotlinx JSON (parse schedule data from SharedPreferences) ────────────
-    implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.7.3")
+    // Widget updates are scheduled with AlarmManager (WidgetScheduler);
+    // no WorkManager or kotlinx-serialization usage exists in Kotlin sources.
 }
 
 configurations.all {

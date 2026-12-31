@@ -37,13 +37,13 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
   @override
   void initState() {
     super.initState();
-    _initializeApp();
+    unawaited(_initializeApp());
   }
 
   Future<void> _initializeApp() async {
     // 1. Mobile Ads are only supported on Android/iOS (not web)
     if (kIsWeb || (!Platform.isAndroid && !Platform.isIOS)) {
-      _navigateToDashboard();
+      unawaited(_navigateToDashboard());
       return;
     }
 
@@ -51,7 +51,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
     final isAdmin = await _checkAdminAdExemption();
     if (!mounted) return;
     if (isAdmin) {
-      _navigateToDashboard();
+      unawaited(_navigateToDashboard());
       return;
     }
 
@@ -60,49 +60,58 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
     _consentTimeout = Timer(const Duration(seconds: 4), () {
       if (mounted && !_navigating) {
         debugPrint('Consent gathering timed out during splash screen.');
-        _navigateToDashboard();
+        unawaited(_navigateToDashboard());
       }
     });
-    ConsentManager().gatherConsent(() async {
-      _consentTimeout?.cancel();
-      if (!mounted || _navigating) return;
-      try {
-        await AdNetworkController.instance.initialize();
-        await MobileAds.instance.initialize();
-
+    unawaited(
+      ConsentManager().gatherConsent((canRequestAds) async {
+        _consentTimeout?.cancel();
         if (!mounted || _navigating) return;
-        UnityAds.init(
-          gameId: '800356638',
-          testMode: kDebugMode,
-          onComplete: () => debugPrint('Unity initialized'),
-          onFailed: (error, message) =>
-              debugPrint('Unity failed: $error $message'),
-        );
-
-        // If the active network is Unity, we don't need to show an AdMob App Open Ad.
-        // Navigate to dashboard immediately to speed up startup.
-        if (AdNetworkController.instance.activeNetwork == AdNetworkType.unity) {
-          if (mounted && !_navigating) _navigateToDashboard();
+        if (!canRequestAds) {
+          unawaited(_navigateToDashboard());
           return;
         }
+        try {
+          await AdNetworkController.instance.initialize();
+          await MobileAds.instance.initialize();
 
-        // 4. Start loading App Open Ad and set up lifecycle reactor for warm starts
-        AppLifecycleReactor.instance.listenToAppStateChanges();
+          if (!mounted || _navigating) return;
+          unawaited(
+            UnityAds.init(
+              gameId: '800356638',
+              testMode: kDebugMode,
+              onComplete: () => debugPrint('Unity initialized'),
+              onFailed: (error, message) =>
+                  debugPrint('Unity failed: $error $message'),
+            ),
+          );
 
-        // 5. Try to load and show the ad on cold start with a timeout
-        final bool adShown = await _tryShowAppOpenAdWithTimeout();
+          // If the active network is Unity, we don't need to show an AdMob App Open Ad.
+          // Navigate to dashboard immediately to speed up startup.
+          if (AdNetworkController.instance.activeNetwork ==
+              AdNetworkType.unity) {
+            if (mounted && !_navigating) unawaited(_navigateToDashboard());
+            return;
+          }
 
-        // 6. If ad was not shown (failed or timed out), navigate immediately.
-        // If it WAS shown, the ad's onAdDismissedFullScreenContent callback
-        // will handle the navigation to the dashboard.
-        if (!adShown && mounted && !_navigating) {
-          _navigateToDashboard();
+          // 4. Start loading App Open Ad and set up lifecycle reactor for warm starts
+          AppLifecycleReactor.instance.listenToAppStateChanges();
+
+          // 5. Try to load and show the ad on cold start with a timeout
+          final bool adShown = await _tryShowAppOpenAdWithTimeout();
+
+          // 6. If ad was not shown (failed or timed out), navigate immediately.
+          // If it WAS shown, the ad's onAdDismissedFullScreenContent callback
+          // will handle the navigation to the dashboard.
+          if (!adShown && mounted && !_navigating) {
+            unawaited(_navigateToDashboard());
+          }
+        } catch (error) {
+          debugPrint('Startup ads unavailable: $error');
+          if (mounted && !_navigating) unawaited(_navigateToDashboard());
         }
-      } catch (error) {
-        debugPrint('Startup ads unavailable: $error');
-        if (mounted && !_navigating) _navigateToDashboard();
-      }
-    });
+      }),
+    );
   }
 
   Future<bool> _checkAdminAdExemption() async {
@@ -119,8 +128,9 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
         if (mounted) ref.read(adFreeProvider.notifier).refresh();
         return true;
       }
-      final token =
-          await user.getIdTokenResult().timeout(const Duration(seconds: 3));
+      final token = await user.getIdTokenResult().timeout(
+        const Duration(seconds: 3),
+      );
       final isAdmin = hasAdminClaims(token.claims);
       if (isAdmin) {
         AdEligibilityService.setAdmin(true);
@@ -163,7 +173,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
           AppOpenAdManager.instance.showAdIfAvailable(
             onAdDismissed: () {
               if (mounted) {
-                _navigateToDashboard();
+                unawaited(_navigateToDashboard());
               }
             },
           );
@@ -189,10 +199,19 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
     if (!mounted) return;
     final prefs = PreferencesService.instance;
     final uid = prefs.prefs.getString('session_uid');
+    final offeredKey = 'restore_offered_$uid';
+    final checkedKey = 'restore_checked_$uid';
+    final lastChecked = prefs.prefs.getInt(checkedKey) ?? 0;
+    final negativeFresh =
+        DateTime.now().millisecondsSinceEpoch - lastChecked <
+        const Duration(days: 7).inMilliseconds;
     if (uid != null &&
-        !prefs.getBool(PreferencesService.keyIsOnboardingComplete,
-            defaultValue: false) &&
-        !prefs.getBool('restore_offered', defaultValue: false)) {
+        !prefs.getBool(
+          PreferencesService.keyIsOnboardingComplete,
+          defaultValue: false,
+        ) &&
+        !prefs.getBool(offeredKey, defaultValue: false) &&
+        !negativeFresh) {
       try {
         final doc = await FirebaseFirestore.instance
             .collection('users')
@@ -205,43 +224,65 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
         if (doc.exists) {
           LaunchHost.ready.value = true;
           final restore = await showDialog<bool>(
-              context: context,
-              builder: (ctx) => AlertDialog(
-                    title: appDialogTitle(ctx,
-                        icon: Icons.cloud_download_outlined,
-                        title: 'Restore your saved attendance?'),
-                    content: const Text(
-                        'Use your cloud backup on this device? This replaces any local setup for this account.'),
-                    actions: [
-                      TextButton(
-                          onPressed: () => Navigator.pop(ctx, false),
-                          child: const Text('Set up manually')),
-                      TextButton(
-                          onPressed: () => Navigator.pop(ctx, true),
-                          child: const Text('Restore')),
-                    ],
-                  ));
+            context: context,
+            builder: (ctx) => AlertDialog(
+              title: appDialogTitle(
+                ctx,
+                icon: Icons.cloud_download_outlined,
+                title: 'Restore your saved attendance?',
+              ),
+              content: const Text(
+                'Use your cloud backup on this device? This replaces any local setup for this account.',
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(ctx, false),
+                  child: const Text('Set up manually'),
+                ),
+                TextButton(
+                  onPressed: () => Navigator.pop(ctx, true),
+                  child: const Text('Restore'),
+                ),
+              ],
+            ),
+          );
           if (!mounted) return;
           if (restore == true) {
-            final result =
-                await ref.read(firebaseSyncServiceProvider).restoreData();
+            final result = await ref
+                .read(firebaseSyncServiceProvider)
+                .restoreData();
             if (!mounted) return;
             if (result.startsWith('Restore complete')) {
               await prefs.setBool(
-                  PreferencesService.keyIsOnboardingComplete, true);
+                PreferencesService.keyIsOnboardingComplete,
+                true,
+              );
+              await prefs.setBool(offeredKey, true);
               ref.invalidate(settingsProvider);
             } else {
-              ScaffoldMessenger.of(context)
-                  .showSnackBar(SnackBar(content: Text(result)));
+              // Failure: do not mark offered, so next launch can retry.
+              ScaffoldMessenger.of(
+                context,
+              ).showSnackBar(SnackBar(content: Text(result)));
             }
+          } else if (restore == false) {
+            await prefs.setBool(offeredKey, true);
           }
-          if (mounted) await prefs.setBool('restore_offered', true);
+        } else {
+          await prefs.prefs.setInt(
+            checkedKey,
+            DateTime.now().millisecondsSinceEpoch,
+          );
         }
       } catch (_) {
         if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-              content:
-                  Text('Cloud check unavailable. Restore later in Settings.')));
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text(
+                'Cloud check unavailable. Restore later in Settings.',
+              ),
+            ),
+          );
         }
       }
     }
@@ -251,6 +292,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
 
   @override
   Widget build(BuildContext context) => SplashArtwork(
-      dark: Theme.of(context).brightness == Brightness.dark,
-      amoled: Theme.of(context).colorScheme.surface == Colors.black);
+    dark: Theme.of(context).brightness == Brightness.dark,
+    amoled: Theme.of(context).colorScheme.surface == Colors.black,
+  );
 }

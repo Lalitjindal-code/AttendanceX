@@ -1,5 +1,6 @@
 import 'package:isar_community/isar.dart';
 import '../../core/enums/attendance_status.dart';
+import '../../core/utils/map_coercion.dart';
 
 part 'attendance_history_collection.g.dart';
 
@@ -66,21 +67,22 @@ class AttendanceHistory {
 
   factory AttendanceHistory.fromMap(Map<String, dynamic> map) {
     return AttendanceHistory()
-      ..id = map['id'] ?? Isar.autoIncrement
-      ..semesterId = map['semesterId'] ?? 0
-      ..attendanceId = map['attendanceId'] ?? 0
-      ..subjectId = map['subjectId'] ?? 0
-      ..date = map['date'] != null
-          ? DateTime.fromMillisecondsSinceEpoch(map['date'])
-          : DateTime.now()
+      ..id = mapInt(map, 'id', Isar.autoIncrement)
+      ..semesterId = mapInt(map, 'semesterId', 0)
+      ..attendanceId = mapInt(map, 'attendanceId', 0)
+      ..subjectId = mapInt(map, 'subjectId', 0)
+      ..date = () {
+        final d = mapEpoch(map, 'date');
+        return DateTime(d.year, d.month, d.day);
+      }()
       ..previousStatus = AttendanceStatus.values.firstWhere(
-          (e) => e.name == map['previousStatus'],
-          orElse: () => AttendanceStatus.pending)
+        (e) => e.name == map['previousStatus'],
+        orElse: () => AttendanceStatus.pending,
+      )
       ..newStatus = AttendanceStatus.values.firstWhere(
-          (e) => e.name == map['newStatus'],
-          orElse: () => AttendanceStatus.pending)
-      ..changedAt = map['changedAt'] != null
-          ? DateTime.fromMillisecondsSinceEpoch(map['changedAt'])
-          : DateTime.now();
+        (e) => e.name == map['newStatus'],
+        orElse: () => AttendanceStatus.pending,
+      )
+      ..changedAt = mapEpoch(map, 'changedAt');
   }
 }

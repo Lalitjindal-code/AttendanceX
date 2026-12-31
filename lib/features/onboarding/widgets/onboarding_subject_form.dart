@@ -11,8 +11,11 @@ class OnboardingSubjectForm extends ConsumerStatefulWidget {
   final VoidCallback onComplete;
   final ValueChanged<bool>? onSaving;
 
-  const OnboardingSubjectForm(
-      {super.key, required this.onComplete, this.onSaving});
+  const OnboardingSubjectForm({
+    super.key,
+    required this.onComplete,
+    this.onSaving,
+  });
 
   @override
   ConsumerState<OnboardingSubjectForm> createState() =>
@@ -23,7 +26,8 @@ class _OnboardingSubjectFormState extends ConsumerState<OnboardingSubjectForm> {
   final _formKey = GlobalKey<FormState>();
   final _nameController = TextEditingController();
   late final _goalController = TextEditingController(
-      text: ref.read(settingsProvider).defaultGoalPercentage.toString());
+    text: ref.read(settingsProvider).defaultGoalPercentage.toString(),
+  );
   int _selectedColor = SubjectColorPicker.defaultColors[0];
   bool _isLoading = false;
 
@@ -45,7 +49,8 @@ class _OnboardingSubjectFormState extends ConsumerState<OnboardingSubjectForm> {
       final activeSemester = ref.read(semesterStateProvider);
       if (activeSemester == null) {
         throw Exception(
-            'Active semester not initialized. Please go back and configure it.');
+          'Active semester not initialized. Please go back and configure it.',
+        );
       }
 
       final subject = Subject()
@@ -64,8 +69,9 @@ class _OnboardingSubjectFormState extends ConsumerState<OnboardingSubjectForm> {
     } catch (e) {
       if (mounted) {
         widget.onSaving?.call(false);
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text('Error: $e')));
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('Error: $e')));
         setState(() => _isLoading = false);
       }
     }
@@ -86,17 +92,17 @@ class _OnboardingSubjectFormState extends ConsumerState<OnboardingSubjectForm> {
                 Text(
                   'Add a subject',
                   style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                        fontWeight: FontWeight.bold,
-                        color: Theme.of(context).colorScheme.onSurface,
-                      ),
+                    fontWeight: FontWeight.bold,
+                    color: Theme.of(context).colorScheme.onSurface,
+                  ),
                   textAlign: TextAlign.center,
                 ),
                 const SizedBox(height: AppSpacing.md),
                 Text(
                   'You can always add more later.',
                   style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                        color: Theme.of(context).colorScheme.onSurfaceVariant,
-                      ),
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
                   textAlign: TextAlign.center,
                 ),
                 const SizedBox(height: AppSpacing.xxl),
@@ -123,8 +129,9 @@ class _OnboardingSubjectFormState extends ConsumerState<OnboardingSubjectForm> {
                     hintText: 'e.g. 75',
                     prefixIcon: Icon(Icons.track_changes),
                   ),
-                  keyboardType:
-                      const TextInputType.numberWithOptions(decimal: true),
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
+                  ),
                   validator: (val) {
                     if (val == null || val.trim().isEmpty) {
                       return 'Please enter a goal';
@@ -140,10 +147,7 @@ class _OnboardingSubjectFormState extends ConsumerState<OnboardingSubjectForm> {
                   },
                 ),
                 const SizedBox(height: AppSpacing.lg),
-                Text(
-                  'Color',
-                  style: Theme.of(context).textTheme.titleSmall,
-                ),
+                Text('Color', style: Theme.of(context).textTheme.titleSmall),
                 const SizedBox(height: AppSpacing.sm),
                 SubjectColorPicker(
                   selectedColor: _selectedColor,
@@ -160,7 +164,8 @@ class _OnboardingSubjectFormState extends ConsumerState<OnboardingSubjectForm> {
                       ? const SizedBox(
                           width: 24,
                           height: 24,
-                          child: CircularProgressIndicator(strokeWidth: 2))
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
                       : const Text('Get Started'),
                 ),
                 const SizedBox(height: AppSpacing.lg),

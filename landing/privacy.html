@@ -12,9 +12,7 @@
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" />
   <link rel="stylesheet" href="style.css" />
   <link rel="icon" type="image/png" href="icon.png" />
-  <script>
-    window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
-  </script>
+  <script src="analytics.js"></script>
   <script defer src="/_vercel/insights/script.js"></script>
 </head>
 <body>
@@ -53,8 +51,8 @@
     </section>
 
     <section class="legal-section">
-      <h2>2. Optional Accounts &amp; Cloud Services</h2>
-      <p>If you choose to sign in (such as with Google Sign-In) or use cloud backup/sync, your synced data is processed through <strong>Firebase</strong> (Firebase Authentication and Cloud Firestore). Attendify also integrates:</p>
+      <h2>2. Accounts &amp; Cloud Services</h2>
+      <p>Attendify requires sign-in (such as with Google Sign-In) on first launch. When you use cloud backup/sync, your synced data is processed through <strong>Firebase</strong> (Firebase Authentication and Cloud Firestore). Attendify also integrates:</p>
       <ul>
         <li><strong>Firebase Crashlytics</strong> for crash reporting and app stability diagnostics.</li>
         <li><strong>Firebase Cloud Messaging (FCM)</strong> for push notifications and admin reminders.</li>
@@ -86,7 +84,8 @@
       <a href="index.html" class="btn-secondary">← Back to Home</a>
       <a href="terms.html" class="btn-secondary">View Terms of Use →</a>
     </div>
-  </article>
+  <section class="legal-section"><h2>Website Analytics &amp; Fonts</h2><p>This website uses Vercel Web Analytics for aggregate page-view statistics and loads fonts from Google Fonts. The Android app does not use Firebase Analytics.</p></section>
+</article>
 </main>
 
 <footer>

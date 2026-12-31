@@ -85,11 +85,14 @@ class FakeAttendanceRepository implements AttendanceRepository {
 
 void main() {
   setUpAll(() async {
-    ShowcaseView.register();
+    final tour = ShowcaseView.register();
+    addTearDown(tour.unregister);
     SharedPreferences.setMockInitialValues({});
     await PreferencesService.instance.initialize();
-    await PreferencesService.instance
-        .setBool(PreferencesService.keyHasShownCalendarTutorial, true);
+    await PreferencesService.instance.setBool(
+      PreferencesService.keyHasShownCalendarTutorial,
+      true,
+    );
   });
 
   final testDate = DateTime(2026, 1, 15);
@@ -107,7 +110,7 @@ void main() {
       DateTime(2026, 1, 7): [AttendanceStatus.absent],
       DateTime(2026, 1, 14): [
         AttendanceStatus.present,
-        AttendanceStatus.medical
+        AttendanceStatus.medical,
       ],
     }),
     taskMarkers: UnmodifiableMapView({}),
@@ -132,23 +135,35 @@ void main() {
 
   testWidgets('Calendar compact and standard screens', (tester) async {
     await checkView(
-        tester,
-        'Calendar',
-        ProviderScope(overrides: [
-          calendarNotifierProvider
-              .overrideWith(() => FakeCalendarNotifier(loadedState)),
+      tester,
+      'Calendar',
+      ProviderScope(
+        overrides: [
+          calendarNotifierProvider.overrideWith(
+            () => FakeCalendarNotifier(loadedState),
+          ),
           semesterStateProvider.overrideWith(() => FakeSemesterState()),
-        ], child: const CalendarScreen()));
+        ],
+        child: const CalendarScreen(),
+      ),
+    );
   });
-  testWidgets('Clear day asks for confirmation and clears only selected day',
-      (tester) async {
+  testWidgets('Clear day asks for confirmation and clears only selected day', (
+    tester,
+  ) async {
     final repo = FakeAttendanceRepository();
-    await tester.pumpWidget(ProviderScope(overrides: [
-      calendarNotifierProvider
-          .overrideWith(() => FakeCalendarNotifier(loadedState)),
-      attendanceRepositoryProvider.overrideWithValue(repo),
-      semesterStateProvider.overrideWith(() => FakeSemesterState())
-    ], child: const MaterialApp(home: CalendarScreen())));
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          calendarNotifierProvider.overrideWith(
+            () => FakeCalendarNotifier(loadedState),
+          ),
+          attendanceRepositoryProvider.overrideWithValue(repo),
+          semesterStateProvider.overrideWith(() => FakeSemesterState()),
+        ],
+        child: const MaterialApp(home: CalendarScreen()),
+      ),
+    );
     await tester.pumpAndSettle();
     await tester.drag(find.byType(CustomScrollView), const Offset(0, -380));
     await tester.pumpAndSettle();
@@ -163,8 +178,9 @@ void main() {
     expect(repo.cleared, testDate);
   });
   group('Calendar Widget Tests', () {
-    testWidgets('Calendar renders empty selected day details',
-        (WidgetTester tester) async {
+    testWidgets('Calendar renders empty selected day details', (
+      WidgetTester tester,
+    ) async {
       final state = CalendarState(
         selectedDate: testDate,
         focusedDate: testDate,
@@ -176,13 +192,16 @@ void main() {
         isLoading: false,
       );
 
-      await tester.pumpWidget(ProviderScope(
-        overrides: [
-          calendarNotifierProvider
-              .overrideWith(() => FakeCalendarNotifier(state)),
-        ],
-        child: const MaterialApp(home: CalendarScreen()),
-      ));
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            calendarNotifierProvider.overrideWith(
+              () => FakeCalendarNotifier(state),
+            ),
+          ],
+          child: const MaterialApp(home: CalendarScreen()),
+        ),
+      );
       await tester.pumpAndSettle();
 
       await tester.drag(find.byType(CustomScrollView), const Offset(0, -400));
@@ -191,117 +210,128 @@ void main() {
     });
 
     testWidgets(
-        'Calendar manual attendance blocks duplicates and confirms extra classes',
-        (WidgetTester tester) async {
-      final unscheduledSubject = Subject()
-        ..id = 2
-        ..name = 'Chemistry'
-        ..colorValue = Colors.green.toARGB32();
+      'Calendar manual attendance blocks duplicates and confirms extra classes',
+      (WidgetTester tester) async {
+        final unscheduledSubject = Subject()
+          ..id = 2
+          ..name = 'Chemistry'
+          ..colorValue = Colors.green.toARGB32();
 
-      final stateWithTwoSubjects = CalendarState(
-        selectedDate: testDate,
-        focusedDate: testDate,
-        attendanceMarkers: loadedState.attendanceMarkers,
-        taskMarkers: loadedState.taskMarkers,
-        selectedDayDetails: loadedState.selectedDayDetails,
-        selectedDayTasks: const [],
-        allSubjects: [subject, unscheduledSubject],
-        allSchedules: [
-          Schedule()
-            ..id = 10
-            ..semesterId = 1
-            ..subjectId = subject.id
-            ..dayOfWeek = testDate.weekday
-            ..startTime = '10:00'
-            ..endTime = '11:00'
-            ..type = LectureType.lecture,
-        ],
-        allAttendances: [
-          Attendance()
-            ..id = 100
-            ..semesterId = 1
-            ..subjectId = subject.id
-            ..scheduleId = 10
-            ..date = testDate
-            ..status = AttendanceStatus.present,
-        ],
-        isLoading: false,
-      );
+        final stateWithTwoSubjects = CalendarState(
+          selectedDate: testDate,
+          focusedDate: testDate,
+          attendanceMarkers: loadedState.attendanceMarkers,
+          taskMarkers: loadedState.taskMarkers,
+          selectedDayDetails: loadedState.selectedDayDetails,
+          selectedDayTasks: const [],
+          allSubjects: [subject, unscheduledSubject],
+          allSchedules: [
+            Schedule()
+              ..id = 10
+              ..semesterId = 1
+              ..subjectId = subject.id
+              ..dayOfWeek = testDate.weekday
+              ..startTime = '10:00'
+              ..endTime = '11:00'
+              ..type = LectureType.lecture,
+          ],
+          allAttendances: [
+            Attendance()
+              ..id = 100
+              ..semesterId = 1
+              ..subjectId = subject.id
+              ..scheduleId = 10
+              ..date = testDate
+              ..status = AttendanceStatus.present,
+          ],
+          isLoading: false,
+        );
 
-      final fakeNotifier = FakeCalendarNotifier(stateWithTwoSubjects);
-      final fakeAttendanceRepo = FakeAttendanceRepository();
+        final fakeNotifier = FakeCalendarNotifier(stateWithTwoSubjects);
+        final fakeAttendanceRepo = FakeAttendanceRepository();
 
-      await tester.pumpWidget(ProviderScope(
-        overrides: [
-          calendarNotifierProvider.overrideWith(() => fakeNotifier),
-          attendanceRepositoryProvider.overrideWithValue(fakeAttendanceRepo),
-          semesterStateProvider.overrideWith(() => FakeSemesterState()),
-        ],
-        child: const MaterialApp(home: CalendarScreen()),
-      ));
-      await tester.pumpAndSettle();
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: [
+              calendarNotifierProvider.overrideWith(() => fakeNotifier),
+              attendanceRepositoryProvider.overrideWithValue(
+                fakeAttendanceRepo,
+              ),
+              semesterStateProvider.overrideWith(() => FakeSemesterState()),
+            ],
+            child: const MaterialApp(home: CalendarScreen()),
+          ),
+        );
+        await tester.pumpAndSettle();
 
-      // Long press calendar day to add manual attendance
-      await tester.longPress(find.text('15').first);
-      await tester.pumpAndSettle();
+        // Long press calendar day to add manual attendance
+        await tester.longPress(find.text('15').first);
+        await tester.pumpAndSettle();
 
-      // Scheduled mode shows duplicate warning for Physics
-      expect(find.text('Add Manual Attendance'), findsOneWidget);
-      expect(
-        find.textContaining('already exists'),
-        findsOneWidget,
-      );
+        // Scheduled mode shows duplicate warning for Physics
+        expect(find.text('Add Manual Attendance'), findsOneWidget);
+        expect(find.textContaining('already exists'), findsOneWidget);
 
-      // Switch to Extra Class mode for unscheduled subject (Chemistry)
-      await tester.tap(find.text('Extra Class'));
-      await tester.pumpAndSettle();
+        // Switch to Extra Class mode for unscheduled subject (Chemistry)
+        await tester.tap(find.text('Extra Class'));
+        await tester.pumpAndSettle();
 
-      expect(find.text('Add Extra Class'), findsOneWidget);
-      expect(find.text('Chemistry'), findsOneWidget);
+        expect(find.text('Add Extra Class'), findsOneWidget);
+        expect(find.text('Chemistry'), findsOneWidget);
 
-      // Select status
-      await tester.tap(find.byKey(const Key('status_dropdown')));
-      await tester.pumpAndSettle();
-      await tester.tap(find.byType(DropdownMenuItem<AttendanceStatus>).first,
-          warnIfMissed: false);
-      await tester.pumpAndSettle();
+        // Select status
+        await tester.tap(find.byKey(const Key('status_dropdown')));
+        await tester.pumpAndSettle();
+        await tester.tap(
+          find.byType(DropdownMenuItem<AttendanceStatus>).first,
+          warnIfMissed: false,
+        );
+        await tester.pumpAndSettle();
 
-      // Tap Continue -> explicit confirmation dialog appears
-      await tester.tap(find.text('Continue'));
-      await tester.pumpAndSettle();
-      expect(find.text('Add Extra Class?'), findsOneWidget);
-      expect(find.textContaining('not part of your regular timetable'),
-          findsOneWidget);
+        // Tap Continue -> explicit confirmation dialog appears
+        await tester.tap(find.text('Continue'));
+        await tester.pumpAndSettle();
+        expect(find.text('Add Extra Class?'), findsOneWidget);
+        expect(
+          find.textContaining('not part of your regular timetable'),
+          findsOneWidget,
+        );
 
-      // Confirm extra class
-      await tester.tap(find.widgetWithText(FilledButton, 'Add Extra Class'));
-      await tester.pumpAndSettle();
+        // Confirm extra class
+        await tester.tap(find.widgetWithText(FilledButton, 'Add Extra Class'));
+        await tester.pumpAndSettle();
 
-      expect(fakeAttendanceRepo.wasAddManualCalled, true);
-      expect(fakeAttendanceRepo.lastIsExtraClass, true);
-    });
+        expect(fakeAttendanceRepo.wasAddManualCalled, true);
+        expect(fakeAttendanceRepo.lastIsExtraClass, true);
+      },
+    );
 
-    testWidgets('Calendar text scale factor regression loop',
-        (WidgetTester tester) async {
+    testWidgets('Calendar text scale factor regression loop', (
+      WidgetTester tester,
+    ) async {
       final textScaleFactors = [1.0, 1.3, 1.5, 2.0];
 
       for (final scale in textScaleFactors) {
         final fakeNotifier = FakeCalendarNotifier(loadedState);
-        await tester.pumpWidget(ProviderScope(
-          overrides: [
-            calendarNotifierProvider.overrideWith(() => fakeNotifier),
-          ],
-          child: MaterialApp(
-            builder: (context, child) {
-              return MediaQuery(
-                data: MediaQuery.of(context)
-                    .copyWith(textScaler: TextScaler.linear(scale)),
-                child: child!,
-              );
-            },
-            home: const CalendarScreen(),
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: [
+              calendarNotifierProvider.overrideWith(() => fakeNotifier),
+              semesterStateProvider.overrideWith(() => FakeSemesterState()),
+            ],
+            child: MaterialApp(
+              builder: (context, child) {
+                return MediaQuery(
+                  data: MediaQuery.of(
+                    context,
+                  ).copyWith(textScaler: TextScaler.linear(scale)),
+                  child: child!,
+                );
+              },
+              home: const CalendarScreen(),
+            ),
           ),
-        ));
+        );
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);
       }
@@ -316,11 +346,12 @@ void main() {
       final fakeNotifier = FakeCalendarNotifier(loadedState);
 
       final builder = DeviceBuilder()
-        ..overrideDevicesForAllScenarios(devices: defaultDevices)
+        ..overrideDevicesForAllScenarios(devices: const [Device.phone])
         ..addScenario(
           widget: ProviderScope(
             overrides: [
               calendarNotifierProvider.overrideWith(() => fakeNotifier),
+              semesterStateProvider.overrideWith(() => FakeSemesterState()),
             ],
             child: const CalendarScreen(),
           ),

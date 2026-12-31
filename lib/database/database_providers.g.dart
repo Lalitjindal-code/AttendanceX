@@ -18,8 +18,9 @@ String _$isarHash() => r'1dd6ab11489a11843a0c368dbbac3a3f2bf57361';
 final isarProvider = Provider<Isar>.internal(
   isar,
   name: r'isarProvider',
-  debugGetCreateSourceHash:
-      const bool.fromEnvironment('dart.vm.product') ? null : _$isarHash,
+  debugGetCreateSourceHash: const bool.fromEnvironment('dart.vm.product')
+      ? null
+      : _$isarHash,
   dependencies: null,
   allTransitiveDependencies: null,
 );

@@ -1,6 +1,7 @@
 import '../../../core/widgets/app_dialog.dart';
 import '../../../core/widgets/account_widgets.dart';
 import 'dart:io';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:file_picker/file_picker.dart';
@@ -26,7 +27,7 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
       final controller = ref.read(backupControllerProvider.notifier);
       final backupBytes = await controller.generateBackupBytes();
 
-      if (Platform.isAndroid || Platform.isIOS) {
+      if (!kIsWeb && (Platform.isAndroid || Platform.isIOS)) {
         // file_picker saveFile requires bytes parameter on mobile.
         // On modern Android, this directly writes the bytes via SAF.
         outputFile = await FilePicker.platform.saveFile(
@@ -46,7 +47,7 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
 
       if (outputFile == null) return;
 
-      if (!Platform.isAndroid && !Platform.isIOS) {
+      if (kIsWeb || (!Platform.isAndroid && !Platform.isIOS)) {
         final file = File(outputFile);
         await file.writeAsBytes(backupBytes, flush: true);
       }
@@ -63,9 +64,9 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Failed to create backup: $e')),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('Failed to create backup: $e')));
       }
     }
   }
@@ -77,7 +78,7 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
       final controller = ref.read(backupControllerProvider.notifier);
       final jsonBytes = await controller.generateJsonBackupBytes();
 
-      if (Platform.isAndroid || Platform.isIOS) {
+      if (!kIsWeb && (Platform.isAndroid || Platform.isIOS)) {
         outputFile = await FilePicker.platform.saveFile(
           dialogTitle: 'Save JSON Backup',
           fileName:
@@ -96,7 +97,7 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
       if (outputFile == null) return;
 
       // For desktop/web, write to the output file directly if bytes aren't auto-saved
-      if (!Platform.isAndroid && !Platform.isIOS) {
+      if (kIsWeb || (!Platform.isAndroid && !Platform.isIOS)) {
         final file = File(outputFile);
         await file.writeAsBytes(jsonBytes, flush: true);
       }
@@ -133,7 +134,8 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
 
       if (!path.endsWith('.atfy') && !path.endsWith('.json')) {
         throw Exception(
-            'Please select a valid Attendify backup file (.atfy or .json)');
+          'Please select a valid Attendify backup file (.atfy or .json)',
+        );
       }
 
       final controller = ref.read(backupControllerProvider.notifier);
@@ -149,26 +151,35 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
           final theme = Theme.of(context);
           return AlertDialog(
             scrollable: true,
-            title: appDialogTitle(context,
-                icon: Icons.restore_rounded,
-                title: 'Restore this backup?',
-                destructive: true),
+            title: appDialogTitle(
+              context,
+              icon: Icons.restore_rounded,
+              title: 'Restore this backup?',
+              destructive: true,
+            ),
             content: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Date: ${_dateFormat.format(preview.createdAt)}',
-                    style: theme.textTheme.bodyMedium),
-                Text('App Version: ${preview.appVersion}',
-                    style: theme.textTheme.bodyMedium),
-                Text('Platform: ${preview.platform}',
-                    style: theme.textTheme.bodyMedium),
+                Text(
+                  'Date: ${_dateFormat.format(preview.createdAt)}',
+                  style: theme.textTheme.bodyMedium,
+                ),
+                Text(
+                  'App Version: ${preview.appVersion}',
+                  style: theme.textTheme.bodyMedium,
+                ),
+                Text(
+                  'Platform: ${preview.platform}',
+                  style: theme.textTheme.bodyMedium,
+                ),
                 const SizedBox(height: 16),
                 Text(
                   'Current data will be replaced. Rollback backup auto-created.',
                   style: TextStyle(
-                      color: theme.colorScheme.error,
-                      fontWeight: FontWeight.w500),
+                    color: theme.colorScheme.error,
+                    fontWeight: FontWeight.w500,
+                  ),
                 ),
               ],
             ),
@@ -200,9 +211,9 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Restore failed: $e')),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('Restore failed: $e')));
       }
     }
   }
@@ -214,60 +225,79 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
     final theme = Theme.of(context);
 
     return Scaffold(
-        appBar: AppBar(title: const Text('Storage & Backup')),
-        body: backupProgress != null
-            ? _buildProgressState(backupProgress, theme)
-            : ListView(
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 40),
-                children: [
-                    AccountBanner(
-                        scene: CardScene.cloudSync,
-                        label: 'Local files',
-                        leading: const Icon(Icons.folder_copy_outlined,
-                            color: Colors.white),
-                        title: settings.lastBackupDate == null
-                            ? 'No backup recorded'
-                            : 'Last backup',
-                        detail: settings.lastBackupDate == null
-                            ? 'Save a copy before you change devices.'
-                            : _dateFormat
-                                .format(settings.lastBackupDate!.toLocal())),
-                    const SizedBox(height: 16),
-                    Row(children: [
-                      Expanded(
-                          child: FilledButton.tonalIcon(
-                              onPressed: _handleCreateBackup,
-                              style: FilledButton.styleFrom(
-                                  minimumSize: const Size(0, 48)),
-                              icon: const Icon(Icons.backup_outlined, size: 18),
-                              label: const Text('Create backup',
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis))),
-                      const SizedBox(width: 12),
-                      Expanded(
-                          child: OutlinedButton.icon(
-                              onPressed: _handleRestoreBackup,
-                              style: OutlinedButton.styleFrom(
-                                  minimumSize: const Size(0, 48)),
-                              icon: const Icon(Icons.restore_rounded, size: 18),
-                              label: const Text('Restore',
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis)))
-                    ]),
-                    AccountSection('More options', [
-                      ListTile(
-                          leading: const Icon(Icons.data_object_rounded),
-                          title: const Text('Export JSON'),
-                          subtitle: const Text(
-                              'Readable file with personal data. Keep it private.'),
-                          onTap: _handleCreateJsonBackup,
-                          trailing: const Icon(Icons.chevron_right))
-                    ]),
-                    const SizedBox(height: 18),
-                    Text(
-                        'Save an Attendify backup (.atfy) or preview a file before replacing your data. Keep a copy outside the app before uninstalling.',
-                        style: theme.textTheme.bodySmall)
-                  ]));
+      appBar: AppBar(title: const Text('Storage & Backup')),
+      body: backupProgress != null
+          ? _buildProgressState(backupProgress, theme)
+          : ListView(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 40),
+              children: [
+                AccountBanner(
+                  scene: CardScene.cloudSync,
+                  label: 'Local files',
+                  leading: const Icon(
+                    Icons.folder_copy_outlined,
+                    color: Colors.white,
+                  ),
+                  title: settings.lastBackupDate == null
+                      ? 'No backup recorded'
+                      : 'Last backup',
+                  detail: settings.lastBackupDate == null
+                      ? 'Save a copy before you change devices.'
+                      : _dateFormat.format(settings.lastBackupDate!.toLocal()),
+                ),
+                const SizedBox(height: 16),
+                Row(
+                  children: [
+                    Expanded(
+                      child: FilledButton.tonalIcon(
+                        onPressed: _handleCreateBackup,
+                        style: FilledButton.styleFrom(
+                          minimumSize: const Size(0, 48),
+                        ),
+                        icon: const Icon(Icons.backup_outlined, size: 18),
+                        label: const Text(
+                          'Create backup',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: _handleRestoreBackup,
+                        style: OutlinedButton.styleFrom(
+                          minimumSize: const Size(0, 48),
+                        ),
+                        icon: const Icon(Icons.restore_rounded, size: 18),
+                        label: const Text(
+                          'Restore',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                AccountSection('More options', [
+                  ListTile(
+                    leading: const Icon(Icons.data_object_rounded),
+                    title: const Text('Export JSON'),
+                    subtitle: const Text(
+                      'Readable file with personal data. Keep it private.',
+                    ),
+                    onTap: _handleCreateJsonBackup,
+                    trailing: const Icon(Icons.chevron_right),
+                  ),
+                ]),
+                const SizedBox(height: 18),
+                Text(
+                  'Save an Attendify backup (.atfy) or preview a file before replacing your data. Keep a copy outside the app before uninstalling.',
+                  style: theme.textTheme.bodySmall,
+                ),
+              ],
+            ),
+    );
   }
 
   Widget _buildProgressState(double progress, ThemeData theme) {
@@ -288,7 +318,7 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
           Text(
             '${(progress * 100).toStringAsFixed(0)}%',
             style: theme.textTheme.headlineMedium?.copyWith(
-              fontFamily: 'JetBrains Mono',
+              fontFeatures: const [FontFeature.tabularFigures()],
               fontWeight: FontWeight.bold,
               color: theme.colorScheme.primary,
             ),
@@ -296,8 +326,9 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
           const SizedBox(height: 8),
           Text(
             'Processing data...',
-            style: theme.textTheme.bodyMedium
-                ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
           ),
         ],
       ),

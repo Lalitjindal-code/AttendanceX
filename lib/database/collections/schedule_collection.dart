@@ -1,5 +1,6 @@
 import 'package:isar_community/isar.dart';
 import '../../core/enums/lecture_type.dart';
+import '../../core/utils/map_coercion.dart';
 
 part 'schedule_collection.g.dart';
 
@@ -76,19 +77,19 @@ class Schedule {
 
   factory Schedule.fromMap(Map<String, dynamic> map) {
     return Schedule()
-      ..id = map['id'] ?? Isar.autoIncrement
-      ..semesterId = map['semesterId'] ?? 0
-      ..dayOfWeek = map['dayOfWeek'] ?? 1
-      ..subjectId = map['subjectId'] ?? 0
-      ..startTime = map['startTime'] ?? '09:00'
-      ..endTime = map['endTime'] ?? '10:00'
-      ..room = map['room']
-      ..facultyOverride = map['facultyOverride']
-      ..type = LectureType.values.firstWhere((e) => e.name == map['type'],
-          orElse: () => LectureType.lecture)
-      ..order = map['order'] ?? 0
-      ..createdAt = map['createdAt'] != null
-          ? DateTime.fromMillisecondsSinceEpoch(map['createdAt'])
-          : DateTime.now();
+      ..id = mapInt(map, 'id', Isar.autoIncrement)
+      ..semesterId = mapInt(map, 'semesterId', 0)
+      ..dayOfWeek = mapInt(map, 'dayOfWeek', 1)
+      ..subjectId = mapInt(map, 'subjectId', 0)
+      ..startTime = mapString(map, 'startTime', '09:00')
+      ..endTime = mapString(map, 'endTime', '10:00')
+      ..room = mapStringOrNull(map, 'room')
+      ..facultyOverride = mapStringOrNull(map, 'facultyOverride')
+      ..type = LectureType.values.firstWhere(
+        (e) => e.name == map['type'],
+        orElse: () => LectureType.lecture,
+      )
+      ..order = mapInt(map, 'order', 0)
+      ..createdAt = mapEpoch(map, 'createdAt');
   }
 }

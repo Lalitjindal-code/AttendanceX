@@ -5,8 +5,8 @@
 **Offline-first attendance tracker, timetable manager, and academic planner for college students.**
 
 [![Flutter CI](https://github.com/Lalitjindal-code/Attendify/actions/workflows/ci.yml/badge.svg)](https://github.com/Lalitjindal-code/Attendify/actions/workflows/ci.yml)
-[![Flutter](https://img.shields.io/badge/Flutter-3.22+-02569B?logo=flutter&logoColor=white)](https://flutter.dev/)
-[![Dart](https://img.shields.io/badge/Dart-3.3+-0175C2?logo=dart&logoColor=white)](https://dart.dev/)
+[![Flutter](https://img.shields.io/badge/Flutter-3.38.4+-02569B?logo=flutter&logoColor=white)](https://flutter.dev/)
+[![Dart](https://img.shields.io/badge/Dart-3.10.3+-0175C2?logo=dart&logoColor=white)](https://dart.dev/)
 [![Version](https://img.shields.io/badge/Version-1.2.0%2B6-0F6E7A)](docs/CHANGELOG.md)
 [![License: MIT](https://img.shields.io/badge/License-MIT-0F6E7A.svg)](LICENSE)
 
@@ -32,17 +32,21 @@
   <img src="assets/screenshots/settings.jpg" width="195" alt="Attendify Settings" />
 </div>
 
+<p align="center"><sub>Preview screenshots are from an earlier build; the current UI may differ. Fresh demo-data screenshots are pending.</sub></p>
+
 ---
 
 ## Overview
 
 Attendify helps college students stay on top of attendance goals without spreadsheets or guesswork. Built with **Flutter**, **Riverpod**, **Isar Community NoSQL**, and **Firebase**, it combines fast local-first persistence with per-account cloud sync, an Android Jetpack Glance home screen widget, OCR/QR timetable imports, and detailed analytics.
 
+> **Platform support:** Attendify is currently an **Android** app. The `ios/` folder is the default Flutter scaffold and iOS is **not supported or shippable** yet (no push entitlement, Google Sign-In URL scheme, or App Tracking Transparency setup).
+
 ---
 
 ## What's New in v1.2.0
 
-- **Hardened Cloud Security & Quotas**: Field-level validation, email ownership binding, and server-enforced backup chunk quotas (`0..63` chunks × `512 KiB`) deployed to Firestore and verified against the Firestore Emulator (`19/19`).
+- **Hardened Cloud Security & Quotas**: Field-level validation, email ownership binding, and server-enforced backup chunk quotas (`0..63` chunks × `512 KiB`) defined in `firestore.rules`; the expanded rules checks must be re-run against the Firestore Emulator after the latest rules changes, and production deployment is tracked in DEPLOYMENT.md.
 - **Jetpack Glance Home Widget Fixes**: `@RemoteView`-safe layouts, Ocean Slate Teal theme sync (Light/Dark/AMOLED), larger `Present`/`Absent` touch targets, and automatic same-day rollover reset.
 - **Ocean Slate Teal UI Polish**: Consistent progress bars across Dashboard/Subjects/Calendar/Planner, unified modal dialog headers, adaptive animated splash screen (`0.3×` first launch, `0.6×` returning), and a new **Check for updates** button in Settings.
 - **Calendar & Sync Reliability**: Fixed `TableCalendar` date-tap assertion bug, auto-flushing offline `sync_pending` on reconnect, immediate Admin Panel user registration, and auto-pruning of old local `.atfy` backups (keeps latest 3).
@@ -85,7 +89,7 @@ Attendify helps college students stay on top of attendance goals without spreads
 
 | Layer | Technology |
 |---|---|
-| **App Framework** | Flutter `>= 3.22` (CI pinned `3.41.9`), Material 3, Dart `>= 3.3` |
+| **App Framework** | Flutter `>= 3.38.4` (CI pinned `3.50.4`), Material 3, Dart `>= 3.10.3` |
 | **State & Routing** | Riverpod (`flutter_riverpod`, `riverpod_annotation`), GoRouter |
 | **Local Database** | Isar (`isar_community` `3.3.2`) — 7 collections, offline-first |
 | **Cloud & Auth** | Firebase Auth, Cloud Firestore, Firebase Messaging, Remote Config, Crashlytics |
@@ -102,7 +106,7 @@ Attendify helps college students stay on top of attendance goals without spreads
 Attendify/
 ├── android/app/src/main/kotlin/.../widget/   # Jetpack Glance home widget & scheduler
 ├── assets/screenshots/                       # README preview screenshots
-├── backend/api/                              # Serverless admin endpoints (remind, users)
+├── backend/api/                              # Serverless endpoints (remind, users, account)
 ├── docs/                                     # Security, privacy, audit, changelog & release docs
 ├── landing/                                  # Marketing landing page & hosted privacy/terms
 ├── lib/
@@ -115,7 +119,7 @@ Attendify/
 │   │                                         #   profile, notifications, support, admin)
 │   ├── navigation/                           # GoRouter routes, guards & shell scaffold
 │   └── services/                             # Widget, notification, FCM, update & prefs
-├── test/                                     # Unit, widget, and golden tests (231 tests)
+├── test/                                     # Unit, widget, and golden tests
 ├── tool/                                     # Isolated Isar codegen, Firebase & release checks
 └── firestore.rules                           # Role-based Firestore rules & backup quota checks
 ```
@@ -126,8 +130,8 @@ Attendify/
 
 ### Prerequisites
 
-- [Flutter SDK](https://flutter.dev/docs/get-started/install) `>= 3.22.0` (CI uses `3.41.9`)
-- Dart SDK `>= 3.3.0`
+- [Flutter SDK](https://flutter.dev/docs/get-started/install) `>= 3.38.4` (CI uses `3.50.4`)
+- Dart SDK `>= 3.10.3`
 - Android Studio / VS Code with Android SDK (compileSdk `36`, Java `17`)
 - Node.js `>= 22` (only for `backend/` tests and Firestore rules checks)
 - Firebase configuration files (**not committed**): `android/app/google-services.json` and `android/key.properties` (for signed release builds)
@@ -173,7 +177,7 @@ dart tool/generate_isar.dart --check
 dart format --output=none --set-exit-if-changed lib test
 
 # Static analysis
-dart analyze lib
+dart analyze lib test tool/generate_isar.dart tool/check_firebase.dart
 
 # Unit & widget tests
 flutter test
@@ -182,11 +186,11 @@ flutter test
 firebase emulators:exec --only firestore --project demo-attendify "node backend/rules-check.js"
 ```
 
-Latest verified counts:
-- **Flutter Tests:** 231 passed, 0 failed, 0 skipped
-- **Backend Tests (`backend/`):** 7 passed, 0 failed, 0 skipped
-- **Firestore Emulator Rules (`backend/rules-check.js`):** 19 passed, 0 failed
-- **Static Analysis (`dart analyze lib`):** 0 issues
+Test suites (run them for current counts; exact numbers go stale quickly):
+- **Flutter Tests:** unit + widget + golden (`flutter test --concurrency=1`)
+- **Backend Tests (`backend/`):** `npm test`
+- **Firestore Emulator Rules (`backend/rules-check.js`):** expanded checks added; emulator re-run pending after latest rules changes
+- **Static Analysis:** 0 errors / 0 warnings (info-level lints may remain)
 
 ---
 
@@ -223,7 +227,7 @@ All attendance data is stored locally on-device first and syncs only to the sign
 
 1. Fork the repository and create a feature branch.
 2. Keep changes focused and preserve existing attendance calculation rules and backward data compatibility.
-3. Run `dart tool/generate_isar.dart --check`, `dart format --output=none --set-exit-if-changed lib test`, `dart analyze lib`, and `flutter test` before opening a pull request.
+3. Run `dart tool/generate_isar.dart --check`, `dart format --output=none --set-exit-if-changed lib test`, `dart analyze lib test tool/generate_isar.dart tool/check_firebase.dart`, and `flutter test` before opening a pull request.
 
 ---
 

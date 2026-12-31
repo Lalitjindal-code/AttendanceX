@@ -6,14 +6,15 @@ import '../../../core/config/app_config.dart';
 
 /// Keep the destination mounted under the animation so it can prepare its first frame.
 class AnimatedSplashScreen extends StatefulWidget {
-  const AnimatedSplashScreen(
-      {super.key,
-      required this.child,
-      required this.onAnimationComplete,
-      this.ready = true,
-      this.brightness,
-      this.amoled = true,
-      this.playbackRate = AnimatedSplashScreen.defaultPlaybackRate});
+  const AnimatedSplashScreen({
+    super.key,
+    required this.child,
+    required this.onAnimationComplete,
+    this.ready = true,
+    this.brightness,
+    this.amoled = true,
+    this.playbackRate = AnimatedSplashScreen.defaultPlaybackRate,
+  });
   final Widget child;
   final VoidCallback onAnimationComplete;
   final bool ready;
@@ -23,8 +24,9 @@ class AnimatedSplashScreen extends StatefulWidget {
   static const timelineMs = 2000;
   // Default returning-launch rate; first launch overrides via LaunchHost.
   static const defaultPlaybackRate = 0.6;
-  static const duration =
-      Duration(milliseconds: timelineMs ~/ defaultPlaybackRate);
+  static const duration = Duration(
+    milliseconds: timelineMs ~/ defaultPlaybackRate,
+  );
   @override
   State<AnimatedSplashScreen> createState() => _AnimatedSplashScreenState();
 }
@@ -33,12 +35,13 @@ class _AnimatedSplashScreenState extends State<AnimatedSplashScreen>
     with SingleTickerProviderStateMixin {
   static const handoff = 1750 / AnimatedSplashScreen.timelineMs;
   late final AnimationController _clock = AnimationController(
-      vsync: this,
-      duration: Duration(
-          milliseconds:
-              (AnimatedSplashScreen.timelineMs / widget.playbackRate).round()),
-      animationBehavior: AnimationBehavior.preserve)
-    ..addListener(_tick);
+    vsync: this,
+    duration: Duration(
+      milliseconds: (AnimatedSplashScreen.timelineMs / widget.playbackRate)
+          .round(),
+    ),
+    animationBehavior: AnimationBehavior.preserve,
+  )..addListener(_tick);
   bool _started = false,
       _reduced = false,
       _tapped = false,
@@ -118,27 +121,42 @@ class _AnimatedSplashScreenState extends State<AnimatedSplashScreen>
   Widget build(BuildContext context) {
     final dark =
         (widget.brightness ?? MediaQuery.platformBrightnessOf(context)) ==
-            Brightness.dark;
-    return Stack(alignment: Alignment.topLeft, fit: StackFit.expand, children: [
-      ExcludeSemantics(
+        Brightness.dark;
+    return Stack(
+      alignment: Alignment.topLeft,
+      fit: StackFit.expand,
+      children: [
+        ExcludeSemantics(
           excluding: !_finished,
-          child: IgnorePointer(ignoring: !_finished, child: widget.child)),
-      if (!_finished)
-        FadeTransition(
-            opacity: _clock.drive(Tween(begin: 1.0, end: 0.0).chain(CurveTween(
-                curve: const Interval(handoff, 1, curve: Curves.easeInOut)))),
+          child: IgnorePointer(ignoring: !_finished, child: widget.child),
+        ),
+        if (!_finished)
+          FadeTransition(
+            opacity: _clock.drive(
+              Tween(begin: 1.0, end: 0.0).chain(
+                CurveTween(
+                  curve: const Interval(handoff, 1, curve: Curves.easeInOut),
+                ),
+              ),
+            ),
             child: SplashArtwork(
-                clock: _clock, dark: dark, amoled: widget.amoled)),
-    ]);
+              clock: _clock,
+              dark: dark,
+              amoled: widget.amoled,
+            ),
+          ),
+      ],
+    );
   }
 }
 
 class SplashArtwork extends StatelessWidget {
-  const SplashArtwork(
-      {super.key,
-      required this.dark,
-      this.amoled = false,
-      this.clock = const AlwaysStoppedAnimation(1.0)});
+  const SplashArtwork({
+    super.key,
+    required this.dark,
+    this.amoled = false,
+    this.clock = const AlwaysStoppedAnimation(1.0),
+  });
   final bool dark;
   final bool amoled;
   final Animation<double> clock;
@@ -148,42 +166,54 @@ class SplashArtwork extends StatelessWidget {
     final background = !dark
         ? Colors.white
         : amoled
-            ? Colors.black
-            : const Color(0xff0e1116);
+        ? Colors.black
+        : const Color(0xff0e1116);
     return Directionality(
-        textDirection: TextDirection.ltr,
-        child: Semantics(
-            label: 'Opening ${AppConfig.appName}',
-            excludeSemantics: true,
-            child: ColoredBox(
-                color: background,
-                child: SafeArea(
-                    child: Center(
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: SizedBox(
-                        width: 320,
-                        height: 330,
-                        child: Stack(alignment: Alignment.topCenter, children: [
-                          Positioned.fill(
-                              child: RepaintBoundary(
-                                  child: CustomPaint(
-                                      painter: AttendifyLogoPainter(
-                                          clock, background)))),
-                          Positioned(
-                              top: 226,
-                              left: 16,
-                              right: 16,
-                              child: Column(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    _Wordmark(clock: clock, dark: dark),
-                                    const SizedBox(height: 8),
-                                    _Tagline(clock: clock, dark: dark),
-                                  ])),
-                        ])),
+      textDirection: TextDirection.ltr,
+      child: Semantics(
+        label: 'Opening ${AppConfig.appName}',
+        excludeSemantics: true,
+        child: ColoredBox(
+          color: background,
+          child: SafeArea(
+            child: Center(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: SizedBox(
+                  width: 320,
+                  height: 330,
+                  child: Stack(
+                    alignment: Alignment.topCenter,
+                    children: [
+                      Positioned.fill(
+                        child: RepaintBoundary(
+                          child: CustomPaint(
+                            painter: AttendifyLogoPainter(clock, background),
+                          ),
+                        ),
+                      ),
+                      Positioned(
+                        top: 226,
+                        left: 16,
+                        right: 16,
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            _Wordmark(clock: clock, dark: dark),
+                            const SizedBox(height: 8),
+                            _Tagline(clock: clock, dark: dark),
+                          ],
+                        ),
+                      ),
+                    ],
                   ),
-                )))));
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
   }
 }
 
@@ -195,26 +225,39 @@ class _Tagline extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     const total = AnimatedSplashScreen.timelineMs;
-    final reveal = clock.drive(CurveTween(
-        curve: const Interval(1500 / total, 1750 / total,
-            curve: Curves.easeOutCubic)));
+    final reveal = clock.drive(
+      CurveTween(
+        curve: const Interval(
+          1500 / total,
+          1750 / total,
+          curve: Curves.easeOutCubic,
+        ),
+      ),
+    );
     return FadeTransition(
-        opacity: reveal,
-        child: AnimatedBuilder(
-            animation: reveal,
-            builder: (_, child) => Transform.translate(
-                offset: Offset(0, 8 * (1 - reveal.value)), child: child),
-            child: Text('Track smarter. Stay on target.',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                    inherit: false,
-                    fontFamily: 'PlusJakartaSans',
-                    fontSize: 13,
-                    fontWeight: FontWeight.w500,
-                    letterSpacing: 0.2,
-                    color: dark
-                        ? Colors.white.withValues(alpha: 0.58)
-                        : const Color(0xff0f172a).withValues(alpha: 0.55)))));
+      opacity: reveal,
+      child: AnimatedBuilder(
+        animation: reveal,
+        builder: (_, child) => Transform.translate(
+          offset: Offset(0, 8 * (1 - reveal.value)),
+          child: child,
+        ),
+        child: Text(
+          'Track smarter. Stay on target.',
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            inherit: false,
+            fontFamily: 'PlusJakartaSans',
+            fontSize: 13,
+            fontWeight: FontWeight.w500,
+            letterSpacing: 0.2,
+            color: dark
+                ? Colors.white.withValues(alpha: 0.58)
+                : const Color(0xff0f172a).withValues(alpha: 0.55),
+          ),
+        ),
+      ),
+    );
   }
 }
 
@@ -228,38 +271,56 @@ class _Wordmark extends StatelessWidget {
   Widget build(BuildContext context) {
     const name = AppConfig.appName;
     final style = TextStyle(
-        inherit: false,
-        fontFamily: 'PlusJakartaSans',
-        fontSize: 34,
-        fontWeight: FontWeight.w800,
-        letterSpacing: -1.2,
-        color: dark ? Colors.white : const Color(0xff0f172a));
+      inherit: false,
+      fontFamily: 'PlusJakartaSans',
+      fontSize: 34,
+      fontWeight: FontWeight.w800,
+      letterSpacing: -1.2,
+      color: dark ? Colors.white : const Color(0xff0f172a),
+    );
     return FittedBox(
-        fit: BoxFit.scaleDown,
-        child: Row(mainAxisSize: MainAxisSize.min, children: [
+      fit: BoxFit.scaleDown,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
           for (var i = 0; i < name.length; i++) _letter(name[i], i, style),
-        ]));
+        ],
+      ),
+    );
   }
 
   Widget _letter(String glyph, int index, TextStyle style) {
     final start = 1250 + 26 * index;
     const total = AnimatedSplashScreen.timelineMs;
-    final reveal = clock.drive(CurveTween(
-        curve: Interval(start / total, (start + 230) / total,
-            curve: Curves.easeOutCubic)));
+    final reveal = clock.drive(
+      CurveTween(
+        curve: Interval(
+          start / total,
+          (start + 230) / total,
+          curve: Curves.easeOutCubic,
+        ),
+      ),
+    );
     return FadeTransition(
-        opacity: reveal,
-        child: AnimatedBuilder(
-            animation: reveal,
-            builder: (_, child) => Transform.translate(
-                offset: Offset(0, 14 * (1 - reveal.value)), child: child),
-            child: Text(glyph, style: style)));
+      opacity: reveal,
+      child: AnimatedBuilder(
+        animation: reveal,
+        builder: (_, child) => Transform.translate(
+          offset: Offset(0, 14 * (1 - reveal.value)),
+          child: child,
+        ),
+        child: Text(glyph, style: style),
+      ),
+    );
   }
 }
 
-double _phase(double ms, double start, double end,
-        [Curve curve = Curves.linear]) =>
-    curve.transform(((ms - start) / (end - start)).clamp(0.0, 1.0));
+double _phase(
+  double ms,
+  double start,
+  double end, [
+  Curve curve = Curves.linear,
+]) => curve.transform(((ms - start) / (end - start)).clamp(0.0, 1.0));
 
 /// One continuous stroke, sampled from elapsed time rather than frame count.
 /// Coordinates are in logical pixels relative to the centre of the letter.
@@ -272,7 +333,7 @@ class CheckInMotion {
   static const docked = [
     Offset(24.5, 38),
     Offset(33.75, 47.5),
-    Offset(52.25, 27.5)
+    Offset(52.25, 27.5),
   ];
   static const tick = [Offset(-53, 1), Offset(-16, 38), Offset(54, -36)];
 
@@ -283,7 +344,9 @@ class CheckInMotion {
     if (ms <= 260) return Offset(-4 - 98 * t, 100 - 409 * t + 294 * t * t);
     final u = _phase(ms, 260, 320);
     return Offset(
-        -102 - 22.6 * u + 28.6 * u * u, (-15 + 11.31 * u) * (1 - u) * (1 - u));
+      -102 - 22.6 * u + 28.6 * u * u,
+      (-15 + 11.31 * u) * (1 - u) * (1 - u),
+    );
   }
 
   double get spread => _phase(ms, 320, 615, const Cubic(.25, .13, .53, 1));
@@ -295,7 +358,8 @@ class CheckInMotion {
   static double penY(double u) {
     if (u <= 0 || u >= 1) return 0;
     final bend = math.sin(math.pi * u);
-    final sweep = 6.1 * math.sin(3.3 * math.pi * u - .95) +
+    final sweep =
+        6.1 * math.sin(3.3 * math.pi * u - .95) +
         2.9 * math.sin(6.5 * math.pi * u + .6);
     return bend * (sweep + 1.1 * math.sin(11 * math.pi * u)) +
         3.2 * math.sin(2 * math.pi * u);
@@ -342,60 +406,81 @@ class AttendifyLogoPainter extends CustomPainter {
   static const _sky = Color(0xff60a5fa);
   static const _center = CheckInMotion.badge;
   // Trace from behind the tick up to the crown, then down the left stem.
-  static final _arch = (Path()
-        ..moveTo(28, 12.5)
-        ..lineTo(2.25, -48.25)
-        ..quadraticBezierTo(0, -53, -2.25, -48.25)
-        ..lineTo(-48.75, 50.75))
-      .computeMetrics()
-      .first;
-  static final _bar = (Path()
-        ..moveTo(25.5, 43.5)
-        ..cubicTo(-18.75, 21.25, -28, 49.25, -48.25, 55))
-      .computeMetrics()
-      .first;
-  static final _blue = ui.Gradient.linear(const Offset(0, -71),
-      const Offset(-48, 71), const [Color(0xff3b82f6), Color(0xff3730a3)]);
-  static final _teal = ui.Gradient.linear(const Offset(28, 8),
-      const Offset(48, 67), const [_mint, Color(0xff0d9488)]);
-  static final _navy = ui.Gradient.linear(const Offset(-42, 42),
-      const Offset(-18, 53), const [Color(0xff10275e), Color(0xff1e3a8a)]);
+  static final _arch =
+      (Path()
+            ..moveTo(28, 12.5)
+            ..lineTo(2.25, -48.25)
+            ..quadraticBezierTo(0, -53, -2.25, -48.25)
+            ..lineTo(-48.75, 50.75))
+          .computeMetrics()
+          .first;
+  static final _bar =
+      (Path()
+            ..moveTo(25.5, 43.5)
+            ..cubicTo(-18.75, 21.25, -28, 49.25, -48.25, 55))
+          .computeMetrics()
+          .first;
+  static final _blue = ui.Gradient.linear(
+    const Offset(0, -71),
+    const Offset(-48, 71),
+    const [Color(0xff3b82f6), Color(0xff3730a3)],
+  );
+  static final _teal = ui.Gradient.linear(
+    const Offset(28, 8),
+    const Offset(48, 67),
+    const [_mint, Color(0xff0d9488)],
+  );
+  static final _navy = ui.Gradient.linear(
+    const Offset(-42, 42),
+    const Offset(-18, 53),
+    const [Color(0xff10275e), Color(0xff1e3a8a)],
+  );
   static final _thread = ui.Gradient.linear(
-      CheckInMotion.start,
-      CheckInMotion.end,
-      const [_sky, Color(0xff6ee7ff), _mint],
-      const [0, .5, 1]);
+    CheckInMotion.start,
+    CheckInMotion.end,
+    const [_sky, Color(0xff6ee7ff), _mint],
+    const [0, .5, 1],
+  );
   static final _threadLight = ui.Gradient.linear(
-      CheckInMotion.start,
-      CheckInMotion.end,
-      const [Color(0xff3730a3), Color(0xff2563eb), Color(0xff0d9488)],
-      const [0, .5, 1]);
-  static final _light = ui.Gradient.radial(Offset.zero, 1, const [
-    Colors.white,
-    Color(0x70ffffff),
-    Color(0x18ffffff),
-    Color(0x00ffffff)
-  ], const [
-    0,
-    .21,
-    .63,
-    1
-  ]);
+    CheckInMotion.start,
+    CheckInMotion.end,
+    const [Color(0xff3730a3), Color(0xff2563eb), Color(0xff0d9488)],
+    const [0, .5, 1],
+  );
+  static final _light = ui.Gradient.radial(
+    Offset.zero,
+    1,
+    const [
+      Colors.white,
+      Color(0x70ffffff),
+      Color(0x18ffffff),
+      Color(0x00ffffff),
+    ],
+    const [0, .21, .63, 1],
+  );
 
   // A small radial falloff avoids full-screen blur and offscreen saveLayers.
   void _halo(
-      Canvas canvas, Offset at, double radius, Color color, double alpha) {
+    Canvas canvas,
+    Offset at,
+    double radius,
+    Color color,
+    double alpha,
+  ) {
     if (alpha <= 0) return;
     canvas.save();
     canvas.translate(at.dx, at.dy);
     canvas.scale(radius);
     canvas.drawCircle(
-        Offset.zero,
-        1,
-        Paint()
-          ..shader = _light
-          ..colorFilter = ColorFilter.mode(
-              color.withValues(alpha: alpha), BlendMode.modulate));
+      Offset.zero,
+      1,
+      Paint()
+        ..shader = _light
+        ..colorFilter = ColorFilter.mode(
+          color.withValues(alpha: alpha),
+          BlendMode.modulate,
+        ),
+    );
     canvas.restore();
   }
 
@@ -425,7 +510,8 @@ class AttendifyLogoPainter extends CustomPainter {
         final pos = CheckInMotion.flight(time);
         final tangent =
             CheckInMotion.flight(time + 1) - CheckInMotion.flight(time - 1);
-        final normal = Offset(-tangent.dy, tangent.dx) *
+        final normal =
+            Offset(-tangent.dy, tangent.dx) *
             (radius * .60 * (1 - u) / math.max(.001, tangent.distance));
         final edge = pos + normal;
         if (i == 0) {
@@ -442,31 +528,40 @@ class AttendifyLogoPainter extends CustomPainter {
       final tail = CheckInMotion.flight(ms - length);
       final tint = dark ? const Color(0xff89d9ff) : const Color(0xff3b82f6);
       final pen = Paint()
-        ..shader = ui.Gradient.linear(head, tail,
-            [tint.withValues(alpha: .9 * fade), _sky.withValues(alpha: 0)]);
+        ..shader = ui.Gradient.linear(head, tail, [
+          tint.withValues(alpha: .9 * fade),
+          _sky.withValues(alpha: 0),
+        ]);
       canvas.drawPath(trail, pen);
       canvas.drawPath(
-          trail,
-          Paint()
-            ..style = PaintingStyle.stroke
-            ..strokeWidth = radius * 1.25
-            ..strokeJoin = StrokeJoin.round
-            ..shader = ui.Gradient.linear(head, tail, [
-              _sky.withValues(alpha: .14 * fade),
-              _sky.withValues(alpha: 0)
-            ]));
+        trail,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = radius * 1.25
+          ..strokeJoin = StrokeJoin.round
+          ..shader = ui.Gradient.linear(head, tail, [
+            _sky.withValues(alpha: .14 * fade),
+            _sky.withValues(alpha: 0),
+          ]),
+      );
     }
     if (ms < 320) _spark(canvas, head, radius, _sky, 1);
   }
 
   void _spark(
-      Canvas canvas, Offset point, double r, Color color, double intensity) {
+    Canvas canvas,
+    Offset point,
+    double r,
+    Color color,
+    double intensity,
+  ) {
     _halo(canvas, point, r * 6.5, color, (dark ? .82 : .38) * intensity);
     canvas.drawCircle(
-        point,
-        r,
-        Paint()
-          ..color = (dark ? Colors.white : color).withValues(alpha: intensity));
+      point,
+      r,
+      Paint()
+        ..color = (dark ? Colors.white : color).withValues(alpha: intensity),
+    );
   }
 
   // Include the exact 34% corner of the check. Only the moving tip needs
@@ -477,7 +572,7 @@ class AttendifyLogoPainter extends CustomPainter {
       u: u,
       ink: const CheckInMotion(615).trace(u),
       tick: const CheckInMotion(965).trace(u),
-      width: CheckInMotion.pressure(u)
+      width: CheckInMotion.pressure(u),
     );
   }, growable: false);
   void _string(Canvas canvas, CheckInMotion motion) {
@@ -495,9 +590,13 @@ class AttendifyLogoPainter extends CustomPainter {
         final tip = sample.u >= limit;
         final pos = tip
             ? c
-            : Offset.lerp(sample.ink + Offset(0, motion.deflection(sample.u)),
-                sample.tick, fold)!;
-        final half = (tip ? CheckInMotion.pressure(limit) : sample.width) *
+            : Offset.lerp(
+                sample.ink + Offset(0, motion.deflection(sample.u)),
+                sample.tick,
+                fold,
+              )!;
+        final half =
+            (tip ? CheckInMotion.pressure(limit) : sample.width) *
             .5 *
             (1 - fold);
         if (i == 0) {
@@ -544,9 +643,11 @@ class AttendifyLogoPainter extends CustomPainter {
       final radius = 30.75 * badgeScale(ms);
       if (radius > 0) {
         canvas.save();
-        canvas.clipPath(Path()
-          ..addOval(
-              Rect.fromCircle(center: motion.badgeCenter, radius: radius)));
+        canvas.clipPath(
+          Path()..addOval(
+            Rect.fromCircle(center: motion.badgeCenter, radius: radius),
+          ),
+        );
         canvas.drawPath(path, pen..shader = null);
         canvas.restore();
       }
@@ -557,18 +658,29 @@ class AttendifyLogoPainter extends CustomPainter {
     if (dots > 0) {
       for (var i = 0; i < 5; i++) {
         final position = i / 4;
-        final strength = dots *
-            ((motion.spread - position + (i == 4 ? .06 : 0)) * 16)
-                .clamp(0.0, 1.0);
+        final strength =
+            dots *
+            ((motion.spread - position + (i == 4 ? .06 : 0)) * 16).clamp(
+              0.0,
+              1.0,
+            );
         if (strength == 0) continue;
         final anchor = motion.trace(position);
-        canvas.drawCircle(anchor, 1.95 * strength,
-            Paint()..color = dark ? Colors.white : const Color(0xff2563eb));
+        canvas.drawCircle(
+          anchor,
+          1.95 * strength,
+          Paint()..color = dark ? Colors.white : const Color(0xff2563eb),
+        );
       }
     }
     if (ms < 685) {
-      _spark(canvas, c, 3.7, Color.lerp(_sky, _mint, motion.spread)!,
-          1 - _phase(ms, 595, 685));
+      _spark(
+        canvas,
+        c,
+        3.7,
+        Color.lerp(_sky, _mint, motion.spread)!,
+        1 - _phase(ms, 595, 685),
+      );
     }
     if (ms > 605 && ms < 1145) {
       final u = _phase(ms, 605, 965, Curves.easeInOut);
@@ -587,15 +699,16 @@ class AttendifyLogoPainter extends CustomPainter {
       final from = motion.trace(math.max(0, u - .19));
       if ((tip - from).distance > 1) {
         canvas.drawPath(
-            tail,
-            Paint()
-              ..style = PaintingStyle.stroke
-              ..strokeCap = StrokeCap.round
-              ..strokeWidth = 2 + motion.fold * 1.5
-              ..shader = ui.Gradient.linear(from, tip, [
-                color.withValues(alpha: 0),
-                (dark ? Colors.white : _mint).withValues(alpha: intensity)
-              ]));
+          tail,
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeCap = StrokeCap.round
+            ..strokeWidth = 2 + motion.fold * 1.5
+            ..shader = ui.Gradient.linear(from, tip, [
+              color.withValues(alpha: 0),
+              (dark ? Colors.white : _mint).withValues(alpha: intensity),
+            ]),
+        );
       }
       _spark(canvas, tip, 4.3, color, intensity);
     }
@@ -610,8 +723,13 @@ class AttendifyLogoPainter extends CustomPainter {
     final glow =
         _phase(ms, 960, 1165) * (1 - _phase(ms, 1180, 1750, Curves.easeOut));
     if (dark) {
-      _halo(canvas, const Offset(-13, -5), 117, const Color(0xff3166ff),
-          .15 * arc + .32 * glow);
+      _halo(
+        canvas,
+        const Offset(-13, -5),
+        117,
+        const Color(0xff3166ff),
+        .15 * arc + .32 * glow,
+      );
       _halo(canvas, center, 84, _mint, .12 * pop + .35 * glow);
     }
     final pen = Paint()
@@ -646,12 +764,13 @@ class AttendifyLogoPainter extends CustomPainter {
     if (ms >= 1150 && ms < 1750) {
       final pulse = _phase(ms, 1150, 1750, Curves.easeOut);
       canvas.drawCircle(
-          center,
-          30.75 * (1.15 + .45 * pulse),
-          Paint()
-            ..style = PaintingStyle.stroke
-            ..strokeWidth = 2
-            ..color = _mint.withValues(alpha: .5 * (1 - pulse)));
+        center,
+        30.75 * (1.15 + .45 * pulse),
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2
+          ..color = _mint.withValues(alpha: .5 * (1 - pulse)),
+      );
     }
   }
 

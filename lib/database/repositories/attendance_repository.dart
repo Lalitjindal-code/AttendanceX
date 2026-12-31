@@ -5,7 +5,8 @@ import '../../core/errors/app_exception.dart';
 import '../collections/attendance_collection.dart';
 import '../collections/attendance_history_collection.dart';
 import '../collections/schedule_collection.dart';
-import '../../services/widget_service.dart';
+import '../collections/subject_collection.dart';
+import '../../core/utils/widget_refresh.dart';
 
 /// Repository for [Attendance] and [AttendanceHistory] operations.
 ///
@@ -29,6 +30,24 @@ class AttendanceRepository {
   static bool isSameCalendarDay(DateTime a, DateTime b) =>
       a.year == b.year && a.month == b.month && a.day == b.day;
 
+  /// Canonical stored form for an attendance date: local midnight of the
+  /// calendar day the caller meant. Legacy rows may hold UTC midnight;
+  /// queries match by calendar day so both forms are found, and rows
+  /// convert to canonical form on their next write. No migration.
+  static DateTime calendarDay(DateTime d) => DateTime(d.year, d.month, d.day);
+
+  /// Inclusive instant window that certainly contains every stored form
+  /// (local or legacy UTC midnight) of calendar [day], so day queries use
+  /// the date index instead of scanning a whole semester/subject. Callers
+  /// still apply [isSameCalendarDay], so semantics are unchanged.
+  static (DateTime, DateTime) _dayWindow(DateTime day) {
+    final d = calendarDay(day);
+    return (
+      DateTime(d.year, d.month, d.day - 1),
+      DateTime(d.year, d.month, d.day + 2),
+    );
+  }
+
   /// Returns an existing attendance record for [subjectId] on [date] within
   /// [semesterId], or `null` if none exists.
   Future<Attendance?> findExistingForSubjectOnDate({
@@ -37,11 +56,14 @@ class AttendanceRepository {
     required DateTime date,
     bool includePending = false,
   }) async {
+    final (from, to) = _dayWindow(date);
     final records = await _isar.attendances
         .filter()
         .semesterIdEqualTo(semesterId)
         .and()
         .subjectIdEqualTo(subjectId)
+        .and()
+        .dateBetween(from, to)
         .findAll();
 
     for (final record in records) {
@@ -63,11 +85,14 @@ class AttendanceRepository {
     bool isExtraClass = false,
   }) async {
     await _isar.writeTxn(() async {
+      final (from, to) = _dayWindow(attendance.date);
       final existing = await _isar.attendances
           .filter()
           .semesterIdEqualTo(attendance.semesterId)
           .and()
           .subjectIdEqualTo(attendance.subjectId)
+          .and()
+          .dateBetween(from, to)
           .findAll();
 
       final duplicate = existing.where((r) {
@@ -92,8 +117,8 @@ class AttendanceRepository {
         attendance.notes = rawNote.isEmpty
             ? extraClassNoteTag
             : (rawNote.startsWith(extraClassNoteTag)
-                ? rawNote
-                : '$extraClassNoteTag $rawNote');
+                  ? rawNote
+                  : '$extraClassNoteTag $rawNote');
       }
 
       attendance.scheduleId = null;
@@ -118,7 +143,7 @@ class AttendanceRepository {
         await _isar.attendanceHistorys.put(history);
       }
     });
-    WidgetService.instance.updateWidget();
+    WidgetRefresh.request();
   }
 
   /// Upserts an [Attendance] record and safely appends to the history log.
@@ -132,23 +157,43 @@ class AttendanceRepository {
   Future<AttendanceChange?> markWithUndo(Attendance attendance) =>
       _save(attendance, dashboardMark: true);
 
-  Future<AttendanceChange?> _save(Attendance attendance,
-      {required bool dashboardMark}) async {
+  Future<AttendanceChange?> _save(
+    Attendance attendance, {
+    required bool dashboardMark,
+  }) async {
+    attendance.date = calendarDay(attendance.date);
     final change = await _isar.writeTxn<AttendanceChange?>(() async {
       Attendance? existing;
 
       if (attendance.id != Isar.autoIncrement) {
         existing = await _isar.attendances.get(attendance.id);
+        if (existing == null) {
+          throw const ValidationException(
+            'This attendance record no longer exists.',
+          );
+        }
+        if (existing.semesterId != attendance.semesterId ||
+            existing.subjectId != attendance.subjectId ||
+            existing.scheduleId != attendance.scheduleId ||
+            !isSameCalendarDay(existing.date, attendance.date)) {
+          throw const ValidationException(
+            'Attendance identity cannot be changed.',
+          );
+        }
       } else if (attendance.scheduleId != null) {
         // Fallback for scheduled classes: check unique identity
-        existing = await _isar.attendances
+        final (from, to) = _dayWindow(attendance.date);
+        final sameSlot = await _isar.attendances
             .filter()
             .semesterIdEqualTo(attendance.semesterId)
             .and()
-            .dateEqualTo(attendance.date)
-            .and()
             .scheduleIdEqualTo(attendance.scheduleId)
-            .findFirst();
+            .and()
+            .dateBetween(from, to)
+            .findAll();
+        existing = sameSlot
+            .where((r) => isSameCalendarDay(r.date, attendance.date))
+            .firstOrNull;
 
         if (existing != null) {
           attendance.id = existing.id;
@@ -156,11 +201,14 @@ class AttendanceRepository {
         }
       } else {
         // Strict duplicate prevention for new manual/extra-class inserts
+        final (from, to) = _dayWindow(attendance.date);
         final candidates = await _isar.attendances
             .filter()
             .semesterIdEqualTo(attendance.semesterId)
             .and()
             .subjectIdEqualTo(attendance.subjectId)
+            .and()
+            .dateBetween(from, to)
             .findAll();
 
         final duplicate = candidates.where((r) {
@@ -192,14 +240,36 @@ class AttendanceRepository {
 
       // Do nothing if status hasn't changed (prevents duplicate history entries)
       if (existing != null && previousStatus == attendance.status) {
-        // We still save notes or other fields if they changed, but no history log.
+        // Preserve fields the caller did not explicitly set; a fresh
+        // same-status object must not wipe notes/exam type/createdAt.
+        attendance.notes ??= existing.notes;
+        attendance.holidayReason ??= existing.holidayReason;
+        attendance.examType ??= existing.examType;
+        attendance.createdAt = existing.createdAt;
         attendance.updatedAt = DateTime.now();
         await _isar.attendances.put(attendance);
         return null;
       }
+      if (existing != null) {
+        attendance.createdAt = existing.createdAt;
+        // A freshly constructed status-change object must not wipe the
+        // stored note/reason/exam type it never set (CORE2-08).
+        attendance.notes ??= existing.notes;
+        // Exam type / holiday reason only carry over within their own
+        // status; switching away from exam/holiday clears them.
+        if (attendance.status == AttendanceStatus.holiday) {
+          attendance.holidayReason ??= existing.holidayReason;
+        }
+        if (attendance.status == AttendanceStatus.exam) {
+          attendance.examType ??= existing.examType;
+        }
+      }
 
       attendance.updatedAt = DateTime.now();
       await _isar.attendances.put(attendance);
+      if (existing == null && attendance.status == AttendanceStatus.pending) {
+        return null;
+      }
 
       // Log history for the status change
       final history = AttendanceHistory()
@@ -213,13 +283,20 @@ class AttendanceRepository {
 
       final historyId = await _isar.attendanceHistorys.put(history);
       if (!dashboardMark) return null;
-      final before = existing ??
+      final before =
+          existing ??
           (Attendance.fromMap(attendance.toMap())
             ..status = AttendanceStatus.pending);
-      return AttendanceChange._(_isar, before, attendance.id, attendance.status,
-          attendance.updatedAt.microsecondsSinceEpoch, historyId);
+      return AttendanceChange._(
+        _isar,
+        before,
+        attendance.id,
+        attendance.status,
+        attendance.updatedAt.microsecondsSinceEpoch,
+        historyId,
+      );
     });
-    WidgetService.instance.updateWidget();
+    WidgetRefresh.request();
     return change;
   }
 
@@ -246,17 +323,19 @@ class AttendanceRepository {
       final before = change._before;
       before.updatedAt = DateTime.now();
       await _isar.attendances.put(before);
-      await _isar.attendanceHistorys.put(AttendanceHistory()
-        ..semesterId = before.semesterId
-        ..attendanceId = before.id
-        ..subjectId = before.subjectId
-        ..date = before.date
-        ..previousStatus = current.status
-        ..newStatus = before.status
-        ..changedAt = before.updatedAt);
+      await _isar.attendanceHistorys.put(
+        AttendanceHistory()
+          ..semesterId = before.semesterId
+          ..attendanceId = before.id
+          ..subjectId = before.subjectId
+          ..date = before.date
+          ..previousStatus = current.status
+          ..newStatus = before.status
+          ..changedAt = before.updatedAt,
+      );
       return true;
     });
-    if (restored) WidgetService.instance.updateWidget();
+    if (restored) WidgetRefresh.request();
     return restored;
   }
 
@@ -282,13 +361,27 @@ class AttendanceRepository {
 
   /// Returns a stream of all attendance records across a date range for a semester.
   Stream<List<Attendance>> watchByDateRange(
-      int semesterId, DateTime start, DateTime end) {
+    int semesterId,
+    DateTime start,
+    DateTime end,
+  ) {
+    final first = calendarDay(start);
+    final last = calendarDay(end);
     return _isar.attendances
         .filter()
         .semesterIdEqualTo(semesterId)
         .and()
-        .dateBetween(start, end)
-        .watch(fireImmediately: true);
+        .dateBetween(
+          DateTime(first.year, first.month, first.day - 1),
+          DateTime(last.year, last.month, last.day + 2),
+        )
+        .watch(fireImmediately: true)
+        .map(
+          (rows) => rows.where((r) {
+            final day = calendarDay(r.date);
+            return !day.isBefore(first) && !day.isAfter(last);
+          }).toList(),
+        );
   }
 
   /// Returns a stream of all attendance records for a semester.
@@ -301,7 +394,9 @@ class AttendanceRepository {
 
   /// Returns a stream of history for a specific subject within a semester.
   Stream<List<AttendanceHistory>> watchHistoryBySubject(
-      int semesterId, int subjectId) {
+    int semesterId,
+    int subjectId,
+  ) {
     return _isar.attendanceHistorys
         .filter()
         .semesterIdEqualTo(semesterId)
@@ -328,18 +423,22 @@ class AttendanceRepository {
         await _isar.attendances.delete(id);
       }
     });
-    WidgetService.instance.updateWidget();
+    WidgetRefresh.request();
   }
 
   /// Clears all attendance records for a specific day transactionally.
   Future<void> deleteAttendancesByDate(DateTime date, int semesterId) async {
     await _isar.writeTxn(() async {
-      final toDelete = await _isar.attendances
+      final (from, to) = _dayWindow(date);
+      final semesterRows = await _isar.attendances
           .filter()
           .semesterIdEqualTo(semesterId)
           .and()
-          .dateEqualTo(date)
+          .dateBetween(from, to)
           .findAll();
+      final toDelete = semesterRows
+          .where((r) => isSameCalendarDay(r.date, date))
+          .toList();
 
       final ids = toDelete.map((a) => a.id).toList();
 
@@ -352,11 +451,16 @@ class AttendanceRepository {
         await _isar.attendances.deleteAll(ids);
       }
     });
-    WidgetService.instance.updateWidget();
+    WidgetRefresh.request();
   }
 
-  /// Deletes all attendances that have a scheduleId, but the schedule no longer exists.
-  /// Useful for cleaning up duplicates when a user recreates their timetable.
+  /// Removes orphaned *pending* attendances whose schedule no longer
+  /// exists (e.g. after recreating a timetable).
+  ///
+  /// Safety: marked records (present/absent/medical/GT/holiday/exam) and
+  /// manual/extra-class records are user data and are NEVER deleted or
+  /// rewritten here, even when their schedule is gone. Only pending
+  /// placeholders, which carry no user-entered outcome, are cleaned up.
   Future<int> deleteOrphanedAttendances(int semesterId) async {
     int deletedCount = 0;
     await _isar.writeTxn(() async {
@@ -374,117 +478,85 @@ class AttendanceRepository {
 
       final validScheduleIds = allSchedules.map((s) => s.id).toSet();
 
-      final orphanedIds = allAttendances
-          .where((a) => !validScheduleIds.contains(a.scheduleId))
+      final orphanedPendingIds = allAttendances
+          .where(
+            (a) =>
+                !validScheduleIds.contains(a.scheduleId) &&
+                a.status == AttendanceStatus.pending,
+          )
           .map((a) => a.id)
           .toList();
 
-      if (orphanedIds.isNotEmpty) {
+      if (orphanedPendingIds.isNotEmpty) {
         await _isar.attendanceHistorys
             .filter()
-            .anyOf(orphanedIds, (q, int id) => q.attendanceIdEqualTo(id))
+            .anyOf(orphanedPendingIds, (q, int id) => q.attendanceIdEqualTo(id))
             .deleteAll();
-        await _isar.attendances.deleteAll(orphanedIds);
-        deletedCount += orphanedIds.length;
-      }
-
-      // 2. Fix manual attendances (scheduleId == null)
-      final manualAttendances = await _isar.attendances
-          .filter()
-          .semesterIdEqualTo(semesterId)
-          .and()
-          .scheduleIdIsNull()
-          .findAll();
-
-      for (final manual in manualAttendances) {
-        final dayOfWeek = manual.date.weekday;
-
-        // Find matching schedules for this subject on this day
-        final matchingSchedules = allSchedules
-            .where((s) =>
-                s.subjectId == manual.subjectId && s.dayOfWeek == dayOfWeek)
-            .toList();
-
-        if (matchingSchedules.isNotEmpty) {
-          // Check if there are scheduled attendances already on this date for these schedules
-          final existingScheduled = await _isar.attendances
-              .filter()
-              .semesterIdEqualTo(semesterId)
-              .and()
-              .dateEqualTo(manual.date)
-              .and()
-              .subjectIdEqualTo(manual.subjectId)
-              .and()
-              .scheduleIdIsNotNull()
-              .findAll();
-
-          // Find a schedule that doesn't have an attendance yet, or just use the first one
-          int? targetScheduleId;
-          for (final schedule in matchingSchedules) {
-            if (!existingScheduled.any((a) => a.scheduleId == schedule.id)) {
-              targetScheduleId = schedule.id;
-              break;
-            }
-          }
-
-          if (targetScheduleId != null) {
-            // We found a schedule slot that doesn't have attendance yet. Convert manual to this schedule.
-            manual.scheduleId = targetScheduleId;
-            manual.updatedAt = DateTime.now();
-            await _isar.attendances.put(manual);
-            deletedCount++; // Count as modified/cleaned
-          } else {
-            // All scheduled slots for this subject on this day ALREADY have attendance.
-            // Find a scheduled attendance that is currently 'pending' to receive this manual status.
-            Attendance? targetAttendance;
-            for (var a in existingScheduled) {
-              if (a.status == AttendanceStatus.pending) {
-                targetAttendance = a;
-                break;
-              }
-            }
-            targetAttendance ??= existingScheduled.first;
-
-            if (targetAttendance.status == AttendanceStatus.pending &&
-                manual.status != AttendanceStatus.pending) {
-              targetAttendance.status = manual.status;
-              targetAttendance.updatedAt = DateTime.now();
-              await _isar.attendances.put(targetAttendance);
-            }
-
-            // Delete the duplicate manual attendance
-            await _isar.attendanceHistorys
-                .filter()
-                .attendanceIdEqualTo(manual.id)
-                .deleteAll();
-            await _isar.attendances.delete(manual.id);
-            deletedCount++;
-          }
-        } else {
-          await _isar.attendanceHistorys
-              .filter()
-              .attendanceIdEqualTo(manual.id)
-              .deleteAll();
-          await _isar.attendances.delete(manual.id);
-          deletedCount++;
-        }
+        await _isar.attendances.deleteAll(orphanedPendingIds);
+        deletedCount += orphanedPendingIds.length;
       }
     });
     if (deletedCount > 0) {
-      WidgetService.instance.updateWidget();
+      WidgetRefresh.request();
     }
     return deletedCount;
   }
 
-  /// Marks the entire day (all schedules) as the specified status (GT, Medical, Holiday, or Exam).
-  Future<void> markFullDayStatus(
-      DateTime date, int semesterId, AttendanceStatus status,
-      {ExamType? examType}) async {
-    final todayUtc = DateTime.utc(date.year, date.month, date.day);
+  /// Marks the entire day (all schedules) as the specified status (GT,
+  /// Medical, Holiday, or Exam). Returns a change token for
+  /// [undoFullDay], or null when nothing changed. One mistaken tap must
+  /// be reversible (CORE2-09).
+  Future<FullDayChange?> markFullDayStatus(
+    DateTime date,
+    int semesterId,
+    AttendanceStatus status, {
+    ExamType? examType,
+  }) async {
+    final day = calendarDay(date);
     final dayOfWeek = date.weekday;
+    final entries = <_FullDayEntry>[];
 
     await _isar.writeTxn(() async {
-      // 1. Fetch schedules for this day of the week
+      Future<void> apply(
+        Attendance attendance,
+        Attendance? existing,
+        int subjectId,
+      ) async {
+        final previousStatus = existing?.status ?? AttendanceStatus.pending;
+        if (existing != null &&
+            previousStatus == status &&
+            existing.examType == examType) {
+          return;
+        }
+        final before = existing == null
+            ? null
+            : Attendance.fromMap(existing.toMap());
+        attendance.date = day;
+        attendance.status = status;
+        attendance.examType = examType;
+        attendance.updatedAt = DateTime.now();
+        await _isar.attendances.put(attendance);
+        final historyId = await _isar.attendanceHistorys.put(
+          AttendanceHistory()
+            ..semesterId = semesterId
+            ..attendanceId = attendance.id
+            ..subjectId = subjectId
+            ..date = day
+            ..previousStatus = previousStatus
+            ..newStatus = status
+            ..changedAt = attendance.updatedAt,
+        );
+        entries.add(
+          _FullDayEntry(
+            before,
+            attendance.id,
+            status,
+            attendance.updatedAt.microsecondsSinceEpoch,
+            historyId,
+          ),
+        );
+      }
+
       final schedules = await _isar.schedules
           .filter()
           .semesterIdEqualTo(semesterId)
@@ -492,80 +564,104 @@ class AttendanceRepository {
           .dayOfWeekEqualTo(dayOfWeek)
           .findAll();
 
-      // 2. Fetch existing attendances for this day
-      final existingAttendances = await _isar.attendances
+      final (from, to) = _dayWindow(day);
+      final semesterRows = await _isar.attendances
           .filter()
           .semesterIdEqualTo(semesterId)
           .and()
-          .dateEqualTo(todayUtc)
+          .dateBetween(from, to)
           .findAll();
+      final existingAttendances = semesterRows
+          .where((r) => isSameCalendarDay(r.date, day))
+          .toList();
 
+      final subjects = await _isar.subjects
+          .filter()
+          .semesterIdEqualTo(semesterId)
+          .findAll();
+      final activeSubjectIds = {
+        for (final subject in subjects)
+          if (subject.isActive) subject.id,
+      };
       for (final schedule in schedules) {
+        // Never create/overwrite attendance for inactive or deleted subjects.
+        if (!activeSubjectIds.contains(schedule.subjectId)) continue;
         final existing = existingAttendances
             .where((a) => a.scheduleId == schedule.id)
             .firstOrNull;
-
-        final previousStatus = existing?.status ?? AttendanceStatus.pending;
-
-        if (existing != null &&
-            previousStatus == status &&
-            existing.examType == examType) {
-          continue;
-        }
-
-        final attendance = existing ??
+        final attendance =
+            existing ??
             (Attendance()
               ..semesterId = semesterId
               ..scheduleId = schedule.id
               ..subjectId = schedule.subjectId
-              ..date = todayUtc
+              ..date = day
               ..createdAt = DateTime.now());
-
-        attendance.status = status;
-        attendance.examType = examType;
-        attendance.updatedAt = DateTime.now();
-        await _isar.attendances.put(attendance);
-
-        final history = AttendanceHistory()
-          ..semesterId = semesterId
-          ..attendanceId = attendance.id
-          ..subjectId = schedule.subjectId
-          ..date = todayUtc
-          ..previousStatus = previousStatus
-          ..newStatus = status
-          ..changedAt = attendance.updatedAt;
-
-        await _isar.attendanceHistorys.put(history);
+        await apply(attendance, existing, schedule.subjectId);
       }
 
-      // Also update any manual (unscheduled) attendances for this date, if they exist
+      // Also update any manual (unscheduled) attendances for this date.
       for (final attendance in existingAttendances) {
-        if (attendance.scheduleId == null) {
-          final previousStatus = attendance.status;
-          if (previousStatus == status && attendance.examType == examType) {
-            continue;
-          }
-
-          attendance.status = status;
-          attendance.examType = examType;
-          attendance.updatedAt = DateTime.now();
-          await _isar.attendances.put(attendance);
-
-          final history = AttendanceHistory()
-            ..semesterId = semesterId
-            ..attendanceId = attendance.id
-            ..subjectId = attendance.subjectId
-            ..date = todayUtc
-            ..previousStatus = previousStatus
-            ..newStatus = status
-            ..changedAt = attendance.updatedAt;
-
-          await _isar.attendanceHistorys.put(history);
+        if (attendance.scheduleId == null &&
+            activeSubjectIds.contains(attendance.subjectId)) {
+          await apply(attendance, attendance, attendance.subjectId);
         }
       }
     });
 
-    WidgetService.instance.updateWidget();
+    WidgetRefresh.request();
+    if (entries.isEmpty) return null;
+    return FullDayChange._(_isar, entries);
+  }
+
+  /// Restores every row changed by [markFullDayStatus], but only if none
+  /// of them has been touched since (stamp + status + history check,
+  /// same guard as [undoMark]). All-or-nothing.
+  Future<bool> undoFullDay(FullDayChange change) async {
+    if (!identical(_isar, change._store) || !_isar.isOpen) return false;
+    final restored = await _isar.writeTxn(() async {
+      // Verify everything before writing anything.
+      for (final entry in change._entries) {
+        final current = await _isar.attendances.get(entry.id);
+        if (current == null ||
+            current.updatedAt.microsecondsSinceEpoch != entry.stamp ||
+            current.status != entry.marked) {
+          return false;
+        }
+        final source = await _isar.attendanceHistorys.get(entry.historyId);
+        if (source?.attendanceId != entry.id) return false;
+        final newer = await _isar.attendanceHistorys
+            .filter()
+            .attendanceIdEqualTo(entry.id)
+            .idGreaterThan(entry.historyId)
+            .findFirst();
+        if (newer != null) return false;
+      }
+      for (final entry in change._entries.reversed) {
+        final current = await _isar.attendances.get(entry.id);
+        if (current == null) return false;
+        final before =
+            entry.before ??
+            (Attendance.fromMap(current.toMap())
+              ..status = AttendanceStatus.pending
+              ..examType = null);
+        before.updatedAt = DateTime.now();
+        await _isar.attendances.put(before);
+        await _isar.attendanceHistorys.put(
+          AttendanceHistory()
+            ..semesterId = before.semesterId
+            ..attendanceId = before.id
+            ..subjectId = before.subjectId
+            ..date = before.date
+            ..previousStatus = current.status
+            ..newStatus = before.status
+            ..changedAt = before.updatedAt,
+        );
+      }
+      return true;
+    });
+    if (restored) WidgetRefresh.request();
+    return restored;
   }
 
   /// Marks only the specified scheduled/manual classes for [date] with [status]
@@ -578,15 +674,71 @@ class AttendanceRepository {
     ExamType? examType,
   }) async {
     if (items.isEmpty) return;
-    final todayUtc = DateTime.utc(date.year, date.month, date.day);
+    // The same slot twice in one call must not create two records.
+    final seen = <String>{};
+    items = [
+      for (final item in items)
+        if (seen.add(
+          '${item.attendanceId ?? ''}:${item.scheduleId ?? ''}:${item.subjectId}',
+        ))
+          item,
+    ];
+    final day = calendarDay(date);
 
     await _isar.writeTxn(() async {
-      final existingAttendances = await _isar.attendances
+      final (from, to) = _dayWindow(day);
+      final semesterRows = await _isar.attendances
           .filter()
           .semesterIdEqualTo(semesterId)
           .and()
-          .dateEqualTo(todayUtc)
+          .dateBetween(from, to)
           .findAll();
+      final existingAttendances = semesterRows
+          .where((r) => isSameCalendarDay(r.date, day))
+          .toList();
+
+      // Identity validation (CORE-07): every item must belong to this
+      // semester/day before anything is written, so a stale or foreign
+      // ID can never create/overwrite another semester's record.
+      final subjects = await _isar.subjects
+          .filter()
+          .semesterIdEqualTo(semesterId)
+          .findAll();
+      final subjectIds = {for (final s in subjects) s.id};
+      final schedules = await _isar.schedules
+          .filter()
+          .semesterIdEqualTo(semesterId)
+          .findAll();
+      final scheduleById = {for (final s in schedules) s.id: s};
+      for (final item in items) {
+        if (!subjectIds.contains(item.subjectId)) {
+          throw ArgumentError(
+            'Subject ${item.subjectId} does not belong to semester $semesterId',
+          );
+        }
+        if (item.scheduleId != null) {
+          final schedule = scheduleById[item.scheduleId];
+          if (schedule == null || schedule.subjectId != item.subjectId) {
+            throw ArgumentError(
+              'Schedule ${item.scheduleId} does not match subject '
+              '${item.subjectId} in semester $semesterId',
+            );
+          }
+        }
+        if (item.attendanceId != null) {
+          final row = await _isar.attendances.get(item.attendanceId!);
+          if (row == null ||
+              row.semesterId != semesterId ||
+              row.subjectId != item.subjectId ||
+              row.scheduleId != item.scheduleId ||
+              !isSameCalendarDay(row.date, day)) {
+            throw ArgumentError(
+              'Attendance ${item.attendanceId} does not match the selected '
+              'class on this day',
+            );
+          }
+        }
+      }
 
       for (final item in items) {
         Attendance? existing;
@@ -605,14 +757,16 @@ class AttendanceRepository {
           continue;
         }
 
-        final attendance = existing ??
+        final attendance =
+            existing ??
             (Attendance()
               ..semesterId = semesterId
               ..scheduleId = item.scheduleId
               ..subjectId = item.subjectId
-              ..date = todayUtc
+              ..date = day
               ..createdAt = DateTime.now());
 
+        attendance.date = day;
         attendance.status = status;
         attendance.examType = examType;
         attendance.updatedAt = DateTime.now();
@@ -628,10 +782,11 @@ class AttendanceRepository {
           ..changedAt = attendance.updatedAt;
 
         await _isar.attendanceHistorys.put(history);
+        if (existing == null) existingAttendances.add(attendance);
       }
     });
 
-    WidgetService.instance.updateWidget();
+    WidgetRefresh.request();
   }
 }
 
@@ -643,6 +798,37 @@ class AttendanceChange {
   final int _stamp;
   final int _historyId;
   int get semesterId => _before.semesterId;
-  AttendanceChange._(this._store, this._before, this._id, this._marked,
-      this._stamp, this._historyId);
+  AttendanceChange._(
+    this._store,
+    this._before,
+    this._id,
+    this._marked,
+    this._stamp,
+    this._historyId,
+  );
+}
+
+class _FullDayEntry {
+  final Attendance? before;
+  final int id;
+  final AttendanceStatus marked;
+  final int stamp;
+  final int historyId;
+  const _FullDayEntry(
+    this.before,
+    this.id,
+    this.marked,
+    this.stamp,
+    this.historyId,
+  );
+}
+
+/// Opaque undo token returned by [AttendanceRepository.markFullDayStatus].
+class FullDayChange {
+  final Isar _store;
+  final List<_FullDayEntry> _entries;
+
+  /// Number of rows the full-day mark changed.
+  int get changedCount => _entries.length;
+  const FullDayChange._(this._store, this._entries);
 }

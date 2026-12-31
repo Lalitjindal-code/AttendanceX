@@ -1,6 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:isar_community/isar.dart';
-import '../../services/widget_service.dart';
+import '../../core/utils/widget_refresh.dart';
 import '../database_providers.dart';
 import '../collections/academic_task_collection.dart';
 import '../collections/attendance_collection.dart';
@@ -20,16 +20,41 @@ class ProfileRepository {
   ProfileRepository(this._isar);
 
   Future<int> upsertProfile(Profile profile) async {
+    if (!profile.defaultGoalPercentage.isFinite ||
+        profile.defaultGoalPercentage < 1 ||
+        profile.defaultGoalPercentage > 100) {
+      throw ArgumentError.value(
+        profile.defaultGoalPercentage,
+        'defaultGoalPercentage',
+        'Goal must be between 1 and 100',
+      );
+    }
     return _isar.writeTxn(() async {
       profile.updatedAt = DateTime.now();
-      return _isar.profiles.put(profile);
+      final id = await _isar.profiles.put(profile);
+      if (profile.isDefault) {
+        // Exactly one default profile.
+        final others = await _isar.profiles
+            .filter()
+            .isDefaultEqualTo(true)
+            .findAll();
+        for (final other in others) {
+          if (other.id != id) {
+            other.isDefault = false;
+            await _isar.profiles.put(other);
+          }
+        }
+      }
+      return id;
     });
   }
 
   Future<void> deleteProfile(int id) async {
     await _isar.writeTxn(() async {
-      final semesters =
-          await _isar.semesters.filter().profileIdEqualTo(id).findAll();
+      final semesters = await _isar.semesters
+          .filter()
+          .profileIdEqualTo(id)
+          .findAll();
       for (final semester in semesters) {
         final sid = semester.id;
         await _isar.subjects.filter().semesterIdEqualTo(sid).deleteAll();
@@ -44,7 +69,7 @@ class ProfileRepository {
       }
       await _isar.profiles.delete(id);
     });
-    WidgetService.instance.updateWidget();
+    WidgetRefresh.request();
   }
 
   Future<Profile?> getProfile(int id) async {

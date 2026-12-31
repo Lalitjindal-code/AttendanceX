@@ -4,7 +4,7 @@ import '../../engines/schedule_engine.dart';
 import '../collections/attendance_collection.dart';
 import 'package:isar_community/isar.dart';
 import '../collections/schedule_collection.dart';
-import '../../services/widget_service.dart';
+import '../../core/utils/widget_refresh.dart';
 
 /// Repository for [Schedule] operations following clean architecture constraints.
 ///
@@ -17,7 +17,9 @@ class ScheduleRepository {
   /// Returns a stream of all schedules for a specific day, sorted by order.
   /// This is specifically for the Schedule editing screen (drag-and-drop).
   Stream<List<Schedule>> watchByDaySortedByOrder(
-      int semesterId, int dayOfWeek) {
+    int semesterId,
+    int dayOfWeek,
+  ) {
     return _isar.schedules
         .filter()
         .semesterIdEqualTo(semesterId)
@@ -57,7 +59,7 @@ class ScheduleRepository {
 
   Future<void> _write(Schedule schedule, {required bool create}) async {
     await _isar.writeTxn(() => _save(schedule, create: create));
-    WidgetService.instance.updateWidget();
+    WidgetRefresh.request();
   }
 
   Future<void> importClasses(List<Schedule> items) async {
@@ -69,11 +71,13 @@ class ScheduleRepository {
         await _save(item, create: true);
       }
     });
-    WidgetService.instance.updateWidget();
+    WidgetRefresh.request();
   }
 
   Future<void> _save(Schedule schedule, {required bool create}) async {
     ScheduleEngine.validateTimeRange(schedule.startTime, schedule.endTime);
+    schedule.startTime = ScheduleEngine.normalizeTime(schedule.startTime);
+    schedule.endTime = ScheduleEngine.normalizeTime(schedule.endTime);
     if (schedule.dayOfWeek < 1 || schedule.dayOfWeek > 7) {
       throw const ValidationException('Choose a valid weekday.');
     }
@@ -82,7 +86,8 @@ class ScheduleRepository {
         !subject.isActive ||
         subject.semesterId != schedule.semesterId) {
       throw const ValidationException(
-          'Choose an active subject in this semester.');
+        'Choose an active subject in this semester.',
+      );
     }
     final previous = schedule.id == Isar.autoIncrement
         ? null
@@ -100,8 +105,10 @@ class ScheduleRepository {
       schedule.createdAt = DateTime.now();
     }
     if (create || previous?.dayOfWeek != schedule.dayOfWeek) {
-      schedule.order =
-          day.fold<int>(0, (next, e) => e.order >= next ? e.order + 1 : next);
+      schedule.order = day.fold<int>(
+        0,
+        (next, e) => e.order >= next ? e.order + 1 : next,
+      );
     }
     if (previous != null && previous.subjectId != schedule.subjectId) {
       await _detachRecords(schedule.id);
@@ -111,8 +118,10 @@ class ScheduleRepository {
 
   // Preserve past attendance as manual entries when the recurring slot disappears.
   Future<void> _detachRecords(int id) async {
-    final records =
-        await _isar.attendances.filter().scheduleIdEqualTo(id).findAll();
+    final records = await _isar.attendances
+        .filter()
+        .scheduleIdEqualTo(id)
+        .findAll();
     for (final entry in records) {
       entry.scheduleId = null;
     }
@@ -126,7 +135,7 @@ class ScheduleRepository {
       await _detachRecords(id);
       await _isar.schedules.delete(id);
     });
-    WidgetService.instance.updateWidget();
+    WidgetRefresh.request();
   }
 
   /// Batch updates the order field of multiple schedules for drag-and-drop.

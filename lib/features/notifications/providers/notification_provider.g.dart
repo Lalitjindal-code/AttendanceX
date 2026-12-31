@@ -13,14 +13,14 @@ String _$notificationOrchestratorHash() =>
 @ProviderFor(NotificationOrchestrator)
 final notificationOrchestratorProvider =
     AutoDisposeStreamNotifierProvider<NotificationOrchestrator, void>.internal(
-  NotificationOrchestrator.new,
-  name: r'notificationOrchestratorProvider',
-  debugGetCreateSourceHash: const bool.fromEnvironment('dart.vm.product')
-      ? null
-      : _$notificationOrchestratorHash,
-  dependencies: null,
-  allTransitiveDependencies: null,
-);
+      NotificationOrchestrator.new,
+      name: r'notificationOrchestratorProvider',
+      debugGetCreateSourceHash: const bool.fromEnvironment('dart.vm.product')
+          ? null
+          : _$notificationOrchestratorHash,
+      dependencies: null,
+      allTransitiveDependencies: null,
+    );
 
 typedef _$NotificationOrchestrator = AutoDisposeStreamNotifier<void>;
 // ignore_for_file: type=lint

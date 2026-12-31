@@ -10,10 +10,7 @@ class OcrTextLine {
   final String text;
   final Rect boundingBox;
 
-  const OcrTextLine({
-    required this.text,
-    required this.boundingBox,
-  });
+  const OcrTextLine({required this.text, required this.boundingBox});
 }
 
 /// Represents a single parsed schedule entry extracted from a timetable image.
@@ -69,11 +66,7 @@ class _TimeColumn {
   double bandLeft = 0;
   double bandRight = 0;
 
-  _TimeColumn({
-    required this.start,
-    required this.end,
-    required this.rect,
-  });
+  _TimeColumn({required this.start, required this.end, required this.rect});
 }
 
 class _DayRow {
@@ -111,10 +104,12 @@ class OcrTimetableService {
   static const _dayNames = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
   static final _timePattern = RegExp(
-    r'(\d{1,2}[:\.]\d{2})\s*(?:AM|PM|am|pm)?\s*[-–—to]+\s*(\d{1,2}[:\.]\d{2})\s*(?:AM|PM|am|pm)?',
+    r'(\d{1,2}[:\.]\d{2})\s*(AM|PM)?\s*[-–—to]+\s*(\d{1,2}[:\.]\d{2})\s*(AM|PM)?',
+    caseSensitive: false,
   );
-  static final _courseCodePattern =
-      RegExp(r'\b([A-Za-z]{2,5})[-\s]?(\d{2,4})\b');
+  static final _courseCodePattern = RegExp(
+    r'\b([A-Za-z]{2,5})[-\s]?(\d{2,4})\b',
+  );
   static final _subjectLegendPattern = RegExp(
     r'^\s*([A-Za-z]{2,5}[-\s]?\d{2,4})\s*[-–:]\s*(.+?)\s*$',
   );
@@ -133,7 +128,8 @@ class OcrTimetableService {
   /// Uses ML Kit's bounding boxes to accurately map classes to Days, Times
   /// (including merged multi-hour lab slots), Room, Faculty, and Subject Legend.
   static Future<List<ParsedScheduleEntry>> parseImageAdvanced(
-      File imageFile) async {
+    File imageFile,
+  ) async {
     final inputImage = InputImage.fromFile(imageFile);
     final recognizedText = await _textRecognizer.processImage(inputImage);
 
@@ -141,10 +137,9 @@ class OcrTimetableService {
     for (final block in recognizedText.blocks) {
       for (final line in block.lines) {
         if (line.text.trim().isNotEmpty) {
-          lines.add(OcrTextLine(
-            text: line.text.trim(),
-            boundingBox: line.boundingBox,
-          ));
+          lines.add(
+            OcrTextLine(text: line.text.trim(), boundingBox: line.boundingBox),
+          );
         }
       }
     }
@@ -174,13 +169,17 @@ class OcrTimetableService {
       if (timeMatch != null) {
         final normalized = _normalizeTimeRange(
           timeMatch.group(1)!,
-          timeMatch.group(2)!,
+          timeMatch.group(3)!,
+          startMeridiem: timeMatch.group(2),
+          endMeridiem: timeMatch.group(4),
         );
-        timeColumns.add(_TimeColumn(
-          start: normalized.$1,
-          end: normalized.$2,
-          rect: line.boundingBox,
-        ));
+        timeColumns.add(
+          _TimeColumn(
+            start: normalized.$1,
+            end: normalized.$2,
+            rect: line.boundingBox,
+          ),
+        );
         continue;
       }
 
@@ -208,8 +207,9 @@ class OcrTimetableService {
     for (var i = 0; i < timeColumns.length; i++) {
       final col = timeColumns[i];
       final leftNeighbor = i > 0 ? timeColumns[i - 1] : null;
-      final rightNeighbor =
-          i < timeColumns.length - 1 ? timeColumns[i + 1] : null;
+      final rightNeighbor = i < timeColumns.length - 1
+          ? timeColumns[i + 1]
+          : null;
       final width = math.max(col.rect.width, 40.0);
 
       col.bandLeft = leftNeighbor == null
@@ -295,15 +295,19 @@ class OcrTimetableService {
     final entries = <ParsedScheduleEntry>[];
 
     for (final row in dayRows) {
-      final rowLines = gridLines
-          .where((l) =>
-              l.boundingBox.center.dy >= row.bandTop &&
-              l.boundingBox.center.dy <= row.bandBottom)
-          .toList()
-        ..sort((a, b) => a.boundingBox.top.compareTo(b.boundingBox.top));
+      final rowLines =
+          gridLines
+              .where(
+                (l) =>
+                    l.boundingBox.center.dy >= row.bandTop &&
+                    l.boundingBox.center.dy <= row.bandBottom,
+              )
+              .toList()
+            ..sort((a, b) => a.boundingBox.top.compareTo(b.boundingBox.top));
 
-      final courseLines =
-          rowLines.where((l) => _extractCourseCode(l.text) != null).toList();
+      final courseLines = rowLines
+          .where((l) => _extractCourseCode(l.text) != null)
+          .toList();
 
       for (final courseLine in courseLines) {
         final code = _extractCourseCode(courseLine.text);
@@ -312,16 +316,19 @@ class OcrTimetableService {
         final box = courseLine.boundingBox;
 
         // Find sibling lines in this cell (directly below courseLine, horizontally aligned)
-        final cellSiblings = rowLines.where((other) {
-          if (identical(other, courseLine)) return false;
-          if (other.boundingBox.top < box.top - 2) return false;
-          if (_extractCourseCode(other.text) != null) return false;
-          final dx = (other.boundingBox.center.dx - box.center.dx).abs();
-          final maxCellHalfWidth =
-              math.max(box.width, _averageColWidth(timeColumns) * 0.9);
-          return dx <= maxCellHalfWidth;
-        }).toList()
-          ..sort((a, b) => a.boundingBox.top.compareTo(b.boundingBox.top));
+        final cellSiblings =
+            rowLines.where((other) {
+                if (identical(other, courseLine)) return false;
+                if (other.boundingBox.top < box.top - 2) return false;
+                if (_extractCourseCode(other.text) != null) return false;
+                final dx = (other.boundingBox.center.dx - box.center.dx).abs();
+                final maxCellHalfWidth = math.max(
+                  box.width,
+                  _averageColWidth(timeColumns) * 0.9,
+                );
+                return dx <= maxCellHalfWidth;
+              }).toList()
+              ..sort((a, b) => a.boundingBox.top.compareTo(b.boundingBox.top));
 
         // Compute horizontal span across courseLine + its sibling lines
         var cellLeft = box.left;
@@ -335,7 +342,8 @@ class OcrTimetableService {
         final activeCols = timeColumns.where((c) => !c.isBreak).toList();
         final matchedCols = <_TimeColumn>[];
         for (final col in activeCols) {
-          final overlap = math.min(cellRight, col.bandRight) -
+          final overlap =
+              math.min(cellRight, col.bandRight) -
               math.max(cellLeft, col.bandLeft);
           final colSpan = col.bandRight - col.bandLeft;
           final colCenterInside =
@@ -368,7 +376,8 @@ class OcrTimetableService {
         // Extract room, faculty, and lab type from cell lines
         String? room;
         String? faculty;
-        var isLab = courseLine.text.toLowerCase().contains('lab') ||
+        var isLab =
+            courseLine.text.toLowerCase().contains('lab') ||
             matchedCols.length >= 2;
 
         for (final sib in cellSiblings) {
@@ -391,32 +400,29 @@ class OcrTimetableService {
         }
 
         final subjectName = subjectLegend[code] ?? code;
-        entries.add(ParsedScheduleEntry(
-          subjectName: subjectName,
-          subjectCode: code,
-          dayOfWeek: row.day,
-          startTime: startTime,
-          endTime: endTime,
-          room: room,
-          faculty: faculty,
-          type: isLab ? LectureType.lab : LectureType.lecture,
-        ));
+        entries.add(
+          ParsedScheduleEntry(
+            subjectName: subjectName,
+            subjectCode: code,
+            dayOfWeek: row.day,
+            startTime: startTime,
+            endTime: endTime,
+            room: room,
+            faculty: faculty,
+            type: isLab ? LectureType.lab : LectureType.lecture,
+          ),
+        );
       }
     }
 
-    // Deduplicate
-    final unique = <String, ParsedScheduleEntry>{};
-    for (final e in entries) {
-      final key = '${e.dayOfWeek}_${e.startTime}_${e.subjectName}';
-      unique.putIfAbsent(key, () => e);
-    }
+    final unique = dedupeEntries(entries);
 
     if (unique.isEmpty) {
       final rawText = fallbackText ?? lines.map((l) => l.text).join('\n');
       return parseText(rawText);
     }
 
-    final result = unique.values.toList()
+    final result = unique.toList()
       ..sort((a, b) {
         final dayCompare = a.dayOfWeek.compareTo(b.dayOfWeek);
         if (dayCompare != 0) return dayCompare;
@@ -427,8 +433,10 @@ class OcrTimetableService {
 
   static double _averageColWidth(List<_TimeColumn> cols) {
     if (cols.isEmpty) return 80.0;
-    final total =
-        cols.fold<double>(0.0, (s, c) => s + (c.bandRight - c.bandLeft));
+    final total = cols.fold<double>(
+      0.0,
+      (s, c) => s + (c.bandRight - c.bandLeft),
+    );
     return total / cols.length;
   }
 
@@ -493,17 +501,40 @@ class OcrTimetableService {
     return RegExp(r'^[A-Z]{2,5}$').hasMatch(text.trim());
   }
 
-  /// Normalizes college daytime ranges like "12:30-01:30" -> ("12:30", "13:30")
-  /// and "02:30-03:30" -> ("14:30", "15:30").
-  static (String, String) _normalizeTimeRange(String rawStart, String rawEnd) {
-    var startHour = _parseHour(rawStart);
+  /// Normalizes a time range to 24-hour "HH:MM".
+  ///
+  /// Explicit AM/PM always wins ("07:00 AM" stays 07:00, "08:00 PM"
+  /// becomes 20:00, "12:00 AM" is 00:00). A meridiem written on only one
+  /// endpoint is inherited by the other when that keeps end after start.
+  /// With no meridiem at all, college daytime is assumed: hours 1-7 are
+  /// PM ("12:30-01:30" -> 12:30-13:30, "02:30-03:30" -> 14:30-15:30).
+  static (String, String) _normalizeTimeRange(
+    String rawStart,
+    String rawEnd, {
+    String? startMeridiem,
+    String? endMeridiem,
+  }) {
     final startMin = _parseMinute(rawStart);
-    var endHour = _parseHour(rawEnd);
     final endMin = _parseMinute(rawEnd);
+    var startHour = _applyMeridiem(_parseHour(rawStart), startMeridiem);
+    var endHour = _applyMeridiem(_parseHour(rawEnd), endMeridiem);
 
-    // College schedules run ~08:00 to 19:00; 1..7 represent PM hours.
-    if (startHour >= 1 && startHour <= 7) startHour += 12;
-    if (endHour >= 1 && endHour <= 7) endHour += 12;
+    if (startMeridiem == null && endMeridiem != null) {
+      final inherited = _applyMeridiem(_parseHour(rawStart), endMeridiem);
+      if (inherited * 60 + startMin < endHour * 60 + endMin) {
+        startHour = inherited;
+      }
+    }
+    if (endMeridiem == null && startMeridiem != null) {
+      final inherited = _applyMeridiem(_parseHour(rawEnd), startMeridiem);
+      if (inherited * 60 + endMin > startHour * 60 + startMin) {
+        endHour = inherited;
+      }
+    }
+    if (startMeridiem == null && endMeridiem == null) {
+      if (startHour >= 1 && startHour <= 7) startHour += 12;
+      if (endHour >= 1 && endHour <= 7) endHour += 12;
+    }
     if (endHour * 60 + endMin <= startHour * 60 + startMin && endHour < 12) {
       endHour += 12;
     }
@@ -513,6 +544,13 @@ class OcrTimetableService {
     final end =
         '${endHour.toString().padLeft(2, '0')}:${endMin.toString().padLeft(2, '0')}';
     return (start, end);
+  }
+
+  static int _applyMeridiem(int hour, String? meridiem) {
+    if (meridiem == null) return hour;
+    final isPm = meridiem.toUpperCase() == 'PM';
+    if (isPm) return hour == 12 ? 12 : hour + 12;
+    return hour == 12 ? 0 : hour;
   }
 
   static int _parseHour(String raw) {
@@ -556,7 +594,9 @@ class OcrTimetableService {
       if (timeMatch != null && currentDay != null) {
         final range = _normalizeTimeRange(
           timeMatch.group(1)!,
-          timeMatch.group(2)!,
+          timeMatch.group(3)!,
+          startMeridiem: timeMatch.group(2),
+          endMeridiem: timeMatch.group(4),
         );
 
         var subjectPart = line.substring(0, timeMatch.start).trim();
@@ -576,12 +616,14 @@ class OcrTimetableService {
         subjectPart = subjectPart.replaceAll(RegExp(r'^[-:,]+'), '').trim();
 
         if (subjectPart.isNotEmpty && subjectPart.length >= 2) {
-          entries.add(ParsedScheduleEntry(
-            subjectName: _cleanSubjectName(subjectPart),
-            dayOfWeek: currentDay,
-            startTime: range.$1,
-            endTime: range.$2,
-          ));
+          entries.add(
+            ParsedScheduleEntry(
+              subjectName: _cleanSubjectName(subjectPart),
+              dayOfWeek: currentDay,
+              startTime: range.$1,
+              endTime: range.$2,
+            ),
+          );
         }
       }
     }
@@ -622,22 +664,28 @@ class OcrTimetableService {
       if (timeMatch != null) {
         final range = _normalizeTimeRange(
           timeMatch.group(1)!,
-          timeMatch.group(2)!,
+          timeMatch.group(3)!,
+          startMeridiem: timeMatch.group(2),
+          endMeridiem: timeMatch.group(4),
         );
         var subjectPart = line.replaceAll(timeMatch.group(0)!, '').trim();
         for (final dayKey in _dayMap.keys) {
-          subjectPart =
-              subjectPart.replaceAll(RegExp(dayKey, caseSensitive: false), '');
+          subjectPart = subjectPart.replaceAll(
+            RegExp(dayKey, caseSensitive: false),
+            '',
+          );
         }
         subjectPart = subjectPart.replaceAll(RegExp(r'[-:,|]+'), ' ').trim();
 
         if (subjectPart.length >= 2) {
-          entries.add(ParsedScheduleEntry(
-            subjectName: _cleanSubjectName(subjectPart),
-            dayOfWeek: foundDay,
-            startTime: range.$1,
-            endTime: range.$2,
-          ));
+          entries.add(
+            ParsedScheduleEntry(
+              subjectName: _cleanSubjectName(subjectPart),
+              dayOfWeek: foundDay,
+              startTime: range.$1,
+              endTime: range.$2,
+            ),
+          );
         }
       }
     }
@@ -667,23 +715,35 @@ class OcrTimetableService {
         final isLab =
             remainder.startsWith('lab') || remainder.startsWith('-lab');
 
-        entries.add(ParsedScheduleEntry(
-          subjectName: code,
-          subjectCode: code,
-          dayOfWeek: currentDay ?? 1,
-          startTime: '09:00',
-          endTime: '10:00',
-          type: isLab ? LectureType.lab : LectureType.lecture,
-        ));
+        entries.add(
+          ParsedScheduleEntry(
+            subjectName: code,
+            subjectCode: code,
+            dayOfWeek: currentDay ?? 1,
+            startTime: '09:00',
+            endTime: '10:00',
+            type: isLab ? LectureType.lab : LectureType.lecture,
+          ),
+        );
       }
     }
 
+    return dedupeEntries(entries);
+  }
+
+  /// Drops exact duplicate rows only. Parallel batches of the same
+  /// subject at the same start time (different end/type/room/faculty)
+  /// are real classes and must survive.
+  static List<ParsedScheduleEntry> dedupeEntries(
+    List<ParsedScheduleEntry> entries,
+  ) {
     final unique = <String, ParsedScheduleEntry>{};
     for (final e in entries) {
-      final key = '${e.dayOfWeek}_${e.subjectName}';
+      final key =
+          '${e.dayOfWeek}_${e.subjectName}_${e.startTime}_${e.endTime}_'
+          '${e.type.name}_${e.room ?? ''}_${e.faculty ?? ''}';
       unique.putIfAbsent(key, () => e);
     }
-
     return unique.values.toList();
   }
 
@@ -692,9 +752,16 @@ class OcrTimetableService {
         .replaceAll(RegExp(r'\s+'), ' ')
         .trim()
         .split(' ')
-        .map((w) => w.isNotEmpty
-            ? '${w[0].toUpperCase()}${w.substring(1).toLowerCase()}'
-            : '')
+        .map((w) {
+          if (w.isEmpty) return '';
+          // Preserve acronyms such as AI, DBMS, OS.
+          if (w.length > 1 &&
+              w == w.toUpperCase() &&
+              RegExp(r'[A-Z]').hasMatch(w)) {
+            return w;
+          }
+          return '${w[0].toUpperCase()}${w.substring(1).toLowerCase()}';
+        })
         .join(' ');
   }
 

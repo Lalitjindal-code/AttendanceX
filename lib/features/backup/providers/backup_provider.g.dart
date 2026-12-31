@@ -12,14 +12,14 @@ String _$backupControllerHash() => r'7cc27bbff8171c7b9536db21e1ec718a15e3533e';
 @ProviderFor(BackupController)
 final backupControllerProvider =
     NotifierProvider<BackupController, double?>.internal(
-  BackupController.new,
-  name: r'backupControllerProvider',
-  debugGetCreateSourceHash: const bool.fromEnvironment('dart.vm.product')
-      ? null
-      : _$backupControllerHash,
-  dependencies: null,
-  allTransitiveDependencies: null,
-);
+      BackupController.new,
+      name: r'backupControllerProvider',
+      debugGetCreateSourceHash: const bool.fromEnvironment('dart.vm.product')
+          ? null
+          : _$backupControllerHash,
+      dependencies: null,
+      allTransitiveDependencies: null,
+    );
 
 typedef _$BackupController = Notifier<double?>;
 // ignore_for_file: type=lint

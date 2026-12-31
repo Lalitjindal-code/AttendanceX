@@ -44,12 +44,7 @@ void main() {
         }),
         isFalse,
       );
-      expect(
-        hasAdminClaims({
-          'email': 'lalitjindal519@gmail.com',
-        }),
-        isFalse,
-      );
+      expect(hasAdminClaims({'email': 'lalitjindal519@gmail.com'}), isFalse);
     });
 
     test('denies normal users and null/empty claims', () {
@@ -92,48 +87,54 @@ void main() {
       }
     });
 
-    test('new user saves onboarding goal and persists across restart',
-        () async {
-      final firstContainer = ProviderContainer(
-        overrides: [isarProvider.overrideWithValue(isar)],
-      );
-      addTearDown(firstContainer.dispose);
+    test(
+      'new user saves onboarding goal and persists across restart',
+      () async {
+        final firstContainer = ProviderContainer(
+          overrides: [isarProvider.overrideWithValue(isar)],
+        );
+        addTearDown(firstContainer.dispose);
 
-      expect(
-        firstContainer.read(settingsProvider).defaultGoalPercentage,
-        75.0,
-      );
+        expect(
+          firstContainer.read(settingsProvider).defaultGoalPercentage,
+          75.0,
+        );
 
-      await firstContainer
-          .read(settingsProvider.notifier)
-          .updateDefaultGoal(85);
-      expect(
-        firstContainer.read(settingsProvider).defaultGoalPercentage,
-        85.0,
-      );
+        await firstContainer
+            .read(settingsProvider.notifier)
+            .updateDefaultGoal(85);
+        expect(
+          firstContainer.read(settingsProvider).defaultGoalPercentage,
+          85.0,
+        );
 
-      // Simulate app restart with a fresh ProviderContainer reading same DB.
-      final restartedContainer = ProviderContainer(
-        overrides: [isarProvider.overrideWithValue(isar)],
-      );
-      addTearDown(restartedContainer.dispose);
+        // Simulate app restart with a fresh ProviderContainer reading same DB.
+        final restartedContainer = ProviderContainer(
+          overrides: [isarProvider.overrideWithValue(isar)],
+        );
+        addTearDown(restartedContainer.dispose);
 
-      expect(
-        restartedContainer.read(settingsProvider).defaultGoalPercentage,
-        85.0,
-      );
-      expect(
-        PreferencesService.instance
-            .getDouble(PreferencesService.keyDefaultGoal, defaultValue: -1),
-        85.0,
-      );
-      final savedProfile = await isar.profiles.get(
-        PreferencesService.instance
-            .getInt('active_profile_id', defaultValue: 1),
-      );
-      expect(savedProfile, isNotNull);
-      expect(savedProfile!.defaultGoalPercentage, 85.0);
-    });
+        expect(
+          restartedContainer.read(settingsProvider).defaultGoalPercentage,
+          85.0,
+        );
+        expect(
+          PreferencesService.instance.getDouble(
+            PreferencesService.keyDefaultGoal,
+            defaultValue: -1,
+          ),
+          85.0,
+        );
+        final savedProfile = await isar.profiles.get(
+          PreferencesService.instance.getInt(
+            'active_profile_id',
+            defaultValue: 1,
+          ),
+        );
+        expect(savedProfile, isNotNull);
+        expect(savedProfile!.defaultGoalPercentage, 85.0);
+      },
+    );
 
     test('rejects invalid attendance goal values', () async {
       final container = ProviderContainer(
@@ -143,53 +144,98 @@ void main() {
 
       final notifier = container.read(settingsProvider.notifier);
       await expectLater(
-          () => notifier.updateDefaultGoal(0), throwsArgumentError);
+        () => notifier.updateDefaultGoal(0),
+        throwsArgumentError,
+      );
       await expectLater(
-          () => notifier.updateDefaultGoal(101), throwsArgumentError);
+        () => notifier.updateDefaultGoal(101),
+        throwsArgumentError,
+      );
       await expectLater(
         () => notifier.updateDefaultGoal(double.nan),
         throwsArgumentError,
       );
     });
 
-    test('existing user keeps settings when updating goal and branch',
-        () async {
-      final profile = Profile()
-        ..id = 1
-        ..name = 'Existing Student'
-        ..isDefault = true
-        ..branch = 'CSE A'
-        ..defaultGoalPercentage = 80.0
-        ..medicalCountsAsPresent = true
-        ..gtMode = GtMode.countAsPresent
-        ..notificationsEnabled = false;
-      await isar.writeTxn(() async => isar.profiles.put(profile));
-      await PreferencesService.instance.setInt('active_profile_id', 1);
+    test(
+      'existing user keeps settings when updating goal and branch',
+      () async {
+        final profile = Profile()
+          ..id = 1
+          ..name = 'Existing Student'
+          ..isDefault = true
+          ..branch = 'CSE A'
+          ..defaultGoalPercentage = 80.0
+          ..medicalCountsAsPresent = true
+          ..gtMode = GtMode.countAsPresent
+          ..notificationsEnabled = false;
+        await isar.writeTxn(() async => isar.profiles.put(profile));
+        await PreferencesService.instance.setInt('active_profile_id', 1);
 
-      final container = ProviderContainer(
-        overrides: [isarProvider.overrideWithValue(isar)],
-      );
-      addTearDown(container.dispose);
+        final container = ProviderContainer(
+          overrides: [isarProvider.overrideWithValue(isar)],
+        );
+        addTearDown(container.dispose);
 
-      final notifier = container.read(settingsProvider.notifier);
-      await notifier.updateDefaultGoal(90);
-      await notifier.updateProfile(branch: 'AIML');
+        final notifier = container.read(settingsProvider.notifier);
+        await notifier.updateDefaultGoal(90);
+        await notifier.updateProfile(branch: 'AIML');
 
-      final restarted = ProviderContainer(
-        overrides: [isarProvider.overrideWithValue(isar)],
-      );
-      addTearDown(restarted.dispose);
+        final restarted = ProviderContainer(
+          overrides: [isarProvider.overrideWithValue(isar)],
+        );
+        addTearDown(restarted.dispose);
 
-      final settings = restarted.read(settingsProvider);
-      expect(settings.defaultGoalPercentage, 90.0);
-      expect(settings.medicalCountsAsPresent, isTrue);
-      expect(settings.gtMode, GtMode.countAsPresent);
-      expect(settings.notificationsEnabled, isFalse);
+        final settings = restarted.read(settingsProvider);
+        expect(settings.defaultGoalPercentage, 90.0);
+        expect(settings.medicalCountsAsPresent, isTrue);
+        expect(settings.gtMode, GtMode.countAsPresent);
+        expect(settings.notificationsEnabled, isFalse);
 
-      final saved = await isar.profiles.get(1);
-      expect(saved!.name, 'Existing Student');
-      expect(saved.branch, 'AIML');
-      expect(saved.defaultGoalPercentage, 90.0);
-    });
+        final saved = await isar.profiles.get(1);
+        expect(saved!.name, 'Existing Student');
+        expect(saved.branch, 'AIML');
+        expect(saved.defaultGoalPercentage, 90.0);
+      },
+    );
+
+    test(
+      'medical/GT/daily-reminder mutators persist on the profile row',
+      () async {
+        final container = ProviderContainer(
+          overrides: [isarProvider.overrideWithValue(isar)],
+        );
+        addTearDown(container.dispose);
+        final notifier = container.read(settingsProvider.notifier);
+
+        // Defaults preserve the long-standing behaviour.
+        expect(container.read(settingsProvider).medicalCountsAsPresent, isTrue);
+        expect(container.read(settingsProvider).gtMode, GtMode.exclude);
+
+        await notifier.updateMedicalPolicy(false);
+        await notifier.updateGtMode(GtMode.countAsAbsent);
+        await notifier.updateDailyReminderEnabled(false);
+
+        final saved = await isar.profiles.get(
+          PreferencesService.instance.getInt(
+            'active_profile_id',
+            defaultValue: 1,
+          ),
+        );
+        expect(saved, isNotNull);
+        expect(saved!.medicalCountsAsPresent, isFalse);
+        expect(saved.gtMode, GtMode.countAsAbsent);
+        expect(saved.dailyReminderEnabled, isFalse);
+
+        final restarted = ProviderContainer(
+          overrides: [isarProvider.overrideWithValue(isar)],
+        );
+        addTearDown(restarted.dispose);
+        final settings = restarted.read(settingsProvider);
+        expect(settings.medicalCountsAsPresent, isFalse);
+        expect(settings.gtMode, GtMode.countAsAbsent);
+        expect(settings.dailyReminderEnabled, isFalse);
+      },
+    );
   });
 }

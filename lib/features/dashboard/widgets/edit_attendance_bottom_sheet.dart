@@ -45,16 +45,16 @@ class EditAttendanceBottomSheet extends StatelessWidget {
           children: [
             Text(
               'Edit Attendance',
-              style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                    fontWeight: FontWeight.bold,
-                  ),
+              style: Theme.of(
+                context,
+              ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 8),
             Text(
               '${subject.name} · ${model.schedule.startTime}',
               style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
-                  ),
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
             ),
             const SizedBox(height: 24),
             Wrap(
@@ -62,8 +62,10 @@ class EditAttendanceBottomSheet extends StatelessWidget {
               runSpacing: 12,
               children: AttendanceStatus.values
                   .where((status) => status != AttendanceStatus.pending)
-                  .map((status) =>
-                      _buildStatusButton(context, status, currentStatus))
+                  .map(
+                    (status) =>
+                        _buildStatusButton(context, status, currentStatus),
+                  )
                   .toList(),
             ),
             const SizedBox(height: 16),
@@ -73,24 +75,27 @@ class EditAttendanceBottomSheet extends StatelessWidget {
     );
   }
 
-  Widget _buildStatusButton(BuildContext context, AttendanceStatus status,
-      AttendanceStatus? currentStatus) {
+  Widget _buildStatusButton(
+    BuildContext context,
+    AttendanceStatus status,
+    AttendanceStatus? currentStatus,
+  ) {
     final brightness = Theme.of(context).brightness;
     final isSelected = currentStatus == status;
     final ink = status.inkColor(brightness);
     final tint = status.containerColor(brightness);
     final selectedFg =
         ThemeData.estimateBrightnessForColor(ink) == Brightness.dark
-            ? Colors.white
-            : Colors.black;
+        ? Colors.white
+        : Colors.black;
 
     return ActionChip(
       label: Text(
         status.displayName,
         style: Theme.of(context).textTheme.labelMedium?.copyWith(
-              color: isSelected ? selectedFg : ink,
-              fontWeight: FontWeight.w700,
-            ),
+          color: isSelected ? selectedFg : ink,
+          fontWeight: FontWeight.w700,
+        ),
       ),
       avatar: Icon(
         isSelected ? Icons.check_rounded : status.icon,
@@ -98,9 +103,7 @@ class EditAttendanceBottomSheet extends StatelessWidget {
         color: isSelected ? selectedFg : ink,
       ),
       backgroundColor: isSelected ? ink : tint,
-      side: BorderSide(
-        color: isSelected ? ink : ink.withValues(alpha: 0.35),
-      ),
+      side: BorderSide(color: isSelected ? ink : ink.withValues(alpha: 0.35)),
       onPressed: () {
         HapticFeedback.lightImpact();
         onStatusSelected(status);

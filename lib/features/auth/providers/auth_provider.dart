@@ -49,7 +49,8 @@ class MockUserCredential implements UserCredential {
 final firebaseAuthProvider = Provider<FirebaseAuth>((ref) {
   if (!kIsWeb && Platform.isWindows) {
     throw UnsupportedError(
-        'FirebaseAuth is not supported on Windows. Use authProvider instead.');
+      'FirebaseAuth is not supported on Windows. Use authProvider instead.',
+    );
   }
   return FirebaseAuth.instance;
 });
@@ -59,8 +60,9 @@ final authStateProvider = StreamProvider<User?>((ref) async* {
   if (!kIsWeb && Platform.isWindows) {
     final controller = StreamController<User?>();
     controller.add(_mockCurrentUser);
-    final sub =
-        _mockAuthStreamController.stream.listen((u) => controller.add(u));
+    final sub = _mockAuthStreamController.stream.listen(
+      (u) => controller.add(u),
+    );
     ref.onDispose(() {
       sub.cancel();
       controller.close();
@@ -71,17 +73,27 @@ final authStateProvider = StreamProvider<User?>((ref) async* {
 
   // Wait for Firebase to initialize before reading auth state
   await ref.watch(firebaseInitProvider.future);
-  final owner = PreferencesService.instance.prefs.getString('session_uid');
-  yield* ref
-      .watch(firebaseAuthProvider)
-      .authStateChanges()
-      .where((user) => user?.uid == owner);
+  yield* ref.watch(firebaseAuthProvider).authStateChanges().map((user) {
+    // Read the session owner at event time, not once at provider build:
+    // a stale captured owner silently swallowed a legitimate sign-in
+    // (the where-filter dropped it and the router never refreshed).
+    // A mismatched user is reported as signed out until the session
+    // switch publishes them, instead of vanishing entirely.
+    final owner = PreferencesService.instance.prefs.getString('session_uid');
+    return sessionVisibleUid(user?.uid, owner) ? user : null;
+  });
 });
+
+/// Whether [uid] may be exposed as the signed-in user for the session
+/// owned by [sessionOwner]. Pure so the swallow regression is testable.
+bool sessionVisibleUid(String? uid, String? sessionOwner) =>
+    uid != null && uid == sessionOwner;
 
 // Provider to handle authentication logic
 final authProvider = Provider<AuthService>((ref) {
-  final auth =
-      (!kIsWeb && Platform.isWindows) ? null : ref.watch(firebaseAuthProvider);
+  final auth = (!kIsWeb && Platform.isWindows)
+      ? null
+      : ref.watch(firebaseAuthProvider);
   return AuthService(auth, ref.read(fcmServiceProvider));
 });
 
@@ -92,7 +104,9 @@ class AuthService {
   AuthService(this._auth, this._fcm);
 
   Future<UserCredential> signInWithEmailPassword(
-      String email, String password) async {
+    String email,
+    String password,
+  ) async {
     if (!kIsWeb && Platform.isWindows) {
       if (!kDebugMode) throw UnsupportedError('Windows sign-in is unavailable');
       _mockCurrentUser = MockUser(
@@ -109,7 +123,9 @@ class AuthService {
   }
 
   Future<UserCredential> signUpWithEmailPassword(
-      String email, String password) async {
+    String email,
+    String password,
+  ) async {
     if (!kIsWeb && Platform.isWindows) {
       if (!kDebugMode) throw UnsupportedError('Windows sign-in is unavailable');
       _mockCurrentUser = MockUser(
@@ -132,7 +148,11 @@ class AuthService {
       return;
     }
 
-    await _fcm?.unlink();
+    try {
+      await _fcm?.unlink();
+    } catch (_) {
+      // Best-effort cleanup must never block sign-out.
+    }
     // Sign out and disconnect from Google to force account selection next time
     try {
       await GoogleSignIn().signOut();
@@ -174,6 +194,44 @@ class AuthService {
     // Once signed in, return the UserCredential
     return await _auth!.signInWithCredential(credential);
   }
+
+  User? get currentUser => _auth?.currentUser;
+
+  bool get usesPasswordProvider =>
+      currentUser?.providerData.any((p) => p.providerId == 'password') ?? false;
+
+  /// Re-authenticates so destructive actions get a fresh auth_time claim.
+  /// Returns false when the user cancels the Google flow.
+  Future<bool> reauthenticate({String? password}) async {
+    final user = currentUser;
+    if (user == null) return false;
+    if (usesPasswordProvider) {
+      if (password == null || password.isEmpty || user.email == null) {
+        return false;
+      }
+      await user.reauthenticateWithCredential(
+        EmailAuthProvider.credential(email: user.email!, password: password),
+      );
+    } else {
+      final googleUser = await GoogleSignIn().signIn();
+      if (googleUser == null) return false;
+      final googleAuth = await googleUser.authentication;
+      await user.reauthenticateWithCredential(
+        GoogleAuthProvider.credential(
+          accessToken: googleAuth.accessToken,
+          idToken: googleAuth.idToken,
+        ),
+      );
+    }
+    await user.getIdToken(true);
+    return true;
+  }
+
+  Future<String?> freshIdToken() async {
+    final user = currentUser;
+    if (user == null) return null;
+    return user.getIdToken(true);
+  }
 }
 
 /// Authorized administrator emails for role-based access control.
@@ -181,9 +239,7 @@ class AuthService {
 /// Server-side enforcement in `firestore.rules` requires either the Firebase
 /// Auth custom claim `admin == true` OR a verified ID token whose email is in
 /// this set. Unverified accounts and other emails are always denied.
-const Set<String> kAuthorizedAdminEmails = {
-  'lalitjindal519@gmail.com',
-};
+const Set<String> kAuthorizedAdminEmails = {'lalitjindal519@gmail.com'};
 
 /// Returns true if [email] is verified and listed in [kAuthorizedAdminEmails].
 bool isAuthorizedAdminEmail(String? email, {required bool emailVerified}) {

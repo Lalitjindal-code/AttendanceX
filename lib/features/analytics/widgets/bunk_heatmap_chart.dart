@@ -86,8 +86,9 @@ class _HeatmapState extends State<BunkHeatmapChart> {
     final daysInMonth = DateTime(_month.year, _month.month + 1, 0).day;
     final startOffset = _month.weekday - 1;
     final monthMissed = _monthlyTotals[_monthKey(_month)] ?? 0;
-    final detail =
-        _selected == null ? monthMissed : (_normalizedCounts[_selected!] ?? 0);
+    final detail = _selected == null
+        ? monthMissed
+        : (_normalizedCounts[_selected!] ?? 0);
     final monthLabel = _monthFormat.format(_month);
 
     return Material(
@@ -115,7 +116,9 @@ class _HeatmapState extends State<BunkHeatmapChart> {
                         transitionBuilder: (child, animation) {
                           if (reduced) return child;
                           return FadeTransition(
-                              opacity: animation, child: child);
+                            opacity: animation,
+                            child: child,
+                          );
                         },
                         child: Text(
                           monthLabel,
@@ -176,8 +179,9 @@ class _HeatmapState extends State<BunkHeatmapChart> {
                   transitionBuilder: (child, animation) {
                     if (reduced) return child;
                     final isIncoming = child.key == ValueKey(_monthKey(_month));
-                    final beginX =
-                        isIncoming ? 0.06 * _direction : -0.06 * _direction;
+                    final beginX = isIncoming
+                        ? 0.06 * _direction
+                        : -0.06 * _direction;
                     return FadeTransition(
                       opacity: animation,
                       child: SlideTransition(
@@ -290,8 +294,8 @@ class _HeatmapDayCell extends StatelessWidget {
     final bgColor = value == 0
         ? colorScheme.surfaceContainer
         : value >= 3
-            ? colorScheme.error
-            : colorScheme.error.withValues(alpha: value == 1 ? 0.16 : 0.34);
+        ? colorScheme.error
+        : colorScheme.error.withValues(alpha: value == 1 ? 0.16 : 0.34);
     final fgColor = value >= 3 ? colorScheme.onError : colorScheme.onSurface;
 
     return Padding(

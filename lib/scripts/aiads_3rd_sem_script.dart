@@ -1,6 +1,8 @@
 import 'package:attendify/core/enums/lecture_type.dart';
 import 'package:attendify/database/collections/schedule_collection.dart';
 import 'package:attendify/database/collections/subject_collection.dart';
+import 'package:attendify/database/collections/semester_collection.dart';
+import 'package:attendify/database/collections/attendance_collection.dart';
 import 'package:attendify/database/isar_service.dart';
 import 'package:attendify/services/preferences_service.dart';
 import 'package:flutter/material.dart';
@@ -11,9 +13,21 @@ class ImportTimetableAiads3rdSem {
   static Future<void> run({double? onboardingGoal}) async {
     final isar = IsarService.instance.isar;
     final prefs = PreferencesService.instance;
+    if (!prefs.containsKey('active_semester_id')) {
+      throw StateError('active-semester-missing');
+    }
     final semesterId = prefs.getInt('active_semester_id', defaultValue: 1);
 
     await isar.writeTxn(() async {
+      final semester = await isar.semesters.get(semesterId);
+      if (semester == null) throw StateError('active-semester-missing');
+      if (prefs.containsKey('active_profile_id') &&
+          prefs.getInt('active_profile_id', defaultValue: 1) !=
+              semester.profileId) {
+        throw StateError('active-semester-profile-mismatch');
+      }
+      semester.startDate = DateTime(2026, 7, 13);
+      await isar.semesters.put(semester);
       if (onboardingGoal != null &&
           await isar.schedules
                   .filter()
@@ -68,7 +82,7 @@ class ImportTimetableAiads3rdSem {
         if (onboardingGoal != null) entry.value.goalPercentage = onboardingGoal;
         final existingList = await isar.subjects
             .filter()
-            .nameEqualTo(entry.value.name)
+            .nameEqualTo(entry.value.name, caseSensitive: false)
             .and()
             .semesterIdEqualTo(semesterId)
             .findAll();
@@ -77,6 +91,13 @@ class ImportTimetableAiads3rdSem {
           final id = await isar.subjects.put(entry.value);
           savedSubjects[entry.key] = entry.value..id = id;
         } else {
+          existing.isActive = true;
+          existing.facultyName = entry.value.facultyName;
+          existing.credits = entry.value.credits;
+          if (onboardingGoal != null) {
+            existing.goalPercentage = onboardingGoal;
+          }
+          await isar.subjects.put(existing);
           savedSubjects[entry.key] = existing;
         }
       }
@@ -105,217 +126,257 @@ class ImportTimetableAiads3rdSem {
       }
 
       if (onboardingGoal == null) {
+        final oldSlots = await isar.schedules
+            .filter()
+            .semesterIdEqualTo(semesterId)
+            .findAll();
+        final oldIds = oldSlots.map((slot) => slot.id).toSet();
+        final linked = await isar.attendances
+            .filter()
+            .semesterIdEqualTo(semesterId)
+            .findAll();
+        for (final record in linked) {
+          if (oldIds.contains(record.scheduleId)) record.scheduleId = null;
+        }
+        if (linked.isNotEmpty) await isar.attendances.putAll(linked);
         await isar.schedules.filter().semesterIdEqualTo(semesterId).deleteAll();
       }
 
       // MONDAY (Day 1)
       await addSchedule(
-          subjectKey: 'AI-302',
-          day: 1,
-          startTime: '10:30',
-          endTime: '12:30',
-          room: 'Lab-VVNCC(Z-1)',
-          type: LectureType.lab);
+        subjectKey: 'AI-302',
+        day: 1,
+        startTime: '10:30',
+        endTime: '12:30',
+        room: 'Lab-VVNCC(Z-1)',
+        type: LectureType.lab,
+      );
       await addSchedule(
-          subjectKey: 'AI-303',
-          day: 1,
-          startTime: '12:30',
-          endTime: '13:30',
-          room: 'Room No 104',
-          type: LectureType.lecture);
+        subjectKey: 'AI-303',
+        day: 1,
+        startTime: '12:30',
+        endTime: '13:30',
+        room: 'Room No 104',
+        type: LectureType.lecture,
+      );
       await addSchedule(
-          subjectKey: 'AI-305',
-          day: 1,
-          startTime: '14:30',
-          endTime: '15:30',
-          room: 'Room No 105',
-          type: LectureType.lecture,
-          facultyOverride: 'Prof. Jyothi Sonkar');
+        subjectKey: 'AI-305',
+        day: 1,
+        startTime: '14:30',
+        endTime: '15:30',
+        room: 'Room No 105',
+        type: LectureType.lecture,
+        facultyOverride: 'Prof. Jyothi Sonkar',
+      );
       await addSchedule(
-          subjectKey: 'MAB-301',
-          day: 1,
-          startTime: '15:30',
-          endTime: '16:30',
-          room: 'Room No 105',
-          type: LectureType.lecture);
+        subjectKey: 'MAB-301',
+        day: 1,
+        startTime: '15:30',
+        endTime: '16:30',
+        room: 'Room No 105',
+        type: LectureType.lecture,
+      );
       await addSchedule(
-          subjectKey: 'AI-307',
-          day: 1,
-          startTime: '16:30',
-          endTime: '17:30',
-          room: 'Room No 105',
-          type: LectureType.internship,
-          facultyOverride: 'Prof. Jyothi Sonkar');
+        subjectKey: 'AI-307',
+        day: 1,
+        startTime: '16:30',
+        endTime: '17:30',
+        room: 'Room No 105',
+        type: LectureType.internship,
+        facultyOverride: 'Prof. Jyothi Sonkar',
+      );
 
       // TUESDAY (Day 2)
       await addSchedule(
-          subjectKey: 'AI-304',
-          day: 2,
-          startTime: '10:30',
-          endTime: '12:30',
-          room: 'Lab-CSE',
-          type: LectureType.lab);
+        subjectKey: 'AI-304',
+        day: 2,
+        startTime: '10:30',
+        endTime: '12:30',
+        room: 'Lab-CSE',
+        type: LectureType.lab,
+      );
       await addSchedule(
-          subjectKey: 'AI-303',
-          day: 2,
-          startTime: '12:30',
-          endTime: '13:30',
-          room: 'Room No 209',
-          type: LectureType.lecture);
+        subjectKey: 'AI-303',
+        day: 2,
+        startTime: '12:30',
+        endTime: '13:30',
+        room: 'Room No 209',
+        type: LectureType.lecture,
+      );
       await addSchedule(
-          subjectKey: 'AI-307',
-          day: 2,
-          startTime: '14:30',
-          endTime: '15:30',
-          room: 'Room No 209',
-          type: LectureType.internship,
-          facultyOverride: 'Prof. Ankur Mishra');
+        subjectKey: 'AI-307',
+        day: 2,
+        startTime: '14:30',
+        endTime: '15:30',
+        room: 'Room No 209',
+        type: LectureType.internship,
+        facultyOverride: 'Prof. Ankur Mishra',
+      );
       await addSchedule(
-          subjectKey: 'AI-305',
-          day: 2,
-          startTime: '15:30',
-          endTime: '16:30',
-          room: 'Room No 209',
-          type: LectureType.lecture,
-          facultyOverride: 'Prof. Jyothi Sonkar');
+        subjectKey: 'AI-305',
+        day: 2,
+        startTime: '15:30',
+        endTime: '16:30',
+        room: 'Room No 209',
+        type: LectureType.lecture,
+        facultyOverride: 'Prof. Jyothi Sonkar',
+      );
       await addSchedule(
-          subjectKey: 'AI-307',
-          day: 2,
-          startTime: '16:30',
-          endTime: '17:30',
-          room: 'Room No 209',
-          type: LectureType.internship,
-          facultyOverride: 'Prof. Garima Jain');
+        subjectKey: 'AI-307',
+        day: 2,
+        startTime: '16:30',
+        endTime: '17:30',
+        room: 'Room No 209',
+        type: LectureType.internship,
+        facultyOverride: 'Prof. Garima Jain',
+      );
 
       // WEDNESDAY (Day 3)
       await addSchedule(
-          subjectKey: 'MAB-301',
-          day: 3,
-          startTime: '10:30',
-          endTime: '11:30',
-          room: 'Room No 209',
-          type: LectureType.lecture);
+        subjectKey: 'MAB-301',
+        day: 3,
+        startTime: '10:30',
+        endTime: '11:30',
+        room: 'Room No 209',
+        type: LectureType.lecture,
+      );
       await addSchedule(
-          subjectKey: 'AI-302',
-          day: 3,
-          startTime: '11:30',
-          endTime: '12:30',
-          room: 'Room No 209',
-          type: LectureType.lecture);
+        subjectKey: 'AI-302',
+        day: 3,
+        startTime: '11:30',
+        endTime: '12:30',
+        room: 'Room No 209',
+        type: LectureType.lecture,
+      );
       await addSchedule(
-          subjectKey: 'AI-304',
-          day: 3,
-          startTime: '12:30',
-          endTime: '13:30',
-          room: 'Room No 209',
-          type: LectureType.lecture);
+        subjectKey: 'AI-304',
+        day: 3,
+        startTime: '12:30',
+        endTime: '13:30',
+        room: 'Room No 209',
+        type: LectureType.lecture,
+      );
       await addSchedule(
-          subjectKey: 'AI-307',
-          day: 3,
-          startTime: '14:30',
-          endTime: '15:30',
-          room: 'Room No 209',
-          type: LectureType.internship,
-          facultyOverride: 'Prof. Jyothi Sonkar');
+        subjectKey: 'AI-307',
+        day: 3,
+        startTime: '14:30',
+        endTime: '15:30',
+        room: 'Room No 209',
+        type: LectureType.internship,
+        facultyOverride: 'Prof. Jyothi Sonkar',
+      );
       await addSchedule(
-          subjectKey: 'AI-306',
-          day: 3,
-          startTime: '15:30',
-          endTime: '17:30',
-          room: 'Lab-CSE',
-          type: LectureType.lab);
+        subjectKey: 'AI-306',
+        day: 3,
+        startTime: '15:30',
+        endTime: '17:30',
+        room: 'Lab-CSE',
+        type: LectureType.lab,
+      );
 
       // THURSDAY (Day 4)
       await addSchedule(
-          subjectKey: 'AI-304',
-          day: 4,
-          startTime: '10:30',
-          endTime: '11:30',
-          room: 'Room No 209',
-          type: LectureType.lecture);
+        subjectKey: 'AI-304',
+        day: 4,
+        startTime: '10:30',
+        endTime: '11:30',
+        room: 'Room No 209',
+        type: LectureType.lecture,
+      );
       await addSchedule(
-          subjectKey: 'AI-303',
-          day: 4,
-          startTime: '11:30',
-          endTime: '12:30',
-          room: 'Room No 209',
-          type: LectureType.lecture);
+        subjectKey: 'AI-303',
+        day: 4,
+        startTime: '11:30',
+        endTime: '12:30',
+        room: 'Room No 209',
+        type: LectureType.lecture,
+      );
       await addSchedule(
-          subjectKey: 'AI-303',
-          day: 4,
-          startTime: '12:30',
-          endTime: '13:30',
-          room: 'Room No 216',
-          type: LectureType.lab);
+        subjectKey: 'AI-303',
+        day: 4,
+        startTime: '12:30',
+        endTime: '13:30',
+        room: 'Room No 216',
+        type: LectureType.lab,
+      );
       await addSchedule(
-          subjectKey: 'AI-303',
-          day: 4,
-          startTime: '14:30',
-          endTime: '15:30',
-          room: 'VVNCC ZONE-2',
-          type: LectureType.lab);
+        subjectKey: 'AI-303',
+        day: 4,
+        startTime: '14:30',
+        endTime: '15:30',
+        room: 'VVNCC ZONE-2',
+        type: LectureType.lab,
+      );
       await addSchedule(
-          subjectKey: 'AI-302',
-          day: 4,
-          startTime: '15:30',
-          endTime: '16:30',
-          room: 'Room No 209',
-          type: LectureType.lecture);
+        subjectKey: 'AI-302',
+        day: 4,
+        startTime: '15:30',
+        endTime: '16:30',
+        room: 'Room No 209',
+        type: LectureType.lecture,
+      );
       await addSchedule(
-          subjectKey: 'MAB-301',
-          day: 4,
-          startTime: '16:30',
-          endTime: '17:30',
-          room: 'Room No 209',
-          type: LectureType.lecture);
+        subjectKey: 'MAB-301',
+        day: 4,
+        startTime: '16:30',
+        endTime: '17:30',
+        room: 'Room No 209',
+        type: LectureType.lecture,
+      );
 
       // FRIDAY (Day 5)
       await addSchedule(
-          subjectKey: 'MAB-301',
-          day: 5,
-          startTime: '10:30',
-          endTime: '11:30',
-          room: 'Room No 209',
-          type: LectureType.lecture);
+        subjectKey: 'MAB-301',
+        day: 5,
+        startTime: '10:30',
+        endTime: '11:30',
+        room: 'Room No 209',
+        type: LectureType.lecture,
+      );
       await addSchedule(
-          subjectKey: 'AI-302',
-          day: 5,
-          startTime: '11:30',
-          endTime: '12:30',
-          room: 'Room No 209',
-          type: LectureType.lecture);
+        subjectKey: 'AI-302',
+        day: 5,
+        startTime: '11:30',
+        endTime: '12:30',
+        room: 'Room No 209',
+        type: LectureType.lecture,
+      );
       await addSchedule(
-          subjectKey: 'AI-306',
-          day: 5,
-          startTime: '12:30',
-          endTime: '13:30',
-          room: 'CSE Lab',
-          type: LectureType.lab);
+        subjectKey: 'AI-306',
+        day: 5,
+        startTime: '12:30',
+        endTime: '13:30',
+        room: 'CSE Lab',
+        type: LectureType.lab,
+      );
       await addSchedule(
-          subjectKey: 'AI-306',
-          day: 5,
-          startTime: '14:30',
-          endTime: '15:30',
-          room: 'CSE Lab',
-          type: LectureType.lab);
+        subjectKey: 'AI-306',
+        day: 5,
+        startTime: '14:30',
+        endTime: '15:30',
+        room: 'CSE Lab',
+        type: LectureType.lab,
+      );
       await addSchedule(
-          subjectKey: 'AI-304',
-          day: 5,
-          startTime: '15:30',
-          endTime: '16:30',
-          room: 'Room No 209',
-          type: LectureType.lecture);
+        subjectKey: 'AI-304',
+        day: 5,
+        startTime: '15:30',
+        endTime: '16:30',
+        room: 'Room No 209',
+        type: LectureType.lecture,
+      );
       await addSchedule(
-          subjectKey: 'AI-305',
-          day: 5,
-          startTime: '16:30',
-          endTime: '17:30',
-          room: 'Room No 209',
-          type: LectureType.lecture,
-          facultyOverride: 'Prof. Jyothi Sonkar');
+        subjectKey: 'AI-305',
+        day: 5,
+        startTime: '16:30',
+        endTime: '17:30',
+        room: 'Room No 209',
+        type: LectureType.lecture,
+        facultyOverride: 'Prof. Jyothi Sonkar',
+      );
     });
 
     await prefs.setString(PreferencesService.keySemesterStart, '2026-07-13');
-    WidgetService.instance.updateWidget();
+    await WidgetService.instance.updateWidget();
   }
 }

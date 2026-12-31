@@ -58,9 +58,8 @@
 
 To run Firestore security & quota rules checks locally with the Firebase Emulator:
 
-```powershell
-$env:FIRESTORE_EMULATOR_HOST = "127.0.0.1:8080"
-node backend/rules-check.js
+```bash
+firebase emulators:exec --only firestore --project demo-attendify "node backend/rules-check.js"
 ```
 
-> **Verified locally:** All 19 checks in `backend/rules-check.js` passed (exit code 0) against the Firestore Emulator on 2026-12-30. Never deploy `firestore.rules` to production without explicit approval.
+> **Verified locally:** The expanded checks in `backend/rules-check.js` must be re-run against the Firestore Emulator after rules changes; do not treat the 2026-12-30 run as covering later rules. Never deploy `firestore.rules` to production without explicit approval.

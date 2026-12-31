@@ -2,57 +2,6 @@
 // Attendify Landing Page — Premium JS
 // ============================================================
 
-// ── Particles ──────────────────────────────────────────────
-(function initParticles() {
-  const canvas = document.getElementById('particles-canvas');
-  if (!canvas) return;
-  const ctx = canvas.getContext('2d');
-  let particles = [], W, H, animId;
-
-  function resize() {
-    W = canvas.width = window.innerWidth;
-    H = canvas.height = window.innerHeight;
-  }
-
-  function createParticle() {
-    return {
-      x: Math.random() * W,
-      y: Math.random() * H,
-      r: Math.random() * 1.5 + 0.5,
-      dx: (Math.random() - 0.5) * 0.3,
-      dy: (Math.random() - 0.5) * 0.3,
-      alpha: Math.random() * 0.4 + 0.05,
-      color: Math.random() > 0.5 ? '108,99,255' : '0,212,255'
-    };
-  }
-
-  function init() {
-    particles = [];
-    const count = Math.min(Math.floor(W * H / 15000), 80);
-    for (let i = 0; i < count; i++) particles.push(createParticle());
-  }
-
-  function draw() {
-    ctx.clearRect(0, 0, W, H);
-    particles.forEach(p => {
-      ctx.beginPath();
-      ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
-      ctx.fillStyle = 'rgba(' + p.color + ',' + p.alpha + ')';
-      ctx.fill();
-      p.x += p.dx;
-      p.y += p.dy;
-      if (p.x < -10) p.x = W + 10;
-      if (p.x > W + 10) p.x = -10;
-      if (p.y < -10) p.y = H + 10;
-      if (p.y > H + 10) p.y = -10;
-    });
-    animId = requestAnimationFrame(draw);
-  }
-
-  window.addEventListener('resize', () => { resize(); init(); });
-  resize(); init(); draw();
-})();
-
 // ── Nav scroll effect ───────────────────────────────────────
 (function initNav() {
   const nav = document.querySelector('nav');
@@ -69,7 +18,8 @@
 
   hamburger.addEventListener('click', () => {
     const open = mobileMenu.classList.toggle('open');
-    hamburger.setAttribute('aria-expanded', open);
+    hamburger.setAttribute('aria-expanded', String(open));
+    mobileMenu.setAttribute('aria-hidden', String(!open));
     // animate bars
     const bars = hamburger.querySelectorAll('span');
     if (open) {
@@ -86,6 +36,8 @@
   mobileMenu.querySelectorAll('a').forEach(a => {
     a.addEventListener('click', () => {
       mobileMenu.classList.remove('open');
+      mobileMenu.setAttribute('aria-hidden', 'true');
+      hamburger.setAttribute('aria-expanded', 'false');
       const bars = hamburger.querySelectorAll('span');
       bars[0].style.transform = '';
       bars[1].style.opacity = '';
@@ -124,19 +76,27 @@
     carousel.style.transform = 'translateX(-' + (current * (100 / total)) + '%)';
   }
 
-  interval = setInterval(() => goTo(current + 1), 2800);
-  carousel.parentElement.addEventListener('mouseenter', () => clearInterval(interval));
-  carousel.parentElement.addEventListener('mouseleave', () => {
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  function start() {
     clearInterval(interval);
-    interval = setInterval(() => goTo(current + 1), 2800);
-  });
+    if (!reducedMotion.matches && !document.hidden) {
+      interval = setInterval(() => goTo(current + 1), 2800);
+    }
+  }
+  start();
+  carousel.parentElement.addEventListener('mouseenter', () => clearInterval(interval));
+  carousel.parentElement.addEventListener('focusin', () => clearInterval(interval));
+  carousel.parentElement.addEventListener('mouseleave', start);
+  carousel.parentElement.addEventListener('focusout', start);
+  document.addEventListener('visibilitychange', start);
+  reducedMotion.addEventListener?.('change', start);
 })();
 
 
 // ── Screenshots Drag Scroll + Dots ───────────────────────────
 (function initDragScroll() {
   const track = document.getElementById('screenshots-track');
-  const dots = document.querySelectorAll('#screenshots-dots span');
+  const dots = document.querySelectorAll('#screenshots-dots button');
   if (!track) return;
 
   // Update active dot based on scroll position
@@ -145,7 +105,7 @@
     const cards = track.querySelectorAll('.screenshot-card');
     const cardW = cards[0] ? cards[0].offsetWidth + 16 : 246; // 230 + 16 gap
     const idx = Math.round(track.scrollLeft / cardW);
-    dots.forEach((d, i) => d.classList.toggle('active', i === idx));
+    dots.forEach((d, i) => { d.classList.toggle('active', i === idx); if (i === idx) d.setAttribute('aria-current', 'true'); else d.removeAttribute('aria-current'); });
   }
 
   track.addEventListener('scroll', updateDots, { passive: true });
@@ -185,41 +145,15 @@
   }, { passive: true });
 })();
 
-// ── Stats Counter Animation ──────────────────────────────────
-(function initCounters() {
-  const counters = document.querySelectorAll('[data-count]');
-  if (!counters.length) return;
-
-  const io = new IntersectionObserver((entries) => {
-    entries.forEach(e => {
-      if (!e.isIntersecting) return;
-      const el = e.target;
-      const target = parseInt(el.dataset.count);
-      const suffix = el.dataset.suffix || '';
-      const duration = 1600;
-      const start = performance.now();
-
-      function step(now) {
-        const progress = Math.min((now - start) / duration, 1);
-        const eased = 1 - Math.pow(1 - progress, 3);
-        el.textContent = Math.floor(eased * target) + suffix;
-        if (progress < 1) requestAnimationFrame(step);
-      }
-      requestAnimationFrame(step);
-      io.unobserve(el);
-    });
-  }, { threshold: 0.5 });
-
-  counters.forEach(c => io.observe(c));
-})();
-
 // ── Smooth anchor scroll ─────────────────────────────────────
 document.querySelectorAll('a[href^="#"]').forEach(a => {
   a.addEventListener('click', e => {
-    const target = document.querySelector(a.getAttribute('href'));
+    const href = a.getAttribute('href');
+    if (!href || href === '#') return;
+    const target = document.querySelector(href);
     if (!target) return;
     e.preventDefault();
-    target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    target.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
   });
 });
 

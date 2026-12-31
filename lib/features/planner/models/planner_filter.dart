@@ -9,11 +9,11 @@ enum DueDateFilter {
   upcoming;
 
   String get label => switch (this) {
-        DueDateFilter.overdue => 'Overdue',
-        DueDateFilter.today => 'Today',
-        DueDateFilter.thisWeek => 'This Week',
-        DueDateFilter.upcoming => 'Upcoming',
-      };
+    DueDateFilter.overdue => 'Overdue',
+    DueDateFilter.today => 'Today',
+    DueDateFilter.thisWeek => 'This Week',
+    DueDateFilter.upcoming => 'Upcoming',
+  };
 }
 
 class PlannerFilter {

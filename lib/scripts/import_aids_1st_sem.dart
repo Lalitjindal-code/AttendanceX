@@ -4,6 +4,8 @@ import 'package:isar_community/isar.dart';
 import '../core/enums/lecture_type.dart';
 import '../database/collections/schedule_collection.dart';
 import '../database/collections/subject_collection.dart';
+import '../database/collections/semester_collection.dart';
+import '../database/collections/attendance_collection.dart';
 import '../database/isar_service.dart';
 import '../services/preferences_service.dart';
 import '../services/widget_service.dart';
@@ -12,9 +14,21 @@ class ImportAids1stSem {
   static Future<void> run({double? onboardingGoal}) async {
     final isar = IsarService.instance.isar;
     final prefs = PreferencesService.instance;
+    if (!prefs.containsKey('active_semester_id')) {
+      throw StateError('active-semester-missing');
+    }
     final semesterId = prefs.getInt('active_semester_id', defaultValue: 1);
 
     await isar.writeTxn(() async {
+      final semester = await isar.semesters.get(semesterId);
+      if (semester == null) throw StateError('active-semester-missing');
+      if (prefs.containsKey('active_profile_id') &&
+          prefs.getInt('active_profile_id', defaultValue: 1) !=
+              semester.profileId) {
+        throw StateError('active-semester-profile-mismatch');
+      }
+      semester.startDate = DateTime(2026, 8, 17);
+      await isar.semesters.put(semester);
       if (onboardingGoal != null &&
           await isar.schedules
                   .filter()
@@ -62,7 +76,7 @@ class ImportAids1stSem {
         if (onboardingGoal != null) entry.value.goalPercentage = onboardingGoal;
         final existingList = await isar.subjects
             .filter()
-            .nameEqualTo(entry.value.name)
+            .nameEqualTo(entry.value.name, caseSensitive: false)
             .and()
             .semesterIdEqualTo(semesterId)
             .findAll();
@@ -71,6 +85,13 @@ class ImportAids1stSem {
           final id = await isar.subjects.put(entry.value);
           savedSubjects[entry.key] = entry.value..id = id;
         } else {
+          existing.isActive = true;
+          existing.facultyName = entry.value.facultyName;
+          existing.credits = entry.value.credits;
+          if (onboardingGoal != null) {
+            existing.goalPercentage = onboardingGoal;
+          }
+          await isar.subjects.put(existing);
           savedSubjects[entry.key] = existing;
         }
       }
@@ -97,79 +118,156 @@ class ImportAids1stSem {
       }
 
       if (onboardingGoal == null) {
+        final oldSlots = await isar.schedules
+            .filter()
+            .semesterIdEqualTo(semesterId)
+            .findAll();
+        final oldIds = oldSlots.map((slot) => slot.id).toSet();
+        final linked = await isar.attendances
+            .filter()
+            .semesterIdEqualTo(semesterId)
+            .findAll();
+        for (final record in linked) {
+          if (oldIds.contains(record.scheduleId)) record.scheduleId = null;
+        }
+        if (linked.isNotEmpty) await isar.attendances.putAll(linked);
         await isar.schedules.filter().semesterIdEqualTo(semesterId).deleteAll();
       }
 
       // MONDAY (1)
       await addSchedule(
-          subjectCode: 'DS26101P',
-          day: 1,
-          startTime: '11:30',
-          endTime: '13:30',
-          type: LectureType.lab,
-          roomOverride: 'VNCC Z-2');
+        subjectCode: 'DS26101P',
+        day: 1,
+        startTime: '11:30',
+        endTime: '13:30',
+        type: LectureType.lab,
+        roomOverride: 'VNCC Z-2',
+      );
       await addSchedule(
-          subjectCode: 'EI26101', day: 1, startTime: '14:30', endTime: '15:30');
+        subjectCode: 'EI26101',
+        day: 1,
+        startTime: '14:30',
+        endTime: '15:30',
+      );
       await addSchedule(
-          subjectCode: 'CH26101', day: 1, startTime: '15:30', endTime: '16:30');
+        subjectCode: 'CH26101',
+        day: 1,
+        startTime: '15:30',
+        endTime: '16:30',
+      );
       await addSchedule(
-          subjectCode: 'CS26101', day: 1, startTime: '16:30', endTime: '17:30');
+        subjectCode: 'CS26101',
+        day: 1,
+        startTime: '16:30',
+        endTime: '17:30',
+      );
 
       // TUESDAY (2)
       await addSchedule(
-          subjectCode: 'CS26101', day: 2, startTime: '14:30', endTime: '15:30');
+        subjectCode: 'CS26101',
+        day: 2,
+        startTime: '14:30',
+        endTime: '15:30',
+      );
       await addSchedule(
-          subjectCode: 'MA26101', day: 2, startTime: '15:30', endTime: '16:30');
+        subjectCode: 'MA26101',
+        day: 2,
+        startTime: '15:30',
+        endTime: '16:30',
+      );
       await addSchedule(
-          subjectCode: 'ME26101', day: 2, startTime: '16:30', endTime: '17:30');
+        subjectCode: 'ME26101',
+        day: 2,
+        startTime: '16:30',
+        endTime: '17:30',
+      );
 
       // WEDNESDAY (3)
       await addSchedule(
-          subjectCode: 'CH26101',
-          day: 3,
-          startTime: '10:30',
-          endTime: '12:30',
-          type: LectureType.lab,
-          roomOverride: 'Chemistry Lab');
+        subjectCode: 'CH26101',
+        day: 3,
+        startTime: '10:30',
+        endTime: '12:30',
+        type: LectureType.lab,
+        roomOverride: 'Chemistry Lab',
+      );
       await addSchedule(
-          subjectCode: 'MA26101', day: 3, startTime: '14:30', endTime: '15:30');
+        subjectCode: 'MA26101',
+        day: 3,
+        startTime: '14:30',
+        endTime: '15:30',
+      );
       await addSchedule(
-          subjectCode: 'CH26101', day: 3, startTime: '15:30', endTime: '16:30');
+        subjectCode: 'CH26101',
+        day: 3,
+        startTime: '15:30',
+        endTime: '16:30',
+      );
       await addSchedule(
-          subjectCode: 'EI26101', day: 3, startTime: '16:30', endTime: '17:30');
+        subjectCode: 'EI26101',
+        day: 3,
+        startTime: '16:30',
+        endTime: '17:30',
+      );
 
       // THURSDAY (4)
       await addSchedule(
-          subjectCode: 'CS26101',
-          day: 4,
-          startTime: '11:30',
-          endTime: '13:30',
-          type: LectureType.lab,
-          roomOverride: 'VNCC Z-1');
+        subjectCode: 'CS26101',
+        day: 4,
+        startTime: '11:30',
+        endTime: '13:30',
+        type: LectureType.lab,
+        roomOverride: 'VNCC Z-1',
+      );
       await addSchedule(
-          subjectCode: 'ME26101', day: 4, startTime: '14:30', endTime: '15:30');
+        subjectCode: 'ME26101',
+        day: 4,
+        startTime: '14:30',
+        endTime: '15:30',
+      );
       await addSchedule(
-          subjectCode: 'CH26101', day: 4, startTime: '15:30', endTime: '16:30');
+        subjectCode: 'CH26101',
+        day: 4,
+        startTime: '15:30',
+        endTime: '16:30',
+      );
       await addSchedule(
-          subjectCode: 'CS26101', day: 4, startTime: '16:30', endTime: '17:30');
+        subjectCode: 'CS26101',
+        day: 4,
+        startTime: '16:30',
+        endTime: '17:30',
+      );
 
       // FRIDAY (5)
       await addSchedule(
-          subjectCode: 'ME26102P',
-          day: 5,
-          startTime: '10:00',
-          endTime: '14:00',
-          type: LectureType.lab,
-          roomOverride: 'Workshop');
+        subjectCode: 'ME26102P',
+        day: 5,
+        startTime: '10:00',
+        endTime: '14:00',
+        type: LectureType.lab,
+        roomOverride: 'Workshop',
+      );
       await addSchedule(
-          subjectCode: 'ME26101', day: 5, startTime: '14:30', endTime: '15:30');
+        subjectCode: 'ME26101',
+        day: 5,
+        startTime: '14:30',
+        endTime: '15:30',
+      );
       await addSchedule(
-          subjectCode: 'MA26101', day: 5, startTime: '15:30', endTime: '16:30');
+        subjectCode: 'MA26101',
+        day: 5,
+        startTime: '15:30',
+        endTime: '16:30',
+      );
       await addSchedule(
-          subjectCode: 'EI26101', day: 5, startTime: '16:30', endTime: '17:30');
+        subjectCode: 'EI26101',
+        day: 5,
+        startTime: '16:30',
+        endTime: '17:30',
+      );
     });
 
     await prefs.setString(PreferencesService.keySemesterStart, '2026-08-17');
-    WidgetService.instance.updateWidget();
+    await WidgetService.instance.updateWidget();
   }
 }

@@ -49,13 +49,16 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     if (_busy) return;
     final validated = _goal.isFinite
         ? _goal
-            .clamp(AppConfig.minGoalPercentage, AppConfig.maxGoalPercentage)
-            .toDouble()
+              .clamp(AppConfig.minGoalPercentage, AppConfig.maxGoalPercentage)
+              .toDouble()
         : null;
     if (validated == null) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-            content: Text('Enter a valid attendance target (1–100%).')));
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Enter a valid attendance target (1–100%).'),
+          ),
+        );
       }
       return;
     }
@@ -69,8 +72,11 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     } catch (_) {
       _saving(false);
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-            content: Text('Could not save your target. Try again.')));
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Could not save your target. Try again.'),
+          ),
+        );
       }
     }
   }
@@ -89,8 +95,9 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       if (mounted) context.go(AppRoutes.dashboard);
     } catch (_) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-            content: Text('Could not finish setup. Try again.')));
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Could not finish setup. Try again.')),
+        );
       }
     } finally {
       _saving(false);
@@ -102,8 +109,9 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     _saving(true);
     final int? count;
     try {
-      count = await Navigator.of(context).push<int>(
-          MaterialPageRoute(builder: (_) => const TimetableQrScreen()));
+      count = await Navigator.of(
+        context,
+      ).push<int>(MaterialPageRoute(builder: (_) => const TimetableQrScreen()));
     } finally {
       _saving(false);
     }
@@ -112,122 +120,165 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
 
   @override
   Widget build(BuildContext context) {
-    const total = 5;
+    const total = 6;
     final number = (_step + 1).clamp(1, total);
     final theme = Theme.of(context);
     final duration = MediaQuery.disableAnimationsOf(context)
         ? Duration.zero
         : const Duration(milliseconds: 260);
     Widget content(int step) => switch (step) {
-          0 => OnboardingPage(goal: _goal, onNext: () => _move(1)),
-          1 => OnboardingPage(
-              goal: _goal,
-              onNext: _saveGoal,
-              onChanged: (v) => setState(() => _goal = v)),
-          2 => OnboardingProfileForm(
-              onSaving: _saving, onComplete: () => _move(3)),
-          3 => OnboardingSemesterForm(
-              onImported: _finish,
-              onSaving: _saving,
-              onComplete: () => _move(4)),
-          4 => TimetableSetup(
-              onImport: _import, onManual: () => _move(5), onLater: _finish),
-          _ => OnboardingSubjectForm(onSaving: _saving, onComplete: _finish),
-        };
+      0 => OnboardingPage(goal: _goal, onNext: () => _move(1)),
+      1 => OnboardingPage(
+        goal: _goal,
+        onNext: _saveGoal,
+        onChanged: (v) => setState(() => _goal = v),
+      ),
+      2 => OnboardingProfileForm(onSaving: _saving, onComplete: () => _move(3)),
+      3 => OnboardingSemesterForm(
+        onImported: _finish,
+        onSaving: _saving,
+        onComplete: () => _move(4),
+      ),
+      4 => TimetableSetup(
+        onImport: _import,
+        onManual: () => _move(5),
+        onLater: _finish,
+      ),
+      _ => OnboardingSubjectForm(onSaving: _saving, onComplete: _finish),
+    };
     return PopScope(
       canPop: _step == 0 && !_busy,
       onPopInvokedWithResult: (popped, result) {
         if (!popped && _step > 0) _move(_step - 1);
       },
       child: Scaffold(
-          body: SafeArea(
-              child: Center(
-                  child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 560),
-        child: Column(children: [
-          Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-              child: Row(children: [
-                if (_step > 0)
-                  IconButton(
-                      tooltip: 'Back',
-                      onPressed: _busy ? null : () => _move(_step - 1),
-                      icon: const Icon(Icons.arrow_back_rounded)),
-                const SizedBox(width: 8),
-                Expanded(
-                    child: Semantics(
-                        liveRegion: true,
-                        child: Text('Step $number of $total',
-                            style: theme.textTheme.labelLarge?.copyWith(
+        body: SafeArea(
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 560),
+              child: Column(
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 6,
+                    ),
+                    child: Row(
+                      children: [
+                        if (_step > 0)
+                          IconButton(
+                            tooltip: 'Back',
+                            onPressed: _busy ? null : () => _move(_step - 1),
+                            icon: const Icon(Icons.arrow_back_rounded),
+                          ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Semantics(
+                            liveRegion: true,
+                            child: Text(
+                              'Step $number of $total',
+                              style: theme.textTheme.labelLarge?.copyWith(
                                 color: theme.colorScheme.primary,
-                                fontWeight: FontWeight.w800)))),
-                if (_step < 4)
-                  TextButton(
-                      onPressed: _busy ? null : _finish,
-                      child: const Text('Skip setup')),
-              ])),
-          Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 24),
-              child: Row(children: [
-                for (var i = 0; i < total; i++)
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                          ),
+                        ),
+                        if (_step < 4)
+                          TextButton(
+                            onPressed: _busy ? null : _finish,
+                            child: const Text('Skip setup'),
+                          ),
+                      ],
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 24),
+                    child: Row(
+                      children: [
+                        for (var i = 0; i < total; i++)
+                          Expanded(
+                            child: AnimatedContainer(
+                              duration: duration,
+                              height: 7,
+                              margin: const EdgeInsets.symmetric(horizontal: 2),
+                              decoration: BoxDecoration(
+                                color: i == number - 1
+                                    ? theme.colorScheme.primary
+                                    : i < number
+                                    ? AppColors.statusInk(
+                                        AttendanceStatus.present,
+                                        theme.brightness,
+                                      )
+                                    : theme.colorScheme.surfaceContainerHighest,
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 12),
                   Expanded(
-                      child: AnimatedContainer(
-                          duration: duration,
-                          height: 7,
-                          margin: const EdgeInsets.symmetric(horizontal: 2),
-                          decoration: BoxDecoration(
-                              color: i == number - 1
-                                  ? theme.colorScheme.primary
-                                  : i < number
-                                      ? AppColors.statusInk(
-                                          AttendanceStatus.present,
-                                          theme.brightness)
-                                      : theme
-                                          .colorScheme.surfaceContainerHighest,
-                              borderRadius: BorderRadius.circular(8)))),
-              ])),
-          const SizedBox(height: 12),
-          Expanded(
-              child: IgnorePointer(
-                  ignoring: _busy,
-                  child: GestureDetector(
-                    behavior: HitTestBehavior.opaque,
-                    onHorizontalDragEnd: _step > 1
-                        ? null
-                        : (details) {
-                            final speed = (details.primaryVelocity ?? 0) *
-                                (Directionality.of(context) == TextDirection.ltr
-                                    ? 1
-                                    : -1);
-                            if (_step == 0 && speed < -300) _move(1);
-                            if (_step == 1 && speed > 300) _move(0);
-                          },
-                    child: Stack(fit: StackFit.expand, children: [
-                      for (int i = 0; i <= _furthest; i++)
-                        Offstage(
-                            offstage: i != _step,
-                            child: TickerMode(
-                                enabled: i == _step,
-                                child: TweenAnimationBuilder<double>(
-                                  duration:
-                                      i == _step ? duration : Duration.zero,
-                                  curve: Curves.easeOutCubic,
-                                  tween:
-                                      Tween(begin: 0, end: i == _step ? 1 : 0),
-                                  builder: (context, v, child) => Opacity(
+                    child: IgnorePointer(
+                      ignoring: _busy,
+                      child: GestureDetector(
+                        behavior: HitTestBehavior.opaque,
+                        onHorizontalDragEnd: _step > 1
+                            ? null
+                            : (details) {
+                                final speed =
+                                    (details.primaryVelocity ?? 0) *
+                                    (Directionality.of(context) ==
+                                            TextDirection.ltr
+                                        ? 1
+                                        : -1);
+                                if (_step == 0 && speed < -300) _move(1);
+                                if (_step == 1 && speed > 300) _move(0);
+                              },
+                        child: Stack(
+                          fit: StackFit.expand,
+                          children: [
+                            for (int i = 0; i <= _furthest; i++)
+                              Offstage(
+                                offstage: i != _step,
+                                child: TickerMode(
+                                  enabled: i == _step,
+                                  child: TweenAnimationBuilder<double>(
+                                    duration: i == _step
+                                        ? duration
+                                        : Duration.zero,
+                                    curve: Curves.easeOutCubic,
+                                    tween: Tween(
+                                      begin: 0,
+                                      end: i == _step ? 1 : 0,
+                                    ),
+                                    builder: (context, v, child) => Opacity(
                                       opacity: v,
                                       child: FractionalTranslation(
-                                          translation: Offset(
-                                              (_reverse ? -.08 : .08) * (1 - v),
-                                              0),
-                                          child: child)),
-                                  child: content(i),
-                                ))),
-                    ]),
-                  ))),
-          const SizedBox(height: 12),
-        ]),
-      )))),
+                                        translation: Offset(
+                                          (_reverse ? -.08 : .08) * (1 - v),
+                                          0,
+                                        ),
+                                        child: child,
+                                      ),
+                                    ),
+                                    child: content(i),
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
     );
   }
 }

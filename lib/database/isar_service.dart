@@ -30,22 +30,49 @@ class IsarService {
   ///
   /// Throws [StateError] if accessed before [initialize] completes.
   Isar get isar {
-    assert(
-      _isar != null && _isar!.isOpen,
-      'IsarService.initialize() must complete before accessing .isar.',
-    );
-    return _isar!;
+    final db = _isar;
+    if (db == null || !db.isOpen) {
+      throw StateError(
+        'IsarService.initialize() must complete before accessing .isar.',
+      );
+    }
+    return db;
   }
 
   /// Whether the database has been initialized and is currently open.
   bool get isOpen => _isar != null && _isar!.isOpen;
 
+  // Lifecycle operations are serialized: a concurrent initialize()/close()
+  // (session switch racing a background widget callback) must never open
+  // two stores or close a store another caller is opening.
+  Future<void> _tail = Future.value();
+
+  Future<void> _enqueue(Future<void> Function() operation) {
+    final run = _tail.then((_) => operation());
+    _tail = run.catchError((_) {});
+    return run;
+  }
+
   /// Opens the Isar database with all seven registered collections.
   ///
-  /// Safe to call multiple times — subsequent calls are no-ops if already open.
+  /// Safe to call multiple times — subsequent calls are no-ops if already
+  /// open with the same name, and throw if a different store is open.
   /// Stores the database in [getApplicationDocumentsDirectory].
-  Future<void> initialize({String? directory, String? name}) async {
-    if (isOpen) return;
+  Future<void> initialize({String? directory, String? name}) {
+    return _enqueue(() => _initializeNow(directory: directory, name: name));
+  }
+
+  Future<void> _initializeNow({String? directory, String? name}) async {
+    if (isOpen) {
+      final requested = name ?? AppConfig.isarDbName;
+      if (_isar!.name != requested) {
+        throw StateError(
+          'IsarService already open as "${_isar!.name}"; '
+          'close() before opening "$requested".',
+        );
+      }
+      return;
+    }
 
     final dirPath =
         directory ?? (await getApplicationDocumentsDirectory()).path;
@@ -69,8 +96,20 @@ class IsarService {
   ///
   /// Should only be called during app disposal or test teardown.
   /// After calling this, [initialize] must be called again before use.
-  Future<void> close() async {
+  Future<void> close() => _enqueue(_closeNow);
+
+  Future<void> _closeNow() async {
     await _isar?.close();
     _isar = null;
+  }
+
+  /// Deletes a named store from disk (account-deletion local wipe).
+  Future<void> wipeStore(String name) {
+    return _enqueue(() async {
+      await _closeNow();
+      await _initializeNow(name: name);
+      await _isar?.close(deleteFromDisk: true);
+      _isar = null;
+    });
   }
 }

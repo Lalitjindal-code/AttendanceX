@@ -9,7 +9,7 @@ void main() {
     for (final s in [
       AppColorScheme.light,
       AppColorScheme.dark,
-      AppColorScheme.amoled
+      AppColorScheme.amoled,
     ]) {
       for (final (ink, paper) in [
         (s.onPrimary, s.primary),
@@ -21,8 +21,11 @@ void main() {
       ]) {
         final a = ink.computeLuminance() + .05;
         final b = paper.computeLuminance() + .05;
-        expect(a > b ? a / b : b / a, greaterThanOrEqualTo(4.5),
-            reason: '$ink on $paper');
+        expect(
+          a > b ? a / b : b / a,
+          greaterThanOrEqualTo(4.5),
+          reason: '$ink on $paper',
+        );
       }
     }
     expect(AppColorScheme.amoled.surface, Colors.black);
@@ -30,10 +33,12 @@ void main() {
 
   for (final reduced in [false, true]) {
     testWidgets('Sky stops ticking, reduced motion = $reduced', (tester) async {
-      await tester.pumpWidget(MediaQuery(
-        data: MediaQueryData(disableAnimations: reduced),
-        child: const Center(child: HeaderIllustration()),
-      ));
+      await tester.pumpWidget(
+        MediaQuery(
+          data: MediaQueryData(disableAnimations: reduced),
+          child: const Center(child: HeaderIllustration()),
+        ),
+      );
       if (!reduced) {
         expect(tester.binding.transientCallbackCount, greaterThan(0));
         await tester.pump(const Duration(seconds: 1));

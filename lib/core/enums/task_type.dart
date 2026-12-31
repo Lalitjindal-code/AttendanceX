@@ -12,5 +12,5 @@ enum TaskType {
   presentation,
   seminar,
   internship,
-  other
+  other,
 }

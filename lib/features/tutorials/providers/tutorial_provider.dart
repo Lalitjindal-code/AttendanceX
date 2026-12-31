@@ -1,8 +1,44 @@
+import 'dart:async';
+
+import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:showcaseview/showcaseview.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import '../../../services/preferences_service.dart';
 
 part 'tutorial_provider.g.dart';
+
+/// Starts a tutorial tour and marks it shown only when the user
+/// finishes or dismisses it — not at start, so killing the app
+/// mid-tour does not permanently skip the tutorial. If the tour
+/// cannot start at all (target not rendered), it is marked shown
+/// immediately rather than nagging on every launch.
+void startTutorial(List<GlobalKey> keys, void Function() markShown) {
+  final tour = ShowcaseView.get();
+  var done = false;
+  late final VoidCallback onFinish;
+  late final OnDismissCallback onDismiss;
+  void complete() {
+    if (done) return;
+    done = true;
+    // ShowcaseView iterates its callbacks while notifying; removing
+    // ours synchronously would throw ConcurrentModificationError.
+    scheduleMicrotask(() {
+      tour.removeOnFinishCallback(onFinish);
+      tour.removeOnDismissCallback(onDismiss);
+      markShown();
+    });
+  }
+
+  onFinish = complete;
+  onDismiss = (_) => complete();
+  tour.addOnFinishCallback(onFinish);
+  tour.addOnDismissCallback(onDismiss);
+  tour.startShowCase(keys);
+  WidgetsBinding.instance.addPostFrameCallback((_) {
+    if (!done && !tour.isShowcaseRunning) complete();
+  });
+}
 
 Future<void> resetAllTutorials(WidgetRef ref) async {
   final prefs = PreferencesService.instance;

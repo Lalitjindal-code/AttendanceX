@@ -17,8 +17,9 @@ String _$settingsHash() => r'c0a75d4df4c0942b6f15a733e79898d129de7398';
 final settingsProvider = NotifierProvider<Settings, AppSettings>.internal(
   Settings.new,
   name: r'settingsProvider',
-  debugGetCreateSourceHash:
-      const bool.fromEnvironment('dart.vm.product') ? null : _$settingsHash,
+  debugGetCreateSourceHash: const bool.fromEnvironment('dart.vm.product')
+      ? null
+      : _$settingsHash,
   dependencies: null,
   allTransitiveDependencies: null,
 );

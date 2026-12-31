@@ -52,14 +52,14 @@ object WidgetScheduler {
 
         // Read schedule from SharedPreferences
         val prefs = context.getSharedPreferences("HomeWidgetPreferences", Context.MODE_PRIVATE)
-        val raw = prefs.getString("attendify_widget_data", null) ?: return
+        val raw = prefs.getString("attendify_widget_data", null)
 
         val cal = Calendar.getInstance()
         val todayDart = if (cal.get(Calendar.DAY_OF_WEEK) == Calendar.SUNDAY) 7 else cal.get(Calendar.DAY_OF_WEEK) - 1
 
         val transitionTimes = mutableListOf<Int>() // minutes since midnight
         try {
-            val obj = JSONObject(raw)
+            val obj = JSONObject(raw ?: "{}")
             val arr = obj.getJSONArray("cards")
             for (i in 0 until arr.length()) {
                 val cardObj = arr.getJSONObject(i)
@@ -71,7 +71,7 @@ object WidgetScheduler {
         } catch (_: Exception) {}
 
         val nowMinutes = cal.get(Calendar.HOUR_OF_DAY) * 60 + cal.get(Calendar.MINUTE)
-        val nextTransition = transitionTimes.filter { it > nowMinutes }.minOrNull()
+        val nextTransition = transitionTimes.filter { it >= nowMinutes }.minOrNull()
 
         val targetCal = Calendar.getInstance().apply {
             if (nextTransition != null) {
@@ -85,6 +85,9 @@ object WidgetScheduler {
             }
             set(Calendar.SECOND, 0)
             set(Calendar.MILLISECOND, 0)
+            if (timeInMillis <= System.currentTimeMillis()) {
+                add(Calendar.MINUTE, 1)
+            }
         }
 
         val intent = Intent(context, WidgetUpdateAlarmReceiver::class.java)

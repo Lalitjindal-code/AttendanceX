@@ -20,7 +20,7 @@ Attendify ("the App") is an offline-first attendance tracker, timetable manager,
 
 | Category | Data | Purpose | Where Stored |
 |---|---|---|---|
-| **Account Information** | Email address, display name, profile photo URL, Firebase UID | Authentication, account isolation, profile display, password reset | Firebase Authentication & Cloud Firestore (`users/{uid}`) |
+| **Account Information** | Email address, display name, Firebase UID (profile photo URL is read from Firebase Auth for display and is not stored in Firestore `users/{uid}`) | Authentication, account isolation, profile display, password reset | Firebase Authentication & Cloud Firestore (`users/{uid}`) |
 | **Academic & Attendance Data** | Profile name/branch/semester, subjects, faculty names/notes, weekly timetable, attendance records/history, planner tasks, settings | Core app functionality, analytics, safe-bunk calculations, cloud sync & restore | Local Isar database (per-account isolated) & Cloud Firestore (`users/{uid}/backups/latest`) |
 | **Push Notification Token** | Firebase Cloud Messaging (FCM) device registration token | Delivering admin announcements/reminders | Cloud Firestore (`fcm_devices/{device}`) |
 | **Support & Feedback Submissions** | Name, email, message, branch/semester (for timetable requests), optional attached screenshots/timetable images | Responding to support chats, feedback, and timetable upload requests | Cloud Firestore (`feedbacks`, `schedule_requests`) & Cloudinary (image hosting) |
@@ -49,7 +49,7 @@ Attendify ("the App") is an offline-first attendance tracker, timetable manager,
 - **Unity Ads**
 - **Google ML Kit Text Recognition** (on-device OCR)
 - **Cloudinary** (stores optional feedback screenshots and timetable request images uploaded by users; capped at 5 MB)
-- **Vercel** (hosts the admin backend API and landing page)
+- **Vercel** (hosts the admin backend API and landing page; the website uses Vercel Web Analytics for aggregate page views and loads fonts from Google Fonts. The Android app does not use Firebase Analytics.)
 
 ---
 
@@ -58,7 +58,7 @@ Attendify ("the App") is an offline-first attendance tracker, timetable manager,
 - **Local data** remains on your device until you clear app storage, uninstall Attendify, or delete records inside the app.
 - **Local auto-backups** retain only the **latest 3** `.atfy` files per account database.
 - **Cloud backups** store the active revision and up to one previous generation (`<= 64` chunks × 512 KiB max).
-- **Support tickets & feedback** are retained in Firestore until resolved/deleted by an administrator.
+- **Support tickets & feedback** are retained in Firestore until resolved/deleted by an administrator or account deletion. Cloudinary attachment deletion during account deletion requires the backend Cloudinary credentials to be configured; otherwise the image may be retained by Cloudinary and must be removed manually.
 
 ---
 
@@ -67,7 +67,7 @@ Attendify ("the App") is an offline-first attendance tracker, timetable manager,
 You may:
 - Export a readable copy of your data anytime via **Storage & Backup → Export JSON** or **Create backup (.atfy)**.
 - Sign out anytime (which unlinks your FCM token, clears local notifications, and resets the home widget).
-- Request deletion of your account and associated cloud data by contacting **`lalitjindal519@gmail.com`**. *(Note: an in-app self-service account deletion flow is recommended before Google Play submission.)*
+- Delete your account and associated cloud data in the app via **Profile → Delete account** (password/Google confirmation required), or by contacting **`lalitjindal519@gmail.com`** if you cannot access the app.
 
 ---
 
@@ -89,6 +89,6 @@ Before submitting to Google Play, verify and declare the following accurately in
 - [ ] **App info and performance:** Crash logs & diagnostics (Firebase Crashlytics)
 - [ ] **Device or other IDs:** Advertising ID & FCM token (for advertising & notifications)
 - [ ] **Data deletion mechanism:** Publish an external account-deletion request URL **and** confirm in-app deletion path per Google Play policy
-- [ ] **Privacy Policy URL:** Replace the external `freeprivacypolicy.com` URL in `settings_screen.dart` with your hosted version of this policy once placeholders are filled
+- [ ] **Privacy Policy URL:** Confirm the hosted privacy URL in Play Console matches the in-app link
 - [ ] **Ads declaration:** Mark app as **Contains ads** (AdMob + Unity Ads)
 - [x] **Verify `firebase_analytics`:** Removed from `pubspec.yaml` in `1.2.0+6` (0 Dart imports)

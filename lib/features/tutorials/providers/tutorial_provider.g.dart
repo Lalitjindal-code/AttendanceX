@@ -13,14 +13,14 @@ String _$dashboardTutorialNotifierHash() =>
 @ProviderFor(DashboardTutorialNotifier)
 final dashboardTutorialNotifierProvider =
     AutoDisposeNotifierProvider<DashboardTutorialNotifier, bool>.internal(
-  DashboardTutorialNotifier.new,
-  name: r'dashboardTutorialNotifierProvider',
-  debugGetCreateSourceHash: const bool.fromEnvironment('dart.vm.product')
-      ? null
-      : _$dashboardTutorialNotifierHash,
-  dependencies: null,
-  allTransitiveDependencies: null,
-);
+      DashboardTutorialNotifier.new,
+      name: r'dashboardTutorialNotifierProvider',
+      debugGetCreateSourceHash: const bool.fromEnvironment('dart.vm.product')
+          ? null
+          : _$dashboardTutorialNotifierHash,
+      dependencies: null,
+      allTransitiveDependencies: null,
+    );
 
 typedef _$DashboardTutorialNotifier = AutoDisposeNotifier<bool>;
 String _$subjectsTutorialNotifierHash() =>
@@ -30,14 +30,14 @@ String _$subjectsTutorialNotifierHash() =>
 @ProviderFor(SubjectsTutorialNotifier)
 final subjectsTutorialNotifierProvider =
     AutoDisposeNotifierProvider<SubjectsTutorialNotifier, bool>.internal(
-  SubjectsTutorialNotifier.new,
-  name: r'subjectsTutorialNotifierProvider',
-  debugGetCreateSourceHash: const bool.fromEnvironment('dart.vm.product')
-      ? null
-      : _$subjectsTutorialNotifierHash,
-  dependencies: null,
-  allTransitiveDependencies: null,
-);
+      SubjectsTutorialNotifier.new,
+      name: r'subjectsTutorialNotifierProvider',
+      debugGetCreateSourceHash: const bool.fromEnvironment('dart.vm.product')
+          ? null
+          : _$subjectsTutorialNotifierHash,
+      dependencies: null,
+      allTransitiveDependencies: null,
+    );
 
 typedef _$SubjectsTutorialNotifier = AutoDisposeNotifier<bool>;
 String _$plannerTutorialNotifierHash() =>
@@ -47,14 +47,14 @@ String _$plannerTutorialNotifierHash() =>
 @ProviderFor(PlannerTutorialNotifier)
 final plannerTutorialNotifierProvider =
     AutoDisposeNotifierProvider<PlannerTutorialNotifier, bool>.internal(
-  PlannerTutorialNotifier.new,
-  name: r'plannerTutorialNotifierProvider',
-  debugGetCreateSourceHash: const bool.fromEnvironment('dart.vm.product')
-      ? null
-      : _$plannerTutorialNotifierHash,
-  dependencies: null,
-  allTransitiveDependencies: null,
-);
+      PlannerTutorialNotifier.new,
+      name: r'plannerTutorialNotifierProvider',
+      debugGetCreateSourceHash: const bool.fromEnvironment('dart.vm.product')
+          ? null
+          : _$plannerTutorialNotifierHash,
+      dependencies: null,
+      allTransitiveDependencies: null,
+    );
 
 typedef _$PlannerTutorialNotifier = AutoDisposeNotifier<bool>;
 String _$scheduleTutorialNotifierHash() =>
@@ -64,14 +64,14 @@ String _$scheduleTutorialNotifierHash() =>
 @ProviderFor(ScheduleTutorialNotifier)
 final scheduleTutorialNotifierProvider =
     AutoDisposeNotifierProvider<ScheduleTutorialNotifier, bool>.internal(
-  ScheduleTutorialNotifier.new,
-  name: r'scheduleTutorialNotifierProvider',
-  debugGetCreateSourceHash: const bool.fromEnvironment('dart.vm.product')
-      ? null
-      : _$scheduleTutorialNotifierHash,
-  dependencies: null,
-  allTransitiveDependencies: null,
-);
+      ScheduleTutorialNotifier.new,
+      name: r'scheduleTutorialNotifierProvider',
+      debugGetCreateSourceHash: const bool.fromEnvironment('dart.vm.product')
+          ? null
+          : _$scheduleTutorialNotifierHash,
+      dependencies: null,
+      allTransitiveDependencies: null,
+    );
 
 typedef _$ScheduleTutorialNotifier = AutoDisposeNotifier<bool>;
 String _$moreTutorialNotifierHash() =>
@@ -81,14 +81,14 @@ String _$moreTutorialNotifierHash() =>
 @ProviderFor(MoreTutorialNotifier)
 final moreTutorialNotifierProvider =
     AutoDisposeNotifierProvider<MoreTutorialNotifier, bool>.internal(
-  MoreTutorialNotifier.new,
-  name: r'moreTutorialNotifierProvider',
-  debugGetCreateSourceHash: const bool.fromEnvironment('dart.vm.product')
-      ? null
-      : _$moreTutorialNotifierHash,
-  dependencies: null,
-  allTransitiveDependencies: null,
-);
+      MoreTutorialNotifier.new,
+      name: r'moreTutorialNotifierProvider',
+      debugGetCreateSourceHash: const bool.fromEnvironment('dart.vm.product')
+          ? null
+          : _$moreTutorialNotifierHash,
+      dependencies: null,
+      allTransitiveDependencies: null,
+    );
 
 typedef _$MoreTutorialNotifier = AutoDisposeNotifier<bool>;
 String _$analyticsTutorialNotifierHash() =>
@@ -98,14 +98,14 @@ String _$analyticsTutorialNotifierHash() =>
 @ProviderFor(AnalyticsTutorialNotifier)
 final analyticsTutorialNotifierProvider =
     AutoDisposeNotifierProvider<AnalyticsTutorialNotifier, bool>.internal(
-  AnalyticsTutorialNotifier.new,
-  name: r'analyticsTutorialNotifierProvider',
-  debugGetCreateSourceHash: const bool.fromEnvironment('dart.vm.product')
-      ? null
-      : _$analyticsTutorialNotifierHash,
-  dependencies: null,
-  allTransitiveDependencies: null,
-);
+      AnalyticsTutorialNotifier.new,
+      name: r'analyticsTutorialNotifierProvider',
+      debugGetCreateSourceHash: const bool.fromEnvironment('dart.vm.product')
+          ? null
+          : _$analyticsTutorialNotifierHash,
+      dependencies: null,
+      allTransitiveDependencies: null,
+    );
 
 typedef _$AnalyticsTutorialNotifier = AutoDisposeNotifier<bool>;
 String _$calendarTutorialNotifierHash() =>
@@ -115,14 +115,14 @@ String _$calendarTutorialNotifierHash() =>
 @ProviderFor(CalendarTutorialNotifier)
 final calendarTutorialNotifierProvider =
     AutoDisposeNotifierProvider<CalendarTutorialNotifier, bool>.internal(
-  CalendarTutorialNotifier.new,
-  name: r'calendarTutorialNotifierProvider',
-  debugGetCreateSourceHash: const bool.fromEnvironment('dart.vm.product')
-      ? null
-      : _$calendarTutorialNotifierHash,
-  dependencies: null,
-  allTransitiveDependencies: null,
-);
+      CalendarTutorialNotifier.new,
+      name: r'calendarTutorialNotifierProvider',
+      debugGetCreateSourceHash: const bool.fromEnvironment('dart.vm.product')
+          ? null
+          : _$calendarTutorialNotifierHash,
+      dependencies: null,
+      allTransitiveDependencies: null,
+    );
 
 typedef _$CalendarTutorialNotifier = AutoDisposeNotifier<bool>;
 String _$feedbackTutorialNotifierHash() =>
@@ -132,14 +132,14 @@ String _$feedbackTutorialNotifierHash() =>
 @ProviderFor(FeedbackTutorialNotifier)
 final feedbackTutorialNotifierProvider =
     AutoDisposeNotifierProvider<FeedbackTutorialNotifier, bool>.internal(
-  FeedbackTutorialNotifier.new,
-  name: r'feedbackTutorialNotifierProvider',
-  debugGetCreateSourceHash: const bool.fromEnvironment('dart.vm.product')
-      ? null
-      : _$feedbackTutorialNotifierHash,
-  dependencies: null,
-  allTransitiveDependencies: null,
-);
+      FeedbackTutorialNotifier.new,
+      name: r'feedbackTutorialNotifierProvider',
+      debugGetCreateSourceHash: const bool.fromEnvironment('dart.vm.product')
+          ? null
+          : _$feedbackTutorialNotifierHash,
+      dependencies: null,
+      allTransitiveDependencies: null,
+    );
 
 typedef _$FeedbackTutorialNotifier = AutoDisposeNotifier<bool>;
 String _$bottomNavTutorialNotifierHash() =>
@@ -149,14 +149,14 @@ String _$bottomNavTutorialNotifierHash() =>
 @ProviderFor(BottomNavTutorialNotifier)
 final bottomNavTutorialNotifierProvider =
     AutoDisposeNotifierProvider<BottomNavTutorialNotifier, bool>.internal(
-  BottomNavTutorialNotifier.new,
-  name: r'bottomNavTutorialNotifierProvider',
-  debugGetCreateSourceHash: const bool.fromEnvironment('dart.vm.product')
-      ? null
-      : _$bottomNavTutorialNotifierHash,
-  dependencies: null,
-  allTransitiveDependencies: null,
-);
+      BottomNavTutorialNotifier.new,
+      name: r'bottomNavTutorialNotifierProvider',
+      debugGetCreateSourceHash: const bool.fromEnvironment('dart.vm.product')
+          ? null
+          : _$bottomNavTutorialNotifierHash,
+      dependencies: null,
+      allTransitiveDependencies: null,
+    );
 
 typedef _$BottomNavTutorialNotifier = AutoDisposeNotifier<bool>;
 String _$settingsTutorialNotifierHash() =>
@@ -166,14 +166,14 @@ String _$settingsTutorialNotifierHash() =>
 @ProviderFor(SettingsTutorialNotifier)
 final settingsTutorialNotifierProvider =
     AutoDisposeNotifierProvider<SettingsTutorialNotifier, bool>.internal(
-  SettingsTutorialNotifier.new,
-  name: r'settingsTutorialNotifierProvider',
-  debugGetCreateSourceHash: const bool.fromEnvironment('dart.vm.product')
-      ? null
-      : _$settingsTutorialNotifierHash,
-  dependencies: null,
-  allTransitiveDependencies: null,
-);
+      SettingsTutorialNotifier.new,
+      name: r'settingsTutorialNotifierProvider',
+      debugGetCreateSourceHash: const bool.fromEnvironment('dart.vm.product')
+          ? null
+          : _$settingsTutorialNotifierHash,
+      dependencies: null,
+      allTransitiveDependencies: null,
+    );
 
 typedef _$SettingsTutorialNotifier = AutoDisposeNotifier<bool>;
 // ignore_for_file: type=lint

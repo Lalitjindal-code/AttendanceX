@@ -12,7 +12,6 @@
   <link rel="canonical" href="https://attendify-official.vercel.app/" />
   <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
   <!-- Google Search Console Verification -->
-  <meta name="google-site-verification" content="googlec70278efa5acb639" />
   <link rel="alternate" type="text/plain" href="https://attendify-official.vercel.app/llms.txt" title="LLM Context" />
 
   <!-- Open Graph / Facebook / WhatsApp -->
@@ -37,8 +36,7 @@
   <!-- Fonts: matches Flutter app typography (Plus Jakarta Sans + Inter) -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" onload="this.onload=null;this.rel='stylesheet'" />
-  <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" /></noscript>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" />
 
   <!-- Schema.org JSON-LD — SoftwareApplication -->
   <script type="application/ld+json">
@@ -81,7 +79,7 @@
       "Color-coded attendance calendar and task planner",
       "Android home screen widget",
       "PDF export, QR attendance sharing, and biometric app lock",
-      "Optional Google sign-in and Firebase cloud backup/sync",
+      "Google sign-in with Firebase cloud backup/sync",
       "Smart class reminders and FCM push notifications"
     ]
   }
@@ -113,7 +111,7 @@
         "name": "What is Attendify?",
         "acceptedAnswer": {
           "@type": "Answer",
-          "text": "Attendify is a free, offline-first Android app for college students to track class attendance, calculate attendance percentages, predict safe bunks, manage weekly timetables, and mark exam days. Core tracking works offline on your device, with optional sign-in and cloud backup features."
+          "text": "Attendify is a free, offline-first Android app for college students to track class attendance, calculate attendance percentages, predict safe bunks, manage weekly timetables, and mark exam days. Core tracking works offline on your device, with Google sign-in and cloud backup features; core tracking then works offline."
         }
       },
       {
@@ -153,7 +151,7 @@
         "name": "Does Attendify work without internet?",
         "acceptedAnswer": {
           "@type": "Answer",
-          "text": "Yes, core attendance tracking, timetables, calendar history, and analytics work offline using the local Isar database. Optional features such as Google sign-in, cloud backup and sync, feedback uploads, remote updates, ads, and push notifications require an internet connection."
+          "text": "Yes, core attendance tracking, timetables, calendar history, and analytics work offline using the local Isar database. Cloud features such as backup and sync, feedback uploads, remote updates, ads, and push notifications require an internet connection."
         }
       },
       {
@@ -161,7 +159,7 @@
         "name": "How is my data handled?",
         "acceptedAnswer": {
           "@type": "Answer",
-          "text": "Attendance records are stored locally on your device by default. If you sign in and use cloud backup or sync, data syncs through Firebase. Feedback attachments are uploaded to Cloudinary. The app also uses Firebase Analytics, Crashlytics, FCM, and ad SDKs (Google Mobile Ads / Unity Ads). See the Privacy Policy for full details."
+          "text": "Attendance records are stored locally on your device by default. If you sign in and use cloud backup or sync, data syncs through Firebase. Feedback attachments are uploaded to Cloudinary. The app also uses Crashlytics, FCM, Remote Config, and ad SDKs (Google Mobile Ads / Unity Ads). See the Privacy Policy for full details."
         }
       },
       {
@@ -178,9 +176,7 @@
 
   <link rel="stylesheet" href="style.css" />
   <link rel="icon" type="image/png" href="icon.png" />
-  <script>
-    window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
-  </script>
+  <script src="analytics.js"></script>
   <script defer src="/_vercel/insights/script.js"></script>
 </head>
 <body>
@@ -195,7 +191,7 @@
 ════════════════════════════════════════════════ -->
 <header>
   <nav id="main-nav" aria-label="Main navigation">
-    <a href="#" class="nav-logo" aria-label="Attendify Home">
+    <a href="#main-content" class="nav-logo" aria-label="Attendify Home">
       <img src="icon.png" alt="Attendify App Icon" width="32" height="32" decoding="async" />
       <span>Attendify</span>
     </a>
@@ -385,7 +381,7 @@
       <div class="feature-icon-wrap pink" aria-hidden="true">🔔</div>
       <h3 class="feature-title">Reminders &amp; Home Widget</h3>
       <p class="feature-desc">
-        Get class reminders, low-attendance alerts, and admin push notifications. Glance at upcoming classes right from the Android home screen widget.
+        Get class reminders, in-app low-attendance highlights, and admin push notifications. Glance at upcoming classes right from the Android home screen widget.
       </p>
     </div>
 
@@ -393,7 +389,7 @@
       <div class="feature-icon-wrap violet" aria-hidden="true">☁️</div>
       <h3 class="feature-title">Optional Backup &amp; Cloud Sync</h3>
       <p class="feature-desc">
-        Export and import local backups anytime, or optionally sign in to sync and restore your records across devices using Firebase.
+        Export and import local backups anytime, or sign in to sync and restore your records across devices using Firebase.
       </p>
     </div>
 
@@ -425,7 +421,7 @@
       Inside Attendify
     </h2>
     <p class="section-sub reveal reveal-delay-2">
-      Material 3 interface using Plus Jakarta Sans typography, deep indigo accents, and light, dark, and AMOLED themes.
+      Material 3 interface using Plus Jakarta Sans typography, Ocean Slate Teal accents, and light, dark, and AMOLED themes.
     </p>
   </div>
 
@@ -484,21 +480,21 @@
       All Versions
     </h2>
     <p class="section-sub reveal reveal-delay-2">
-      Direct APK downloads from GitHub Releases with full release history.
+      Selected APK downloads from GitHub Releases. See GitHub for the complete release list.
     </p>
   </div>
 
   <div class="releases-grid">
 
-    <!-- v1.1.2 — LATEST -->
-    <div class="release-card latest reveal">
+    <!-- v1.1.2 -->
+    <div class="release-card reveal">
       <div class="release-header">
         <div class="release-version-group">
           <span class="release-version">v1.1.2+5</span>
           <span class="release-date">📅 September 3, 2026</span>
         </div>
         <div class="release-badges">
-          <span class="badge latest">⚡ Latest</span>
+          <span class="badge">Previous</span>
         </div>
       </div>
       <ul class="release-changelog">
@@ -664,7 +660,7 @@
       </button>
       <div class="faq-answer" id="faq-a-5" role="region" aria-labelledby="faq-q-5">
         <div class="faq-answer-inner">
-          <p>Core attendance tracking, timetables, calendar history, and analytics work offline on your device using Isar. Optional features — Google sign-in, cloud backups/sync, feedback submissions, remote updates, ads, and push notifications — require internet access.</p>
+          <p>Core attendance tracking, timetables, calendar history, and analytics work offline on your device using Isar. Cloud features — backups/sync, feedback submissions, remote updates, ads, and push notifications — require internet access.</p>
         </div>
       </div>
     </div>

@@ -1,26 +1,26 @@
+import 'dart:async' show unawaited;
+
 import 'package:flutter/services.dart';
 
-/// A utility class for providing consistent haptic feedback across the app.
+/// Consistent haptic feedback. Fire-and-forget by design: callers must
+/// never block UI work on a platform haptic, so these return void and
+/// swallow platform errors instead of leaking unawaited futures.
 class Haptics {
   const Haptics._();
 
-  /// Triggered on small interactions like toggling a switch or selecting a chip.
-  static Future<void> selection() async {
-    await HapticFeedback.selectionClick();
+  static void _fire(Future<void> Function() effect) {
+    unawaited(effect().catchError((Object _) {}));
   }
 
-  /// Triggered on successful actions like marking attendance or completing a task.
-  static Future<void> light() async {
-    await HapticFeedback.lightImpact();
-  }
+  /// Small interactions like toggling a switch or selecting a chip.
+  static void selection() => _fire(HapticFeedback.selectionClick);
 
-  /// Triggered on more significant actions, like opening a bottom sheet.
-  static Future<void> medium() async {
-    await HapticFeedback.mediumImpact();
-  }
+  /// Successful actions like marking attendance or completing a task.
+  static void light() => _fire(HapticFeedback.lightImpact);
 
-  /// Triggered on destructive actions or errors.
-  static Future<void> heavy() async {
-    await HapticFeedback.heavyImpact();
-  }
+  /// More significant actions, like opening a bottom sheet.
+  static void medium() => _fire(HapticFeedback.mediumImpact);
+
+  /// Destructive actions or errors.
+  static void heavy() => _fire(HapticFeedback.heavyImpact);
 }

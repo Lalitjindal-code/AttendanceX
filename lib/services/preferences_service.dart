@@ -19,11 +19,13 @@ class PreferencesService {
   }
 
   SharedPreferences get prefs {
-    assert(
-      _prefs != null,
-      'PreferencesService.initialize() must be called before accessing prefs.',
-    );
-    return _prefs!;
+    final prefs = _prefs;
+    if (prefs == null) {
+      throw StateError(
+        'PreferencesService.initialize() must be called before accessing prefs.',
+      );
+    }
+    return prefs;
   }
 
   // ── Keys ──────────────────────────────────────────────────────────────────────
@@ -64,6 +66,9 @@ class PreferencesService {
       'has_shown_settings_tutorial';
   static const String keyTutorialsMigrated = 'tutorials_migrated';
   static const String keyLastSeenAppVersion = 'last_seen_app_version';
+  static const String keyActiveProfileId = 'active_profile_id';
+  static const String keyActiveSemesterId = 'active_semester_id';
+  static const String keyEnabledTaskTypes = 'enabled_task_types';
 
   // Ad-related keys
   static const String keyAdFreeUntil = 'ad_free_until';

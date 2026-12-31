@@ -32,7 +32,7 @@ Versioning follows [Semantic Versioning](https://semver.org/).
 - Redesigned `UpdateDialog`, `WhatsNewDialog`, `Complete your profile`, `Edit profile`, `Mark exam day`, and unified confirmation dialog headers via shared `appDialogTitle()`.
 - Upgraded Splash Screen with editorial tagline (`Track smarter. Stay on target.`), seamless `#0E1116` dark handoff, and adaptive playback speed (`0.3x` first launch, `0.6x` returning launches).
 - Polished Dashboard, Subjects, Schedule, Planner, Calendar, More, Analytics, Bunk Simulator, Profile, Settings, Backup, Feedback, College Zone, Support, Auth, and Admin screens.
-- Removed remaining hardcoded `Colors.*`, `fontFamily: 'Inter'`, and `ElevatedButton` usages across `lib/`.
+- Reduced hardcoded `Colors.*` / `fontFamily: 'Inter'` / `ElevatedButton` usages across `lib/` (errata 2026-12-31: not fully removed; token migration continues).
 
 ### Dependencies & Docs
 - Removed unused `flutter_animate` and `uuid` packages (0 references in `lib/` and `test/`).
@@ -43,3 +43,5 @@ Versioning follows [Semantic Versioning](https://semver.org/).
 
 ### Breaking Changes
 - None. Existing local Isar data, attendance rules (`Medical` = Present, `GT` = Excluded), and Android `applicationId` (`com.lalitjindal.attendify`) remain unchanged.
+
+> Note (2026-12-31): `custom_lint` and `riverpod_lint` were removed in the 2026-12-31 audit round (unused); mentions above are historical.

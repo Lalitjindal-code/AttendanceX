@@ -7,8 +7,11 @@ class OnboardingProfileForm extends ConsumerStatefulWidget {
   final VoidCallback onComplete;
   final ValueChanged<bool>? onSaving;
 
-  const OnboardingProfileForm(
-      {super.key, required this.onComplete, this.onSaving});
+  const OnboardingProfileForm({
+    super.key,
+    required this.onComplete,
+    this.onSaving,
+  });
 
   @override
   ConsumerState<OnboardingProfileForm> createState() =>
@@ -35,9 +38,9 @@ class _OnboardingProfileFormState extends ConsumerState<OnboardingProfileForm> {
     setState(() => _isLoading = true);
 
     try {
-      await ref.read(settingsProvider.notifier).updateProfile(
-            name: _nameController.text.trim(),
-          );
+      await ref
+          .read(settingsProvider.notifier)
+          .updateProfile(name: _nameController.text.trim());
 
       if (!mounted) return;
       widget.onSaving?.call(false);
@@ -46,8 +49,9 @@ class _OnboardingProfileFormState extends ConsumerState<OnboardingProfileForm> {
     } catch (e) {
       if (mounted) {
         widget.onSaving?.call(false);
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text('Error: $e')));
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('Error: $e')));
         setState(() => _isLoading = false);
       }
     }
@@ -68,17 +72,17 @@ class _OnboardingProfileFormState extends ConsumerState<OnboardingProfileForm> {
                 Text(
                   'Set up your profile',
                   style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                        fontWeight: FontWeight.bold,
-                        color: Theme.of(context).colorScheme.onSurface,
-                      ),
+                    fontWeight: FontWeight.bold,
+                    color: Theme.of(context).colorScheme.onSurface,
+                  ),
                   textAlign: TextAlign.center,
                 ),
                 const SizedBox(height: AppSpacing.md),
                 Text(
                   'Tell us a little bit about yourself.',
                   style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                        color: Theme.of(context).colorScheme.onSurfaceVariant,
-                      ),
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
                   textAlign: TextAlign.center,
                 ),
                 const SizedBox(height: AppSpacing.xxl),
@@ -107,7 +111,8 @@ class _OnboardingProfileFormState extends ConsumerState<OnboardingProfileForm> {
                       ? const SizedBox(
                           width: 24,
                           height: 24,
-                          child: CircularProgressIndicator(strokeWidth: 2))
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
                       : const Text('Continue'),
                 ),
               ],

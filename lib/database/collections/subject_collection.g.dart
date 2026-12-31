@@ -82,6 +82,7 @@ const SubjectSchema = CollectionSchema(
       type: IsarType.dateTime,
     ),
   },
+
   estimateSize: _subjectEstimateSize,
   serialize: _subjectSerialize,
   deserialize: _subjectDeserialize,
@@ -117,6 +118,7 @@ const SubjectSchema = CollectionSchema(
   },
   links: {},
   embeddedSchemas: {},
+
   getId: _subjectGetId,
   getLinks: _subjectGetLinks,
   attach: _subjectAttach,
@@ -510,7 +512,7 @@ extension SubjectQueryWhere on QueryBuilder<Subject, Subject, QWhereClause> {
 extension SubjectQueryFilter
     on QueryBuilder<Subject, Subject, QFilterCondition> {
   QueryBuilder<Subject, Subject, QAfterFilterCondition>
-      classNotificationsEnabledEqualTo(bool value) {
+  classNotificationsEnabledEqualTo(bool value) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         FilterCondition.equalTo(
@@ -707,7 +709,7 @@ extension SubjectQueryFilter
   }
 
   QueryBuilder<Subject, Subject, QAfterFilterCondition>
-      facultyEmailIsNotNull() {
+  facultyEmailIsNotNull() {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         const FilterCondition.isNotNull(property: r'facultyEmail'),
@@ -854,7 +856,7 @@ extension SubjectQueryFilter
   }
 
   QueryBuilder<Subject, Subject, QAfterFilterCondition>
-      facultyEmailIsNotEmpty() {
+  facultyEmailIsNotEmpty() {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         FilterCondition.greaterThan(property: r'facultyEmail', value: ''),
@@ -1017,7 +1019,7 @@ extension SubjectQueryFilter
   }
 
   QueryBuilder<Subject, Subject, QAfterFilterCondition>
-      facultyNameIsNotEmpty() {
+  facultyNameIsNotEmpty() {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         FilterCondition.greaterThan(property: r'facultyName', value: ''),
@@ -1034,7 +1036,7 @@ extension SubjectQueryFilter
   }
 
   QueryBuilder<Subject, Subject, QAfterFilterCondition>
-      facultyPhoneIsNotNull() {
+  facultyPhoneIsNotNull() {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         const FilterCondition.isNotNull(property: r'facultyPhone'),
@@ -1181,7 +1183,7 @@ extension SubjectQueryFilter
   }
 
   QueryBuilder<Subject, Subject, QAfterFilterCondition>
-      facultyPhoneIsNotEmpty() {
+  facultyPhoneIsNotEmpty() {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         FilterCondition.greaterThan(property: r'facultyPhone', value: ''),
@@ -1198,6 +1200,7 @@ extension SubjectQueryFilter
         FilterCondition.equalTo(
           property: r'goalPercentage',
           value: value,
+
           epsilon: epsilon,
         ),
       );
@@ -1205,7 +1208,7 @@ extension SubjectQueryFilter
   }
 
   QueryBuilder<Subject, Subject, QAfterFilterCondition>
-      goalPercentageGreaterThan(
+  goalPercentageGreaterThan(
     double value, {
     bool include = false,
     double epsilon = Query.epsilon,
@@ -1216,6 +1219,7 @@ extension SubjectQueryFilter
           include: include,
           property: r'goalPercentage',
           value: value,
+
           epsilon: epsilon,
         ),
       );
@@ -1233,6 +1237,7 @@ extension SubjectQueryFilter
           include: include,
           property: r'goalPercentage',
           value: value,
+
           epsilon: epsilon,
         ),
       );
@@ -1254,6 +1259,7 @@ extension SubjectQueryFilter
           includeLower: includeLower,
           upper: upper,
           includeUpper: includeUpper,
+
           epsilon: epsilon,
         ),
       );
@@ -1328,7 +1334,7 @@ extension SubjectQueryFilter
   }
 
   QueryBuilder<Subject, Subject, QAfterFilterCondition>
-      isIncludedInOverallEqualTo(bool value) {
+  isIncludedInOverallEqualTo(bool value) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         FilterCondition.equalTo(property: r'isIncludedInOverall', value: value),
@@ -1337,12 +1343,13 @@ extension SubjectQueryFilter
   }
 
   QueryBuilder<Subject, Subject, QAfterFilterCondition>
-      minimumPercentageEqualTo(double value, {double epsilon = Query.epsilon}) {
+  minimumPercentageEqualTo(double value, {double epsilon = Query.epsilon}) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         FilterCondition.equalTo(
           property: r'minimumPercentage',
           value: value,
+
           epsilon: epsilon,
         ),
       );
@@ -1350,7 +1357,7 @@ extension SubjectQueryFilter
   }
 
   QueryBuilder<Subject, Subject, QAfterFilterCondition>
-      minimumPercentageGreaterThan(
+  minimumPercentageGreaterThan(
     double value, {
     bool include = false,
     double epsilon = Query.epsilon,
@@ -1361,6 +1368,7 @@ extension SubjectQueryFilter
           include: include,
           property: r'minimumPercentage',
           value: value,
+
           epsilon: epsilon,
         ),
       );
@@ -1368,7 +1376,7 @@ extension SubjectQueryFilter
   }
 
   QueryBuilder<Subject, Subject, QAfterFilterCondition>
-      minimumPercentageLessThan(
+  minimumPercentageLessThan(
     double value, {
     bool include = false,
     double epsilon = Query.epsilon,
@@ -1379,6 +1387,7 @@ extension SubjectQueryFilter
           include: include,
           property: r'minimumPercentage',
           value: value,
+
           epsilon: epsilon,
         ),
       );
@@ -1386,7 +1395,7 @@ extension SubjectQueryFilter
   }
 
   QueryBuilder<Subject, Subject, QAfterFilterCondition>
-      minimumPercentageBetween(
+  minimumPercentageBetween(
     double lower,
     double upper, {
     bool includeLower = true,
@@ -1401,6 +1410,7 @@ extension SubjectQueryFilter
           includeLower: includeLower,
           upper: upper,
           includeUpper: includeUpper,
+
           epsilon: epsilon,
         ),
       );
@@ -1716,7 +1726,7 @@ extension SubjectQueryFilter
   }
 
   QueryBuilder<Subject, Subject, QAfterFilterCondition>
-      plannerNotificationsEnabledEqualTo(bool value) {
+  plannerNotificationsEnabledEqualTo(bool value) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
         FilterCondition.equalTo(
@@ -1854,14 +1864,14 @@ extension SubjectQueryLinks
 
 extension SubjectQuerySortBy on QueryBuilder<Subject, Subject, QSortBy> {
   QueryBuilder<Subject, Subject, QAfterSortBy>
-      sortByClassNotificationsEnabled() {
+  sortByClassNotificationsEnabled() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'classNotificationsEnabled', Sort.asc);
     });
   }
 
   QueryBuilder<Subject, Subject, QAfterSortBy>
-      sortByClassNotificationsEnabledDesc() {
+  sortByClassNotificationsEnabledDesc() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'classNotificationsEnabled', Sort.desc);
     });
@@ -2012,14 +2022,14 @@ extension SubjectQuerySortBy on QueryBuilder<Subject, Subject, QSortBy> {
   }
 
   QueryBuilder<Subject, Subject, QAfterSortBy>
-      sortByPlannerNotificationsEnabled() {
+  sortByPlannerNotificationsEnabled() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'plannerNotificationsEnabled', Sort.asc);
     });
   }
 
   QueryBuilder<Subject, Subject, QAfterSortBy>
-      sortByPlannerNotificationsEnabledDesc() {
+  sortByPlannerNotificationsEnabledDesc() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'plannerNotificationsEnabled', Sort.desc);
     });
@@ -2053,14 +2063,14 @@ extension SubjectQuerySortBy on QueryBuilder<Subject, Subject, QSortBy> {
 extension SubjectQuerySortThenBy
     on QueryBuilder<Subject, Subject, QSortThenBy> {
   QueryBuilder<Subject, Subject, QAfterSortBy>
-      thenByClassNotificationsEnabled() {
+  thenByClassNotificationsEnabled() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'classNotificationsEnabled', Sort.asc);
     });
   }
 
   QueryBuilder<Subject, Subject, QAfterSortBy>
-      thenByClassNotificationsEnabledDesc() {
+  thenByClassNotificationsEnabledDesc() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'classNotificationsEnabled', Sort.desc);
     });
@@ -2223,14 +2233,14 @@ extension SubjectQuerySortThenBy
   }
 
   QueryBuilder<Subject, Subject, QAfterSortBy>
-      thenByPlannerNotificationsEnabled() {
+  thenByPlannerNotificationsEnabled() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'plannerNotificationsEnabled', Sort.asc);
     });
   }
 
   QueryBuilder<Subject, Subject, QAfterSortBy>
-      thenByPlannerNotificationsEnabledDesc() {
+  thenByPlannerNotificationsEnabledDesc() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'plannerNotificationsEnabled', Sort.desc);
     });
@@ -2264,7 +2274,7 @@ extension SubjectQuerySortThenBy
 extension SubjectQueryWhereDistinct
     on QueryBuilder<Subject, Subject, QDistinct> {
   QueryBuilder<Subject, Subject, QDistinct>
-      distinctByClassNotificationsEnabled() {
+  distinctByClassNotificationsEnabled() {
     return QueryBuilder.apply(this, (query) {
       return query.addDistinctBy(r'classNotificationsEnabled');
     });
@@ -2353,7 +2363,7 @@ extension SubjectQueryWhereDistinct
   }
 
   QueryBuilder<Subject, Subject, QDistinct>
-      distinctByPlannerNotificationsEnabled() {
+  distinctByPlannerNotificationsEnabled() {
     return QueryBuilder.apply(this, (query) {
       return query.addDistinctBy(r'plannerNotificationsEnabled');
     });
@@ -2381,7 +2391,7 @@ extension SubjectQueryProperty
   }
 
   QueryBuilder<Subject, bool, QQueryOperations>
-      classNotificationsEnabledProperty() {
+  classNotificationsEnabledProperty() {
     return QueryBuilder.apply(this, (query) {
       return query.addPropertyName(r'classNotificationsEnabled');
     });
@@ -2460,7 +2470,7 @@ extension SubjectQueryProperty
   }
 
   QueryBuilder<Subject, bool, QQueryOperations>
-      plannerNotificationsEnabledProperty() {
+  plannerNotificationsEnabledProperty() {
     return QueryBuilder.apply(this, (query) {
       return query.addPropertyName(r'plannerNotificationsEnabled');
     });

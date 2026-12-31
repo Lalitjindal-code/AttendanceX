@@ -23,16 +23,13 @@ void main() {
 
   setUp(() async {
     tempDir = await Directory.systemTemp.createTemp('isar_test');
-    isar = await Isar.open(
-      [
-        SubjectSchema,
-        ScheduleSchema,
-        AttendanceSchema,
-        AttendanceHistorySchema,
-        AcademicTaskSchema
-      ],
-      directory: tempDir.path,
-    );
+    isar = await Isar.open([
+      SubjectSchema,
+      ScheduleSchema,
+      AttendanceSchema,
+      AttendanceHistorySchema,
+      AcademicTaskSchema,
+    ], directory: tempDir.path);
     repository = SubjectRepository(isar);
   });
 
@@ -41,25 +38,27 @@ void main() {
   });
 
   group('SubjectRepository CRUD', () {
-    test('Muted class and planner choices survive reopening the database',
-        () async {
-      final subject = Subject()..name = 'Math';
-      await repository.create(subject);
-      subject.classNotificationsEnabled = false;
-      subject.plannerNotificationsEnabled = false;
-      await repository.update(subject);
-      await isar.close();
-      isar = await Isar.open([
-        SubjectSchema,
-        ScheduleSchema,
-        AttendanceSchema,
-        AttendanceHistorySchema,
-        AcademicTaskSchema
-      ], directory: tempDir.path);
-      final saved = await SubjectRepository(isar).getById(subject.id);
-      expect(saved!.classNotificationsEnabled, isFalse);
-      expect(saved.plannerNotificationsEnabled, isFalse);
-    });
+    test(
+      'Muted class and planner choices survive reopening the database',
+      () async {
+        final subject = Subject()..name = 'Math';
+        await repository.create(subject);
+        subject.classNotificationsEnabled = false;
+        subject.plannerNotificationsEnabled = false;
+        await repository.update(subject);
+        await isar.close();
+        isar = await Isar.open([
+          SubjectSchema,
+          ScheduleSchema,
+          AttendanceSchema,
+          AttendanceHistorySchema,
+          AcademicTaskSchema,
+        ], directory: tempDir.path);
+        final saved = await SubjectRepository(isar).getById(subject.id);
+        expect(saved!.classNotificationsEnabled, isFalse);
+        expect(saved.plannerNotificationsEnabled, isFalse);
+      },
+    );
     test('creates a subject successfully', () async {
       final subject = Subject()
         ..name = 'Math'
@@ -70,6 +69,29 @@ void main() {
       expect(fetched, isNotNull);
       expect(fetched!.name, 'Math');
     });
+
+    test(
+      'create rejects a preset ID instead of overwriting that subject',
+      () async {
+        final existing = Subject()
+          ..name = 'Math'
+          ..semesterId = 1;
+        await repository.create(existing);
+
+        final impostor = Subject()
+          ..id = existing.id
+          ..name = 'Physics'
+          ..semesterId = 2;
+        await expectLater(
+          repository.create(impostor),
+          throwsA(isA<ValidationException>()),
+        );
+
+        final fetched = await repository.getById(existing.id);
+        expect(fetched!.name, 'Math');
+        expect(fetched.semesterId, 1);
+      },
+    );
 
     test('throws DuplicateException on duplicate name', () async {
       final sub1 = Subject()..name = 'Math';
@@ -90,17 +112,22 @@ void main() {
       expect(fetched!.name, 'Physics');
     });
 
-    test('throws DuplicateException when updating to an existing name',
-        () async {
-      final sub1 = Subject()..name = 'Math';
-      final sub2 = Subject()..name = 'Physics';
+    test(
+      'throws DuplicateException when updating to an existing name',
+      () async {
+        final sub1 = Subject()..name = 'Math';
+        final sub2 = Subject()..name = 'Physics';
 
-      await repository.create(sub1);
-      await repository.create(sub2);
+        await repository.create(sub1);
+        await repository.create(sub2);
 
-      sub2.name = 'Math';
-      expect(() => repository.update(sub2), throwsA(isA<DuplicateException>()));
-    });
+        sub2.name = 'Math';
+        expect(
+          () => repository.update(sub2),
+          throwsA(isA<DuplicateException>()),
+        );
+      },
+    );
   });
 
   group('SubjectRepository Cascade Delete', () {
@@ -109,22 +136,30 @@ void main() {
       await repository.create(subject);
 
       await isar.writeTxn(() async {
-        await isar.schedules.put(Schedule()
-          ..subjectId = subject.id
-          ..startTime = '09:00'
-          ..endTime = '10:00');
-        await isar.schedules.put(Schedule()
-          ..subjectId = subject.id
-          ..startTime = '11:00'
-          ..endTime = '12:00');
-        await isar.attendances.put(Attendance()
-          ..subjectId = subject.id
-          ..date = DateTime.now());
-        await isar.academicTasks.put(AcademicTask()
-          ..subjectId = subject.id
-          ..title = 'Homework 1'
-          ..type = TaskType.assignment
-          ..dueDate = DateTime.now());
+        await isar.schedules.put(
+          Schedule()
+            ..subjectId = subject.id
+            ..startTime = '09:00'
+            ..endTime = '10:00',
+        );
+        await isar.schedules.put(
+          Schedule()
+            ..subjectId = subject.id
+            ..startTime = '11:00'
+            ..endTime = '12:00',
+        );
+        await isar.attendances.put(
+          Attendance()
+            ..subjectId = subject.id
+            ..date = DateTime.now(),
+        );
+        await isar.academicTasks.put(
+          AcademicTask()
+            ..subjectId = subject.id
+            ..title = 'Homework 1'
+            ..type = TaskType.assignment
+            ..dueDate = DateTime.now(),
+        );
       });
 
       final impact = await repository.getDeletionImpact(subject.id);
@@ -140,18 +175,24 @@ void main() {
       await repository.create(subject);
 
       await isar.writeTxn(() async {
-        await isar.schedules.put(Schedule()
-          ..subjectId = subject.id
-          ..startTime = '09:00'
-          ..endTime = '10:00');
-        await isar.attendances.put(Attendance()
-          ..subjectId = subject.id
-          ..date = DateTime.now());
-        await isar.academicTasks.put(AcademicTask()
-          ..subjectId = subject.id
-          ..title = 'Homework 1'
-          ..type = TaskType.assignment
-          ..dueDate = DateTime.now());
+        await isar.schedules.put(
+          Schedule()
+            ..subjectId = subject.id
+            ..startTime = '09:00'
+            ..endTime = '10:00',
+        );
+        await isar.attendances.put(
+          Attendance()
+            ..subjectId = subject.id
+            ..date = DateTime.now(),
+        );
+        await isar.academicTasks.put(
+          AcademicTask()
+            ..subjectId = subject.id
+            ..title = 'Homework 1'
+            ..type = TaskType.assignment
+            ..dueDate = DateTime.now(),
+        );
       });
 
       await repository.deletePermanently(subject.id);

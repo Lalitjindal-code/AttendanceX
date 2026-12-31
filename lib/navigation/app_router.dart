@@ -2,7 +2,7 @@ import '../features/dashboard/widgets/dashboard_prompts.dart';
 import '../core/widgets/motion.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import 'package:riverpod_annotation/riverpod_annotation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../features/analytics/screens/analytics_screen.dart';
 import '../features/dashboard/screens/dashboard_screen.dart';
@@ -35,30 +35,47 @@ import 'app_routes.dart';
 import 'shell_scaffold.dart';
 import '../features/splash/screens/splash_screen.dart';
 
-part 'app_router.g.dart';
-
 /// Global navigator key.
 final GlobalKey<NavigatorState> rootNavigatorKey = GlobalKey<NavigatorState>();
 
 /// Provider for the GoRouter instance.
 ///
-/// Ref is passed in case future requirements (like Auth) need to listen to
-/// state changes to trigger redirects.
-@riverpod
-GoRouter appRouter(AppRouterRef ref) {
-  final isOnboardingComplete =
-      ref.watch(settingsProvider.select((s) => s.isOnboardingComplete));
-  final authState = ref.watch(authStateProvider);
+/// Created once per session scope. Auth/onboarding changes notify
+/// [refreshListenable] so redirects re-run without recreating the router
+/// (which reset navigation to splash and leaked the old router).
+final appRouterProvider = Provider<GoRouter>((ref) {
+  final refresh = ValueNotifier<int>(0);
+  ref.listen(
+    settingsProvider.select((s) => s.isOnboardingComplete),
+    (_, __) => refresh.value++,
+  );
+  ref.listen(authStateProvider, (_, __) => refresh.value++);
 
-  return GoRouter(
+  final router = GoRouter(
     navigatorKey: rootNavigatorKey,
     initialLocation: AppRoutes.splash,
+    refreshListenable: refresh,
+    errorBuilder: (context, state) => Scaffold(
+      body: Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Text('Page not found'),
+            const SizedBox(height: 12),
+            FilledButton(
+              onPressed: () => context.go(AppRoutes.dashboard),
+              child: const Text('Go to Dashboard'),
+            ),
+          ],
+        ),
+      ),
+    ),
     redirect: (context, state) async {
       if (const [
         AppRoutes.adminRequests,
         AppRoutes.adminFeedbacks,
         AppRoutes.adminUsers,
-        AppRoutes.adminReminders
+        AppRoutes.adminReminders,
       ].contains(state.uri.path)) {
         try {
           if (!await ref.read(adminAccessProvider.future)) {
@@ -68,19 +85,23 @@ GoRouter appRouter(AppRouterRef ref) {
           return AppRoutes.dashboard;
         }
       }
+      final isOnboardingComplete = ref.read(
+        settingsProvider.select((s) => s.isOnboardingComplete),
+      );
+      final authState = ref.read(authStateProvider);
       final isGoingToSplash = state.uri.path == AppRoutes.splash;
       final isGoingToOnboarding = state.uri.path == AppRoutes.onboarding;
       final isGoingToLogin = state.uri.path == AppRoutes.login;
       final isGoingToSignup = state.uri.path == AppRoutes.signup;
 
-      if (isGoingToSplash) return null;
-
-      if (authState.isLoading) return null;
+      if (authState.isLoading) {
+        return isGoingToSplash ? null : AppRoutes.splash;
+      }
       final user = authState.valueOrNull;
 
       if (user == null) {
         if (isGoingToSignup) return AppRoutes.signup;
-        return AppRoutes.login;
+        return isGoingToLogin ? null : AppRoutes.login;
       }
 
       if (isGoingToLogin || isGoingToSignup) {
@@ -88,6 +109,9 @@ GoRouter appRouter(AppRouterRef ref) {
         return AppRoutes.dashboard;
       }
 
+      // Splash owns its own exit navigation (consent/restore offer), so
+      // a resolved auth state does not redirect away from it here.
+      if (isGoingToSplash) return null;
       if (!isOnboardingComplete && !isGoingToOnboarding) {
         return AppRoutes.onboarding;
       }
@@ -120,9 +144,12 @@ GoRouter appRouter(AppRouterRef ref) {
       GoRoute(
         path: AppRoutes.requestTimetable,
         builder: (context, state) {
-          final args = state.extra as Map<String, dynamic>? ?? {};
+          final extra = state.extra;
+          final args = extra is Map<String, dynamic>
+              ? extra
+              : const <String, dynamic>{};
           return RequestTimetableScreen(
-            branch: args['branch'] ?? 'Unknown',
+            branch: args['branch']?.toString() ?? 'Unknown',
             semester: args['semester']?.toString() ?? '1',
           );
         },
@@ -233,10 +260,13 @@ GoRouter appRouter(AppRouterRef ref) {
               GoRoute(
                 path: AppRoutes.ticketChat,
                 builder: (context, state) {
-                  final args = state.extra as Map<String, dynamic>? ?? {};
+                  final extra = state.extra;
+                  final args = extra is Map<String, dynamic>
+                      ? extra
+                      : const <String, dynamic>{};
                   return TicketChatScreen(
-                    ticketId: args['id'] ?? '',
-                    ticketType: args['type'] ?? 'feedback',
+                    ticketId: args['id']?.toString() ?? '',
+                    ticketType: args['type']?.toString() ?? 'feedback',
                   );
                 },
               ),
@@ -266,4 +296,9 @@ GoRouter appRouter(AppRouterRef ref) {
       ),
     ],
   );
-}
+  ref.onDispose(() {
+    router.dispose();
+    refresh.dispose();
+  });
+  return router;
+});

@@ -105,4 +105,38 @@ abstract final class AppColors {
   static const Color taskHigh = Color(0xFFB4532A);
   static const Color taskMedium = gt;
   static const Color taskLow = present;
+
+  // ── Hero surfaces ─────────────────────────────────────────────────────────
+
+  /// Shared hero/header gradient (single token; do not hardcode per screen).
+  static const Color heroGradientStart = Color(0xFF142954);
+  static const Color heroGradientEnd = Color(0xFF454593);
+  static const LinearGradient heroGradient = LinearGradient(
+    colors: [heroGradientStart, heroGradientEnd],
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+  );
+  // ── Settings / accent palette (exact-value tokens; UX-01) ─────────────────
+  static const Color accentBlue = Color(0xFF42A5F5);
+  static const Color accentTeal = Color(0xFF26A69A);
+  static const Color accentOrange = Color(0xFFFFA726);
+  static const Color accentRed = Color(0xFFEF5350);
+  static const Color accentPink = Color(0xFFEC407A);
+  static const Color accentIndigo = Color(0xFF5C6BC0);
+  static const Color accentMint = Color(0xFF4DB6AC);
+  static const Color accentGreen = Color(0xFF4CAF50);
+  static const Color accentDeepTeal = Color(0xFF0D9488);
+  static const Color accentAmber = Color(0xFFD68C04);
+  static const Color accentRose = Color(0xFFFF6B8A);
+  static const Color brandLinkedIn = Color(0xFF0A66C2);
+  static const Color brandInstagram = Color(0xFFE1306C);
+  static const Color heroText = Color(0xFFD8E4FF);
+  static const Color heroTextSoft = Color(0xFFE0E7FF);
+  static const Color panelDark = Color(0xFF141820);
+  static const Color panelLight = Color(0xFFF4F6FA);
+  static const Color accentPeriwinkle = Color(0xFF7AA2F7);
+  static const Color accentDeepBlue = Color(0xFF2952A3);
+  static const Color accentPeriwinkleSoft = Color(0xFFBAC8FF);
+  static const Color accentNavy = Color(0xFF1E3A8A);
+  static const Color accentRoyal = Color(0xFF4F6DF5);
 }

@@ -1,5 +1,5 @@
 import 'package:attendify/engines/attendance_engine.dart';
-import 'package:attendify/features/dashboard/models/smart_suggestion.dart';
+import 'package:attendify/core/models/smart_suggestion.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -70,6 +70,26 @@ void main() {
 
       expect(suggestion.type, SmartSuggestionType.attendMore);
       expect(suggestion.classes, -1);
+    });
+    test('impossible inputs are sanitized, not impossible advice', () {
+      final nan = AttendanceEngine.calculateSmartSuggestion(
+        effectivePresent: 5,
+        effectiveTotal: 10,
+        goalPercentage: double.nan,
+      );
+      expect(nan.type, SmartSuggestionType.onTrack);
+      final over = AttendanceEngine.calculateSmartSuggestion(
+        effectivePresent: 20,
+        effectiveTotal: 10,
+        goalPercentage: 75,
+      );
+      expect(over.classes, greaterThanOrEqualTo(0));
+      final nearHundred = AttendanceEngine.calculateSmartSuggestion(
+        effectivePresent: 99,
+        effectiveTotal: 100,
+        goalPercentage: 99.99999,
+      );
+      expect(nearHundred.message, isNot(contains('Impossible')));
     });
   });
 }

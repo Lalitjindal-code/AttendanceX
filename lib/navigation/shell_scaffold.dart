@@ -10,15 +10,35 @@ import '../core/constants/app_icons.dart';
 import '../core/constants/app_strings.dart';
 import '../features/tutorials/providers/tutorial_provider.dart';
 
+/// Keeps phone-first screens readable on tablets instead of stretching
+/// content edge-to-edge. Below [maxWidth] this is a no-op.
+class TabletContentConstraint extends StatelessWidget {
+  const TabletContentConstraint({
+    super.key,
+    required this.child,
+    this.maxWidth = 1100,
+  });
+
+  final Widget child;
+  final double maxWidth;
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: ConstrainedBox(
+        constraints: BoxConstraints(maxWidth: maxWidth),
+        child: child,
+      ),
+    );
+  }
+}
+
 /// The root scaffold for the application's bottom navigation bar.
 ///
 /// Meridian-styled: top border separator, pill indicator, custom icons.
 /// Wraps [StatefulNavigationShell] branches for persistent navigation state.
 class ShellScaffold extends ConsumerStatefulWidget {
-  const ShellScaffold({
-    super.key,
-    required this.navigationShell,
-  });
+  const ShellScaffold({super.key, required this.navigationShell});
 
   final StatefulNavigationShell navigationShell;
 
@@ -54,8 +74,11 @@ class _ShellScaffoldState extends ConsumerState<ShellScaffold> {
         return;
       }
       _hintShown = true;
-      _tour.startShowCase([_moreTabKey]);
-      ref.read(bottomNavTutorialNotifierProvider.notifier).markShown();
+      startTutorial([_moreTabKey], () {
+        if (mounted) {
+          ref.read(bottomNavTutorialNotifierProvider.notifier).markShown();
+        }
+      });
     });
   }
 
@@ -76,74 +99,74 @@ class _ShellScaffoldState extends ConsumerState<ShellScaffold> {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     return Scaffold(
-      body: DashboardVisibility(
-          visible: (ModalRoute.isCurrentOf(context) ?? true) &&
+      body: TabletContentConstraint(
+        child: DashboardVisibility(
+          visible:
+              (ModalRoute.isCurrentOf(context) ?? true) &&
               widget.navigationShell.currentIndex == 0,
-          child: widget.navigationShell),
+          child: widget.navigationShell,
+        ),
+      ),
       bottomNavigationBar: SwipeSteps(
-          onStep: (delta) {
-            final next = widget.navigationShell.currentIndex + delta;
-            if (next < 0 || next >= 5) return;
-            _beforeTabChange();
-            widget.navigationShell.goBranch(next);
-          },
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              // Meridian: hairline top border on nav bar
-              Divider(
-                height: 1,
-                thickness: 1,
-                color: scheme.outlineVariant,
-              ),
-              NavigationBar(
-                animationDuration: MediaQuery.disableAnimationsOf(context)
-                    ? Duration.zero
-                    : const Duration(milliseconds: 230),
-                selectedIndex: widget.navigationShell.currentIndex,
-                onDestinationSelected: (index) {
-                  _beforeTabChange();
-                  widget.navigationShell.goBranch(
-                    index,
-                    initialLocation:
-                        index == widget.navigationShell.currentIndex,
-                  );
-                },
-                destinations: [
-                  const NavigationDestination(
-                    icon: Icon(AppIcons.dashboardOutlined),
-                    selectedIcon: Icon(AppIcons.dashboard),
-                    label: AppStrings.navDashboard,
+        onStep: (delta) {
+          final next = widget.navigationShell.currentIndex + delta;
+          if (next < 0 || next >= 5) return;
+          _beforeTabChange();
+          widget.navigationShell.goBranch(next);
+        },
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            // Meridian: hairline top border on nav bar
+            Divider(height: 1, thickness: 1, color: scheme.outlineVariant),
+            NavigationBar(
+              animationDuration: MediaQuery.disableAnimationsOf(context)
+                  ? Duration.zero
+                  : const Duration(milliseconds: 230),
+              selectedIndex: widget.navigationShell.currentIndex,
+              onDestinationSelected: (index) {
+                _beforeTabChange();
+                widget.navigationShell.goBranch(
+                  index,
+                  initialLocation: index == widget.navigationShell.currentIndex,
+                );
+              },
+              destinations: [
+                const NavigationDestination(
+                  icon: Icon(AppIcons.dashboardOutlined),
+                  selectedIcon: Icon(AppIcons.dashboard),
+                  label: AppStrings.navDashboard,
+                ),
+                const NavigationDestination(
+                  icon: Icon(AppIcons.subjectsOutlined),
+                  selectedIcon: Icon(AppIcons.subjects),
+                  label: AppStrings.navSubjects,
+                ),
+                const NavigationDestination(
+                  icon: Icon(AppIcons.scheduleOutlined),
+                  selectedIcon: Icon(AppIcons.schedule),
+                  label: AppStrings.navSchedule,
+                ),
+                const NavigationDestination(
+                  icon: Icon(Icons.check_circle_outline_rounded),
+                  selectedIcon: Icon(Icons.check_circle_rounded),
+                  label: 'Planner',
+                ),
+                NavigationDestination(
+                  icon: Showcase(
+                    key: _moreTabKey,
+                    description:
+                        'Go to Settings here to join the WhatsApp Community!',
+                    child: const Icon(Icons.grid_view_outlined),
                   ),
-                  const NavigationDestination(
-                    icon: Icon(AppIcons.subjectsOutlined),
-                    selectedIcon: Icon(AppIcons.subjects),
-                    label: AppStrings.navSubjects,
-                  ),
-                  const NavigationDestination(
-                    icon: Icon(AppIcons.scheduleOutlined),
-                    selectedIcon: Icon(AppIcons.schedule),
-                    label: AppStrings.navSchedule,
-                  ),
-                  const NavigationDestination(
-                    icon: Icon(Icons.check_circle_outline_rounded),
-                    selectedIcon: Icon(Icons.check_circle_rounded),
-                    label: 'Planner',
-                  ),
-                  NavigationDestination(
-                    icon: Showcase(
-                      key: _moreTabKey,
-                      description:
-                          'Go to Settings here to join the WhatsApp Community!',
-                      child: const Icon(Icons.grid_view_outlined),
-                    ),
-                    selectedIcon: const Icon(Icons.grid_view_rounded),
-                    label: 'More',
-                  ),
-                ],
-              ),
-            ],
-          )),
+                  selectedIcon: const Icon(Icons.grid_view_rounded),
+                  label: 'More',
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

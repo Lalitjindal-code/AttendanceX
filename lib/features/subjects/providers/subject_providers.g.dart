@@ -28,8 +28,9 @@ String _$subjectsHash() => r'3e157aba416ccd0fa3f6d706362b5ec3955043c5';
 final subjectsProvider = AutoDisposeStreamProvider<List<Subject>>.internal(
   subjects,
   name: r'subjectsProvider',
-  debugGetCreateSourceHash:
-      const bool.fromEnvironment('dart.vm.product') ? null : _$subjectsHash,
+  debugGetCreateSourceHash: const bool.fromEnvironment('dart.vm.product')
+      ? null
+      : _$subjectsHash,
   dependencies: null,
   allTransitiveDependencies: null,
 );
@@ -68,21 +69,13 @@ class SubjectFamily extends Family<AsyncValue<Subject?>> {
   const SubjectFamily();
 
   /// See also [subject].
-  SubjectProvider call(
-    int id,
-  ) {
-    return SubjectProvider(
-      id,
-    );
+  SubjectProvider call(int id) {
+    return SubjectProvider(id);
   }
 
   @override
-  SubjectProvider getProviderOverride(
-    covariant SubjectProvider provider,
-  ) {
-    return call(
-      provider.id,
-    );
+  SubjectProvider getProviderOverride(covariant SubjectProvider provider) {
+    return call(provider.id);
   }
 
   static const Iterable<ProviderOrFamily>? _dependencies = null;
@@ -103,23 +96,18 @@ class SubjectFamily extends Family<AsyncValue<Subject?>> {
 /// See also [subject].
 class SubjectProvider extends AutoDisposeFutureProvider<Subject?> {
   /// See also [subject].
-  SubjectProvider(
-    int id,
-  ) : this._internal(
-          (ref) => subject(
-            ref as SubjectRef,
-            id,
-          ),
-          from: subjectProvider,
-          name: r'subjectProvider',
-          debugGetCreateSourceHash:
-              const bool.fromEnvironment('dart.vm.product')
-                  ? null
-                  : _$subjectHash,
-          dependencies: SubjectFamily._dependencies,
-          allTransitiveDependencies: SubjectFamily._allTransitiveDependencies,
-          id: id,
-        );
+  SubjectProvider(int id)
+    : this._internal(
+        (ref) => subject(ref as SubjectRef, id),
+        from: subjectProvider,
+        name: r'subjectProvider',
+        debugGetCreateSourceHash: const bool.fromEnvironment('dart.vm.product')
+            ? null
+            : _$subjectHash,
+        dependencies: SubjectFamily._dependencies,
+        allTransitiveDependencies: SubjectFamily._allTransitiveDependencies,
+        id: id,
+      );
 
   SubjectProvider._internal(
     super._createNotifier, {
@@ -196,21 +184,15 @@ class SubjectSummaryFamily
   const SubjectSummaryFamily();
 
   /// See also [subjectSummary].
-  SubjectSummaryProvider call(
-    int subjectId,
-  ) {
-    return SubjectSummaryProvider(
-      subjectId,
-    );
+  SubjectSummaryProvider call(int subjectId) {
+    return SubjectSummaryProvider(subjectId);
   }
 
   @override
   SubjectSummaryProvider getProviderOverride(
     covariant SubjectSummaryProvider provider,
   ) {
-    return call(
-      provider.subjectId,
-    );
+    return call(provider.subjectId);
   }
 
   static const Iterable<ProviderOrFamily>? _dependencies = null;
@@ -232,24 +214,19 @@ class SubjectSummaryFamily
 class SubjectSummaryProvider
     extends AutoDisposeStreamProvider<SubjectAttendanceSummary> {
   /// See also [subjectSummary].
-  SubjectSummaryProvider(
-    int subjectId,
-  ) : this._internal(
-          (ref) => subjectSummary(
-            ref as SubjectSummaryRef,
-            subjectId,
-          ),
-          from: subjectSummaryProvider,
-          name: r'subjectSummaryProvider',
-          debugGetCreateSourceHash:
-              const bool.fromEnvironment('dart.vm.product')
-                  ? null
-                  : _$subjectSummaryHash,
-          dependencies: SubjectSummaryFamily._dependencies,
-          allTransitiveDependencies:
-              SubjectSummaryFamily._allTransitiveDependencies,
-          subjectId: subjectId,
-        );
+  SubjectSummaryProvider(int subjectId)
+    : this._internal(
+        (ref) => subjectSummary(ref as SubjectSummaryRef, subjectId),
+        from: subjectSummaryProvider,
+        name: r'subjectSummaryProvider',
+        debugGetCreateSourceHash: const bool.fromEnvironment('dart.vm.product')
+            ? null
+            : _$subjectSummaryHash,
+        dependencies: SubjectSummaryFamily._dependencies,
+        allTransitiveDependencies:
+            SubjectSummaryFamily._allTransitiveDependencies,
+        subjectId: subjectId,
+      );
 
   SubjectSummaryProvider._internal(
     super._createNotifier, {
@@ -266,7 +243,7 @@ class SubjectSummaryProvider
   @override
   Override overrideWith(
     Stream<SubjectAttendanceSummary> Function(SubjectSummaryRef provider)
-        create,
+    create,
   ) {
     return ProviderOverride(
       origin: this,

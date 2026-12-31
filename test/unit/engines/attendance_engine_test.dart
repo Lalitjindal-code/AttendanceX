@@ -3,7 +3,7 @@ import 'package:attendify/core/enums/gt_mode.dart';
 import 'package:attendify/database/collections/attendance_collection.dart';
 import 'package:attendify/database/collections/semester_collection.dart';
 import 'package:attendify/engines/attendance_engine.dart';
-import 'package:attendify/features/settings/models/app_settings.dart';
+import 'package:attendify/core/models/app_settings.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -38,7 +38,11 @@ void main() {
 
     test('calculateSubjectSummary with no attendance records', () {
       final summary = AttendanceEngine.calculateSubjectSummary(
-          1, [], baseSettings, dummySemester);
+        1,
+        [],
+        baseSettings,
+        dummySemester,
+      );
       expect(summary.effectiveTotal, 0);
       expect(summary.effectivePresent, 0);
       expect(summary.attendancePercentage, 0.0);
@@ -50,7 +54,11 @@ void main() {
         createAttendance(AttendanceStatus.present),
       ];
       final summary = AttendanceEngine.calculateSubjectSummary(
-          1, records, baseSettings, dummySemester);
+        1,
+        records,
+        baseSettings,
+        dummySemester,
+      );
 
       expect(summary.effectiveTotal, 2);
       expect(summary.effectivePresent, 2);
@@ -64,7 +72,11 @@ void main() {
         createAttendance(AttendanceStatus.absent),
       ];
       final summary = AttendanceEngine.calculateSubjectSummary(
-          1, records, baseSettings, dummySemester);
+        1,
+        records,
+        baseSettings,
+        dummySemester,
+      );
 
       expect(summary.effectiveTotal, 2);
       expect(summary.effectivePresent, 0);
@@ -79,7 +91,11 @@ void main() {
         createAttendance(AttendanceStatus.holiday),
       ];
       final summary = AttendanceEngine.calculateSubjectSummary(
-          1, records, baseSettings, dummySemester);
+        1,
+        records,
+        baseSettings,
+        dummySemester,
+      );
 
       expect(summary.effectiveTotal, 1);
       expect(summary.effectivePresent, 1);
@@ -93,7 +109,11 @@ void main() {
         createAttendance(AttendanceStatus.pending),
       ];
       final summary = AttendanceEngine.calculateSubjectSummary(
-          1, records, baseSettings, dummySemester);
+        1,
+        records,
+        baseSettings,
+        dummySemester,
+      );
 
       expect(summary.effectiveTotal, 1);
       expect(summary.effectivePresent, 1);
@@ -102,16 +122,22 @@ void main() {
     });
 
     group('Medical Rules', () {
-      test('Medical Leave always counts as Present regardless of settings', () {
-        final settingsWithMedicalAsPresent =
-            baseSettings.copyWith(medicalCountsAsPresent: true);
-        final settingsWithMedicalExcluded =
-            baseSettings.copyWith(medicalCountsAsPresent: false);
+      test('Medical Leave follows medicalCountsAsPresent setting', () {
+        final settingsWithMedicalAsPresent = baseSettings.copyWith(
+          medicalCountsAsPresent: true,
+        );
+        final settingsWithMedicalExcluded = baseSettings.copyWith(
+          medicalCountsAsPresent: false,
+        );
         final records = [createAttendance(AttendanceStatus.medical)];
 
         // Test with medicalCountsAsPresent = true
         final summary1 = AttendanceEngine.calculateSubjectSummary(
-            1, records, settingsWithMedicalAsPresent, dummySemester);
+          1,
+          records,
+          settingsWithMedicalAsPresent,
+          dummySemester,
+        );
         expect(summary1.effectiveTotal, 1);
         expect(summary1.effectivePresent, 1);
         expect(summary1.attendancePercentage, 100.0);
@@ -119,28 +145,42 @@ void main() {
 
         // Test with medicalCountsAsPresent = false
         final summary2 = AttendanceEngine.calculateSubjectSummary(
-            1, records, settingsWithMedicalExcluded, dummySemester);
-        expect(summary2.effectiveTotal, 1);
-        expect(summary2.effectivePresent, 1);
-        expect(summary2.attendancePercentage, 100.0);
+          1,
+          records,
+          settingsWithMedicalExcluded,
+          dummySemester,
+        );
+        expect(summary2.effectiveTotal, 0);
+        expect(summary2.effectivePresent, 0);
+        expect(summary2.attendancePercentage, 0.0);
         expect(summary2.totalMedicalRecords, 1);
       });
     });
 
     group('GT Rules', () {
-      test(
-          'GT Leave is always excluded from calculations regardless of settings',
-          () {
+      test('GT Leave follows gtMode setting', () {
         final records = [createAttendance(AttendanceStatus.gt)];
 
         for (final mode in GtMode.values) {
           final settings = baseSettings.copyWith(gtMode: mode);
           final summary = AttendanceEngine.calculateSubjectSummary(
-              1, records, settings, dummySemester);
-          expect(summary.effectiveTotal, 0, reason: 'Failed for mode: $mode');
-          expect(summary.effectivePresent, 0, reason: 'Failed for mode: $mode');
-          expect(summary.attendancePercentage, 0.0,
-              reason: 'Failed for mode: $mode');
+            1,
+            records,
+            settings,
+            dummySemester,
+          );
+          final expectedTotal = mode == GtMode.exclude ? 0 : 1;
+          final expectedPresent = mode == GtMode.countAsPresent ? 1 : 0;
+          expect(
+            summary.effectiveTotal,
+            expectedTotal,
+            reason: 'Failed for mode: $mode',
+          );
+          expect(
+            summary.effectivePresent,
+            expectedPresent,
+            reason: 'Failed for mode: $mode',
+          );
           expect(summary.totalGTRecords, 1, reason: 'Failed for mode: $mode');
         }
       });
@@ -152,11 +192,44 @@ void main() {
         createAttendance(AttendanceStatus.absent, subjectId: 2),
       ];
       final summary = AttendanceEngine.calculateOverallSummary(
-          records, baseSettings, dummySemester);
+        records,
+        baseSettings,
+        dummySemester,
+      );
 
       expect(summary.effectiveTotal, 2);
       expect(summary.effectivePresent, 1);
       expect(summary.attendancePercentage, 50.0);
+    });
+
+    test('future-dated marks do not inflate today\'s percentage', () {
+      final past = Attendance()
+        ..subjectId = 1
+        ..date = DateTime(2026, 1, 5)
+        ..status = AttendanceStatus.absent;
+      final future = Attendance()
+        ..subjectId = 1
+        ..date = DateTime(2026, 1, 20)
+        ..status = AttendanceStatus.present;
+      final summary = AttendanceEngine.calculateSubjectSummary(
+        1,
+        [past, future],
+        baseSettings,
+        dummySemester,
+        today: DateTime(2026, 1, 10),
+      );
+      expect(summary.effectiveTotal, 1);
+      expect(summary.effectivePresent, 0);
+      expect(summary.attendancePercentage, 0.0);
+
+      final overall = AttendanceEngine.calculateOverallSummary(
+        [past, future],
+        baseSettings,
+        dummySemester,
+        today: DateTime(2026, 1, 10),
+      );
+      expect(overall.effectiveTotal, 1);
+      expect(overall.effectivePresent, 0);
     });
   });
 }

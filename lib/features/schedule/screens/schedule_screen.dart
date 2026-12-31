@@ -26,8 +26,10 @@ import 'schedule_form_screen.dart';
 import 'ocr_import_screen.dart';
 import 'timetable_qr_screen.dart';
 
-final _marks =
-    StreamProvider.autoDispose.family<List<Attendance>, DateTime>((ref, date) {
+final _marks = StreamProvider.autoDispose.family<List<Attendance>, DateTime>((
+  ref,
+  date,
+) {
   final semester = ref.watch(semesterStateProvider);
   if (semester == null) return Stream.value([]);
   return ref
@@ -55,8 +57,9 @@ class _ScheduleState extends ConsumerState<ScheduleScreen>
     WidgetsBinding.instance.addObserver(this);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted && !ref.read(scheduleTutorialNotifierProvider)) {
-        ShowcaseView.get().startShowCase([importKey]);
-        ref.read(scheduleTutorialNotifierProvider.notifier).markShown();
+        startTutorial([importKey], () {
+          ref.read(scheduleTutorialNotifierProvider.notifier).markShown();
+        });
       }
     });
   }
@@ -80,10 +83,11 @@ class _ScheduleState extends ConsumerState<ScheduleScreen>
     if (day == now.weekday - 1) day = date.weekday - 1;
     now = date;
     timer = Timer(
-        Duration(milliseconds: 60000 - now.second * 1000 - now.millisecond),
-        () {
-      if (mounted) setState(tick);
-    });
+      Duration(milliseconds: 60000 - now.second * 1000 - now.millisecond),
+      () {
+        if (mounted) setState(tick);
+      },
+    );
   }
 
   @override
@@ -106,7 +110,7 @@ class _ScheduleState extends ConsumerState<ScheduleScreen>
     try {
       await Future.wait([
         ref.read(subjectsProvider.future),
-        ref.read(allSchedulesProvider.future)
+        ref.read(allSchedulesProvider.future),
       ]);
     } catch (_) {
       if (mounted) message('Could not refresh the timetable.');
@@ -132,12 +136,14 @@ class _ScheduleState extends ConsumerState<ScheduleScreen>
     if (!saving.add(slot.id)) return;
     final repo = ref.read(attendanceRepositoryProvider);
     try {
-      final change = await repo.markWithUndo(Attendance()
-        ..date = DateTime.utc(current.year, current.month, current.day)
-        ..scheduleId = slot.id
-        ..subjectId = slot.subjectId
-        ..semesterId = semester.id
-        ..status = status);
+      final change = await repo.markWithUndo(
+        Attendance()
+          ..date = DateTime.utc(current.year, current.month, current.day)
+          ..scheduleId = slot.id
+          ..subjectId = slot.subjectId
+          ..semesterId = semester.id
+          ..status = status,
+      );
       if (!mounted || ref.read(semesterStateProvider)?.id != semester.id) {
         return;
       }
@@ -146,21 +152,23 @@ class _ScheduleState extends ConsumerState<ScheduleScreen>
         return;
       }
       message(
-          'Marked ${status.displayName}',
-          SnackBarAction(
-              label: 'Undo',
-              onPressed: () async {
-                if (!mounted ||
-                    ref.read(semesterStateProvider)?.id != semester.id) {
-                  return;
-                }
-                try {
-                  final ok = await repo.undoMark(change);
-                  if (mounted && !ok) message('A newer mark was kept.');
-                } catch (_) {
-                  if (mounted) message('Unable to undo attendance.');
-                }
-              }));
+        'Marked ${status.displayName}',
+        SnackBarAction(
+          label: 'Undo',
+          onPressed: () async {
+            if (!mounted ||
+                ref.read(semesterStateProvider)?.id != semester.id) {
+              return;
+            }
+            try {
+              final ok = await repo.undoMark(change);
+              if (mounted && !ok) message('A newer mark was kept.');
+            } catch (_) {
+              if (mounted) message('Unable to undo attendance.');
+            }
+          },
+        ),
+      );
     } catch (_) {
       if (mounted) message('Attendance could not be saved.');
     } finally {
@@ -174,7 +182,8 @@ class _ScheduleState extends ConsumerState<ScheduleScreen>
         slots = ref.watch(allSchedulesProvider);
     final semester = ref.watch(semesterStateProvider);
     final date = DateTime.utc(now.year, now.month, now.day);
-    final today = day + 1 == now.weekday &&
+    final today =
+        day + 1 == now.weekday &&
         semester != null &&
         AttendanceEngine.isWithinSemester(now, semester);
     final marks = today ? ref.watch(_marks(date)) : null;
@@ -182,90 +191,101 @@ class _ScheduleState extends ConsumerState<ScheduleScreen>
     void edit([Schedule? s]) =>
         showScheduleFormSheet(context, scheduleId: s?.id, dayOfWeek: day + 1);
     return Scaffold(
-        appBar: AppBar(
-            title:
-                const FittedBox(fit: BoxFit.scaleDown, child: Text('Schedule')),
-            actions: [
-              IconButton(
-                  tooltip: 'Share or scan timetable QR',
-                  icon: const Icon(Icons.qr_code_rounded),
-                  onPressed: () async {
-                    final count = await Navigator.of(context).push<int>(
-                        MaterialPageRoute(
-                            builder: (_) => const TimetableQrScreen()));
-                    if (count != null && mounted) {
-                      message('Added $count classes.');
-                    }
-                  }),
-              Showcase(
-                  key: importKey,
-                  description: 'Import your timetable from a photo.',
-                  child: IconButton(
-                      tooltip: 'Import from photo',
-                      onPressed: () => Navigator.of(context).push(
-                          MaterialPageRoute(
-                              builder: (_) => const OcrImportScreen())),
-                      icon: const Icon(Icons.document_scanner_outlined))),
-              if (ready)
-                IconButton.filled(
-                    tooltip: 'Add class',
-                    onPressed: () => edit(),
-                    icon: const Icon(Icons.add)),
-              const SizedBox(width: 12)
-            ]),
-        body: subs.hasError || slots.hasError
-            ? Center(
-                child: FilledButton(
-                    onPressed: refresh,
-                    child: const Text('Retry loading timetable')))
-            : !subs.hasValue || !slots.hasValue
-                ? const Center(child: CircularProgressIndicator())
-                : !ready
-                    ? Center(
-                        child: FilledButton.icon(
-                            onPressed: () => context.go(AppRoutes.subjects),
-                            icon: const Icon(Icons.auto_stories_rounded),
-                            label: const Text('Add your first subject')))
-                    : RefreshIndicator(
-                        onRefresh: refresh,
-                        child: ListView(
-                            physics: const AlwaysScrollableScrollPhysics(),
-                            children: [
-                              if (marks?.hasError == true)
-                                TextButton(
-                                    onPressed: () =>
-                                        ref.invalidate(_marks(date)),
-                                    child:
-                                        const Text('Retry loading attendance')),
-                              WeekAgenda(
-                                  day: day,
-                                  now: now,
-                                  subjects: subs.requireValue,
-                                  slots: slots.requireValue,
-                                  change: change,
-                                  onEdit: edit,
-                                  onMark: marks?.hasValue == true &&
-                                          !marks!.hasError
-                                      ? mark
-                                      : null,
-                                  marks: marks?.valueOrNull ?? const []),
-                              const BannerAdWidget(),
-                              const SizedBox(height: 28)
-                            ])));
+      appBar: AppBar(
+        title: const FittedBox(fit: BoxFit.scaleDown, child: Text('Schedule')),
+        actions: [
+          IconButton(
+            tooltip: 'Share or scan timetable QR',
+            icon: const Icon(Icons.qr_code_rounded),
+            onPressed: () async {
+              final count = await Navigator.of(context).push<int>(
+                MaterialPageRoute(builder: (_) => const TimetableQrScreen()),
+              );
+              if (count != null && mounted) {
+                message('Added $count classes.');
+              }
+            },
+          ),
+          Showcase(
+            key: importKey,
+            description: 'Import your timetable from a photo.',
+            child: IconButton(
+              tooltip: 'Import from photo',
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const OcrImportScreen()),
+              ),
+              icon: const Icon(Icons.document_scanner_outlined),
+            ),
+          ),
+          if (ready)
+            IconButton.filled(
+              tooltip: 'Add class',
+              onPressed: () => edit(),
+              icon: const Icon(Icons.add),
+            ),
+          const SizedBox(width: 12),
+        ],
+      ),
+      body: subs.hasError || slots.hasError
+          ? Center(
+              child: FilledButton(
+                onPressed: refresh,
+                child: const Text('Retry loading timetable'),
+              ),
+            )
+          : !subs.hasValue || !slots.hasValue
+          ? const Center(child: CircularProgressIndicator())
+          : !ready
+          ? Center(
+              child: FilledButton.icon(
+                onPressed: () => context.go(AppRoutes.subjects),
+                icon: const Icon(Icons.auto_stories_rounded),
+                label: const Text('Add your first subject'),
+              ),
+            )
+          : RefreshIndicator(
+              onRefresh: refresh,
+              child: ListView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                children: [
+                  if (marks?.hasError == true)
+                    TextButton(
+                      onPressed: () => ref.invalidate(_marks(date)),
+                      child: const Text('Retry loading attendance'),
+                    ),
+                  WeekAgenda(
+                    day: day,
+                    now: now,
+                    subjects: subs.requireValue,
+                    slots: slots.requireValue,
+                    change: change,
+                    onEdit: edit,
+                    onMark: marks?.hasValue == true && !marks!.hasError
+                        ? mark
+                        : null,
+                    marks: marks?.valueOrNull ?? const [],
+                  ),
+                  const BannerAdWidget(),
+                  const SizedBox(height: 28),
+                ],
+              ),
+            ),
+    );
   }
 }
 
 class WeekAgenda extends StatelessWidget {
-  const WeekAgenda(
-      {super.key,
-      required this.day,
-      required this.now,
-      required this.subjects,
-      required this.slots,
-      required this.change,
-      required this.onEdit,
-      required this.onMark,
-      required this.marks});
+  const WeekAgenda({
+    super.key,
+    required this.day,
+    required this.now,
+    required this.subjects,
+    required this.slots,
+    required this.change,
+    required this.onEdit,
+    required this.onMark,
+    required this.marks,
+  });
   final int day;
   final DateTime now;
   final List<Subject> subjects;
@@ -278,7 +298,7 @@ class WeekAgenda extends StatelessWidget {
   Widget build(BuildContext context) {
     final byId = {for (final s in subjects) s.id: s};
     final statuses = {
-      for (final m in marks) (m.scheduleId, m.subjectId): m.status
+      for (final m in marks) (m.scheduleId, m.subjectId): m.status,
     };
     final counts = List.filled(7, 0);
     final list = <Schedule>[];
@@ -304,48 +324,67 @@ class WeekAgenda extends StatelessWidget {
     final t = Theme.of(context);
     final label = DayOfWeek.values[day].label;
     final total = list.fold<int>(
-        0,
-        (n, s) =>
-            n +
-            (minutes(s.endTime) - minutes(s.startTime)).clamp(0, 1440).toInt());
+      0,
+      (n, s) =>
+          n +
+          (minutes(s.endTime) - minutes(s.startTime)).clamp(0, 1440).toInt(),
+    );
     final duration = [
       if (total >= 60) '${total ~/ 60}h',
-      if (total % 60 != 0) '${total % 60}m'
+      if (total % 60 != 0) '${total % 60}m',
     ].join(' ');
-    return Column(children: [
-      DaySelectorPills(
+    return Column(
+      children: [
+        DaySelectorPills(
           counts: counts,
           selectedDayIndex: day,
           onDaySelected: change,
-          today: now.weekday - 1),
-      SwipeSteps(
+          today: now.weekday - 1,
+        ),
+        SwipeSteps(
           onStep: (d) => change(day + d),
-          child: Row(children: [
-            IconButton(
+          child: Row(
+            children: [
+              IconButton(
                 tooltip: 'Previous day',
                 onPressed: day > 0 ? () => change(day - 1) : null,
-                icon: const Icon(Icons.chevron_left)),
-            Expanded(
-                child: Column(children: [
-              Text(label,
-                  style: t.textTheme.titleLarge
-                      ?.copyWith(fontWeight: FontWeight.w800)),
-              if (list.isNotEmpty)
-                Text(
-                    '${list.length} ${list.length == 1 ? 'class' : 'classes'}  ·  $duration',
-                    style: t.textTheme.bodySmall)
-            ])),
-            IconButton(
+                icon: const Icon(Icons.chevron_left),
+              ),
+              Expanded(
+                child: Column(
+                  children: [
+                    Text(
+                      label,
+                      style: t.textTheme.titleLarge?.copyWith(
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    if (list.isNotEmpty)
+                      Text(
+                        '${list.length} ${list.length == 1 ? 'class' : 'classes'}  ·  $duration',
+                        style: t.textTheme.bodySmall,
+                      ),
+                  ],
+                ),
+              ),
+              IconButton(
                 tooltip: 'Next day',
                 onPressed: day < 6 ? () => change(day + 1) : null,
-                icon: const Icon(Icons.chevron_right))
-          ])),
-      if (onMark != null && list.isNotEmpty)
-        Padding(
+                icon: const Icon(Icons.chevron_right),
+              ),
+            ],
+          ),
+        ),
+        if (onMark != null && list.isNotEmpty)
+          Padding(
             padding: const EdgeInsets.only(top: 12),
-            child: Text('Swipe left for absent  ·  Right for present',
-                textAlign: TextAlign.center, style: t.textTheme.bodySmall)),
-      TweenAnimationBuilder<double>(
+            child: Text(
+              'Swipe left for absent  ·  Right for present',
+              textAlign: TextAlign.center,
+              style: t.textTheme.bodySmall,
+            ),
+          ),
+        TweenAnimationBuilder<double>(
           key: ValueKey(day),
           duration: MediaQuery.disableAnimationsOf(context)
               ? Duration.zero
@@ -353,43 +392,56 @@ class WeekAgenda extends StatelessWidget {
           curve: Curves.easeOutCubic,
           tween: Tween(begin: 0, end: 1),
           builder: (_, v, child) => Transform.translate(
-              offset: Offset(0, 14 * (1 - v)),
-              child: Opacity(opacity: v, child: child)),
+            offset: Offset(0, 14 * (1 - v)),
+            child: Opacity(opacity: v, child: child),
+          ),
           child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(children: [
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              children: [
                 if (list.isEmpty) ...[
                   const SizedBox(height: 28),
-                  Icon(Icons.event_available_rounded,
-                      size: 46, color: t.colorScheme.primary),
+                  Icon(
+                    Icons.event_available_rounded,
+                    size: 46,
+                    color: t.colorScheme.primary,
+                  ),
                   const SizedBox(height: 12),
                   Text('No classes on $label', style: t.textTheme.titleMedium),
                   const SizedBox(height: 14),
                   OutlinedButton.icon(
-                      onPressed: () => onEdit(),
-                      icon: const Icon(Icons.add),
-                      label: const Text('Add class'))
+                    onPressed: () => onEdit(),
+                    icon: const Icon(Icons.add),
+                    label: const Text('Add class'),
+                  ),
                 ],
                 for (int i = 0; i < list.length; i++)
-                  Builder(builder: (context) {
-                    final s = list[i],
-                        start = minutes(s.startTime),
-                        end = minutes(s.endTime);
-                    final gap =
-                        i == 0 ? 0 : start - minutes(list[i - 1].endTime);
-                    return Column(children: [
-                      if (gap >= 15)
-                        Padding(
+                  Builder(
+                    builder: (context) {
+                      final s = list[i],
+                          start = minutes(s.startTime),
+                          end = minutes(s.endTime);
+                      final gap = i == 0
+                          ? 0
+                          : start - minutes(list[i - 1].endTime);
+                      return Column(
+                        children: [
+                          if (gap >= 15)
+                            Padding(
+                              padding: const EdgeInsets.only(bottom: 12),
+                              child: Text(
+                                '$gap min break',
+                                style: t.textTheme.labelMedium,
+                              ),
+                            ),
+                          Padding(
                             padding: const EdgeInsets.only(bottom: 12),
-                            child: Text('$gap min break',
-                                style: t.textTheme.labelMedium)),
-                      Padding(
-                          padding: const EdgeInsets.only(bottom: 12),
-                          child: ScheduleTimelineCard(
+                            child: ScheduleTimelineCard(
                               key: ValueKey(s.id),
                               schedule: s,
                               subject: byId[s.subjectId]!,
-                              live: day + 1 == now.weekday &&
+                              live:
+                                  day + 1 == now.weekday &&
                                   start >= 0 &&
                                   start <= minute &&
                                   minute < end,
@@ -397,10 +449,18 @@ class WeekAgenda extends StatelessWidget {
                               onEdit: () => onEdit(s),
                               onMark: onMark == null
                                   ? null
-                                  : (status) => onMark!(s, status)))
-                    ]);
-                  })
-              ])))
-    ]);
+                                  : (status) => onMark!(s, status),
+                            ),
+                          ),
+                        ],
+                      );
+                    },
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
   }
 }

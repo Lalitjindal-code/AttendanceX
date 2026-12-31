@@ -1,3 +1,4 @@
+import 'dart:async' show unawaited;
 import 'package:flutter/material.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:isar_community/isar.dart';
@@ -7,7 +8,7 @@ import '../../../services/preferences_service.dart';
 import '../../../database/database_providers.dart';
 import '../../../database/collections/profile_collection.dart';
 import '../../../database/repositories/profile_repository.dart';
-import '../models/app_settings.dart';
+import 'package:attendify/core/models/app_settings.dart';
 import '../../../services/widget_service.dart';
 
 part 'settings_provider.g.dart';
@@ -17,13 +18,12 @@ part 'settings_provider.g.dart';
 /// Reads from and writes to [PreferencesService] and Isar [Profile].
 @Riverpod(keepAlive: true)
 class Settings extends _$Settings {
-  late PreferencesService _prefs;
+  final PreferencesService _prefs = PreferencesService.instance;
   late Isar _isar;
   late Profile _activeProfile;
 
   @override
   AppSettings build() {
-    _prefs = PreferencesService.instance;
     _isar = ref.watch(isarProvider);
     return _loadSettings();
   }
@@ -31,16 +31,19 @@ class Settings extends _$Settings {
   AppSettings get currentSettings => state;
 
   AppSettings _loadSettings() {
-    final themeStr = _prefs.getString(PreferencesService.keyThemeMode,
-        defaultValue: 'system');
+    final themeStr = _prefs.getString(
+      PreferencesService.keyThemeMode,
+      defaultValue: 'system',
+    );
     final ThemeMode themeMode = switch (themeStr) {
       'light' => ThemeMode.light,
       'dark' => ThemeMode.dark,
       _ => ThemeMode.system,
     };
 
-    final lastBackupStr =
-        _prefs.getStringNullable(PreferencesService.keyLastBackupDate);
+    final lastBackupStr = _prefs.getStringNullable(
+      PreferencesService.keyLastBackupDate,
+    );
     final activeProfileId = _activeProfileId;
 
     final existing = _isar.profiles.getSync(activeProfileId);
@@ -59,7 +62,7 @@ class Settings extends _$Settings {
     }
 
     final enabledTaskTypes = _prefs.getStringList(
-      'enabled_task_types',
+      PreferencesService.keyEnabledTaskTypes,
       defaultValue: const [
         'assignment',
         'homework',
@@ -83,8 +86,9 @@ class Settings extends _$Settings {
       defaultGoalPercentage: _activeProfile.defaultGoalPercentage,
       medicalCountsAsPresent: _activeProfile.medicalCountsAsPresent,
       isOnboardingComplete: _prefs.getBool(
-          PreferencesService.keyIsOnboardingComplete,
-          defaultValue: false),
+        PreferencesService.keyIsOnboardingComplete,
+        defaultValue: false,
+      ),
       gtMode: _activeProfile.gtMode,
       semesterStartDate: null, // Removed from AppSettings (now in Semester)
       semesterEndDate: null, // Removed from AppSettings (now in Semester)
@@ -98,8 +102,9 @@ class Settings extends _$Settings {
         PreferencesService.keyIsAmoled,
         defaultValue: false,
       ),
-      lastBackupDate:
-          lastBackupStr != null ? DateTime.tryParse(lastBackupStr) : null,
+      lastBackupDate: lastBackupStr != null
+          ? DateTime.tryParse(lastBackupStr)
+          : null,
       isAppLockEnabled: _prefs.getBool(
         PreferencesService.keyIsAppLockEnabled,
         defaultValue: false,
@@ -109,7 +114,17 @@ class Settings extends _$Settings {
   }
 
   int get _activeProfileId =>
-      _prefs.getInt('active_profile_id', defaultValue: 1);
+      _prefs.getInt(PreferencesService.keyActiveProfileId, defaultValue: 1);
+
+  Future<void> _profileQueue = Future.value();
+
+  /// Serializes load-mutate-save profile updates so overlapping toggles
+  /// cannot revert each other's fields.
+  Future<void> _serialized(Future<void> Function() action) {
+    final run = _profileQueue.then((_) => action());
+    _profileQueue = run.catchError((_) {});
+    return run;
+  }
 
   double _sanitizeGoal(double value) {
     if (!value.isFinite) return AppConfig.defaultGoalPercentage;
@@ -139,8 +154,9 @@ class Settings extends _$Settings {
         ..dailyReminderEnabled = _activeProfile.dailyReminderEnabled
         ..dailyReminderTime = _activeProfile.dailyReminderTime
         ..lectureReminderMinutes = _activeProfile.lectureReminderMinutes
-        ..defaultTaskReminderOffsets =
-            List<int>.from(_activeProfile.defaultTaskReminderOffsets)
+        ..defaultTaskReminderOffsets = List<int>.from(
+          _activeProfile.defaultTaskReminderOffsets,
+        )
         ..branch = _activeProfile.branch
         ..currentSemester = _activeProfile.currentSemester;
     }
@@ -149,21 +165,22 @@ class Settings extends _$Settings {
   }
 
   Future<int> _saveActiveProfile(Profile profile) async {
-    final savedId =
-        await ref.read(profileRepositoryProvider).upsertProfile(profile);
+    final savedId = await ref
+        .read(profileRepositoryProvider)
+        .upsertProfile(profile);
     profile.id = savedId;
     _activeProfile = profile;
-    await _prefs.setInt('active_profile_id', savedId);
+    await _prefs.setInt(PreferencesService.keyActiveProfileId, savedId);
     return savedId;
   }
 
   Future<void> updateThemeMode(ThemeMode mode) async {
     state = state.copyWith(themeMode: mode);
     await _prefs.setString(PreferencesService.keyThemeMode, mode.name);
-    WidgetService.instance.updateWidget();
+    unawaited(WidgetService.instance.updateWidget());
   }
 
-  Future<void> updateDefaultGoal(double goal) async {
+  Future<void> updateDefaultGoal(double goal) => _serialized(() async {
     if (!goal.isFinite ||
         goal < AppConfig.minGoalPercentage ||
         goal > AppConfig.maxGoalPercentage) {
@@ -181,80 +198,98 @@ class Settings extends _$Settings {
     await _saveActiveProfile(profile);
     await _prefs.setDouble(PreferencesService.keyDefaultGoal, normalized);
     state = state.copyWith(defaultGoalPercentage: normalized);
-    WidgetService.instance.updateWidget();
-  }
+    unawaited(WidgetService.instance.updateWidget());
+  });
 
-  Future<void> updateMedicalPolicy(bool countsAsPresent) async {
-    final profile = await _loadOrCreateActiveProfile();
-    profile.medicalCountsAsPresent = countsAsPresent;
-    await _saveActiveProfile(profile);
-    state = state.copyWith(medicalCountsAsPresent: countsAsPresent);
-  }
+  Future<void> updateMedicalPolicy(bool countsAsPresent) =>
+      _serialized(() async {
+        final profile = await _loadOrCreateActiveProfile();
+        profile.medicalCountsAsPresent = countsAsPresent;
+        await _saveActiveProfile(profile);
+        state = state.copyWith(medicalCountsAsPresent: countsAsPresent);
+      });
 
-  Future<void> updateGtMode(GtMode mode) async {
+  Future<void> updateGtMode(GtMode mode) => _serialized(() async {
     final profile = await _loadOrCreateActiveProfile();
     profile.gtMode = mode;
     await _saveActiveProfile(profile);
     state = state.copyWith(gtMode: mode);
-  }
+  });
 
-  Future<void> updateSemesterDates(DateTime? start, DateTime? end) async {
-    // Deprecated in SettingsProvider, now managed by SemesterProvider.
-    // Keeping method signature to prevent breakage until fully migrated.
-  }
+  Future<void> updateNotificationsEnabled(bool enabled) => _serialized(
+    () async {
+      final profile = await _loadOrCreateActiveProfile();
+      profile.notificationsEnabled = enabled;
+      await _saveActiveProfile(profile);
+      await _prefs.setBool(PreferencesService.keyNotificationsEnabled, enabled);
+      state = state.copyWith(notificationsEnabled: enabled);
+    },
+  );
 
-  Future<void> updateNotificationsEnabled(bool enabled) async {
-    final profile = await _loadOrCreateActiveProfile();
-    profile.notificationsEnabled = enabled;
-    await _saveActiveProfile(profile);
-    await _prefs.setBool(PreferencesService.keyNotificationsEnabled, enabled);
-    state = state.copyWith(notificationsEnabled: enabled);
-  }
+  Future<void> updateDailyReminderEnabled(bool enabled) =>
+      _serialized(() async {
+        final profile = await _loadOrCreateActiveProfile();
+        profile.dailyReminderEnabled = enabled;
+        await _saveActiveProfile(profile);
+        state = state.copyWith(dailyReminderEnabled: enabled);
+      });
 
-  Future<void> updateDailyReminderEnabled(bool enabled) async {
-    final profile = await _loadOrCreateActiveProfile();
-    profile.dailyReminderEnabled = enabled;
-    await _saveActiveProfile(profile);
-    state = state.copyWith(dailyReminderEnabled: enabled);
-  }
-
-  Future<void> updateDailyReminderTime(String time) async {
+  Future<void> updateDailyReminderTime(String time) => _serialized(() async {
+    // Reject impossible times instead of persisting e.g. 99:99, which
+    // downstream parsers would silently drop or roll over.
+    if (!RegExp(r'^(?:[01]\d|2[0-3]):[0-5]\d$').hasMatch(time)) {
+      throw ArgumentError.value(time, 'time', 'Expected HH:mm (00:00-23:59)');
+    }
     final profile = await _loadOrCreateActiveProfile();
     profile.dailyReminderTime = time;
     await _saveActiveProfile(profile);
     state = state.copyWith(dailyReminderTime: time);
-  }
+  });
 
-  Future<void> updatePlannerReminderTime(String time) async {
-    // Note: not currently used, but kept for future compatibility
-  }
+  Future<void> updateLectureReminderMinutes(int minutes) =>
+      _serialized(() async {
+        if (minutes < 0 || minutes > 1440) {
+          throw ArgumentError.value(
+            minutes,
+            'minutes',
+            'Lecture reminder must be within a day',
+          );
+        }
+        final profile = await _loadOrCreateActiveProfile();
+        profile.lectureReminderMinutes = minutes;
+        await _saveActiveProfile(profile);
+        state = state.copyWith(lectureReminderMinutes: minutes);
+      });
 
-  Future<void> updateLectureReminderMinutes(int minutes) async {
-    final profile = await _loadOrCreateActiveProfile();
-    profile.lectureReminderMinutes = minutes;
-    await _saveActiveProfile(profile);
-    state = state.copyWith(lectureReminderMinutes: minutes);
-  }
-
-  Future<void> updateDefaultTaskReminderOffsets(List<int> offsets) async {
-    final profile = await _loadOrCreateActiveProfile();
-    profile.defaultTaskReminderOffsets = offsets;
-    await _saveActiveProfile(profile);
-    state = state.copyWith(defaultTaskReminderOffsets: offsets);
-  }
+  Future<void> updateDefaultTaskReminderOffsets(List<int> offsets) =>
+      _serialized(() async {
+        if (offsets.any((o) => o < 0 || o > 60 * 24 * 30)) {
+          throw ArgumentError.value(
+            offsets,
+            'offsets',
+            'Task reminder offsets must be within 30 days',
+          );
+        }
+        final profile = await _loadOrCreateActiveProfile();
+        profile.defaultTaskReminderOffsets = offsets;
+        await _saveActiveProfile(profile);
+        state = state.copyWith(defaultTaskReminderOffsets: offsets);
+      });
 
   /// Toggle the AMOLED true-black theme.
   /// Only takes visual effect when [ThemeMode] is dark.
   Future<void> updateIsAmoled(bool isAmoled) async {
     state = state.copyWith(isAmoled: isAmoled);
     await _prefs.setBool(PreferencesService.keyIsAmoled, isAmoled);
-    WidgetService.instance.updateWidget();
+    unawaited(WidgetService.instance.updateWidget());
   }
 
   Future<void> updateLastBackupDate(DateTime date) async {
     state = state.copyWith(lastBackupDate: date);
     await _prefs.setString(
-        PreferencesService.keyLastBackupDate, date.toIso8601String());
+      PreferencesService.keyLastBackupDate,
+      date.toIso8601String(),
+    );
   }
 
   Future<void> completeOnboarding() async {
@@ -270,11 +305,16 @@ class Settings extends _$Settings {
   Future<void> setOnboardingStatus(bool isComplete) async {
     state = state.copyWith(isOnboardingComplete: isComplete);
     await _prefs.setBool(
-        PreferencesService.keyIsOnboardingComplete, isComplete);
+      PreferencesService.keyIsOnboardingComplete,
+      isComplete,
+    );
   }
 
-  Future<void> updateProfile(
-      {String? name, String? branch, String? currentSemester}) async {
+  Future<void> updateProfile({
+    String? name,
+    String? branch,
+    String? currentSemester,
+  }) => _serialized(() async {
     final profile = await _loadOrCreateActiveProfile();
     if (name != null) profile.name = name;
     if (branch != null) profile.branch = branch;
@@ -287,10 +327,10 @@ class Settings extends _$Settings {
     // We update state with a new AppSettings instance to trigger a rebuild
     // even though name/branch are not currently in AppSettings
     state = state.copyWith();
-  }
+  });
 
   Future<void> updateEnabledTaskTypes(List<String> types) async {
     state = state.copyWith(enabledTaskTypes: types);
-    await _prefs.setStringList('enabled_task_types', types);
+    await _prefs.setStringList(PreferencesService.keyEnabledTaskTypes, types);
   }
 }
