@@ -137,7 +137,9 @@ class _AdminRequestCardState extends ConsumerState<_AdminRequestCard> {
     final uri = Uri.tryParse(url);
     if (uri == null ||
         uri.scheme != 'https' ||
-        uri.host != 'res.cloudinary.com') {
+        uri.host != 'res.cloudinary.com' ||
+        uri.pathSegments.isEmpty ||
+        uri.pathSegments.first != 'ygcexv3a') {
       return;
     }
     if (await canLaunchUrl(uri)) {

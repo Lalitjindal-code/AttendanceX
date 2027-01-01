@@ -6,7 +6,7 @@
 
 - [Attendify Website](https://attendify-official.vercel.app/): Official landing page, screenshots, FAQ, and download links.
 - [GitHub Repository](https://github.com/Lalitjindal-code/Attendify): Source code, issue tracker, and MIT license.
-- [Android Releases](https://github.com/Lalitjindal-code/Attendify/releases): Official APK and release notes (`com.lalitjindal.attendify`, version `1.2.0+6`).
+- [Android Releases](https://github.com/Lalitjindal-code/Attendify/releases): Official APK and release notes (`com.lalitjindal.attendify`).
 - [Privacy Policy](https://attendify-official.vercel.app/privacy): Data handling, offline-first storage, Firebase, and advertising disclosures.
 - [Terms of Use](https://attendify-official.vercel.app/terms): Terms governing the Attendify app and website.
 - [Delete Account & Data](https://attendify-official.vercel.app/delete-account): Instructions for requesting account and cloud data deletion.
