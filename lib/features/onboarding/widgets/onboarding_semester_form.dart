@@ -9,6 +9,8 @@ import '../../../scripts/import_aids_1st_sem.dart';
 import '../../../scripts/aiads_3rd_sem_script.dart';
 import '../../../scripts/cse_blockchain_1st_sem_script.dart';
 import '../../settings/providers/settings_provider.dart';
+import '../../settings/utils/semester_auto_advance.dart';
+import '../../profile/providers/active_profile_provider.dart';
 
 class OnboardingSemesterForm extends ConsumerStatefulWidget {
   final VoidCallback onComplete;
@@ -37,6 +39,27 @@ class _OnboardingSemesterFormState
   bool _useTemplate = false;
   int _selectedSemester = 1;
   String _selectedBranch = CollegeData.branches.first;
+  bool _preConfirmed = false;
+  bool _didPrefill = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_didPrefill) return;
+    _didPrefill = true;
+    try {
+      final profile = ref.read(activeProfileStreamProvider).valueOrNull;
+      final branch = profile?.branch?.trim();
+      final semNum = SemesterAutoAdvance.parseSemesterNumber(
+        profile?.currentSemester,
+      );
+      if (branch != null && branch.isNotEmpty && semNum != null) {
+        _selectedBranch = branch;
+        _selectedSemester = semNum.clamp(1, 8);
+        _preConfirmed = true;
+      }
+    } catch (_) {}
+  }
 
   @override
   void dispose() {
@@ -44,10 +67,15 @@ class _OnboardingSemesterFormState
     super.dispose();
   }
 
+  bool _isAiads(String branch) =>
+      branch == 'AIADS' || branch == 'AI & Data Science';
+  bool _isBlockchain(String branch) =>
+      branch == 'BCT (Blockchain Technology)' || branch == 'CSE (Blockchain)';
+
   bool _isAvailable(int? sem, String branch) {
-    if (sem == 1 && branch == 'AIADS') return true;
-    if (sem == 3 && branch == 'AIADS') return true;
-    if (sem == 1 && branch == 'BCT (Blockchain Technology)') return true;
+    if (sem == 1 && _isAiads(branch)) return true;
+    if (sem == 3 && _isAiads(branch)) return true;
+    if (sem == 1 && _isBlockchain(branch)) return true;
     return false;
   }
 
@@ -87,12 +115,12 @@ class _OnboardingSemesterFormState
 
     try {
       final isCollegeUser = ref.read(isCollegeUserProvider);
-      final name = isCollegeUser
+      final name = (isCollegeUser || _preConfirmed)
           ? 'Semester $_selectedSemester - $_selectedBranch'
           : _nameController.text.trim();
 
-      // Also update the profile with these details
-      if (isCollegeUser) {
+      // Only write branch/semester when the user selected them on this step.
+      if (isCollegeUser && !_preConfirmed) {
         await ref
             .read(settingsProvider.notifier)
             .updateProfile(
@@ -106,17 +134,16 @@ class _OnboardingSemesterFormState
           .updateSemester(name, _selectedDate ?? DateTime.now());
 
       final importing =
-          isCollegeUser &&
+          (isCollegeUser || _preConfirmed) &&
           _useTemplate &&
           _isAvailable(_selectedSemester, _selectedBranch);
       if (importing) {
         final goal = ref.read(settingsProvider).defaultGoalPercentage;
-        if (_selectedSemester == 1 && _selectedBranch == 'AIADS') {
+        if (_selectedSemester == 1 && _isAiads(_selectedBranch)) {
           await ImportAids1stSem.run(onboardingGoal: goal);
-        } else if (_selectedSemester == 3 && _selectedBranch == 'AIADS') {
+        } else if (_selectedSemester == 3 && _isAiads(_selectedBranch)) {
           await ImportTimetableAiads3rdSem.run(onboardingGoal: goal);
-        } else if (_selectedSemester == 1 &&
-            _selectedBranch == 'BCT (Blockchain Technology)') {
+        } else if (_selectedSemester == 1 && _isBlockchain(_selectedBranch)) {
           await ImportTimetableCseBlockchain1stSem.run(onboardingGoal: goal);
         }
       }
@@ -170,14 +197,56 @@ class _OnboardingSemesterFormState
                 ),
                 const SizedBox(height: AppSpacing.md),
                 Text(
-                  'Choose your semester and when it started.',
+                  _preConfirmed
+                      ? 'Confirm your semester start date to continue.'
+                      : 'Choose your semester and when it started.',
                   style: theme.textTheme.bodyLarge?.copyWith(
                     color: theme.colorScheme.onSurfaceVariant,
                   ),
                   textAlign: TextAlign.center,
                 ),
                 const SizedBox(height: AppSpacing.xxl),
-                if (ref.watch(isCollegeUserProvider)) ...[
+                if (_preConfirmed) ...[
+                  Container(
+                    padding: const EdgeInsets.all(14),
+                    decoration: BoxDecoration(
+                      color: theme.colorScheme.primaryContainer.withValues(
+                        alpha: 0.4,
+                      ),
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    child: Row(
+                      children: [
+                        Icon(
+                          Icons.verified_rounded,
+                          color: theme.colorScheme.primary,
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Text(
+                            '$_selectedBranch · Semester $_selectedSemester',
+                            style: theme.textTheme.titleSmall?.copyWith(
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  if (_isAvailable(_selectedSemester, _selectedBranch)) ...[
+                    const SizedBox(height: AppSpacing.md),
+                    CheckboxListTile(
+                      contentPadding: EdgeInsets.zero,
+                      value: _useTemplate,
+                      onChanged: (v) =>
+                          setState(() => _useTemplate = v ?? false),
+                      title: const Text('Use the college timetable'),
+                      subtitle: const Text(
+                        'For an empty timetable only. Leave unchecked to import a QR or add subjects yourself.',
+                      ),
+                    ),
+                  ],
+                ] else if (ref.watch(isCollegeUserProvider)) ...[
                   DropdownButtonFormField<int>(
                     isExpanded: true,
                     initialValue: _selectedSemester,
