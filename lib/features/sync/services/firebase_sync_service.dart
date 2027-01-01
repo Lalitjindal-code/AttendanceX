@@ -1,6 +1,7 @@
 import '../../../core/config/app_config.dart';
 import '../../../database/attendance_identity.dart';
 import '../../auth/providers/auth_provider.dart';
+import '../../settings/providers/semester_provider.dart';
 import '../../settings/providers/settings_provider.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'dart:async';
@@ -201,9 +202,18 @@ class FirebaseSyncService {
     if (_owner == null) return;
     _prefs.setBool('sync_pending', true);
     _timer?.cancel();
-    _timer = Timer(const Duration(seconds: 2), () {
+    _timer = Timer(const Duration(milliseconds: 300), () {
       backupData();
     });
+  }
+
+  void _scheduleRetry(String uid) {
+    if (_owner == uid && _prefs.getBool('sync_pending', defaultValue: false)) {
+      _timer?.cancel();
+      _timer = Timer(const Duration(minutes: 2), () {
+        backupData();
+      });
+    }
   }
 
   Future<String> _serialize(
@@ -232,15 +242,12 @@ class FirebaseSyncService {
         return await action(uid, latest);
       } on FormatException {
         return 'Backup incomplete or invalid. Check your saved copy.';
-      } catch (_) {
-        if (_owner == uid &&
-            _prefs.getBool('sync_pending', defaultValue: false)) {
-          _timer?.cancel();
-          _timer = Timer(const Duration(minutes: 2), () {
-            backupData();
-          });
-        }
-        return 'Sync failed. Check your connection and permissions.';
+      } on FirebaseException catch (e) {
+        _scheduleRetry(uid);
+        return 'Sync failed (${e.code}). Check your connection and permissions.';
+      } catch (e) {
+        _scheduleRetry(uid);
+        return 'Sync failed (${e.runtimeType}). Check your connection and permissions.';
       } finally {
         if (!_disposed) status.setSyncing(false);
       }
@@ -521,6 +528,10 @@ class FirebaseSyncService {
         _prefs.setBool('sync_pending', false),
       ]);
       await WidgetService.instance.updateWidget();
+      // Refresh live providers immediately so restored settings and active
+      // semester appear without forcing an app restart.
+      _ref.invalidate(settingsProvider);
+      _ref.invalidate(semesterStateProvider);
       // Rescue snapshots are full-database JSON: keep only the newest two.
       try {
         final dir = Directory(path);
@@ -539,7 +550,7 @@ class FirebaseSyncService {
           await old.delete().catchError((_) => old);
         }
       } catch (_) {}
-      return 'Restore complete! Restart Attendify to refresh all views.';
+      return 'Restore complete!';
     } finally {
       _restoring = false;
       // A genuine edit that landed while restore suppressed scheduling
