@@ -180,13 +180,10 @@ void main() {
     await tester.tap(find.text('Branch'));
     await tester.pumpAndSettle();
     expect(find.text('Select Branch'), findsOneWidget);
-    await tester.enterText(find.byType(TextField), 'AIML');
+    await tester.enterText(find.byType(TextField), 'AI & ML');
     await tester.pumpAndSettle();
-    expect(find.widgetWithText(ListTile, 'AIML'), findsOneWidget);
-    expect(
-      find.widgetWithText(ListTile, 'ME (Mechanical Engineering)'),
-      findsNothing,
-    );
+    expect(find.widgetWithText(ListTile, 'AI & ML'), findsOneWidget);
+    expect(find.widgetWithText(ListTile, 'Mechanical'), findsNothing);
     Navigator.of(tester.element(find.text('Select Branch'))).pop();
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Edit profile'));
