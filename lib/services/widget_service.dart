@@ -93,7 +93,7 @@ Future<void> widgetInteractiveCallback(Uri? uri) async {
       ..semesterId = activeSemesterId
       ..scheduleId = schedule.id
       ..subjectId = schedule.subjectId
-      ..date = DateTime.utc(now.year, now.month, now.day)
+      ..date = DateTime(now.year, now.month, now.day)
       ..status = status;
 
     await AttendanceRepository(isar).upsertAttendance(attendance);

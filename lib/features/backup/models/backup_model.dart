@@ -7,6 +7,9 @@ import '../../../database/collections/subject_collection.dart';
 import '../../../database/collections/profile_collection.dart';
 import '../../../database/collections/semester_collection.dart';
 import 'package:attendify/core/models/app_settings.dart';
+import '../../../core/enums/attendance_status.dart';
+import '../../../core/enums/task_type.dart';
+import '../../../database/attendance_identity.dart';
 
 /// Metadata describing the backup file.
 class BackupMetadata {
@@ -53,16 +56,37 @@ class BackupMetadata {
   }
 
   factory BackupMetadata.fromMap(Map<String, dynamic> map) {
+    // Restore must never invent metadata: a backup missing any of these
+    // is rejected with the field named, not silently defaulted.
+    for (final field in const [
+      'version',
+      'appVersion',
+      'databaseVersion',
+      'createdAt',
+      'platform',
+      'checksum',
+      'compressionType',
+    ]) {
+      if (map[field] == null) {
+        throw FormatException(
+          'Invalid backup: metadata is missing required field "$field".',
+        );
+      }
+    }
+    final createdAt = DateTime.tryParse(map['createdAt'].toString());
+    if (createdAt == null) {
+      throw const FormatException(
+        'Invalid backup: metadata field "createdAt" is not a valid date.',
+      );
+    }
     return BackupMetadata(
-      version: map['version'] ?? 1,
-      appVersion: map['appVersion'] ?? '1.0.0',
-      databaseVersion: map['databaseVersion'] ?? 1,
-      createdAt: map['createdAt'] != null
-          ? DateTime.tryParse(map['createdAt']) ?? DateTime.now()
-          : DateTime.now(),
-      platform: map['platform'] ?? 'unknown',
-      checksum: map['checksum'] ?? '',
-      compressionType: map['compressionType'] ?? 'gzip',
+      version: (map['version'] as num).toInt(),
+      appVersion: map['appVersion'].toString(),
+      databaseVersion: (map['databaseVersion'] as num).toInt(),
+      createdAt: createdAt,
+      platform: map['platform'].toString(),
+      checksum: map['checksum'].toString(),
+      compressionType: map['compressionType'].toString(),
       activeProfileId: map['activeProfileId'] is num
           ? (map['activeProfileId'] as num).toInt()
           : null,
@@ -120,20 +144,35 @@ class BackupModel {
   }
 
   factory BackupModel.fromMap(Map<String, dynamic> map) {
-    final metadata = BackupMetadata.fromMap(map['metadata'] ?? {});
-    final data = map['data'] ?? {};
+    if (map['metadata'] is! Map) {
+      throw const FormatException(
+        'Invalid backup: missing required "metadata" section.',
+      );
+    }
+    if (map['data'] is! Map) {
+      throw const FormatException(
+        'Invalid backup: missing required "data" section.',
+      );
+    }
+    final metadata = BackupMetadata.fromMap(
+      Map<String, dynamic>.from(map['metadata'] as Map),
+    );
+    final data = Map<String, dynamic>.from(map['data'] as Map);
+    _validateBackupData(data);
 
     // Handle V1 legacy backups
     List<Profile> profiles = [];
     List<Semester> semesters = [];
-    final settings = AppSettings.fromMap(data['settings'] ?? {});
+    final settings = AppSettings.fromMap(
+      Map<String, dynamic>.from(data['settings'] as Map),
+    );
 
     if (data.containsKey('profiles') && data.containsKey('semesters')) {
       profiles = List<Profile>.from(
-        (data['profiles'] ?? []).map((x) => Profile.fromMap(x)),
+        (data['profiles'] as List).map((x) => Profile.fromMap(x)),
       );
       semesters = List<Semester>.from(
-        (data['semesters'] ?? []).map((x) => Semester.fromMap(x)),
+        (data['semesters'] as List).map((x) => Semester.fromMap(x)),
       );
     } else {
       // Legacy V1 import: Create default profile and semester
@@ -162,21 +201,21 @@ class BackupModel {
     }
 
     final subjects = List<Subject>.from(
-      (data['subjects'] ?? []).map((x) => Subject.fromMap(x)),
+      (data['subjects'] as List).map((x) => Subject.fromMap(x)),
     );
     final schedules = List<Schedule>.from(
-      (data['schedules'] ?? []).map((x) => Schedule.fromMap(x)),
+      (data['schedules'] as List).map((x) => Schedule.fromMap(x)),
     );
     final attendanceRecords = List<Attendance>.from(
-      (data['attendanceRecords'] ?? []).map((x) => Attendance.fromMap(x)),
+      (data['attendanceRecords'] as List).map((x) => Attendance.fromMap(x)),
     );
     final attendanceHistory = List<AttendanceHistory>.from(
-      (data['attendanceHistory'] ?? []).map(
+      (data['attendanceHistory'] as List).map(
         (x) => AttendanceHistory.fromMap(x),
       ),
     );
     final tasks = List<AcademicTask>.from(
-      (data['tasks'] ?? []).map((x) => AcademicTask.fromMap(x)),
+      (data['tasks'] as List).map((x) => AcademicTask.fromMap(x)),
     );
 
     // Ensure all imported records belong to the default semester if not set
@@ -198,6 +237,10 @@ class BackupModel {
       }
     }
 
+    // Complete/check (subjectId, dateKey, slotKey) identity so restore
+    // cannot die on the unique index mid-transaction.
+    assignMissingAttendanceSlotKeys(attendanceRecords);
+
     return BackupModel(
       metadata: metadata,
       profiles: profiles,
@@ -215,4 +258,131 @@ class BackupModel {
 
   factory BackupModel.fromJson(String source) =>
       BackupModel.fromMap(json.decode(source));
+}
+
+/// Required-field validation for a backup `data` section.
+///
+/// Every collection list and `settings` must be present (profiles and
+/// semesters are the one legacy exception: both present, or both absent
+/// in a pre-profile v1 backup). Each record must carry its identity and
+/// core fields; a missing field rejects the whole backup with the
+/// collection, index, and field named — restore never fills in silent
+/// defaults for required data. Optional fields (notes, room, ...) may be
+/// absent.
+void _validateBackupData(Map<String, dynamic> data) {
+  if (data.containsKey('profiles') != data.containsKey('semesters')) {
+    throw const FormatException(
+      'Invalid backup: "profiles" and "semesters" must appear together.',
+    );
+  }
+  for (final key in const [
+    'subjects',
+    'schedules',
+    'attendanceRecords',
+    'attendanceHistory',
+    'tasks',
+  ]) {
+    if (data[key] is! List) {
+      throw FormatException(
+        'Invalid backup: data is missing required list "$key".',
+      );
+    }
+  }
+  if (data['settings'] is! Map) {
+    throw const FormatException(
+      'Invalid backup: data is missing required "settings".',
+    );
+  }
+
+  void records(
+    String key,
+    List<String> required, {
+    Map<String, List<String>> enumFields = const {},
+  }) {
+    final list = data[key];
+    if (list == null) return; // legacy profiles/semesters absence
+    if (list is! List) {
+      throw FormatException('Invalid backup: "$key" must be a list.');
+    }
+    for (var i = 0; i < list.length; i++) {
+      final record = list[i];
+      if (record is! Map) {
+        throw FormatException('Invalid backup: $key[$i] is not an object.');
+      }
+      for (final field in required) {
+        if (record[field] == null) {
+          throw FormatException(
+            'Invalid backup: $key[$i] is missing required field "$field".',
+          );
+        }
+      }
+      for (final entry in enumFields.entries) {
+        final value = record[entry.key];
+        if (value != null && !entry.value.contains(value)) {
+          throw FormatException(
+            'Invalid backup: $key[$i] field "${entry.key}" has unknown '
+            'value "$value".',
+          );
+        }
+      }
+    }
+  }
+
+  records('profiles', const ['id', 'name']);
+  records('semesters', const ['id', 'profileId', 'name', 'startDate']);
+  records('subjects', const ['id', 'semesterId', 'name']);
+  records('schedules', const [
+    'id',
+    'semesterId',
+    'dayOfWeek',
+    'subjectId',
+    'startTime',
+    'endTime',
+  ]);
+  records(
+    'attendanceRecords',
+    const ['id', 'semesterId', 'subjectId', 'status'],
+    enumFields: {'status': AttendanceStatus.values.map((e) => e.name).toList()},
+  );
+  // Attendance date: new backups carry dateKey, legacy ones the epoch.
+  final attendance = data['attendanceRecords'] as List;
+  for (var i = 0; i < attendance.length; i++) {
+    final record = attendance[i] as Map;
+    if (record['dateKey'] == null && record['date'] == null) {
+      throw FormatException(
+        'Invalid backup: attendanceRecords[$i] is missing required '
+        'field "dateKey" (or legacy "date").',
+      );
+    }
+  }
+  records(
+    'attendanceHistory',
+    const [
+      'id',
+      'semesterId',
+      'attendanceId',
+      'subjectId',
+      'previousStatus',
+      'newStatus',
+    ],
+    enumFields: {
+      'previousStatus': AttendanceStatus.values.map((e) => e.name).toList(),
+      'newStatus': AttendanceStatus.values.map((e) => e.name).toList(),
+    },
+  );
+  final history = data['attendanceHistory'] as List;
+  for (var i = 0; i < history.length; i++) {
+    final record = history[i] as Map;
+    if (record['dateKey'] == null && record['date'] == null) {
+      throw FormatException(
+        'Invalid backup: attendanceHistory[$i] is missing required '
+        'field "dateKey" (or legacy "date").',
+      );
+    }
+  }
+  records(
+    'tasks',
+    const ['id', 'semesterId', 'title', 'subjectId', 'type', 'dueDate'],
+    enumFields: {'type': TaskType.values.map((e) => e.name).toList()},
+  );
 }

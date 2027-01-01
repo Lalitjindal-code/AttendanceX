@@ -6,6 +6,7 @@ import '../collections/attendance_collection.dart';
 import '../collections/attendance_history_collection.dart';
 import '../collections/schedule_collection.dart';
 import '../collections/subject_collection.dart';
+import '../../core/utils/date_key.dart';
 import '../../core/utils/widget_refresh.dart';
 
 /// Repository for [Attendance] and [AttendanceHistory] operations.
@@ -34,7 +35,51 @@ class AttendanceRepository {
   /// calendar day the caller meant. Legacy rows may hold UTC midnight;
   /// queries match by calendar day so both forms are found, and rows
   /// convert to canonical form on their next write. No migration.
-  static DateTime calendarDay(DateTime d) => DateTime(d.year, d.month, d.day);
+  static DateTime calendarDay(DateTime d) => localCalendarDay(d);
+
+  /// Canonical `yyyy-MM-dd` key for the calendar day [d] names.
+  static String dateKeyOf(DateTime d) => localDateKey(d);
+
+  /// Slot identity for a scheduled class.
+  static String slotKeyForSchedule(int scheduleId) => 's$scheduleId';
+
+  /// Slot identity for the [n]-th manual/extra class of a subject on a day.
+  static String manualSlotKey(int n) => 'm$n';
+
+  /// Stamps [attendance] with its canonical local date + dateKey, and its
+  /// scheduled slotKey when it belongs to a schedule slot. Manual slot
+  /// assignment needs the day's existing rows, so callers do that via
+  /// [_nextManualSlotKey] inside their transaction.
+  static void stampIdentity(Attendance attendance) {
+    attendance.date = calendarDay(attendance.date);
+    attendance.dateKey = localDateKey(attendance.date);
+    if (attendance.scheduleId != null) {
+      attendance.slotKey = slotKeyForSchedule(attendance.scheduleId!);
+    }
+  }
+
+  /// Next free manual slotKey for [subjectId] on [dateKey] among [rows]
+  /// (the day's records), ignoring the record [excludeId] itself.
+  static String _nextManualSlotKey(
+    Iterable<Attendance> rows, {
+    required int subjectId,
+    required String dateKey,
+    int? excludeId,
+  }) {
+    final taken = <String>{
+      for (final r in rows)
+        if (r.subjectId == subjectId &&
+            (r.dateKey ?? localDateKey(r.date)) == dateKey &&
+            r.id != excludeId &&
+            r.slotKey != null)
+          r.slotKey!,
+    };
+    var n = 0;
+    while (taken.contains(manualSlotKey(n))) {
+      n++;
+    }
+    return manualSlotKey(n);
+  }
 
   /// Inclusive instant window that certainly contains every stored form
   /// (local or legacy UTC midnight) of calendar [day], so day queries use
@@ -75,15 +120,18 @@ class AttendanceRepository {
     return null;
   }
 
-  /// Inserts a manual or confirmed extra-class attendance record with strict
-  /// duplicate prevention.
+  /// Inserts a manual or confirmed extra-class attendance record.
   ///
-  /// Throws [DuplicateException] if attendance for the same subject and
-  /// calendar date already exists in [attendance.semesterId].
+  /// A subject may legitimately meet twice in one day, so this never
+  /// rejects a second class: the record receives the next free manual
+  /// slot identity (`m0`, `m1`, ...) for its subject + local date, and
+  /// the DB unique index on (subjectId, dateKey, slotKey) guards against
+  /// true duplicates of the same slot.
   Future<void> addManualAttendance(
     Attendance attendance, {
     bool isExtraClass = false,
   }) async {
+    stampIdentity(attendance);
     await _isar.writeTxn(() async {
       final (from, to) = _dayWindow(attendance.date);
       final existing = await _isar.attendances
@@ -95,23 +143,6 @@ class AttendanceRepository {
           .dateBetween(from, to)
           .findAll();
 
-      final duplicate = existing.where((r) {
-        if (!isSameCalendarDay(r.date, attendance.date)) return false;
-        if (r.scheduleId != null && r.status == AttendanceStatus.pending) {
-          return false;
-        }
-        return true;
-      }).firstOrNull;
-
-      if (duplicate != null) {
-        final label = AttendanceRepository.isExtraClass(duplicate)
-            ? 'Extra class attendance'
-            : 'Attendance';
-        throw DuplicateException(
-          '$label for this subject has already been recorded on this date.',
-        );
-      }
-
       if (isExtraClass) {
         final rawNote = attendance.notes?.trim() ?? '';
         attendance.notes = rawNote.isEmpty
@@ -122,10 +153,10 @@ class AttendanceRepository {
       }
 
       attendance.scheduleId = null;
-      attendance.date = DateTime(
-        attendance.date.year,
-        attendance.date.month,
-        attendance.date.day,
+      attendance.slotKey = _nextManualSlotKey(
+        existing,
+        subjectId: attendance.subjectId,
+        dateKey: attendance.dateKey!,
       );
       attendance.createdAt = DateTime.now();
       attendance.updatedAt = attendance.createdAt;
@@ -137,6 +168,7 @@ class AttendanceRepository {
           ..attendanceId = attendance.id
           ..subjectId = attendance.subjectId
           ..date = attendance.date
+          ..dateKey = attendance.dateKey
           ..previousStatus = AttendanceStatus.pending
           ..newStatus = attendance.status
           ..changedAt = attendance.updatedAt;
@@ -161,7 +193,7 @@ class AttendanceRepository {
     Attendance attendance, {
     required bool dashboardMark,
   }) async {
-    attendance.date = calendarDay(attendance.date);
+    stampIdentity(attendance);
     final change = await _isar.writeTxn<AttendanceChange?>(() async {
       Attendance? existing;
 
@@ -175,11 +207,17 @@ class AttendanceRepository {
         if (existing.semesterId != attendance.semesterId ||
             existing.subjectId != attendance.subjectId ||
             existing.scheduleId != attendance.scheduleId ||
-            !isSameCalendarDay(existing.date, attendance.date)) {
+            !isSameCalendarDay(existing.date, attendance.date) ||
+            (attendance.slotKey != null &&
+                existing.slotKey != null &&
+                attendance.slotKey != existing.slotKey)) {
           throw const ValidationException(
             'Attendance identity cannot be changed.',
           );
         }
+        // A fresh object for a manual row carries no slot; keep the
+        // stored one so the unique identity does not move.
+        attendance.slotKey ??= existing.slotKey;
       } else if (attendance.scheduleId != null) {
         // Fallback for scheduled classes: check unique identity
         final (from, to) = _dayWindow(attendance.date);
@@ -200,7 +238,11 @@ class AttendanceRepository {
           attendance.createdAt = existing.createdAt;
         }
       } else {
-        // Strict duplicate prevention for new manual/extra-class inserts
+        // New manual/extra-class insert. With an explicit slotKey this is
+        // a deliberate additional class: only the same slot may clash.
+        // Without one, keep the old strict guard so an accidental repeat
+        // mark cannot silently create a second record; adding another
+        // class goes through addManualAttendance, which assigns a slot.
         final (from, to) = _dayWindow(attendance.date);
         final candidates = await _isar.attendances
             .filter()
@@ -210,21 +252,38 @@ class AttendanceRepository {
             .and()
             .dateBetween(from, to)
             .findAll();
+        final sameDay = candidates
+            .where((r) => isSameCalendarDay(r.date, attendance.date))
+            .toList();
 
-        final duplicate = candidates.where((r) {
-          if (!isSameCalendarDay(r.date, attendance.date)) return false;
-          if (r.scheduleId != null && r.status == AttendanceStatus.pending) {
-            return false;
+        if (attendance.slotKey != null) {
+          final clash = sameDay
+              .where((r) => r.slotKey == attendance.slotKey)
+              .firstOrNull;
+          if (clash != null) {
+            throw const DuplicateException(
+              'This class slot has already been recorded on this date.',
+            );
           }
-          return true;
-        }).firstOrNull;
-
-        if (duplicate != null) {
-          final label = AttendanceRepository.isExtraClass(duplicate)
-              ? 'Extra class attendance'
-              : 'Attendance';
-          throw DuplicateException(
-            '$label for this subject has already been recorded on this date.',
+        } else {
+          final duplicate = sameDay.where((r) {
+            if (r.scheduleId != null && r.status == AttendanceStatus.pending) {
+              return false;
+            }
+            return true;
+          }).firstOrNull;
+          if (duplicate != null) {
+            final label = AttendanceRepository.isExtraClass(duplicate)
+                ? 'Extra class attendance'
+                : 'Attendance';
+            throw DuplicateException(
+              '$label for this subject has already been recorded on this date.',
+            );
+          }
+          attendance.slotKey = _nextManualSlotKey(
+            sameDay,
+            subjectId: attendance.subjectId,
+            dateKey: attendance.dateKey!,
           );
         }
       }
@@ -277,6 +336,7 @@ class AttendanceRepository {
         ..attendanceId = attendance.id
         ..subjectId = attendance.subjectId
         ..date = attendance.date
+        ..dateKey = attendance.dateKey
         ..previousStatus = previousStatus
         ..newStatus = attendance.status
         ..changedAt = attendance.updatedAt;
@@ -321,6 +381,8 @@ class AttendanceRepository {
           .findFirst();
       if (newer != null) return false;
       final before = change._before;
+      stampIdentity(before);
+      before.slotKey ??= current.slotKey;
       before.updatedAt = DateTime.now();
       await _isar.attendances.put(before);
       await _isar.attendanceHistorys.put(
@@ -329,6 +391,7 @@ class AttendanceRepository {
           ..attendanceId = before.id
           ..subjectId = before.subjectId
           ..date = before.date
+          ..dateKey = before.dateKey ?? localDateKey(before.date)
           ..previousStatus = current.status
           ..newStatus = before.status
           ..changedAt = before.updatedAt,
@@ -521,6 +584,7 @@ class AttendanceRepository {
         Attendance attendance,
         Attendance? existing,
         int subjectId,
+        List<Attendance> dayRows,
       ) async {
         final previousStatus = existing?.status ?? AttendanceStatus.pending;
         if (existing != null &&
@@ -532,6 +596,13 @@ class AttendanceRepository {
             ? null
             : Attendance.fromMap(existing.toMap());
         attendance.date = day;
+        stampIdentity(attendance);
+        attendance.slotKey ??= _nextManualSlotKey(
+          dayRows,
+          subjectId: subjectId,
+          dateKey: attendance.dateKey!,
+          excludeId: attendance.id,
+        );
         attendance.status = status;
         attendance.examType = examType;
         attendance.updatedAt = DateTime.now();
@@ -542,6 +613,7 @@ class AttendanceRepository {
             ..attendanceId = attendance.id
             ..subjectId = subjectId
             ..date = day
+            ..dateKey = localDateKey(day)
             ..previousStatus = previousStatus
             ..newStatus = status
             ..changedAt = attendance.updatedAt,
@@ -597,14 +669,24 @@ class AttendanceRepository {
               ..subjectId = schedule.subjectId
               ..date = day
               ..createdAt = DateTime.now());
-        await apply(attendance, existing, schedule.subjectId);
+        await apply(
+          attendance,
+          existing,
+          schedule.subjectId,
+          existingAttendances,
+        );
       }
 
       // Also update any manual (unscheduled) attendances for this date.
       for (final attendance in existingAttendances) {
         if (attendance.scheduleId == null &&
             activeSubjectIds.contains(attendance.subjectId)) {
-          await apply(attendance, attendance, attendance.subjectId);
+          await apply(
+            attendance,
+            attendance,
+            attendance.subjectId,
+            existingAttendances,
+          );
         }
       }
     });
@@ -646,6 +728,8 @@ class AttendanceRepository {
               ..status = AttendanceStatus.pending
               ..examType = null);
         before.updatedAt = DateTime.now();
+        stampIdentity(before);
+        before.slotKey ??= current.slotKey;
         await _isar.attendances.put(before);
         await _isar.attendanceHistorys.put(
           AttendanceHistory()
@@ -653,6 +737,7 @@ class AttendanceRepository {
             ..attendanceId = before.id
             ..subjectId = before.subjectId
             ..date = before.date
+            ..dateKey = before.dateKey
             ..previousStatus = current.status
             ..newStatus = before.status
             ..changedAt = before.updatedAt,
@@ -767,6 +852,13 @@ class AttendanceRepository {
               ..createdAt = DateTime.now());
 
         attendance.date = day;
+        stampIdentity(attendance);
+        attendance.slotKey ??= _nextManualSlotKey(
+          existingAttendances,
+          subjectId: item.subjectId,
+          dateKey: attendance.dateKey!,
+          excludeId: attendance.id,
+        );
         attendance.status = status;
         attendance.examType = examType;
         attendance.updatedAt = DateTime.now();
@@ -777,6 +869,7 @@ class AttendanceRepository {
           ..attendanceId = attendance.id
           ..subjectId = item.subjectId
           ..date = attendance.date
+          ..dateKey = attendance.dateKey
           ..previousStatus = previousStatus
           ..newStatus = status
           ..changedAt = attendance.updatedAt;

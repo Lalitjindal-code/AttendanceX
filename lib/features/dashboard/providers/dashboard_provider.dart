@@ -46,7 +46,7 @@ class DashboardNotifier extends _$DashboardNotifier {
     final midnight = DateTime(now.year, now.month, now.day + 1);
     final rollover = Timer(midnight.difference(now), ref.invalidateSelf);
     ref.onDispose(rollover.cancel);
-    final todayUtc = DateTime.utc(now.year, now.month, now.day);
+    final today = DateTime(now.year, now.month, now.day);
     final dayOfWeek = DayOfWeek.fromInt(now.weekday);
 
     final scheduleStream = ref
@@ -188,7 +188,7 @@ class DashboardNotifier extends _$DashboardNotifier {
           includedAttendances,
           settings,
           semester,
-          todayUtc,
+          today,
         );
         // Weekday with the highest absence rate (not raw count, which favours
         // weekdays with more scheduled classes).
@@ -262,7 +262,7 @@ class DashboardNotifier extends _$DashboardNotifier {
   ) async {
     final repo = ref.read(attendanceRepositoryProvider);
     final now = DateTime.now();
-    final todayUtc = DateTime.utc(now.year, now.month, now.day);
+    final today = DateTime(now.year, now.month, now.day);
 
     final semester = ref.read(semesterStateProvider);
     if (semester == null) return null;
@@ -271,7 +271,7 @@ class DashboardNotifier extends _$DashboardNotifier {
       ..semesterId = semester.id
       ..scheduleId = scheduleId
       ..subjectId = subjectId
-      ..date = todayUtc
+      ..date = today
       ..status = status;
 
     return repo.markWithUndo(attendance);
@@ -284,15 +284,15 @@ QuickStats dashboardStats(
   Semester semester,
   DateTime now,
 ) {
-  final today = DateTime.utc(now.year, now.month, now.day);
+  final today = DateTime(now.year, now.month, now.day);
   final startWeek = today.subtract(Duration(days: today.weekday - 1));
-  int dateKey(DateTime d) => d.year * 10000 + d.month * 100 + d.day;
-  final end = dateKey(today),
-      weekStart = dateKey(startWeek),
+  int dayNumber(DateTime d) => d.year * 10000 + d.month * 100 + d.day;
+  final end = dayNumber(today),
+      weekStart = dayNumber(startWeek),
       monthStart = end - today.day + 1;
   final days = <Attendance>[], weeks = <Attendance>[], months = <Attendance>[];
   for (final record in records) {
-    final key = dateKey(record.date);
+    final key = dayNumber(record.date);
     if (key > end) continue;
     if (key == end) days.add(record);
     if (key >= weekStart) weeks.add(record);

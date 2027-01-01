@@ -210,7 +210,7 @@ void main() {
     });
 
     testWidgets(
-      'Calendar manual attendance blocks duplicates and confirms extra classes',
+      'Calendar manual attendance allows a second class and confirms extra classes',
       (WidgetTester tester) async {
         final unscheduledSubject = Subject()
           ..id = 2
@@ -268,9 +268,14 @@ void main() {
         await tester.longPress(find.text('15').first);
         await tester.pumpAndSettle();
 
-        // Scheduled mode shows duplicate warning for Physics
+        // Scheduled mode notes the existing class but does not block
+        // adding a second legitimate class for the same subject/day.
         expect(find.text('Add Manual Attendance'), findsOneWidget);
-        expect(find.textContaining('already exists'), findsOneWidget);
+        expect(
+          find.textContaining('already has 1 class recorded'),
+          findsOneWidget,
+        );
+        expect(find.textContaining('adds another class'), findsOneWidget);
 
         // Switch to Extra Class mode for unscheduled subject (Chemistry)
         await tester.tap(find.text('Extra Class'));

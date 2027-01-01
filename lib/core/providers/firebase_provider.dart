@@ -12,11 +12,18 @@ final firebaseInitProvider = FutureProvider<FirebaseApp?>((ref) async {
     return null;
   }
 
-  final app = Firebase.apps.isNotEmpty
-      ? Firebase.app()
-      : await Firebase.initializeApp(
-          options: DefaultFirebaseOptions.currentPlatform,
-        );
+  // A Firebase init failure must not block the app: local data opens
+  // offline and every Firebase-backed feature checks for a null app.
+  FirebaseApp? app;
+  try {
+    app = Firebase.apps.isNotEmpty
+        ? Firebase.app()
+        : await Firebase.initializeApp(
+            options: DefaultFirebaseOptions.currentPlatform,
+          );
+  } catch (_) {
+    return null;
+  }
 
   if (kReleaseMode && !kIsWeb && (Platform.isAndroid || Platform.isIOS)) {
     final previousFlutterHandler = FlutterError.onError;

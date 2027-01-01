@@ -5,6 +5,7 @@ import 'dart:async';
 import 'dart:io' show Platform;
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import '../../../core/providers/firebase_provider.dart';
@@ -52,6 +53,9 @@ final firebaseAuthProvider = Provider<FirebaseAuth>((ref) {
       'FirebaseAuth is not supported on Windows. Use authProvider instead.',
     );
   }
+  if (Firebase.apps.isEmpty) {
+    throw StateError('Firebase is unavailable; the app is offline.');
+  }
   return FirebaseAuth.instance;
 });
 
@@ -73,6 +77,16 @@ final authStateProvider = StreamProvider<User?>((ref) async* {
 
   // Wait for Firebase to initialize before reading auth state
   await ref.watch(firebaseInitProvider.future);
+  if (Firebase.apps.isEmpty) {
+    // Firebase failed to initialize: open offline with the last local
+    // session's data instead of trapping the user on a login screen
+    // that cannot work. No session means no local account data.
+    final owner = PreferencesService.instance.prefs.getString('session_uid');
+    yield owner == null
+        ? null
+        : MockUser(displayName: 'Offline', email: null, uid: owner);
+    return;
+  }
   yield* ref.watch(firebaseAuthProvider).authStateChanges().map((user) {
     // Read the session owner at event time, not once at provider build:
     // a stale captured owner silently swallowed a legitimate sign-in
@@ -91,7 +105,7 @@ bool sessionVisibleUid(String? uid, String? sessionOwner) =>
 
 // Provider to handle authentication logic
 final authProvider = Provider<AuthService>((ref) {
-  final auth = (!kIsWeb && Platform.isWindows)
+  final auth = ((!kIsWeb && Platform.isWindows) || Firebase.apps.isEmpty)
       ? null
       : ref.watch(firebaseAuthProvider);
   return AuthService(auth, ref.read(fcmServiceProvider));
@@ -116,7 +130,10 @@ class AuthService {
       _mockAuthStreamController.add(_mockCurrentUser);
       return MockUserCredential(_mockCurrentUser!);
     }
-    return await _auth!.signInWithEmailAndPassword(
+    if (_auth == null) {
+      throw StateError('Sign-in is unavailable while Firebase is offline.');
+    }
+    return await _auth.signInWithEmailAndPassword(
       email: email,
       password: password,
     );
@@ -135,7 +152,10 @@ class AuthService {
       _mockAuthStreamController.add(_mockCurrentUser);
       return MockUserCredential(_mockCurrentUser!);
     }
-    return await _auth!.createUserWithEmailAndPassword(
+    if (_auth == null) {
+      throw StateError('Sign-up is unavailable while Firebase is offline.');
+    }
+    return await _auth.createUserWithEmailAndPassword(
       email: email,
       password: password,
     );
@@ -161,7 +181,8 @@ class AuthService {
       // Ignore disconnect errors (e.g. if not signed in via Google)
     }
 
-    await _auth!.signOut();
+    // Offline there is no Firebase session to end; local data stays.
+    await _auth?.signOut();
   }
 
   Future<UserCredential?> signInWithGoogle() async {
@@ -191,8 +212,11 @@ class AuthService {
       idToken: googleAuth.idToken,
     );
 
+    if (_auth == null) {
+      throw StateError('Sign-in is unavailable while Firebase is offline.');
+    }
     // Once signed in, return the UserCredential
-    return await _auth!.signInWithCredential(credential);
+    return await _auth.signInWithCredential(credential);
   }
 
   User? get currentUser => _auth?.currentUser;
@@ -259,7 +283,11 @@ bool hasAdminClaims(Map<String, dynamic>? claims) {
 
 final adminAccessProvider = FutureProvider<bool>((ref) async {
   final user = ref.watch(authStateProvider).valueOrNull;
-  if (user == null || (!kIsWeb && Platform.isWindows)) return false;
+  if (user == null ||
+      (!kIsWeb && Platform.isWindows) ||
+      Firebase.apps.isEmpty) {
+    return false;
+  }
   final token = await user.getIdTokenResult();
   return hasAdminClaims(token.claims);
 });

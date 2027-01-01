@@ -1,3 +1,5 @@
+import '../../../core/config/app_config.dart';
+import '../../../database/attendance_identity.dart';
 import '../../auth/providers/auth_provider.dart';
 import '../../settings/providers/settings_provider.dart';
 import 'package:package_info_plus/package_info_plus.dart';
@@ -78,7 +80,7 @@ final firebaseSyncServiceProvider = Provider<FirebaseSyncService>((ref) {
     return FirebaseSyncService(null, null, IsarService.instance.isar, ref);
   }
 
-  final isInit = ref.watch(firebaseInitProvider).hasValue;
+  final isInit = ref.watch(firebaseInitProvider).valueOrNull != null;
   final service = FirebaseSyncService(
     isInit ? FirebaseAuth.instance : null,
     isInit ? FirebaseFirestore.instance : null,
@@ -445,10 +447,11 @@ class FirebaseSyncService {
     final recovery = <String, dynamic>{
       'metadata': <String, dynamic>{
         'version': 1,
-        'databaseVersion': 1,
+        'databaseVersion': AppConfig.databaseVersion,
         'compressionType': 'none',
         'checksum': '',
         'createdAt': DateTime.now().toIso8601String(),
+        'platform': Platform.operatingSystem,
         'appVersion': (await PackageInfo.fromPlatform()).version,
       },
       'data': {
@@ -493,11 +496,11 @@ class FirebaseSyncService {
         await db.subjects.putAll(
           (data['subjects'] as List).map((e) => Subject.fromMap(e)).toList(),
         );
-        await db.attendances.putAll(
-          (data['attendances'] as List)
-              .map((e) => Attendance.fromMap(e))
-              .toList(),
-        );
+        final restoredAttendance = (data['attendances'] as List)
+            .map((e) => Attendance.fromMap(e))
+            .toList();
+        assignMissingAttendanceSlotKeys(restoredAttendance);
+        await db.attendances.putAll(restoredAttendance);
         await db.attendanceHistorys.putAll(
           (data['history'] as List)
               .map((e) => AttendanceHistory.fromMap(e))

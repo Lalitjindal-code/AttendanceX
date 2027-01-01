@@ -1,3 +1,4 @@
+import '../../../core/config/app_config.dart';
 import '../../sync/services/firebase_sync_service.dart' show validateSnapshot;
 import 'dart:io';
 import 'package:isar_community/isar.dart';
@@ -191,7 +192,7 @@ class BackupRestoreService {
       tasks: tasks,
       settings: currentSettings,
       appVersion: (await PackageInfo.fromPlatform()).version,
-      databaseVersion: 1,
+      databaseVersion: AppConfig.databaseVersion,
       activeProfileId:
           PreferencesService.instance.containsKey(
             PreferencesService.keyActiveProfileId,

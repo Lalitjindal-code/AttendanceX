@@ -1,6 +1,7 @@
 import 'package:isar_community/isar.dart';
 import '../../core/enums/attendance_status.dart';
 import '../../core/enums/exam_type.dart';
+import '../../core/utils/date_key.dart';
 import '../../core/utils/map_coercion.dart';
 
 part 'attendance_collection.g.dart';
@@ -23,12 +24,30 @@ class Attendance {
   @Index()
   int semesterId = 0;
 
-  /// The local calendar date this record belongs to.
+  /// The local calendar date this record belongs to, stored as local
+  /// midnight. Derived from [dateKey]; kept for range queries and UI.
   @Index()
   late DateTime date;
 
-  /// Foreign key referencing [Subject.id].
-  @Index()
+  /// Canonical `yyyy-MM-dd` local calendar-date key (see date_key.dart).
+  /// Nullable only so pre-v2 rows can open before the backfill in
+  /// IsarService assigns keys; every write path sets it.
+  String? dateKey;
+
+  /// Slot identity within (subject, date): `s<scheduleId>` for a scheduled
+  /// class, `m<n>` for the n-th manual/extra class that day. This is what
+  /// lets a second legitimate class for the same subject on the same day
+  /// exist as its own record. Nullable only for pre-v2 rows awaiting
+  /// backfill; every write path sets it.
+  String? slotKey;
+
+  /// Foreign key referencing [Subject.id]. Together with [dateKey] and
+  /// [slotKey] this forms the unique identity of an attendance record:
+  /// one record per subject, per local date, per slot.
+  @Index(
+    composite: [CompositeIndex('dateKey'), CompositeIndex('slotKey')],
+    unique: true,
+  )
   int subjectId = 0;
 
   /// Foreign key referencing [Schedule.id]. Nullable for manual attendance.
@@ -63,6 +82,8 @@ class Attendance {
       'id': id,
       'semesterId': semesterId,
       'date': date.millisecondsSinceEpoch,
+      'dateKey': dateKey ?? localDateKey(date),
+      'slotKey': slotKey,
       'subjectId': subjectId,
       'scheduleId': scheduleId,
       'status': status.name,
@@ -75,13 +96,19 @@ class Attendance {
   }
 
   factory Attendance.fromMap(Map<String, dynamic> map) {
-    return Attendance()
+    final attendance = Attendance()
       ..id = mapInt(map, 'id', Isar.autoIncrement)
       ..semesterId = mapInt(map, 'semesterId', 0)
       ..date = () {
+        final key = mapStringOrNull(map, 'dateKey');
+        if (key != null) return dateFromKey(key);
+        // Legacy payloads carry only an epoch; take its calendar
+        // components (no timezone shift) as the local date.
         final d = mapEpoch(map, 'date');
         return DateTime(d.year, d.month, d.day);
       }()
+      ..dateKey = mapStringOrNull(map, 'dateKey')
+      ..slotKey = mapStringOrNull(map, 'slotKey')
       ..subjectId = mapInt(map, 'subjectId', 0)
       ..scheduleId = mapIntOrNull(map, 'scheduleId')
       ..status = AttendanceStatus.values.firstWhere(
@@ -95,5 +122,10 @@ class Attendance {
           .firstOrNull
       ..createdAt = mapEpoch(map, 'createdAt')
       ..updatedAt = mapEpoch(map, 'updatedAt');
+    attendance.dateKey ??= localDateKey(attendance.date);
+    attendance.slotKey ??= attendance.scheduleId != null
+        ? 's${attendance.scheduleId}'
+        : null;
+    return attendance;
   }
 }

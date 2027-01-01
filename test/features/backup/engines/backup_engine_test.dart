@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:attendify/features/backup/engines/backup_engine.dart';
+import 'package:attendify/features/backup/models/backup_model.dart';
 import 'package:attendify/features/backup/repositories/local_storage_repository.dart';
 import 'package:attendify/core/models/app_settings.dart';
 import 'package:attendify/core/enums/attendance_status.dart';
@@ -151,6 +152,112 @@ void main() {
         AttendanceStatus.present,
       );
       expect(parsed.tasks.single.title, 'Assignment 1');
+    });
+
+    group('strict required-field validation', () {
+      Map<String, dynamic> validMap() => {
+        'metadata': {
+          'version': 1,
+          'appVersion': '1.2.0',
+          'databaseVersion': 2,
+          'createdAt': '2026-01-01T00:00:00.000',
+          'platform': 'android',
+          'checksum': 'abc',
+          'compressionType': 'gzip',
+        },
+        'data': {
+          'profiles': [
+            {'id': 1, 'name': 'Lalit'},
+          ],
+          'semesters': [
+            {
+              'id': 2,
+              'profileId': 1,
+              'name': 'Sem 3',
+              'startDate': DateTime(2026, 7, 13).millisecondsSinceEpoch,
+            },
+          ],
+          'subjects': [
+            {'id': 3, 'semesterId': 2, 'name': 'AI'},
+          ],
+          'schedules': <dynamic>[],
+          'attendanceRecords': [
+            {
+              'id': 5,
+              'semesterId': 2,
+              'subjectId': 3,
+              'dateKey': '2026-08-03',
+              'slotKey': 'm0',
+              'status': 'present',
+            },
+            {
+              'id': 6,
+              'semesterId': 2,
+              'subjectId': 3,
+              'dateKey': '2026-08-03',
+              'slotKey': 'm1',
+              'status': 'absent',
+            },
+          ],
+          'attendanceHistory': <dynamic>[],
+          'tasks': <dynamic>[],
+          'settings': const AppSettings().toMap(),
+        },
+      };
+
+      test('valid map parses; second class same day kept', () {
+        final model = BackupModel.fromMap(validMap());
+        expect(model.attendanceRecords, hasLength(2));
+        expect(model.attendanceRecords.map((a) => a.slotKey).toSet(), {
+          'm0',
+          'm1',
+        });
+      });
+
+      test('missing record field rejects with field named', () {
+        final map = validMap();
+        ((map['data'] as Map)['subjects'] as List).first.remove('name');
+        expect(
+          () => BackupModel.fromMap(map),
+          throwsA(
+            isA<FormatException>().having(
+              (e) => e.message,
+              'message',
+              contains('subjects[0]'),
+            ),
+          ),
+        );
+      });
+
+      test('missing metadata/settings/list rejects, no silent defaults', () {
+        final noPlatform = validMap();
+        (noPlatform['metadata'] as Map).remove('platform');
+        expect(() => BackupModel.fromMap(noPlatform), throwsFormatException);
+
+        final noSettings = validMap();
+        (noSettings['data'] as Map).remove('settings');
+        expect(() => BackupModel.fromMap(noSettings), throwsFormatException);
+
+        final noTasks = validMap();
+        (noTasks['data'] as Map).remove('tasks');
+        expect(() => BackupModel.fromMap(noTasks), throwsFormatException);
+      });
+
+      test('duplicate attendance identity rejects', () {
+        final map = validMap();
+        final records = (map['data'] as Map)['attendanceRecords'] as List;
+        records[1]['slotKey'] = 'm0';
+        expect(
+          () => BackupModel.fromMap(map),
+          throwsA(
+            isA<FormatException>().having(
+              (e) => e.message,
+              'message',
+              contains('Duplicate attendance'),
+            ),
+          ),
+        );
+      });
     });
 
     test('Corrupted backup should throw checksum error', () async {

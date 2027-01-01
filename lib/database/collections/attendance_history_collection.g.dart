@@ -28,25 +28,26 @@ const AttendanceHistorySchema = CollectionSchema(
       type: IsarType.dateTime,
     ),
     r'date': PropertySchema(id: 2, name: r'date', type: IsarType.dateTime),
+    r'dateKey': PropertySchema(id: 3, name: r'dateKey', type: IsarType.string),
     r'newStatus': PropertySchema(
-      id: 3,
+      id: 4,
       name: r'newStatus',
       type: IsarType.string,
       enumMap: _AttendanceHistorynewStatusEnumValueMap,
     ),
     r'previousStatus': PropertySchema(
-      id: 4,
+      id: 5,
       name: r'previousStatus',
       type: IsarType.string,
       enumMap: _AttendanceHistorypreviousStatusEnumValueMap,
     ),
     r'semesterId': PropertySchema(
-      id: 5,
+      id: 6,
       name: r'semesterId',
       type: IsarType.long,
     ),
     r'subjectId': PropertySchema(
-      id: 6,
+      id: 7,
       name: r'subjectId',
       type: IsarType.long,
     ),
@@ -126,6 +127,12 @@ int _attendanceHistoryEstimateSize(
   Map<Type, List<int>> allOffsets,
 ) {
   var bytesCount = offsets.last;
+  {
+    final value = object.dateKey;
+    if (value != null) {
+      bytesCount += 3 + value.length * 3;
+    }
+  }
   bytesCount += 3 + object.newStatus.name.length * 3;
   bytesCount += 3 + object.previousStatus.name.length * 3;
   return bytesCount;
@@ -140,10 +147,11 @@ void _attendanceHistorySerialize(
   writer.writeLong(offsets[0], object.attendanceId);
   writer.writeDateTime(offsets[1], object.changedAt);
   writer.writeDateTime(offsets[2], object.date);
-  writer.writeString(offsets[3], object.newStatus.name);
-  writer.writeString(offsets[4], object.previousStatus.name);
-  writer.writeLong(offsets[5], object.semesterId);
-  writer.writeLong(offsets[6], object.subjectId);
+  writer.writeString(offsets[3], object.dateKey);
+  writer.writeString(offsets[4], object.newStatus.name);
+  writer.writeString(offsets[5], object.previousStatus.name);
+  writer.writeLong(offsets[6], object.semesterId);
+  writer.writeLong(offsets[7], object.subjectId);
 }
 
 AttendanceHistory _attendanceHistoryDeserialize(
@@ -156,19 +164,20 @@ AttendanceHistory _attendanceHistoryDeserialize(
   object.attendanceId = reader.readLong(offsets[0]);
   object.changedAt = reader.readDateTime(offsets[1]);
   object.date = reader.readDateTime(offsets[2]);
+  object.dateKey = reader.readStringOrNull(offsets[3]);
   object.id = id;
   object.newStatus =
       _AttendanceHistorynewStatusValueEnumMap[reader.readStringOrNull(
-        offsets[3],
+        offsets[4],
       )] ??
       AttendanceStatus.present;
   object.previousStatus =
       _AttendanceHistorypreviousStatusValueEnumMap[reader.readStringOrNull(
-        offsets[4],
+        offsets[5],
       )] ??
       AttendanceStatus.present;
-  object.semesterId = reader.readLong(offsets[5]);
-  object.subjectId = reader.readLong(offsets[6]);
+  object.semesterId = reader.readLong(offsets[6]);
+  object.subjectId = reader.readLong(offsets[7]);
   return object;
 }
 
@@ -186,19 +195,21 @@ P _attendanceHistoryDeserializeProp<P>(
     case 2:
       return (reader.readDateTime(offset)) as P;
     case 3:
+      return (reader.readStringOrNull(offset)) as P;
+    case 4:
       return (_AttendanceHistorynewStatusValueEnumMap[reader.readStringOrNull(
                 offset,
               )] ??
               AttendanceStatus.present)
           as P;
-    case 4:
+    case 5:
       return (_AttendanceHistorypreviousStatusValueEnumMap[reader
                   .readStringOrNull(offset)] ??
               AttendanceStatus.present)
           as P;
-    case 5:
-      return (reader.readLong(offset)) as P;
     case 6:
+      return (reader.readLong(offset)) as P;
+    case 7:
       return (reader.readLong(offset)) as P;
     default:
       throw IsarError('Unknown property with id $propertyId');
@@ -945,6 +956,165 @@ extension AttendanceHistoryQueryFilter
   }
 
   QueryBuilder<AttendanceHistory, AttendanceHistory, QAfterFilterCondition>
+  dateKeyIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNull(property: r'dateKey'),
+      );
+    });
+  }
+
+  QueryBuilder<AttendanceHistory, AttendanceHistory, QAfterFilterCondition>
+  dateKeyIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        const FilterCondition.isNotNull(property: r'dateKey'),
+      );
+    });
+  }
+
+  QueryBuilder<AttendanceHistory, AttendanceHistory, QAfterFilterCondition>
+  dateKeyEqualTo(String? value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(
+          property: r'dateKey',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<AttendanceHistory, AttendanceHistory, QAfterFilterCondition>
+  dateKeyGreaterThan(
+    String? value, {
+    bool include = false,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(
+          include: include,
+          property: r'dateKey',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<AttendanceHistory, AttendanceHistory, QAfterFilterCondition>
+  dateKeyLessThan(
+    String? value, {
+    bool include = false,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.lessThan(
+          include: include,
+          property: r'dateKey',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<AttendanceHistory, AttendanceHistory, QAfterFilterCondition>
+  dateKeyBetween(
+    String? lower,
+    String? upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.between(
+          property: r'dateKey',
+          lower: lower,
+          includeLower: includeLower,
+          upper: upper,
+          includeUpper: includeUpper,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<AttendanceHistory, AttendanceHistory, QAfterFilterCondition>
+  dateKeyStartsWith(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.startsWith(
+          property: r'dateKey',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<AttendanceHistory, AttendanceHistory, QAfterFilterCondition>
+  dateKeyEndsWith(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.endsWith(
+          property: r'dateKey',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<AttendanceHistory, AttendanceHistory, QAfterFilterCondition>
+  dateKeyContains(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.contains(
+          property: r'dateKey',
+          value: value,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<AttendanceHistory, AttendanceHistory, QAfterFilterCondition>
+  dateKeyMatches(String pattern, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.matches(
+          property: r'dateKey',
+          wildcard: pattern,
+          caseSensitive: caseSensitive,
+        ),
+      );
+    });
+  }
+
+  QueryBuilder<AttendanceHistory, AttendanceHistory, QAfterFilterCondition>
+  dateKeyIsEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(property: r'dateKey', value: ''),
+      );
+    });
+  }
+
+  QueryBuilder<AttendanceHistory, AttendanceHistory, QAfterFilterCondition>
+  dateKeyIsNotEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.greaterThan(property: r'dateKey', value: ''),
+      );
+    });
+  }
+
+  QueryBuilder<AttendanceHistory, AttendanceHistory, QAfterFilterCondition>
   idEqualTo(Id value) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(
@@ -1443,6 +1613,20 @@ extension AttendanceHistoryQuerySortBy
   }
 
   QueryBuilder<AttendanceHistory, AttendanceHistory, QAfterSortBy>
+  sortByDateKey() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'dateKey', Sort.asc);
+    });
+  }
+
+  QueryBuilder<AttendanceHistory, AttendanceHistory, QAfterSortBy>
+  sortByDateKeyDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'dateKey', Sort.desc);
+    });
+  }
+
+  QueryBuilder<AttendanceHistory, AttendanceHistory, QAfterSortBy>
   sortByNewStatus() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'newStatus', Sort.asc);
@@ -1543,6 +1727,20 @@ extension AttendanceHistoryQuerySortThenBy
     });
   }
 
+  QueryBuilder<AttendanceHistory, AttendanceHistory, QAfterSortBy>
+  thenByDateKey() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'dateKey', Sort.asc);
+    });
+  }
+
+  QueryBuilder<AttendanceHistory, AttendanceHistory, QAfterSortBy>
+  thenByDateKeyDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'dateKey', Sort.desc);
+    });
+  }
+
   QueryBuilder<AttendanceHistory, AttendanceHistory, QAfterSortBy> thenById() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'id', Sort.asc);
@@ -1637,6 +1835,13 @@ extension AttendanceHistoryQueryWhereDistinct
   }
 
   QueryBuilder<AttendanceHistory, AttendanceHistory, QDistinct>
+  distinctByDateKey({bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'dateKey', caseSensitive: caseSensitive);
+    });
+  }
+
+  QueryBuilder<AttendanceHistory, AttendanceHistory, QDistinct>
   distinctByNewStatus({bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
       return query.addDistinctBy(r'newStatus', caseSensitive: caseSensitive);
@@ -1693,6 +1898,12 @@ extension AttendanceHistoryQueryProperty
   QueryBuilder<AttendanceHistory, DateTime, QQueryOperations> dateProperty() {
     return QueryBuilder.apply(this, (query) {
       return query.addPropertyName(r'date');
+    });
+  }
+
+  QueryBuilder<AttendanceHistory, String?, QQueryOperations> dateKeyProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'dateKey');
     });
   }
 

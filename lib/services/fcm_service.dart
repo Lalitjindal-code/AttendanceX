@@ -16,7 +16,7 @@ final fcmServiceProvider = Provider<FCMService?>((ref) {
     return null; // FCM is not supported on Windows, and we don't need it on web for this specific admin feature currently.
   }
 
-  final isInit = ref.watch(firebaseInitProvider).hasValue;
+  final isInit = ref.watch(firebaseInitProvider).valueOrNull != null;
   if (!isInit) return null;
 
   final service = FCMService(

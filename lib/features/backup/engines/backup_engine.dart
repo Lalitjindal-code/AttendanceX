@@ -97,17 +97,12 @@ class BackupEngine {
       throw Exception('Invalid backup format: Corrupted structure.');
     }
 
-    final data = map['data'];
-    if (data is! Map ||
-        map['metadata']['version'] != 1 ||
-        ![
-          'subjects',
-          'schedules',
-          'attendanceRecords',
-        ].every((key) => data[key] is List) ||
-        data.containsKey('profiles') != data.containsKey('semesters')) {
+    if (map['data'] is! Map || map['metadata']['version'] != 1) {
       throw const FormatException('Invalid backup data or unsupported version');
     }
+    // Required-field validation (with the exact field named) lives in
+    // BackupModel.fromMap; missing data rejects the backup there instead
+    // of being silently defaulted.
     final backupModel = BackupModel.fromMap(map);
     return backupModel;
   }

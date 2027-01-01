@@ -39,4 +39,9 @@ abstract final class AppConfig {
 
   // ── Database ─────────────────────────────────────────────────────────────────
   static const String isarDbName = 'attendify_db';
+
+  /// Local schema version, recorded in backups/sync payloads.
+  /// v2: Attendance dateKey/slotKey identity + unique
+  /// (subjectId, dateKey, slotKey) index; AcademicTask dead fields removed.
+  static const int databaseVersion = 2;
 }
