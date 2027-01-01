@@ -4,7 +4,7 @@ abstract final class BackupReminderPolicy {
   static const Duration initialGracePeriod = Duration(days: 7);
   static const Duration snoozeDuration = Duration(days: 7);
 
-  static const String reminderMessage = 'Backup le lo — data surakshit rahega';
+  static const String reminderMessage = 'Back up your data to keep it safe.';
 
   /// Returns `true` when the user should be reminded to export a backup.
   ///

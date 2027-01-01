@@ -204,7 +204,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               Showcase(
                 key: _searchKey,
                 description:
-                    'Search for a setting or tap your semester to manage semesters.',
+                    'Search for Medical/GT rules, Overall % inclusion, semesters, Backup & Restore, or Replay Tour.',
                 child: TextField(
                   controller: _search,
                   onChanged: (text) =>

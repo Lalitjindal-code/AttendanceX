@@ -150,7 +150,8 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
         actions: [
           Showcase(
             key: _exportPdfKey,
-            description: 'Save or share your attendance report.',
+            description:
+                'View weekly attendance trends and subject bars, or export a PDF report here.',
             child: IconButton(
               tooltip: 'Export PDF report',
               icon: _isExporting

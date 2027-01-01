@@ -31,6 +31,7 @@ class MoreScreen extends ConsumerStatefulWidget {
 
 class _MoreScreenState extends ConsumerState<MoreScreen> {
   final GlobalKey _simulatorKey = GlobalKey();
+  final GlobalKey _collegeZoneKey = GlobalKey();
   final GlobalKey _settingsKey = GlobalKey();
   @override
   void initState() {
@@ -42,7 +43,7 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
       if (!mounted) return;
       final hasShown = ref.read(moreTutorialNotifierProvider);
       if (!hasShown) {
-        startTutorial([_simulatorKey, _settingsKey], () {
+        startTutorial([_simulatorKey, _collegeZoneKey, _settingsKey], () {
           ref.read(moreTutorialNotifierProvider.notifier).markShown();
         });
       }
@@ -170,6 +171,7 @@ class _MoreScreenState extends ConsumerState<MoreScreen> {
           profile?.currentSemester,
         ].whereType<String>().where((s) => s.trim().isNotEmpty).join('  ·  '),
         simulatorKey: _simulatorKey,
+        collegeZoneKey: _collegeZoneKey,
         settingsKey: _settingsKey,
         backup: ref.watch(settingsProvider.select((s) => s.lastBackupDate)),
         admin: ref.watch(adminAccessProvider).valueOrNull == true,
@@ -199,6 +201,7 @@ class MoreMenu extends StatelessWidget {
     this.photo,
     this.backup,
     this.simulatorKey,
+    this.collegeZoneKey,
     this.settingsKey,
     this.admin = false,
     this.onLogout,
@@ -210,7 +213,7 @@ class MoreMenu extends StatelessWidget {
   final String? photo;
   final DateTime? backup;
   final ValueChanged<String> open;
-  final GlobalKey? simulatorKey, settingsKey;
+  final GlobalKey? simulatorKey, collegeZoneKey, settingsKey;
   final bool admin, loggingOut, banner;
   final VoidCallback? onLogout, onReward;
   @override
@@ -442,11 +445,15 @@ class MoreMenu extends StatelessWidget {
                 subtitle: 'Predict attendance and plan leave',
               ),
             ),
-            tile(
-              Icons.document_scanner_outlined,
-              'College Zone',
-              AppRoutes.collegeZone,
-              subtitle: 'Browse or request a timetable',
+            hint(
+              collegeZoneKey,
+              'Browse or request ready-made college timetables.',
+              tile(
+                Icons.document_scanner_outlined,
+                'College Zone',
+                AppRoutes.collegeZone,
+                subtitle: 'Browse or request a timetable',
+              ),
             ),
           ]),
           group('Preferences', [

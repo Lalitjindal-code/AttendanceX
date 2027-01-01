@@ -45,6 +45,7 @@ class ScheduleScreen extends ConsumerStatefulWidget {
 
 class _ScheduleState extends ConsumerState<ScheduleScreen>
     with WidgetsBindingObserver {
+  final qrKey = GlobalKey();
   final importKey = GlobalKey();
   DateTime now = DateTime.now();
   late int day = now.weekday - 1;
@@ -57,7 +58,7 @@ class _ScheduleState extends ConsumerState<ScheduleScreen>
     WidgetsBinding.instance.addObserver(this);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted && !ref.read(scheduleTutorialNotifierProvider)) {
-        startTutorial([importKey], () {
+        startTutorial([qrKey, importKey], () {
           ref.read(scheduleTutorialNotifierProvider.notifier).markShown();
         });
       }
@@ -194,17 +195,21 @@ class _ScheduleState extends ConsumerState<ScheduleScreen>
       appBar: AppBar(
         title: const FittedBox(fit: BoxFit.scaleDown, child: Text('Schedule')),
         actions: [
-          IconButton(
-            tooltip: 'Share or scan timetable QR',
-            icon: const Icon(Icons.qr_code_rounded),
-            onPressed: () async {
-              final count = await Navigator.of(context).push<int>(
-                MaterialPageRoute(builder: (_) => const TimetableQrScreen()),
-              );
-              if (count != null && mounted) {
-                message('Added $count classes.');
-              }
-            },
+          Showcase(
+            key: qrKey,
+            description: 'Share your timetable or scan a classmate QR code.',
+            child: IconButton(
+              tooltip: 'Share or scan timetable QR',
+              icon: const Icon(Icons.qr_code_rounded),
+              onPressed: () async {
+                final count = await Navigator.of(context).push<int>(
+                  MaterialPageRoute(builder: (_) => const TimetableQrScreen()),
+                );
+                if (count != null && mounted) {
+                  message('Added $count classes.');
+                }
+              },
+            ),
           ),
           Showcase(
             key: importKey,

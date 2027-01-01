@@ -454,7 +454,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                     child: Showcase(
                       key: _headerKey,
                       description:
-                          'Welcome to your Dashboard! Start your day here.',
+                          'Check your SATI Zone badge, cloud sync status, and scheduled reminders here.',
                       child: DashboardHeader(
                         userName: userName ?? '',
                         photoUrl: user?.photoURL,
@@ -482,7 +482,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                     child: Showcase(
                       key: _heroHealthKey,
                       description:
-                          'Track your overall attendance health. Keep it in the green zone!',
+                          'Track overall attendance (including your Medical/GT rules) and safe bunks.',
                       child: HeroHealthCard(
                         state: state,
                         goal: ref.watch(

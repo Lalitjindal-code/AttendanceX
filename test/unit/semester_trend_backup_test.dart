@@ -143,17 +143,17 @@ void main() {
       await tester.pumpAndSettle();
       expect(
         find.text(
-          'Naya semester shuru ho gaya lagta hai — Semester 4 par switch karein?',
+          'A new semester appears to have started. Switch to Semester 4?',
         ),
         findsOneWidget,
       );
-      await tester.tap(find.text('Abhi nahi'));
+      await tester.tap(find.text('Not now'));
       await tester.pumpAndSettle();
       expect(choice, isFalse);
 
       await tester.tap(find.text('Prompt'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Switch'));
+      await tester.tap(find.text('Switch semester'));
       await tester.pumpAndSettle();
       expect(choice, isTrue);
     });
@@ -314,7 +314,7 @@ void main() {
           ),
         ),
       );
-      expect(find.text('Backup le lo — data surakshit rahega'), findsOneWidget);
+      expect(find.text('Back up your data to keep it safe.'), findsOneWidget);
       await tester.tap(find.text('Export'));
       expect(exported, isTrue);
       await tester.tap(find.byTooltip('Dismiss'));

@@ -156,7 +156,7 @@ class _ShellScaffoldState extends ConsumerState<ShellScaffold> {
                   icon: Showcase(
                     key: _moreTabKey,
                     description:
-                        'Go to Settings here to join the WhatsApp Community!',
+                        'Open More for Bunk Simulator, College Zone, Calendar, Analytics, and Settings.',
                     child: const Icon(Icons.grid_view_outlined),
                   ),
                   selectedIcon: const Icon(Icons.grid_view_rounded),
