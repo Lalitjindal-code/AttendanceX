@@ -2285,7 +2285,6 @@ class _IncludedSubjectsDialogState
                   return SwitchListTile(
                     title: Text(subject.name),
                     value: subject.isIncludedInOverall,
-                    activeThumbColor: Theme.of(context).colorScheme.primary,
                     onChanged: (val) async {
                       final messenger = ScaffoldMessenger.of(context);
                       final previous = subject.isIncludedInOverall;
