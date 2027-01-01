@@ -32,3 +32,9 @@
 -keep class androidx.work.impl.WorkDatabase_Impl { *; }
 -keep class * extends androidx.room.RoomDatabase { *; }
 -keep class androidx.startup.** { *; }
+
+# flutter_local_notifications + Gson (pendingNotificationRequests / alarm restore)
+-keep class com.dexterous.** { *; }
+-keep class com.google.gson.** { *; }
+-keep class * extends com.google.gson.reflect.TypeToken
+-keepattributes EnclosingMethod,InnerClasses
