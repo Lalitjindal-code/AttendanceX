@@ -19,37 +19,37 @@
 <table align="center">
   <tr>
     <td align="center" valign="top" width="25%">
-      <img src="assets/screenshots/dashboard.jpg" width="100%" alt="Attendify Dashboard" />
+      <img src="assets/screenshots/dashboard-v2.jpg" width="100%" alt="Attendify Dashboard" />
       <br /><sub><b>Dashboard</b></sub>
     </td>
     <td align="center" valign="top" width="25%">
-      <img src="assets/screenshots/analytics.jpg" width="100%" alt="Attendify Analytics" />
+      <img src="assets/screenshots/analytics-v2.jpg" width="100%" alt="Attendify Analytics" />
       <br /><sub><b>Analytics</b></sub>
     </td>
     <td align="center" valign="top" width="25%">
-      <img src="assets/screenshots/calendar.jpg" width="100%" alt="Attendify Calendar" />
+      <img src="assets/screenshots/calendar-v2.jpg" width="100%" alt="Attendify Calendar" />
       <br /><sub><b>Calendar</b></sub>
     </td>
     <td align="center" valign="top" width="25%">
-      <img src="assets/screenshots/bunk-simulator.jpg" width="100%" alt="Attendify Bunk Simulator" />
+      <img src="assets/screenshots/bunk-simulator-v2.jpg" width="100%" alt="Attendify Bunk Simulator" />
       <br /><sub><b>Bunk Simulator</b></sub>
     </td>
   </tr>
   <tr>
     <td align="center" valign="top" width="25%">
-      <img src="assets/screenshots/subjects.jpg" width="100%" alt="Attendify Subjects" />
+      <img src="assets/screenshots/subjects-v2.jpg" width="100%" alt="Attendify Subjects" />
       <br /><sub><b>Subjects</b></sub>
     </td>
     <td align="center" valign="top" width="25%">
-      <img src="assets/screenshots/schedule.jpg" width="100%" alt="Attendify Schedule" />
+      <img src="assets/screenshots/schedule-v2.jpg" width="100%" alt="Attendify Schedule" />
       <br /><sub><b>Schedule</b></sub>
     </td>
     <td align="center" valign="top" width="25%">
-      <img src="assets/screenshots/planner.jpg" width="100%" alt="Attendify Planner" />
+      <img src="assets/screenshots/planner-v2.jpg" width="100%" alt="Attendify Planner" />
       <br /><sub><b>Planner</b></sub>
     </td>
     <td align="center" valign="top" width="25%">
-      <img src="assets/screenshots/settings.jpg" width="100%" alt="Attendify Settings" />
+      <img src="assets/screenshots/settings-v2.jpg" width="100%" alt="Attendify Settings" />
       <br /><sub><b>Settings</b></sub>
     </td>
   </tr>
