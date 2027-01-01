@@ -42,19 +42,32 @@ class _OnboardingProfileFormState extends ConsumerState<OnboardingProfileForm> {
     setState(() => _isLoading = true);
 
     try {
-      final email = ref.read(authStateProvider).valueOrNull?.email;
+      String? email;
+      try {
+        email = ref.read(authStateProvider).valueOrNull?.email;
+      } catch (_) {
+        email = null;
+      }
       final parsed = SatiEmailParser.parse(email);
-      final existingProfile = ref.read(activeProfileStreamProvider).valueOrNull;
-      final hasBranch =
-          existingProfile?.branch != null &&
-          existingProfile!.branch!.trim().isNotEmpty;
-      final hasSemester =
-          existingProfile?.currentSemester != null &&
-          existingProfile!.currentSemester!.trim().isNotEmpty;
+      bool hasBranch = false;
+      bool hasSemester = false;
+      try {
+        final existingProfile = ref
+            .read(activeProfileStreamProvider)
+            .valueOrNull;
+        hasBranch =
+            existingProfile?.branch != null &&
+            existingProfile!.branch!.trim().isNotEmpty;
+        hasSemester =
+            existingProfile?.currentSemester != null &&
+            existingProfile!.currentSemester!.trim().isNotEmpty;
+      } catch (_) {}
 
       String? chosenBranch;
       String? chosenSemester;
-      if (!hasBranch || !hasSemester) {
+      if (email != null &&
+          email.trim().isNotEmpty &&
+          (!hasBranch || !hasSemester)) {
         final selection = await showDialog<BranchSemesterSelection>(
           context: context,
           barrierDismissible: false,

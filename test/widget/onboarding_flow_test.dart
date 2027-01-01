@@ -21,6 +21,7 @@ class _Settings extends Settings {
     String? name,
     String? branch,
     String? currentSemester,
+    bool? isCollegeEmail,
   }) async {}
 }
 

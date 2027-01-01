@@ -342,10 +342,14 @@ class Settings extends _$Settings {
   }
 
   List<String> getCustomBranches() {
-    return _prefs.getStringList(
-      PreferencesService.keyCustomBranches,
-      defaultValue: const [],
-    );
+    try {
+      return _prefs.getStringList(
+        PreferencesService.keyCustomBranches,
+        defaultValue: const [],
+      );
+    } catch (_) {
+      return const [];
+    }
   }
 
   Future<void> addCustomBranch(String branch) async {
