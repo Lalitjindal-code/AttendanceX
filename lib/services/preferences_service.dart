@@ -71,6 +71,7 @@ class PreferencesService {
   static const String keyActiveProfileId = 'active_profile_id';
   static const String keyActiveSemesterId = 'active_semester_id';
   static const String keyEnabledTaskTypes = 'enabled_task_types';
+  static const String keyCustomBranches = 'custom_branches';
 
   // Ad-related keys
   static const String keyAdFreeUntil = 'ad_free_until';

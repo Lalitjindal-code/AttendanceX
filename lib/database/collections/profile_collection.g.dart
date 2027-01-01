@@ -54,29 +54,34 @@ const ProfileSchema = CollectionSchema(
       type: IsarType.string,
       enumMap: _ProfilegtModeEnumValueMap,
     ),
-    r'isDefault': PropertySchema(
+    r'isCollegeEmail': PropertySchema(
       id: 8,
+      name: r'isCollegeEmail',
+      type: IsarType.bool,
+    ),
+    r'isDefault': PropertySchema(
+      id: 9,
       name: r'isDefault',
       type: IsarType.bool,
     ),
     r'lectureReminderMinutes': PropertySchema(
-      id: 9,
+      id: 10,
       name: r'lectureReminderMinutes',
       type: IsarType.long,
     ),
     r'medicalCountsAsPresent': PropertySchema(
-      id: 10,
+      id: 11,
       name: r'medicalCountsAsPresent',
       type: IsarType.bool,
     ),
-    r'name': PropertySchema(id: 11, name: r'name', type: IsarType.string),
+    r'name': PropertySchema(id: 12, name: r'name', type: IsarType.string),
     r'notificationsEnabled': PropertySchema(
-      id: 12,
+      id: 13,
       name: r'notificationsEnabled',
       type: IsarType.bool,
     ),
     r'updatedAt': PropertySchema(
-      id: 13,
+      id: 14,
       name: r'updatedAt',
       type: IsarType.dateTime,
     ),
@@ -136,12 +141,13 @@ void _profileSerialize(
   writer.writeDouble(offsets[5], object.defaultGoalPercentage);
   writer.writeLongList(offsets[6], object.defaultTaskReminderOffsets);
   writer.writeString(offsets[7], object.gtMode.name);
-  writer.writeBool(offsets[8], object.isDefault);
-  writer.writeLong(offsets[9], object.lectureReminderMinutes);
-  writer.writeBool(offsets[10], object.medicalCountsAsPresent);
-  writer.writeString(offsets[11], object.name);
-  writer.writeBool(offsets[12], object.notificationsEnabled);
-  writer.writeDateTime(offsets[13], object.updatedAt);
+  writer.writeBool(offsets[8], object.isCollegeEmail);
+  writer.writeBool(offsets[9], object.isDefault);
+  writer.writeLong(offsets[10], object.lectureReminderMinutes);
+  writer.writeBool(offsets[11], object.medicalCountsAsPresent);
+  writer.writeString(offsets[12], object.name);
+  writer.writeBool(offsets[13], object.notificationsEnabled);
+  writer.writeDateTime(offsets[14], object.updatedAt);
 }
 
 Profile _profileDeserialize(
@@ -162,12 +168,13 @@ Profile _profileDeserialize(
       _ProfilegtModeValueEnumMap[reader.readStringOrNull(offsets[7])] ??
       GtMode.exclude;
   object.id = id;
-  object.isDefault = reader.readBool(offsets[8]);
-  object.lectureReminderMinutes = reader.readLong(offsets[9]);
-  object.medicalCountsAsPresent = reader.readBool(offsets[10]);
-  object.name = reader.readString(offsets[11]);
-  object.notificationsEnabled = reader.readBool(offsets[12]);
-  object.updatedAt = reader.readDateTime(offsets[13]);
+  object.isCollegeEmail = reader.readBool(offsets[8]);
+  object.isDefault = reader.readBool(offsets[9]);
+  object.lectureReminderMinutes = reader.readLong(offsets[10]);
+  object.medicalCountsAsPresent = reader.readBool(offsets[11]);
+  object.name = reader.readString(offsets[12]);
+  object.notificationsEnabled = reader.readBool(offsets[13]);
+  object.updatedAt = reader.readDateTime(offsets[14]);
   return object;
 }
 
@@ -199,14 +206,16 @@ P _profileDeserializeProp<P>(
     case 8:
       return (reader.readBool(offset)) as P;
     case 9:
-      return (reader.readLong(offset)) as P;
+      return (reader.readBool(offset)) as P;
     case 10:
-      return (reader.readBool(offset)) as P;
+      return (reader.readLong(offset)) as P;
     case 11:
-      return (reader.readString(offset)) as P;
-    case 12:
       return (reader.readBool(offset)) as P;
+    case 12:
+      return (reader.readString(offset)) as P;
     case 13:
+      return (reader.readBool(offset)) as P;
+    case 14:
       return (reader.readDateTime(offset)) as P;
     default:
       throw IsarError('Unknown property with id $propertyId');
@@ -1274,6 +1283,16 @@ extension ProfileQueryFilter
     });
   }
 
+  QueryBuilder<Profile, Profile, QAfterFilterCondition> isCollegeEmailEqualTo(
+    bool value,
+  ) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(
+        FilterCondition.equalTo(property: r'isCollegeEmail', value: value),
+      );
+    });
+  }
+
   QueryBuilder<Profile, Profile, QAfterFilterCondition> isDefaultEqualTo(
     bool value,
   ) {
@@ -1665,6 +1684,18 @@ extension ProfileQuerySortBy on QueryBuilder<Profile, Profile, QSortBy> {
     });
   }
 
+  QueryBuilder<Profile, Profile, QAfterSortBy> sortByIsCollegeEmail() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'isCollegeEmail', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Profile, Profile, QAfterSortBy> sortByIsCollegeEmailDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'isCollegeEmail', Sort.desc);
+    });
+  }
+
   QueryBuilder<Profile, Profile, QAfterSortBy> sortByIsDefault() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'isDefault', Sort.asc);
@@ -1841,6 +1872,18 @@ extension ProfileQuerySortThenBy
     });
   }
 
+  QueryBuilder<Profile, Profile, QAfterSortBy> thenByIsCollegeEmail() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'isCollegeEmail', Sort.asc);
+    });
+  }
+
+  QueryBuilder<Profile, Profile, QAfterSortBy> thenByIsCollegeEmailDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'isCollegeEmail', Sort.desc);
+    });
+  }
+
   QueryBuilder<Profile, Profile, QAfterSortBy> thenByIsDefault() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'isDefault', Sort.asc);
@@ -1982,6 +2025,12 @@ extension ProfileQueryWhereDistinct
     });
   }
 
+  QueryBuilder<Profile, Profile, QDistinct> distinctByIsCollegeEmail() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'isCollegeEmail');
+    });
+  }
+
   QueryBuilder<Profile, Profile, QDistinct> distinctByIsDefault() {
     return QueryBuilder.apply(this, (query) {
       return query.addDistinctBy(r'isDefault');
@@ -2076,6 +2125,12 @@ extension ProfileQueryProperty
   QueryBuilder<Profile, GtMode, QQueryOperations> gtModeProperty() {
     return QueryBuilder.apply(this, (query) {
       return query.addPropertyName(r'gtMode');
+    });
+  }
+
+  QueryBuilder<Profile, bool, QQueryOperations> isCollegeEmailProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'isCollegeEmail');
     });
   }
 

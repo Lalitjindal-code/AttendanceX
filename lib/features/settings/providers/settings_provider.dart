@@ -186,7 +186,8 @@ class Settings extends _$Settings {
           _activeProfile.defaultTaskReminderOffsets,
         )
         ..branch = _activeProfile.branch
-        ..currentSemester = _activeProfile.currentSemester;
+        ..currentSemester = _activeProfile.currentSemester
+        ..isCollegeEmail = _activeProfile.isCollegeEmail;
     }
     _activeProfile = profile;
     return profile;
@@ -340,16 +341,39 @@ class Settings extends _$Settings {
     state = state.copyWith(isOnboardingComplete: isComplete);
   }
 
+  List<String> getCustomBranches() {
+    return _prefs.getStringList(
+      PreferencesService.keyCustomBranches,
+      defaultValue: const [],
+    );
+  }
+
+  Future<void> addCustomBranch(String branch) async {
+    final trimmed = branch.trim();
+    if (trimmed.isEmpty) return;
+    final current = List<String>.from(getCustomBranches());
+    final exists = current.any((b) => b.toLowerCase() == trimmed.toLowerCase());
+    if (!exists) {
+      current.add(trimmed);
+      await _prefs.setStringList(PreferencesService.keyCustomBranches, current);
+      state = state.copyWith();
+    }
+  }
+
   Future<void> updateProfile({
     String? name,
     String? branch,
     String? currentSemester,
+    bool? isCollegeEmail,
   }) => _serialized(() async {
     final profile = await _loadOrCreateActiveProfile();
     if (name != null) profile.name = name;
     if (branch != null) profile.branch = branch;
     if (currentSemester != null) {
       profile.currentSemester = currentSemester;
+    }
+    if (isCollegeEmail != null) {
+      profile.isCollegeEmail = isCollegeEmail;
     }
 
     await _saveActiveProfile(profile);

@@ -43,6 +43,9 @@ class Profile {
 
   String? currentSemester;
 
+  /// True when the profile belongs to a verified/detected `@satiengg.in` email.
+  bool isCollegeEmail = false;
+
   DateTime createdAt = DateTime.now();
 
   DateTime updatedAt = DateTime.now();
@@ -62,6 +65,7 @@ class Profile {
       'defaultTaskReminderOffsets': defaultTaskReminderOffsets,
       'branch': branch,
       'currentSemester': currentSemester,
+      'isCollegeEmail': isCollegeEmail,
       'createdAt': createdAt.millisecondsSinceEpoch,
       'updatedAt': updatedAt.millisecondsSinceEpoch,
     };
@@ -86,6 +90,7 @@ class Profile {
       )
       ..branch = mapStringOrNull(map, 'branch')
       ..currentSemester = mapStringOrNull(map, 'currentSemester')
+      ..isCollegeEmail = mapBool(map, 'isCollegeEmail', false)
       ..createdAt = mapEpoch(map, 'createdAt')
       ..updatedAt = mapEpoch(map, 'updatedAt');
   }

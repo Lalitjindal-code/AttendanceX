@@ -10,6 +10,8 @@ import '../../auth/providers/auth_provider.dart';
 import '../../auth/services/account_deletion_service.dart';
 import '../../../services/preferences_service.dart';
 import '../../college/data/college_data.dart';
+import '../../college/utils/sati_email_parser.dart';
+import '../../college/widgets/sati_zone_badge.dart';
 import '../providers/active_profile_provider.dart';
 import '../../settings/providers/settings_provider.dart';
 import '../../settings/providers/semester_provider.dart';
@@ -216,16 +218,28 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
 
   Future<void> _selectBranch(String? currentBranch) async {
     if (busy) return;
+    final customBranches = ref
+        .read(settingsProvider.notifier)
+        .getCustomBranches();
     final selected = await showModalBottomSheet<String>(
       context: context,
       isScrollControlled: true,
       showDragHandle: true,
       useSafeArea: true,
-      builder: (_) => _BranchPickerSheet(selectedBranch: currentBranch),
+      builder: (_) => _BranchPickerSheet(
+        selectedBranch: currentBranch,
+        customBranches: customBranches,
+      ),
     );
     if (selected == null || !mounted || selected == currentBranch) return;
     setState(() => busy = true);
     try {
+      final isCustom = !CollegeData.branches.any(
+        (b) => b.toLowerCase() == selected.toLowerCase(),
+      );
+      if (isCustom) {
+        await ref.read(settingsProvider.notifier).addCustomBranch(selected);
+      }
       await ref.read(settingsProvider.notifier).updateProfile(branch: selected);
       if (mounted) {
         ScaffoldMessenger.of(
@@ -344,6 +358,14 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                             ),
                           ),
                         ),
+                        if (profile.isCollegeEmail ||
+                            SatiEmailParser.isCollegeEmail(user.email)) ...[
+                          const SizedBox(height: 10),
+                          const Align(
+                            alignment: Alignment.centerLeft,
+                            child: SatiZoneBadge(),
+                          ),
+                        ],
                         AccountSection('Academics', [
                           ListTile(
                             leading: const Icon(Icons.school_outlined),
@@ -608,8 +630,12 @@ class _EditProfileState extends ConsumerState<_EditProfile> {
 }
 
 class _BranchPickerSheet extends StatefulWidget {
-  const _BranchPickerSheet({this.selectedBranch});
+  const _BranchPickerSheet({
+    this.selectedBranch,
+    this.customBranches = const [],
+  });
   final String? selectedBranch;
+  final List<String> customBranches;
 
   @override
   State<_BranchPickerSheet> createState() => _BranchPickerSheetState();
@@ -629,6 +655,7 @@ class _BranchPickerSheetState extends State<_BranchPickerSheet> {
   Widget build(BuildContext context) {
     final allBranches = <String>{
       ...CollegeData.branches,
+      ...widget.customBranches,
       if (widget.selectedBranch != null &&
           widget.selectedBranch!.trim().isNotEmpty)
         widget.selectedBranch!.trim(),
@@ -682,12 +709,26 @@ class _BranchPickerSheetState extends State<_BranchPickerSheet> {
               child: filtered.isEmpty
                   ? Padding(
                       padding: const EdgeInsets.symmetric(vertical: 28),
-                      child: Text(
-                        'No matching branches found.',
-                        textAlign: TextAlign.center,
-                        style: theme.textTheme.bodyMedium?.copyWith(
-                          color: colors.onSurfaceVariant,
-                        ),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            'No matching branches found.',
+                            textAlign: TextAlign.center,
+                            style: theme.textTheme.bodyMedium?.copyWith(
+                              color: colors.onSurfaceVariant,
+                            ),
+                          ),
+                          if (_query.trim().isNotEmpty) ...[
+                            const SizedBox(height: 12),
+                            FilledButton.tonalIcon(
+                              onPressed: () =>
+                                  Navigator.pop(context, _query.trim()),
+                              icon: const Icon(Icons.add_rounded),
+                              label: Text('Create "${_query.trim()}"'),
+                            ),
+                          ],
+                        ],
                       ),
                     )
                   : ListView.separated(

@@ -10,6 +10,8 @@ import '../../../core/widgets/app_dialog.dart';
 import '../../../core/widgets/account_widgets.dart';
 import '../../../navigation/app_routes.dart';
 import '../providers/auth_provider.dart';
+import '../../college/utils/sati_email_parser.dart';
+import '../../college/widgets/sati_zone_badge.dart';
 
 final localLoginDemoProvider = Provider<bool>(
   (ref) => !kIsWeb && Platform.isWindows,
@@ -187,8 +189,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                           : const [AutofillHints.username, AutofillHints.email],
                       textInputAction: TextInputAction.next,
                       autocorrect: false,
+                      onChanged: (_) => setState(() {}),
                       decoration: const InputDecoration(
                         labelText: 'Email',
+                        helperText: 'Please login with your college email',
                         prefixIcon: Icon(Icons.alternate_email_rounded),
                       ),
                       validator: (v) =>
@@ -198,6 +202,13 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                           ? null
                           : 'Enter a valid email address.',
                     ),
+                    if (SatiEmailParser.isCollegeEmail(email.text)) ...[
+                      const SizedBox(height: 8),
+                      const Align(
+                        alignment: Alignment.centerLeft,
+                        child: SatiZoneBadge(),
+                      ),
+                    ],
                     const SizedBox(height: 16),
                     TextFormField(
                       key: passwordKey,

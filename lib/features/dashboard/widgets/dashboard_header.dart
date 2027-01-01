@@ -7,6 +7,10 @@ import 'header_illustration.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:attendify/services/notification_service.dart';
 import 'package:attendify/features/sync/services/firebase_sync_service.dart';
+import 'package:attendify/features/auth/providers/auth_provider.dart';
+import 'package:attendify/features/college/utils/sati_email_parser.dart';
+import 'package:attendify/features/college/widgets/sati_zone_badge.dart';
+import 'package:attendify/features/profile/providers/active_profile_provider.dart';
 
 class DashboardHeader extends ConsumerStatefulWidget {
   const DashboardHeader({super.key, required this.userName, this.photoUrl});
@@ -76,6 +80,11 @@ class _HeaderState extends ConsumerState<DashboardHeader>
   @override
   Widget build(BuildContext context) {
     final sync = ref.watch(syncStateProvider);
+    final profile = ref.watch(activeProfileStreamProvider).valueOrNull;
+    final userEmail = ref.watch(authStateProvider).valueOrNull?.email;
+    final isSati =
+        (profile?.isCollegeEmail ?? false) ||
+        SatiEmailParser.isCollegeEmail(userEmail);
     final status = switch (sync) {
       SyncState.offline => 'Offline · Changes are stored on this device',
       SyncState.online => 'Online · Connected to the network',
@@ -87,6 +96,7 @@ class _HeaderState extends ConsumerState<DashboardHeader>
       url: widget.photoUrl,
       count: count,
       status: status,
+      isSatiZone: isSati,
       icon: switch (sync) {
         SyncState.offline => Icons.cloud_off_outlined,
         SyncState.online => Icons.cloud_outlined,
@@ -118,6 +128,7 @@ class DashboardMasthead extends StatefulWidget {
     required this.onStatus,
     required this.onBell,
     required this.onProfile,
+    this.isSatiZone = false,
   });
   final DateTime now;
   final String name, status;
@@ -125,6 +136,7 @@ class DashboardMasthead extends StatefulWidget {
   final int count;
   final IconData icon;
   final VoidCallback onStatus, onBell, onProfile;
+  final bool isSatiZone;
   @override
   State<DashboardMasthead> createState() => _MastheadState();
 }
@@ -222,6 +234,10 @@ class _MastheadState extends State<DashboardMasthead> {
                                   fontWeight: FontWeight.w800,
                                 ),
                               ),
+                              if (widget.isSatiZone) ...[
+                                const SizedBox(height: 2),
+                                const SatiZoneBadge(compact: true),
+                              ],
                             ],
                           ),
                         ),

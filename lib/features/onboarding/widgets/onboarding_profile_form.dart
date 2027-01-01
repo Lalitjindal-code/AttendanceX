@@ -2,6 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/constants/app_spacing.dart';
 import '../../settings/providers/settings_provider.dart';
+import '../../auth/providers/auth_provider.dart';
+import '../../college/utils/sati_email_parser.dart';
+import '../../college/widgets/branch_semester_picker.dart';
+import '../../profile/providers/active_profile_provider.dart';
 
 class OnboardingProfileForm extends ConsumerStatefulWidget {
   final VoidCallback onComplete;
@@ -38,9 +42,51 @@ class _OnboardingProfileFormState extends ConsumerState<OnboardingProfileForm> {
     setState(() => _isLoading = true);
 
     try {
+      final email = ref.read(authStateProvider).valueOrNull?.email;
+      final parsed = SatiEmailParser.parse(email);
+      final existingProfile = ref.read(activeProfileStreamProvider).valueOrNull;
+      final hasBranch =
+          existingProfile?.branch != null &&
+          existingProfile!.branch!.trim().isNotEmpty;
+      final hasSemester =
+          existingProfile?.currentSemester != null &&
+          existingProfile!.currentSemester!.trim().isNotEmpty;
+
+      String? chosenBranch;
+      String? chosenSemester;
+      if (!hasBranch || !hasSemester) {
+        final selection = await showDialog<BranchSemesterSelection>(
+          context: context,
+          barrierDismissible: false,
+          builder: (_) => SatiBranchSemesterDialog(
+            detectedBranch: parsed.branchName,
+            detectedSemester: parsed.semester,
+            customBranches: ref
+                .read(settingsProvider.notifier)
+                .getCustomBranches(),
+            isCollegeEmail: parsed.isCollegeEmail,
+          ),
+        );
+        if (!mounted) return;
+        if (selection != null) {
+          if (selection.isCustomBranch) {
+            await ref
+                .read(settingsProvider.notifier)
+                .addCustomBranch(selection.branch);
+          }
+          chosenBranch = selection.branch;
+          chosenSemester = selection.semesterLabel;
+        }
+      }
+
       await ref
           .read(settingsProvider.notifier)
-          .updateProfile(name: _nameController.text.trim());
+          .updateProfile(
+            name: _nameController.text.trim(),
+            branch: chosenBranch,
+            currentSemester: chosenSemester,
+            isCollegeEmail: parsed.isCollegeEmail ? true : null,
+          );
 
       if (!mounted) return;
       widget.onSaving?.call(false);

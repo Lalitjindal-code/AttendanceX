@@ -5,6 +5,8 @@ import 'package:go_router/go_router.dart';
 import 'login_screen.dart';
 import 'package:attendify/features/auth/providers/auth_provider.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import '../../college/utils/sati_email_parser.dart';
+import '../../college/widgets/sati_zone_badge.dart';
 
 class SignupScreen extends ConsumerStatefulWidget {
   const SignupScreen({super.key});
@@ -146,11 +148,13 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
                         keyboardType: TextInputType.emailAddress,
                         textInputAction: TextInputAction.next,
                         autocorrect: false,
+                        onChanged: (_) => setState(() {}),
                         autofillHints: demo
                             ? null
                             : const [AutofillHints.email],
                         decoration: const InputDecoration(
                           labelText: 'Email',
+                          helperText: 'Please login with your college email',
                           prefixIcon: Icon(Icons.alternate_email_rounded),
                         ),
                         validator: (s) =>
@@ -160,6 +164,15 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
                             ? null
                             : 'Enter a valid email address.',
                       ),
+                      if (SatiEmailParser.isCollegeEmail(
+                        _emailController.text,
+                      )) ...[
+                        const SizedBox(height: 8),
+                        const Align(
+                          alignment: Alignment.centerLeft,
+                          child: SatiZoneBadge(),
+                        ),
+                      ],
                       for (final confirm in [false, true]) ...[
                         const SizedBox(height: 16),
                         TextFormField(
