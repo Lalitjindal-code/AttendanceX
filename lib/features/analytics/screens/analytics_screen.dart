@@ -7,6 +7,8 @@ import 'package:attendify/core/models/app_settings.dart';
 import '../../settings/providers/settings_provider.dart';
 import '../widgets/attendance_patterns.dart';
 import '../widgets/attendance_overview.dart';
+import '../widgets/attendance_trend_chart.dart';
+import '../../../database/collections/semester_collection.dart';
 import '../models/analytics_trend.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -201,6 +203,7 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
             data: value,
             goal: goal,
             settings: ref.watch(settingsProvider),
+            semester: semester,
             onSimulate: () => context.push(AppRoutes.bunkSimulator),
           );
         },
@@ -215,12 +218,14 @@ class AnalyticsReport extends StatelessWidget {
     required this.data,
     required this.goal,
     this.settings = const AppSettings(),
+    this.semester,
     required this.onSimulate,
     this.banner = true,
   });
   final AnalyticsState data;
   final double goal;
   final AppSettings settings;
+  final Semester? semester;
   final VoidCallback onSimulate;
   final bool banner;
   @override
@@ -267,6 +272,18 @@ class AnalyticsReport extends StatelessWidget {
           ),
         ),
         heading('Attendance trends'),
+        if (semester != null) ...[
+          AttendanceTrendCard(
+            weeklyPoints: computeWeeklyTrendPoints(
+              attendances: data.allAttendances,
+              settings: settings,
+              semester: semester!,
+            ),
+            subjectStats: data.subjectStats,
+            referencePercent: 75.0,
+          ),
+          const SizedBox(height: 12),
+        ],
         AttendancePatterns(data: data, goal: goal),
         heading('Subjects'),
         if (ranked.length > 1 &&

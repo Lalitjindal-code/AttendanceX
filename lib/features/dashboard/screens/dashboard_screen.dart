@@ -24,6 +24,11 @@ import '../widgets/next_class_card.dart';
 import '../widgets/timeline_connector.dart';
 import '../../auth/providers/auth_provider.dart';
 import '../../backup/providers/backup_provider.dart';
+import '../../backup/utils/backup_reminder.dart';
+import '../../backup/widgets/backup_reminder_banner.dart';
+import '../../college/utils/sati_email_parser.dart';
+import '../../settings/utils/semester_auto_advance.dart';
+import '../../settings/widgets/semester_auto_advance_dialog.dart';
 import '../../../engines/attendance_engine.dart';
 import '../../../core/utils/haptics.dart';
 import '../../../core/widgets/banner_ad_widget.dart';
@@ -118,12 +123,15 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
   final GlobalKey _quickStatsKey = GlobalKey();
   final GlobalKey _scheduleKey = GlobalKey();
   bool _hasShownProfilePopup = false;
+  bool _hasCheckedAdvance = false;
+  bool _backupBannerDismissed = false;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
+      _recordFirstSeenIfNeeded();
       final hasShown = ref.read(dashboardTutorialNotifierProvider);
       if (!hasShown) {
         startTutorial([_headerKey, _heroHealthKey, _scheduleKey], () {
@@ -131,7 +139,96 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
         });
       }
       _checkAppUpdate();
+      _checkSemesterAutoAdvance();
     });
+  }
+
+  Future<void> _recordFirstSeenIfNeeded() async {
+    try {
+      final prefs = PreferencesService.instance;
+      if (!prefs.containsKey(PreferencesService.keyFirstSeenAt)) {
+        await prefs.setString(
+          PreferencesService.keyFirstSeenAt,
+          DateTime.now().toIso8601String(),
+        );
+      }
+    } catch (_) {}
+  }
+
+  void _checkSemesterAutoAdvance() {
+    if (_hasCheckedAdvance) return;
+    _hasCheckedAdvance = true;
+    try {
+      final semester = ref.read(semesterStateProvider);
+      if (semester == null) return;
+      final currentNum = SemesterAutoAdvance.parseSemesterNumber(semester.name);
+      final email = ref.read(authStateProvider).valueOrNull?.email;
+      final batchYear = SatiEmailParser.parse(email).batchYear;
+      final expected = SemesterAutoAdvance.computeExpectedSemester(
+        batchYear: batchYear,
+        currentSemesterNumber: currentNum,
+        semesterStartDate: semester.startDate,
+      );
+      final prefs = PreferencesService.instance;
+      final snoozeStr = prefs.getStringNullable(
+        PreferencesService.keySemesterAdvanceSnoozeUntil,
+      );
+      final snoozeUntil = snoozeStr != null
+          ? DateTime.tryParse(snoozeStr)
+          : null;
+      if (!SemesterAutoAdvance.shouldPrompt(
+        currentSemester: currentNum,
+        expectedSemester: expected,
+        snoozeUntil: snoozeUntil,
+      )) {
+        return;
+      }
+      DashboardPrompts.enqueue(context, DashboardPrompt.profile, () async {
+        if (!mounted || expected == null) return;
+        final shouldSwitch = await showSemesterAutoAdvanceDialog(
+          context,
+          targetSemester: expected,
+        );
+        if (!mounted) return;
+        if (shouldSwitch) {
+          await ref
+              .read(semesterStateProvider.notifier)
+              .createNextSemester(
+                name: SatiEmailParser.semesterLabel(expected),
+                startDate: DateTime.now(),
+              );
+          await prefs.remove(PreferencesService.keySemesterAdvanceSnoozeUntil);
+        } else {
+          await prefs.setString(
+            PreferencesService.keySemesterAdvanceSnoozeUntil,
+            SemesterAutoAdvance.nextSnoozeUntil().toIso8601String(),
+          );
+        }
+      });
+    } catch (_) {}
+  }
+
+  bool _isBackupReminderVisible() {
+    if (_backupBannerDismissed) return false;
+    try {
+      final prefs = PreferencesService.instance;
+      final lastBackup = ref.read(settingsProvider).lastBackupDate;
+      final firstSeenStr = prefs.getStringNullable(
+        PreferencesService.keyFirstSeenAt,
+      );
+      final snoozeStr = prefs.getStringNullable(
+        PreferencesService.keyBackupReminderSnoozeUntil,
+      );
+      return BackupReminderPolicy.isDue(
+        lastBackupDate: lastBackup,
+        firstSeenAt: firstSeenStr != null
+            ? DateTime.tryParse(firstSeenStr)
+            : null,
+        snoozeUntil: snoozeStr != null ? DateTime.tryParse(snoozeStr) : null,
+      );
+    } catch (_) {
+      return false;
+    }
   }
 
   Future<void> _checkAppUpdate() async {
@@ -364,6 +461,22 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                       ),
                     ),
                   ),
+                  if (_isBackupReminderVisible())
+                    SliverToBoxAdapter(
+                      child: BackupReminderBanner(
+                        onExport: () => context.push(AppRoutes.settings),
+                        onDismiss: () async {
+                          setState(() => _backupBannerDismissed = true);
+                          try {
+                            await PreferencesService.instance.setString(
+                              PreferencesService.keyBackupReminderSnoozeUntil,
+                              BackupReminderPolicy.nextSnoozeUntil()
+                                  .toIso8601String(),
+                            );
+                          } catch (_) {}
+                        },
+                      ),
+                    ),
                   // Hero Attendance Health Card
                   SliverToBoxAdapter(
                     child: Showcase(

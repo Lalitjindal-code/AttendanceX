@@ -72,6 +72,11 @@ class PreferencesService {
   static const String keyActiveSemesterId = 'active_semester_id';
   static const String keyEnabledTaskTypes = 'enabled_task_types';
   static const String keyCustomBranches = 'custom_branches';
+  static const String keySemesterAdvanceSnoozeUntil =
+      'semester_advance_snooze_until';
+  static const String keyFirstSeenAt = 'first_seen_at';
+  static const String keyBackupReminderSnoozeUntil =
+      'backup_reminder_snooze_until';
 
   // Ad-related keys
   static const String keyAdFreeUntil = 'ad_free_until';

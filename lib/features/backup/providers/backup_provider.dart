@@ -331,6 +331,9 @@ class BackupController extends _$BackupController {
       await ref
           .read(settingsProvider.notifier)
           .updateLastBackupDate(DateTime.now());
+      await PreferencesService.instance.remove(
+        PreferencesService.keyBackupReminderSnoozeUntil,
+      );
       await _pruneAutoBackups(dir, isar.name, keep: 3);
       debugPrint('Auto backup created at: $customPath');
       return true;
