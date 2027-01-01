@@ -7,7 +7,7 @@
 [![Flutter CI](https://github.com/Lalitjindal-code/Attendify/actions/workflows/ci.yml/badge.svg)](https://github.com/Lalitjindal-code/Attendify/actions/workflows/ci.yml)
 [![Flutter](https://img.shields.io/badge/Flutter-3.38.4+-02569B?logo=flutter&logoColor=white)](https://flutter.dev/)
 [![Dart](https://img.shields.io/badge/Dart-3.10.3+-0175C2?logo=dart&logoColor=white)](https://dart.dev/)
-[![Version](https://img.shields.io/badge/Version-1.2.0%2B6-0F6E7A)](docs/CHANGELOG.md)
+[![Version](https://img.shields.io/badge/Version-1.2.0%2B7-0F6E7A)](docs/CHANGELOG.md)
 [![License: MIT](https://img.shields.io/badge/License-MIT-0F6E7A.svg)](LICENSE)
 
 [Live Landing Page](https://attendify-official.vercel.app) · [Releases](https://github.com/Lalitjindal-code/Attendify/releases) · [Privacy Policy](https://attendify-official.vercel.app/privacy) · [Report a Bug](https://github.com/Lalitjindal-code/Attendify/issues)
@@ -17,22 +17,24 @@
 ---
 
 <div align="center">
-  <img src="assets/screenshots/dashboard.jpg" width="195" alt="Attendify Dashboard" />
-  <img src="assets/screenshots/analytics.jpg" width="195" alt="Attendify Analytics" />
-  <img src="assets/screenshots/calendar.jpg" width="195" alt="Attendify Calendar" />
-  <img src="assets/screenshots/bunk-simulator.jpg" width="195" alt="Attendify Bunk Simulator" />
+  <img src="assets/screenshots/dashboard.jpg" width="156" alt="Attendify Dashboard" />
+  <img src="assets/screenshots/analytics.jpg" width="156" alt="Attendify Analytics" />
+  <img src="assets/screenshots/calendar.jpg" width="156" alt="Attendify Calendar" />
+  <img src="assets/screenshots/bunk-simulator.jpg" width="156" alt="Attendify Bunk Simulator" />
+  <img src="assets/screenshots/subjects.jpg" width="156" alt="Attendify Subjects" />
 </div>
 
 <br />
 
 <div align="center">
-  <img src="assets/screenshots/subjects.jpg" width="195" alt="Attendify Subjects" />
-  <img src="assets/screenshots/schedule.jpg" width="195" alt="Attendify Schedule" />
-  <img src="assets/screenshots/planner.jpg" width="195" alt="Attendify Planner" />
-  <img src="assets/screenshots/settings.jpg" width="195" alt="Attendify Settings" />
+  <img src="assets/screenshots/schedule.jpg" width="156" alt="Attendify Schedule" />
+  <img src="assets/screenshots/planner.jpg" width="156" alt="Attendify Planner" />
+  <img src="assets/screenshots/settings.jpg" width="156" alt="Attendify Settings" />
+  <img src="assets/screenshots/college-zone.jpg" width="156" alt="Attendify College Zone" />
+  <img src="assets/screenshots/photo-import.jpg" width="156" alt="Attendify Photo Import" />
 </div>
 
-<p align="center"><sub>Preview screenshots are from an earlier build; the current UI may differ. Fresh demo-data screenshots are pending.</sub></p>
+<p align="center"><sub>Current UI (v1.2.0) — Dashboard, Analytics, Calendar, Bunk Simulator, Subjects, Schedule, Planner, Settings, College Zone, and Photo Import.</sub></p>
 
 ---
 
@@ -65,7 +67,8 @@ Attendify helps college students stay on top of attendance goals without spreads
   - Interactive **Classes** and **Leave Dates** simulator previews projected attendance before taking leave.
 - **Subjects & Timetable**:
   - Subject cards with per-subject attendance goals, credits, exclusion toggles, and full attendance history.
-  - Weekly schedule with conflict validation, **OCR photo import**, **QR code share/scan**, and **College Zone** presets.
+  - Weekly schedule with conflict validation, **OCR photo import** (scan a timetable photo and review detected classes before saving), and **QR code share/scan** to share a timetable with classmates.
+  - **College Zone**: browse ready-made semester → branch timetables and import one in a tap, or request your branch timetable if it is not available yet.
 - **Calendar & Academic Planner**:
   - Month/week/2-week calendar with attendance markers, manual attendance, and bulk **Mark Day** controls.
   - Task & deadline planner with filters, priority badges, and reminders.
@@ -79,6 +82,9 @@ Attendify helps college students stay on top of attendance goals without spreads
   - Chunked SHA-256 verified Firestore cloud sync with conflict detection, reconnect auto-flush, and server-enforced backup quotas (`0..63` chunks × `512 KiB`).
   - Local `.atfy` (GZIP + SHA-256 checksum) and readable `.json` export/import with transactional rollback and automatic pruning (retains the latest 3 auto-backups per account).
   - Optional app lock via device biometrics/PIN.
+- **Your Attendance, Your Rules**:
+  - **Overall % inclusion** settings decide whether **Medical** and **GT / Duty Leave** count toward your overall percentage (Medical counts as attended by default, GT is excluded by default) — every change saves immediately and persists after restart.
+  - Clean **English-only UI** with Light, Dark, and AMOLED themes, plus a guided **Feature Tour** on first launch (replayable anytime from Settings) that highlights each feature in place.
 - **Notifications & Admin Tools**:
   - Local class, missed-attendance, and deadline reminders with deep-link tap routing.
   - Rate-limited FCM broadcast backend (`backend/api/remind.js`) and paginated user directory (`backend/api/users.js`), enforced by hardened Firestore security rules.
